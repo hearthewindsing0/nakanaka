@@ -147,6 +147,24 @@ export const elevenCastQuery = () =>
       ),
   })
 
+/** Whether the server can write down what the player says, English mixed
+ *  in (worker/hear.ts). Off when there's no API (vite dev, no key). */
+export const hearOnQuery = () =>
+  queryOptions({
+    queryKey: ['voice', 'hear'],
+    queryFn: ({ signal }) => getJson<{ on?: boolean }>('/api/voice/hear', { signal }).then((r) => r.on === true, () => false),
+    retry: 1,
+  })
+
+/** One spoken turn, written down by ElevenLabs Scribe. Not retried: a slow
+ *  answer is worse than the browser's own words. */
+export const hearMutation = () => ({
+  mutationKey: ['voice', 'hear'],
+  mutationFn: (clip: Blob) =>
+    getJson<{ text?: string }>('/api/voice/hear', { method: 'POST', headers: { 'content-type': clip.type || 'audio/webm' }, body: clip, signal: AbortSignal.timeout(8_000) }),
+  retry: 0,
+})
+
 // ---- Bring-your-own AI ----
 
 /** OpenRouter's models, for the picker in AI settings (public list). */

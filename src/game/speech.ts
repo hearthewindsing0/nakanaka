@@ -2,16 +2,19 @@
 //
 // In: the Web Speech API (SpeechRecognition, lang ja-JP). Free and built in:
 // Chrome and Edge send the audio to their maker's speech service, Safari
-// recognises on the device. Firefox has none, so there the player types.
+// recognises on the device. Firefox has none. It only hears Japanese, so
+// the turn is also recorded and written down by ElevenLabs Scribe, which
+// hears English mixed in (worker/hear.ts; see useListen).
 // Out: the person's ElevenLabs voice for scripted lines, voiced ahead of
 // time (scripts/voice-lines-elevenlabs.mjs). Then the VOICEVOX clip
 // (scripts/voice-lines.mjs), and last the browser's own Japanese voice,
 // which is what a live AI reply (a line nobody has said before) gets: the
 // game voices nothing at runtime, so it costs nothing per line.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { LifePerson } from './life'
-import { queryClient } from '../query/client'
-import { elevenCastQuery } from '../query/queries'
+import { queryClient, runMutation } from '../query/client'
+import { elevenCastQuery, hearMutation, hearOnQuery } from '../query/queries'
 import { clipPath, elevenClipPath, voiceFor } from './voices'
 
 /** The bits of SpeechRecognition used here (not in TS's DOM types yet). */
@@ -45,16 +48,28 @@ const ERRORS: Record<string, string> = {
 }
 
 /**
- * Listen for Japanese while the player holds Space or the mic button:
- * `start()` opens the mic and keeps it open through pauses; `stop()` (let
- * go) says it at once. `heard` gets the words: the recogniser's final ones
- * if they're in, else after a moment at most (LATE_MS) what it had so far,
- * so the turn ends the moment you let go, not after a silence timeout.
+ * Listen while the player holds Space or the mic button: `start()` opens
+ * the mic and keeps it open through pauses; `stop()` (let go) says it at
+ * once. Two ears at the same time:
+ *
+ * - the browser's speech recognition (ja-JP), free and quick, shows the
+ *   words as they come (`interim`). It only knows one language, so English
+ *   comes out as odd katakana or made-up kanji.
+ * - a recording of the turn, sent when they let go to ElevenLabs Scribe
+ *   (worker/hear.ts), which takes Japanese with English mixed in and writes
+ *   each word in the language it was spoken in. Its words replace the
+ *   browser's; if it's off, capped or fails, the browser's words go.
+ *
+ * `heard` gets the words once per turn. With only the browser, they go the
+ * moment you let go (the final ones if they're in, else after LATE_MS what
+ * it had so far); with Scribe, when it answers (`hearing` meanwhile).
  */
 const LATE_MS = 350
 
 export function useListen(heard: (text: string) => void) {
+  const scribe = useQuery(hearOnQuery()).data === true && canRecord()
   const [listening, setListening] = useState(false)
+  const [hearing, setHearing] = useState(false)
   const [interim, setInterim] = useState('')
   const [error, setError] = useState<string | null>(null)
   const rec = useRef<Recognition | null>(null)
@@ -68,23 +83,45 @@ export function useListen(heard: (text: string) => void) {
   /** Which turn is listening: an older recogniser still winding down
    *  mustn't touch the new turn's words. */
   const run = useRef(0)
+  /** This turn's recording, for Scribe. */
+  const tape = useRef<Tape | null>(null)
+  /** The key or button is still held. */
+  const holding = useRef(false)
+  /** Scribe is still writing down a turn (the browser's words stay up,
+   *  greyed, until it answers). */
+  const waiting = useRef(0)
   const deliver = useCallback(() => {
     if (sent.current) return
     sent.current = true
     window.clearTimeout(late.current)
     const text = (got.current || mid.current).trim()
-    if (text) heardRef.current(text)
+    const t = tape.current
+    tape.current = null
+    if (!t) {
+      if (text) heardRef.current(text)
+      return
+    }
+    t.stop()
+    waiting.current++
+    setHearing(true)
+    setInterim(text)
+    void t.done
+      .then((clip) => (clip ? hearClip(clip) : ''))
+      .catch(() => '')
+      .then((better) => {
+        if (--waiting.current === 0) {
+          setHearing(false)
+          setInterim('')
+        }
+        const words = better.trim() || text
+        if (words) heardRef.current(words)
+        else setError(ERRORS['no-speech'])
+      })
   }, [])
 
   const start = useCallback(() => {
     const C = Ctor()
-    if (!C || rec.current) return
-    const r = new C()
-    r.lang = 'ja-JP'
-    r.interimResults = true
-    // Through pauses, until they let go.
-    r.continuous = true
-    r.maxAlternatives = 1
+    if ((!C && !scribe) || rec.current || holding.current) return
     // Held again before the last turn's words were in: say those first.
     if (!sent.current) {
       if (!got.current || mid.current.length > got.current.length) got.current = mid.current
@@ -93,7 +130,20 @@ export function useListen(heard: (text: string) => void) {
     got.current = ''
     mid.current = ''
     sent.current = false
+    holding.current = true
     const mine = ++run.current
+    if (scribe) tape.current = record()
+    setError(null)
+    setInterim('')
+    setHearing(false)
+    setListening(true)
+    if (!C) return
+    const r = new C()
+    r.lang = 'ja-JP'
+    r.interimResults = true
+    // Through pauses, until they let go.
+    r.continuous = true
+    r.maxAlternatives = 1
     r.onresult = (e) => {
       if (mine !== run.current) return
       let fin = ''
@@ -111,39 +161,46 @@ export function useListen(heard: (text: string) => void) {
     }
     r.onerror = (e) => {
       if (mine !== run.current) return
+      // Recording anyway: Scribe can still hear them.
+      if (tape.current && e.error !== 'not-allowed') return
       if (e.error !== 'aborted') setError(ERRORS[e.error] ?? `Speech recognition failed (${e.error}).`)
     }
     r.onend = () => {
       if (rec.current === r) rec.current = null
       if (mine !== run.current) return
+      // Still held and recording: the turn ends when they let go.
+      if (holding.current && tape.current) return
       setListening(false)
-      setInterim('')
+      if (!waiting.current) setInterim('')
       deliver()
     }
     rec.current = r
-    setError(null)
-    setInterim('')
-    setListening(true)
     try {
       r.start()
     } catch {
       rec.current = null
-      setListening(false)
+      if (!tape.current) setListening(false)
     }
-  }, [deliver])
+  }, [deliver, scribe])
 
   const stop = useCallback(() => {
+    if (!holding.current) return
+    holding.current = false
     const r = rec.current
-    if (!r) return
     rec.current = null
     setListening(false)
-    setInterim('')
-    // All final already: say it now. Else give the last words a moment.
-    if (!mid.current) {
+    if (!r) {
+      // No recogniser (Firefox, or it ended by itself): only the tape.
+      deliver()
+      return
+    }
+    // All final already, or Scribe will hear it anyway: say it now.
+    if (!mid.current || tape.current) {
       deliver()
       r.abort()
       return
     }
+    setInterim('')
     r.stop()
     late.current = window.setTimeout(() => {
       // Take the words in progress as they are.
@@ -152,8 +209,105 @@ export function useListen(heard: (text: string) => void) {
       r.abort()
     }, LATE_MS)
   }, [deliver])
-  useEffect(() => () => rec.current?.abort(), [])
-  return { supported: canListen(), listening, interim, error, start, stop }
+  useEffect(
+    () => () => {
+      rec.current?.abort()
+      tape.current?.stop()
+    },
+    [],
+  )
+  return { supported: canListen() || scribe, listening, hearing, interim, error, start, stop }
+}
+
+// ---- Recording a turn, for Scribe ----
+
+/** Whether this browser can record the mic (all current ones can). */
+export const canRecord = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+
+/** The longest turn sent (the server takes about 30 seconds). */
+const MAX_TURN_MS = 25_000
+/** The mic stays open this long after a turn, so the next one starts at
+ *  once (opening it can take a moment, and the first words would be lost). */
+const KEEP_MIC_MS = 30_000
+
+let mic: Promise<MediaStream> | null = null
+let closeMic = 0
+
+function openMic() {
+  window.clearTimeout(closeMic)
+  mic ??= navigator.mediaDevices
+    .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    .catch((e: unknown) => {
+      mic = null
+      throw e
+    })
+  return mic
+}
+
+function closeMicLater() {
+  window.clearTimeout(closeMic)
+  closeMic = window.setTimeout(() => {
+    const m = mic
+    mic = null
+    void m?.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {})
+  }, KEEP_MIC_MS)
+}
+
+/** One turn being recorded: `stop()` ends it, `done` is the clip (null if
+ *  nothing was recorded). */
+interface Tape {
+  stop(): void
+  done: Promise<Blob | null>
+}
+
+const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+
+function record(): Tape {
+  let stopped = false
+  let recorder: MediaRecorder | null = null
+  let cap = 0
+  let end = () => {}
+  const done = new Promise<Blob | null>((resolve) => {
+    end = () => resolve(null)
+    openMic().then(
+      (stream) => {
+        if (stopped) return resolve(null)
+        const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t))
+        const r = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32_000 } : undefined)
+        const parts: Blob[] = []
+        r.ondataavailable = (e) => e.data.size && parts.push(e.data)
+        r.onstop = () => {
+          window.clearTimeout(cap)
+          closeMicLater()
+          resolve(parts.length ? new Blob(parts, { type: (r.mimeType || type || 'audio/webm').split(';')[0] }) : null)
+        }
+        r.start()
+        recorder = r
+        cap = window.setTimeout(() => r.state !== 'inactive' && r.stop(), MAX_TURN_MS)
+      },
+      () => resolve(null),
+    )
+  })
+  return {
+    done,
+    stop() {
+      if (stopped) return
+      stopped = true
+      if (recorder && recorder.state !== 'inactive') recorder.stop()
+      else if (!recorder) end()
+    },
+  }
+}
+
+/** Under this, there was nothing said (a tap on the button). */
+const MIN_CLIP = 2_000
+
+/** What Scribe heard in a clip; '' when it can't say (the browser's words
+ *  are used then). */
+async function hearClip(clip: Blob): Promise<string> {
+  if (clip.size < MIN_CLIP) return ''
+  const res = await runMutation(hearMutation(), clip).catch(() => null)
+  return res?.text ?? ''
 }
 
 let jaVoice: SpeechSynthesisVoice | null | undefined

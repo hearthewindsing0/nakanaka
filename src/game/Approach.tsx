@@ -538,7 +538,7 @@ export function Approach({
         // Before the reply list sees it (Space there picks a reply).
         e.preventDefault()
         e.stopPropagation()
-        if (e.repeat || chat.thinking) return
+        if (e.repeat || chat.thinking || mic.hearing) return
         hush()
         mic.start()
       }
@@ -650,6 +650,8 @@ export function Approach({
     void say(t)
   }
   const h = chat.heard
+  // The mic is open, or what was said is still being written down.
+  const ear = mic.listening || mic.hearing
   // Compact: ask for a tip, ask how they are, or say goodbye; "more" for the rest.
   const story = chat.story ? storyChoices(chat) : null
   // Live replies come with a few fitting things to say (plus swapping
@@ -672,22 +674,29 @@ export function Approach({
   return (
     <div ref={box} className="pointer-events-auto flex w-full flex-col gap-2">
       {/* What you said, as the game heard it. */}
-      {(h || mic.listening) && (
+      {(h || ear) && (
         <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink drop-hard-sm [&_rt]:text-ink/60">
           <div className="flex items-baseline gap-2">
-            <span className="shrink-0 font-pixel text-[0.75em] text-shu">{mic.listening ? '🎤 …' : 'あなた'}</span>
-            {!mic.listening && h?.register && <span className="shrink-0 rounded-full border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
+            <span className="shrink-0 font-pixel text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
+            {!ear && h?.register && <span className="shrink-0 rounded-full border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
             <span className="text-[1.1em] leading-[1.8]">
-              {mic.listening ? (
-                mic.interim || <span className="text-ink/50">聞いています… Listening</span>
+              {ear ? (
+                <>
+                  {mic.interim && <span className={cn(mic.hearing && 'text-ink/50')}>{mic.interim}</span>}
+                  {mic.hearing ? (
+                    <span className="ml-1 text-[0.8em] text-ink/50">聞き取り中… catching your words</span>
+                  ) : (
+                    !mic.interim && <span className="text-ink/50">聞いています… Listening</span>
+                  )}
+                </>
               ) : (
                 <Furigana text={jaSegments(h!.ja, dict)} furigana={furigana} onWord={pickWord(onWord)} />
               )}
             </span>
           </div>
-          {!mic.listening && h?.en && english && <p className="text-[0.85em] text-ink/70">“{h.en}”</p>}
-          {!mic.listening && h?.as && <p className="text-[0.8em] text-ink/60">Heard as {h.as}.</p>}
-          {!mic.listening && h?.tip && <p className="mt-0.5 border-l-4 border-kin pl-2 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
+          {!ear && h?.en && english && <p className="text-[0.85em] text-ink/70">“{h.en}”</p>}
+          {!ear && h?.as && <p className="text-[0.8em] text-ink/60">Heard as {h.as}.</p>}
+          {!ear && h?.tip && <p className="mt-0.5 border-l-4 border-kin pl-2 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
         </div>
       )}
       {compact ? (
@@ -782,10 +791,10 @@ export function Approach({
                 <button
                   type="button"
                   aria-pressed={mic.listening}
-                  disabled={chat.thinking}
+                  disabled={chat.thinking || mic.hearing}
                   {...holdToTalk}
-                  title="Hold to speak Japanese, let go to say it (or hold Space)"
-                  aria-label="Hold to speak Japanese"
+                  title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
+                  aria-label="Hold to speak (Japanese, English or both)"
                   className={cn(
                     'grid size-9 shrink-0 touch-none place-items-center rounded-full text-[1em] transition-colors select-none disabled:opacity-40',
                     mic.listening ? 'animate-pulse bg-shu/80 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white',
@@ -798,10 +807,10 @@ export function Approach({
                   size="md"
                   variant={mic.listening ? 'primary' : 'gold'}
                   aria-pressed={mic.listening}
-                  disabled={chat.thinking}
+                  disabled={chat.thinking || mic.hearing}
                   {...holdToTalk}
                   className="touch-none select-none"
-                  title="Hold to speak Japanese, let go to say it (or hold Space)"
+                  title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
                 >
                   🎤 <span className="hidden sm:inline">{mic.listening ? '話し中… let go to say it' : '押して話す'}</span>
                   {!mic.listening && <Kbd className="hidden text-[0.7em] sm:inline-flex">Space</Kbd>}
