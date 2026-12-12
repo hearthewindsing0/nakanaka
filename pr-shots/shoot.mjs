@@ -1,7 +1,7 @@
 // One-off: screenshots of the UJS classes (the lobby and its guide, the
 // classrooms upstairs, sitting in on a lesson, asking reception) for the PR. Run against
 // `bun run dev` (dev build, so window.japango exists). Removed before review.
-// Run 2: ceiling over your seat, teacher beside the board, guide facing the room.
+// Run 3: seated legs fixed (desktop only).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
 
@@ -117,7 +117,7 @@ await goUnder(p.x, p.y, door.z + FH)
 await sleep(12000)
 await shot('by-the-seat')
 await page.keyboard.press('KeyJ')
-for (let i = 0; i < (phone ? 4 : 10); i++) {
+for (let i = 0; i < (phone ? 4 : 4); i++) {
   await sleep(14000)
   await shot(`lesson-${i}`)
   const text = await page.evaluate(() => document.body.innerText).catch(() => '')

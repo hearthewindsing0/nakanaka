@@ -505,7 +505,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     return () => mixer.removeEventListener('finished', done)
   }, [gesture, gestureKey, actions, mixer])
 
-  const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion() })
+  const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
   const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 2, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
 
@@ -559,17 +559,24 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       }
     }
 
-    // Sitting: bend the hips and knees over the clip, and sit down.
+    // Sitting: bend the hips and knees over the clip, and sit down. A clip
+    // that doesn't move the legs leaves last frame's bend on them, so put
+    // the clip's pose back first (or the bends pile up).
     const seat = seated.current
+    for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
     if (sit) {
       root.updateMatrixWorld(true)
       const inv = root.getWorldQuaternion(seat.q0).invert()
       // Turn a bone by `angle` about the model's own side-to-side axis.
       const turn = (b: THREE.Object3D | undefined, angle: number) => {
         if (!b?.parent) return
+        let q = seat.bent.get(b)
+        if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
+        q.base.copy(b.quaternion)
         const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
         const r = seat.q2.setFromAxisAngle(SIDE, angle)
         b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
+        q.out.copy(b.quaternion)
         b.updateMatrixWorld(true)
       }
       for (const s of ['Left', 'Right']) {
@@ -578,7 +585,10 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       }
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
       seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
-    } else seat.drop = damp(seat.drop, 0, 10, dt)
+    } else {
+      seat.bent.clear()
+      seat.drop = damp(seat.drop, 0, 10, dt)
+    }
     root.position.y = 0.79 * (legs - 1) * k - seat.drop
 
     // Face.
