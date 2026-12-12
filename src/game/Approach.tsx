@@ -18,7 +18,8 @@ import { jaSegments, pickWord, type WordPick } from './JaText'
 import { holdUp, lifeLive, type Approachable, type ApproachLine, type LifePerson } from './life'
 import { expressionFor } from './people3d/expressions'
 import { chatFace } from './people3d/mode'
-import { hush, speak, useListen } from './speech'
+import { hush, speak, useListen, warmClip } from './speech'
+import { FILLER_AFTER_MS, FILLERS, fillerFor } from './fillers'
 import { HUH_ASK, HUH_PREFACE } from './huh'
 import { loadAvatar } from './avatar'
 import { voiceFor } from './voices'
@@ -251,6 +252,33 @@ export function shownLine(c: Chat, dict: Dict | null): { ja: string; en: string;
   return { ja: `${pre.ja}\n${easy?.ja ?? c.line.ja}`, en: `${pre.en} ${easy?.en || c.line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
 }
 
+const casualOf = (p: LifePerson) => {
+  const reg = styleOf(p).register
+  return reg === 'casual' || reg === 'rough'
+}
+
+/**
+ * While a live reply is on its way: after the player's own line (and a
+ * moment, in case the answer is quick), they fill the silence with a short
+ * えーと or うーん, like anyone thinking of what to say. Their answer waits
+ * for it to finish (playerTalk), so it never cuts them off mid-sound.
+ */
+function fillSilence(p: LifePerson, turn: number, thinking: () => boolean) {
+  const filler = fillerFor(casualOf(p), turn)
+  if (!filler) return
+  playerTalk = playerTalk.then(
+    () =>
+      new Promise<void>((done) => {
+        window.setTimeout(() => {
+          if (!thinking()) return done()
+          void speak(filler, p, () => done(), { huh: true })
+          // Never hold their answer up for long.
+          window.setTimeout(done, 2500)
+        }, FILLER_AFTER_MS)
+      }),
+  )
+}
+
 const prefaceFor = (p: LifePerson) => {
   const reg = styleOf(p).register
   return reg === 'casual' || reg === 'rough' ? HUH_PREFACE.casual : HUH_PREFACE.polite
@@ -360,6 +388,12 @@ export function Approach({
   const gameOn = !ai && !!allowance?.on
   const gameLive = gameOn && (allowance!.left > 0 || payCard)
   const live = !!ai || gameLive
+  // Their thinking sounds, fetched as the chat opens, so they play at once.
+  const chatWith = chat?.person
+  useEffect(() => {
+    if (!chatWith || !live || muted) return
+    for (const f of casualOf(chatWith) ? FILLERS.casual : FILLERS.polite) warmClip(f, chatWith, { huh: true })
+  }, [chatWith, live, muted])
   const game = useMutation(gameReplyMutation)
   // Signing in only helps where accounts are switched on.
   const canSignIn = useAccount().status === 'guest'
@@ -420,6 +454,7 @@ export function Approach({
     }
     if (ai || gameLive) {
       setChat({ ...c, log, heard: { ja }, thinking: true, error: null })
+      if (!muted) fillSilence(c.person, turn, () => useChat.getState().chat?.person.id === c.person.id && !!useChat.getState().chat?.thinking)
       try {
         // In a story beat, the AI steers it and says which ending it reached.
         const beat = c.story && storyChoices(c)

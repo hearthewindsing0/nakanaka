@@ -5,8 +5,9 @@
 // Made once and kept in R2; after that it's only read. So nobody can use
 // it to voice whatever they like on the game's ElevenLabs credits, it only
 // voices a line that already has a clip (the game said it before), one of
-// the few "Huh?" lines, or an easier line the reply endpoint signed. Voiced
-// lines count against the same daily cap as live replies.
+// the few "Huh?" lines or thinking fillers (src/game/fillers.ts), or an
+// easier line the reply endpoint signed. Voiced lines count against the
+// same daily cap as live replies.
 //
 // &me=1: the player's own line (what they picked or typed), in their
 // character's voice. Any short text, so it has caps of its own: a few a
@@ -14,6 +15,7 @@
 // everyone, so it can never use up the street's voices.
 
 import { HUH_PREFACES, SLOW_SPEED, slowClipPath } from '../src/game/huh'
+import { FILLER_LINES } from '../src/game/fillers'
 import { VOICES, clipPath, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak, MAX_CHARS } from './elevenlabs'
 import { castId, VOICED_PER_DAY, type AiEnv } from './npc-reply'
@@ -52,7 +54,7 @@ const audio = (body: ReadableStream | ArrayBuffer) =>
 
 /** Whether the game may voice this line: see the top of the file. */
 export async function mayVoice(env: AiEnv, voice: string, text: string, sig: string) {
-  if (HUH_PREFACES.includes(text)) return true
+  if (HUH_PREFACES.includes(text) || FILLER_LINES.includes(text)) return true
   if (sig && sig === (await signLine(env, text))) return true
   if (!env.DATA) return false
   return !!((await env.DATA.head(elevenClipPath(voice, text))) || (await env.DATA.head(clipPath(voice, text))))

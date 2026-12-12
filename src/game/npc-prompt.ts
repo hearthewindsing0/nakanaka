@@ -158,7 +158,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
   const a = p.approach
   const you = playerListener(bond)
   return [
-    `You are ${p.family}${p.name} (${p.nameEn}), a ${p.age}-year-old ${p.gender} ${p.occupation} out in ${place}, Tokyo. It is ${time}.`,
+    `You are ${p.family}${p.name} (${p.nameEn}), a ${p.age}-year-old ${p.gender} ${p.occupation} out in ${place}, Tokyo.${time ? ` It is ${time}.` : ''}`,
     p.personality || p.mood ? `Personality: ${p.personality || 'ordinary'}. Mood right now: ${p.mood || 'fine'}.` : '',
     others.length ? `You're with ${others.map((o) => `${o.family}${o.name} (${o.age}, ${o.occupation}${o.is ? `, ${LISTENER_TEXT[o.is]}` : ''})`).join(' and ')}.` : '',
     p.style
