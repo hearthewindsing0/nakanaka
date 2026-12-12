@@ -17,6 +17,9 @@
 //   /api/ai/reply         live AI replies on the game's key: a few free a
 //                         day, then paid from the KAERU card
 //                         (worker/npc-reply.ts)
+//   /api/voice/hear       the player's spoken turn written down by
+//                         ElevenLabs Scribe, Japanese with English mixed
+//                         in (worker/hear.ts)
 // Everything else is the game itself, from the static assets.
 // Off the live site (staging, PR previews) every request first has to
 // carry Cloudflare Access's sign-in (worker/access.ts).
@@ -36,6 +39,7 @@ import { bonds } from './bonds'
 import { card } from './card'
 import { npcReply, type AiEnv } from './npc-reply'
 import { say } from './say'
+import { hear } from './hear'
 import { trainsLive } from './trains-live'
 
 interface Env extends AiEnv, AccessEnv {
@@ -172,6 +176,7 @@ export default {
     if (url.pathname === '/api/card' || url.pathname.startsWith('/api/card/')) return card(req, env, url.pathname.slice('/api/card'.length).replace(/^\//, ''))
     if (url.pathname === '/api/ai/reply') return npcReply(req, env, url, ctx)
     if (url.pathname === '/api/voice/say') return say(req, env, url)
+    if (url.pathname === '/api/voice/hear') return hear(req, env)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
   },
