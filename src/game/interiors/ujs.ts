@@ -53,7 +53,7 @@ export interface UjsPlan {
 const DESK_HA = 0.6
 const DESK_HB = 0.25
 const ROW = 1.6
-const COL = 2.0
+const COL = 1.9
 
 export function ujsPlan(p: InteriorPlace): UjsPlan {
   const r = p.room ?? { a0: -6, a1: 6, depth: 11 }
@@ -71,14 +71,17 @@ export function ujsPlan(p: InteriorPlace): UjsPlan {
   const lobby = partition ? Math.min(3.4, Math.max(2.6, D * 0.28)) : D
   // The reception window: a counter along the side wall with the office
   // behind it.
-  const counterB = Math.min(lobby - 0.6, 1.9)
-  const counterHb = Math.max(0.5, Math.min(1.0, counterB - 0.6))
+  // (In a shallow room with no partition, a short counter by the door, so
+  // the desks fit behind it.)
+  const counterB = partition ? Math.min(lobby - 0.6, 1.9) : 1.2
+  const counterHb = partition ? Math.max(0.5, Math.min(1.0, counterB - 0.6)) : 0.5
   boxes.push({ kind: 'counter', a: far - side * 1.35, b: counterB, ha: 0.3, hb: counterHb, h: 1.05 })
   signs.push(['office', far - side * 2.15, counterB - 0.5])
   // A bookcase of textbooks and the notice board on the other side.
-  boxes.push({ kind: 'shelf', a: near + side * 0.25, b: Math.min(lobby - 0.7, 1.9), ha: 0.2, hb: 0.6, h: 1.6 })
-  signs.push(['notices', near + side * 0.4, Math.max(0.9, Math.min(lobby - 0.7, 1.9) - 1.0)])
-  signs.push(['timetable', near + side * 0.4, Math.min(lobby - 0.4, 2.7)])
+  const shelfB = partition ? Math.min(lobby - 0.7, 1.9) : 1.2
+  boxes.push({ kind: 'shelf', a: near + side * 0.25, b: shelfB, ha: 0.2, hb: partition ? 0.6 : 0.45, h: 1.6 })
+  signs.push(['notices', near + side * 0.4, partition ? Math.max(0.9, shelfB - 1.0) : 0.5])
+  signs.push(['timetable', near + side * 0.4, partition ? Math.min(lobby - 0.4, 2.7) : 2.0])
   signs.push(['exit', -side * 0.9, 0.7])
   if (partition) {
     // The wall between the lobby and the classroom, with a doorway in line
@@ -92,19 +95,19 @@ export function ujsPlan(p: InteriorPlace): UjsPlan {
   // The classroom: the whiteboard on the back wall, the teacher's desk in
   // front of it, and rows of two-person desks facing it, with an aisle up
   // the middle.
-  const c0 = partition ? lobby + 0.1 : lobby * 0.45
+  const c0 = partition ? lobby + 0.1 : 1.0
   const wbW = Math.min(4.8, room.a1 - room.a0 - 1.6)
   const whiteboard = { a: 0, w: wbW }
-  const teacherB = D - 1.5
+  const teacherB = D - 1.3
   boxes.push({ kind: 'teacher', a: 0, b: teacherB, ha: 0.6, hb: 0.3, h: 0.9 })
   signs.push(['board', 0, teacherB - 0.8])
   const cols: number[] = []
-  for (let a = COL / 2; a + DESK_HA <= room.a1 - 0.45; a += COL) cols.push(a)
-  for (let a = -COL / 2; a - DESK_HA >= room.a0 + 0.45; a -= COL) cols.push(a)
+  for (let a = COL / 2; a + DESK_HA <= room.a1 - 0.3; a += COL) cols.push(a)
+  for (let a = -COL / 2; a - DESK_HA >= room.a0 + 0.3; a -= COL) cols.push(a)
   cols.sort((x, y) => Math.abs(x) - Math.abs(y) || x - y)
   const desks: [number, number][] = []
   // Front row first: from just behind the teacher's desk toward the door.
-  for (let b = teacherB - 1.5; b - DESK_HB - 0.9 >= c0; b -= ROW) for (const a of cols) desks.push([a, b])
+  for (let b = teacherB - 1.3; b - DESK_HB - 0.9 >= c0; b -= ROW) for (const a of cols) desks.push([a, b])
   for (const [a, b] of desks) boxes.push({ kind: 'desk', a, b, ha: DESK_HA, hb: DESK_HB, h: 0.72 })
   return {
     room,

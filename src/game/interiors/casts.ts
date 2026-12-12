@@ -168,7 +168,7 @@ function ujs(it: Interior, now: Date): Figure[] {
   if (when === 'class') {
     spots.push({ key: 'teacher', at: [teacher.a + 0.9, teacher.b + 0.6], to: [0, 0], role: 'teacher', female: true, look: smart })
     plan.desks.slice(0, 3).forEach(([a, b], k) => {
-      const y = b - 0.95
+      const y = b - 0.8
       spots.push(student(k * 2, [a - 0.38, y], [a + 0.38, y], `pair-${k}`))
       spots.push(student(k * 2 + 1, [a + 0.38, y], [a - 0.38, y], `pair-${k}`))
     })

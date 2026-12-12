@@ -450,9 +450,9 @@ export function UjsRoom({ it, now }: { it: Interior; now: Date }) {
                 <boxGeometry args={[0.04, s.h, s.hb * 1.6]} />
               </mesh>
             ))}
-            {/* Two chairs, pushed out a little toward the door. */}
+            {/* Two chairs, tucked in (everyone is up for pair practice). */}
             {[-0.3, 0.3].map((k) => (
-              <group key={k} position={[k, 0, -s.hb - 0.3]}>
+              <group key={k} position={[k, 0, -s.hb - 0.15]}>
                 <mesh position={[0, 0.44, 0]} material={mats.chair}>
                   <boxGeometry args={[0.4, 0.05, 0.4]} />
                 </mesh>
