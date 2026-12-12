@@ -37,7 +37,7 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
     const list = figures.map((f) => {
       const id = `${src}:${f.key}`
       let person: LifePerson | null = null
-      return { id, x: f.x, y: f.y, z: f.z, walking: false, group: f.group && `${src}:${f.group}`, person: () => (person ??= roomPerson(id, hashId(id), f.look, f.role, f.female, undefined, f.job)) }
+      return { id, x: f.x, y: f.y, z: f.z, walking: false, group: f.group && `${src}:${f.group}`, person: () => (person ??= roomPerson(id, hashId(id), f.look, f.role, f.female, f.who, f.job)) }
     })
     streetLive.set(src, () => list)
     return () => {

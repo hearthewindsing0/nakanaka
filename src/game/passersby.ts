@@ -399,6 +399,86 @@ export const STATION_STAFF: Bank = {
   ],
 }
 
+/** The teacher at the language school: slow, clear です/ます Japanese, the
+ *  way teachers talk to learners, and happy to help you study. */
+export const TEACHER: Bank = {
+  greet: [
+    L('こんにちは。見学ですか？どうぞ、入ってください。', 'Hello. Are you here to look around? Please, come in.'),
+    L('あ、こんにちは。日本語の勉強ですか？', 'Oh, hello. Are you studying Japanese?'),
+    L('こんにちは。今日は「〜たことがあります」の練習をしていますよ。', 'Hello. Today we’re practising 〜たことがあります.'),
+  ],
+  recommend: [
+    L('毎日少しずつ声に出して読むのが一番ですよ。', 'Reading aloud a little every day is the best way.'),
+    L('わからないときは「もう一度お願いします」と言ってみてください。', 'When you don’t understand, try saying もう一度お願いします (once more, please).'),
+    L('町の看板を読むのも、いい練習になりますよ。', 'Reading the signs around town is good practice too.'),
+  ],
+  directions: [
+    L('受付は入口の横です。入学の相談もできますよ。', 'Reception is by the entrance. You can ask about enrolling there too.'),
+    L('六本木一丁目駅は、ここから歩いて五分ぐらいです。', 'Roppongi-itchome Station is about five minutes’ walk from here.'),
+    L('お手洗いは廊下の奥です。', 'The restroom is at the end of the hall.'),
+  ],
+  topic: [
+    L('元気です。このクラスはみんなよく頑張っていますよ。', 'I’m well. Everyone in this class works really hard.'),
+    L('来月、日本語能力試験があるんです。みんな緊張していますね。', 'The JLPT is next month. Everyone’s nervous.'),
+  ],
+  bye: [
+    L('じゃあ、また来てくださいね。', 'Well then, please come again.'),
+    L('勉強、頑張ってください！', 'Good luck with your studies!'),
+  ],
+}
+
+/** The language school's office, at the reception window. */
+export const SCHOOL_OFFICE: Bank = {
+  greet: [
+    L('こんにちは。どのようなご用件でしょうか？', 'Hello. How can I help you?'),
+    L('いらっしゃいませ。入学のご相談ですか？', 'Welcome. Are you here about enrolling?'),
+  ],
+  recommend: [
+    L('まずは体験レッスンを受けてみてはいかがですか？', 'Why not start with a trial lesson?'),
+    L('入学は一月、四月、七月、十月です。', 'New students start in January, April, July and October.'),
+  ],
+  directions: [
+    L('教室はこちらの奥でございます。', 'The classroom is through here, at the back.'),
+    L('午前クラスは九時から、午後クラスは一時二十分からです。', 'Morning classes start at nine, afternoon classes at one twenty.'),
+  ],
+  topic: [
+    L('おかげさまで、今期も学生さんがたくさん来ています。', 'Thank you, we have lots of students again this term.'),
+    L('今年で四十年になるんですよ。', 'The school turns forty this year.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお越しください。', 'Thank you. Please come again.'),
+    L('お気をつけて。', 'Take care.'),
+  ],
+}
+
+/** Students at the language school: learners themselves, in simple
+ *  textbook です/ます Japanese. */
+export const STUDENT: Bank = {
+  greet: [
+    L('あ、こんにちは！新しい学生さんですか？', 'Oh, hello! Are you a new student?'),
+    L('こんにちは。私も日本語を勉強しています。', 'Hello. I’m studying Japanese too.'),
+    L('はじめまして。どうぞよろしくお願いします。', 'Nice to meet you.'),
+  ],
+  recommend: [
+    L('この学校の先生は、とても優しいですよ。', 'The teachers at this school are very kind.'),
+    L('放課後、ミッドタウンで一緒に勉強しませんか？', 'Want to study together at Midtown after class?'),
+    L('漢字はアプリで毎日練習しています。', 'I practise kanji every day with an app.'),
+  ],
+  directions: [
+    L('受付は入口の横ですよ。', 'Reception is next to the entrance.'),
+    L('駅は六本木一丁目のほうが近いです。', 'Roppongi-itchome is the nearer station.'),
+  ],
+  topic: [
+    L('日本に来て、まだ半年です。毎日たいへんですけど、楽しいです。', 'I’ve only been in Japan six months. It’s tough every day, but fun.'),
+    L('来月、日本語能力試験を受けます。N2です！', 'I’m taking the JLPT next month. N2!'),
+    L('将来は日本の大学に入りたいです。', 'I want to get into a Japanese university one day.'),
+  ],
+  bye: [
+    L('じゃあ、また教室で！', 'See you in class, then!'),
+    L('一緒に頑張りましょう！', 'Let’s both keep at it!'),
+  ],
+}
+
 /** Customers keep their own manner, but talk about the place they're in. */
 const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   bar: {
@@ -581,7 +661,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider'
+export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
@@ -590,6 +670,18 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
   guard: { job: 'security guard at the National Art Center, Tokyo', bank: GUARD, topics: [], knows: ['the exits', 'the restrooms'] },
   stationStaff: { job: 'station attendant (駅員) at Roppongi Station', bank: STATION_STAFF, topics: ['the trains', 'the station'], knows: ['the platforms', 'the exits', 'transfers', 'IC cards and tickets'] },
+  teacher: {
+    job: 'Japanese teacher at UJS Language Institute (UJS日本語学校, a Japanese language school in Roppongi), teaching a class of students from abroad; like any good language teacher you speak slowly and clearly in simple です/ます Japanese, praise effort and gently correct mistakes',
+    bank: TEACHER,
+    topics: ['learning Japanese', 'today’s lesson (〜たことがあります)', 'the JLPT', 'your students'],
+    knows: ['the school’s classes and timetable', 'study tips', 'Roppongi-itchome Station'],
+  },
+  schoolStaff: {
+    job: 'office staff at the reception window of UJS Language Institute (UJS日本語学校), a Japanese language school in Roppongi',
+    bank: SCHOOL_OFFICE,
+    topics: ['enrolling', 'the school’s courses'],
+    knows: ['class times (mornings 9:00–12:30, afternoons 13:20–16:50, Monday to Friday)', 'start months (January, April, July, October)', 'trial lessons', 'student visas'],
+  },
 }
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
@@ -612,8 +704,26 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       ...p,
       age: 22 + (seed % 30),
       occupation: job ?? staff.job,
-      style: { ...p.style!, register: 'keigo' },
-      approach: { ...a, openness: 'polite-brief', register: 'keigo', topics: staff.topics, knows: staff.knows, lines: staff.bank },
+      // Teachers talk to learners in plain です/ます, not shop keigo, and
+      // have time for them.
+      style: { ...p.style!, register: role === 'teacher' ? 'polite' : 'keigo' },
+      approach: {
+        ...a,
+        openness: role === 'teacher' ? 'chatty' : 'polite-brief',
+        register: role === 'teacher' ? 'polite' : 'keigo',
+        ...(role === 'teacher' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
+        topics: staff.topics,
+        knows: staff.knows,
+        lines: staff.bank,
+      },
+    }
+  if (role === 'student')
+    return {
+      ...p,
+      age: who?.age ?? p.age,
+      // Textbook Japanese: no dialect, slang or pet endings.
+      style: { ...p.style!, register: 'polite', dialect: 'standard', slang: 0, endings: [], fillers: ['えーと'], self: '私', swears: false, toward: undefined },
+      approach: { ...a, openness: 'chatty', register: 'polite', english: 'conversational', foreigners: 'welcoming', topics: ['learning Japanese', 'the JLPT', 'life in Tokyo', 'home'], knows: ['the school', 'the teachers', 'cheap places to eat near Roppongi-itchome'], lines: STUDENT },
     }
   const g = GUEST[role]!
   const recs = GUEST_RECOMMEND[g.about]
@@ -649,6 +759,9 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: MUSEUM_STAFF, voices: () => true },
   { bank: GUARD, voices: () => true },
   { bank: STATION_STAFF, voices: () => true },
+  { bank: TEACHER, voices: () => true },
+  { bank: SCHOOL_OFFICE, voices: () => true },
+  { bank: STUDENT, voices: (v) => !v.older },
   ...Object.values(KIND_TOPICS).flatMap((parts) =>
     Object.values(parts).flatMap((t) => [
       { bank: { topic: t.polite } as Bank, voices: () => true },

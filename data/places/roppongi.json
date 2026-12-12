@@ -286,6 +286,24 @@
         "https://www.ekiten.jp/shop_776528/",
         "https://media.inudia.com/petshop-roppongi"
       ]
+    },
+    {
+      "id": "ujs",
+      "ja": "UJS日本語学校",
+      "en": "UJS Language Institute",
+      "sign": "UJS日本語学校",
+      "kind": "amenity",
+      "lat": 35.6630908,
+      "lon": 139.7364197,
+      "precision": "building",
+      "address": "港区六本木3-3-29",
+      "years": "1986-",
+      "status": "open",
+      "note": "Japanese language school on a side street between Roppongi-itchome and the crossing, teaching students from abroad since 1986: mornings 9:00-12:30 and afternoons 13:20-16:50, Monday to Friday. Position from its Google Maps pin. You can walk in (src/game/landmarks/Ujs.tsx).",
+      "sources": [
+        "https://ujsli.jp/overview/",
+        "https://www.nisshinkyo.org/search/college.php?id=94"
+      ]
     }
   ]
 }

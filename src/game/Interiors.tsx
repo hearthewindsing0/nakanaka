@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { Look } from './character'
 import type { Interior } from './interior'
@@ -8,6 +8,8 @@ import { castOf } from './interiors/casts'
 import { NactRoom } from './interiors/NactRoom'
 import { Person, RoomPeople } from './interiors/RoomPeople'
 import { StarbucksRoom } from './interiors/StarbucksRoom'
+import { schoolTime } from './interiors/ujs'
+import { UjsRoom } from './interiors/UjsRoom'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
@@ -602,14 +604,30 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
   )
 }
 
-/** The staff and customers in a place (casts.ts), all talkable. */
-function PlacePeople({ it, focus }: { it: Interior; focus: React.RefObject<Focus> }) {
-  const cast = useMemo(() => castOf(it), [it])
+/** The staff and customers in a place (casts.ts), all talkable. Who's
+ *  there can depend on the time (the school's classes), so the cast is
+ *  redone when that changes. */
+function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
+  const bucket = it.id === 'ujs' ? schoolTime(now) : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cast = useMemo(() => castOf(it, now), [it, bucket])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} />
 }
 
+/** Game time (Tokyo), to the half minute. */
+function useNow(offset: number) {
+  const [now, setNow] = useState(() => new Date(Date.now() + offset))
+  useEffect(() => {
+    setNow(new Date(Date.now() + offset))
+    const t = setInterval(() => setNow(new Date(Date.now() + offset)), 30000)
+    return () => clearInterval(t)
+  }, [offset])
+  return now
+}
+
 /** The walk-in places. `under`: the player is below the street. */
-export function Interiors({ interiors, focus, under, night, glasses }: { interiors: Interior[]; focus: React.RefObject<Focus>; under: boolean; night: boolean; glasses: Glass[] }) {
+export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }: { interiors: Interior[]; focus: React.RefObject<Focus>; under: boolean; night: boolean; glasses: Glass[]; clock?: number }) {
+  const now = useNow(clock)
   return (
     <>
       {interiors.map((it) => {
@@ -619,7 +637,7 @@ export function Interiors({ interiors, focus, under, night, glasses }: { interio
           return under ? (
             <group key={it.id}>
               <NactRoom it={it} />
-              <PlacePeople it={it} focus={focus} />
+              <PlacePeople it={it} focus={focus} now={now} />
             </group>
           ) : null
         if (it.id === 'starbucks')
@@ -628,7 +646,16 @@ export function Interiors({ interiors, focus, under, night, glasses }: { interio
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <StarbucksRoom it={it} />
               </group>
-              <PlacePeople it={it} focus={focus} />
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'ujs')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <UjsRoom it={it} now={now} />
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
             </group>
           ) : null
         if (it.id === 'donki')
@@ -637,7 +664,7 @@ export function Interiors({ interiors, focus, under, night, glasses }: { interio
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <DonkiRoom it={it} />
               </group>
-              <PlacePeople it={it} focus={focus} />
+              <PlacePeople it={it} focus={focus} now={now} />
             </group>
           ) : null
         if (it.id !== 'antnbee') return null
