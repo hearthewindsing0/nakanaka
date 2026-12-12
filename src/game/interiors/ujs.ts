@@ -74,12 +74,12 @@ export function ujsPlan(p: InteriorPlace): UjsPlan {
   const counterB = Math.min(lobby - 0.6, 1.9)
   const counterHb = Math.max(0.5, Math.min(1.0, counterB - 0.6))
   boxes.push({ kind: 'counter', a: far - side * 1.35, b: counterB, ha: 0.3, hb: counterHb, h: 1.05 })
-  signs.push(['office', far - side * 2.1, counterB])
+  signs.push(['office', far - side * 2.15, counterB - 0.5])
   // A bookcase of textbooks and the notice board on the other side.
   boxes.push({ kind: 'shelf', a: near + side * 0.25, b: Math.min(lobby - 0.7, 1.9), ha: 0.2, hb: 0.6, h: 1.6 })
   signs.push(['notices', near + side * 0.4, Math.max(0.9, Math.min(lobby - 0.7, 1.9) - 1.0)])
   signs.push(['timetable', near + side * 0.4, Math.min(lobby - 0.4, 2.7)])
-  signs.push(['exit', 0, 0.9])
+  signs.push(['exit', -side * 0.9, 0.7])
   if (partition) {
     // The wall between the lobby and the classroom, with a doorway in line
     // with the front door.
@@ -87,7 +87,7 @@ export function ujsPlan(p: InteriorPlace): UjsPlan {
     if (gap.a0 - room.a0 > 0.2) pw(room.a0, gap.a0)
     if (room.a1 - gap.a1 > 0.2) pw(gap.a1, room.a1)
     signs.push(['classroom', 0, lobby - 0.3])
-    signs.push(['quiet', side * 1.6, lobby - 0.3])
+    signs.push(['quiet', -side * 1.4, lobby - 0.3])
   }
   // The classroom: the whiteboard on the back wall, the teacher's desk in
   // front of it, and rows of two-person desks facing it, with an aisle up

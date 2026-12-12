@@ -6,14 +6,15 @@ import { ujsPlan } from '../interiors/ujs'
 import { groundAt, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { seeThroughUniforms } from '../seeThrough'
 import type { Focus } from '../World'
-import { Bin, buildingNear, canvas, fitRoom, inside, openWalls, ringOf, segDist, seeThrough, texture, type OpenWall } from './common'
+import { Bin, buildingNear, canvas, findPoi, fitRoom, inside, openWalls, ringOf, segDist, seeThrough, texture, type OpenWall } from './common'
 
 // UJS日本語学校 (UJS Language Institute), 3-3-29 Roppongi, on a side street
 // between Roppongi-itchome and the crossing: a Japanese language school
 // since 1986, with morning and afternoon classes for students from abroad.
-// OpenStreetMap has no point for it, so the building is the one at the
-// school's map pin (Google Maps, 35.6630908, 139.7364197). The front is the
-// wall of that building facing the street nearest the pin. You can walk in
+// The building is the one at its OpenStreetMap point (a POI named "UJS
+// Language Institute"), or failing that at its Google Maps pin (35.6630908,
+// 139.7364197). The front is the wall of that building facing the street
+// nearest that point. You can walk in
 // (interiors/ujs.ts): a lobby with the reception window, and a classroom.
 
 /** The school's map pin in Roppongi's map meters (scripts/geo.mjs
@@ -32,9 +33,10 @@ interface SchoolPlan {
   door: InteriorPlace
 }
 
-/** The school's building: the one at the pin, or the nearest to it. */
+/** The school's building: the one at its map point, or the nearest to it. */
 function findSchool(map: GameMap, tiles: MapTile[]) {
-  const pin = PIN[map.id]
+  const poi = findPoi(tiles, /^UJS\b/)
+  const pin: [number, number] | undefined = poi ? [poi.poi.x, poi.poi.y] : PIN[map.id]
   if (!pin) return null
   let best: { tile: MapTile; b: Building; d: number } | null = null
   for (const tile of tiles) {

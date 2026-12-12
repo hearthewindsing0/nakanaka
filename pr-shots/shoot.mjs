@@ -21,6 +21,8 @@ await ctx.addInitScript(() => {
   localStorage.setItem('japango.wordHint', 'done')
 })
 const page = await ctx.newPage()
+// Classes run Monday to Friday: shoot on a Monday.
+await page.clock.install({ time: new Date('2026-12-14T10:29:00+09:00') })
 page.setDefaultTimeout(300000)
 page.on('pageerror', (e) => say('pageerror', e.message.slice(0, 300)))
 page.on('console', (m) => m.type() === 'error' && say('console', m.text().slice(0, 200)))
@@ -54,7 +56,8 @@ async function talkTo(f, name, from) {
 }
 const PIN = [1400.5, 1158.1]
 async function load(time, yaw, at) {
-  await page.goto(`${BASE}/?play&at=${at[0].toFixed(1)},${at[1].toFixed(1)}&yaw=${yaw}&time=${time}&weather=clear&dist=${phone ? 20 : 18}`, { waitUntil: 'domcontentloaded' })
+  await page.clock.setSystemTime(new Date(`2026-12-14T${time}:00+09:00`))
+  await page.goto(`${BASE}/?play&at=${at[0].toFixed(1)},${at[1].toFixed(1)}&yaw=${yaw}&weather=clear&dist=${phone ? 20 : 18}`, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => !!window.japango?.focus, null, { timeout: 300000 })
   await sleep(55000)
 }
@@ -78,7 +81,7 @@ if (!door) {
 }
 writeFileSync(`${OUT}/door.json`, JSON.stringify(door, null, 2))
 for (const yaw of YAWS) {
-  await load('10:30', yaw, [door.out.x, door.out.y])
+  await load('10:29', yaw, [door.out.x, door.out.y])
   await shot(`outside-yaw${yaw}`)
   await goUnder(door.in.x, door.in.y, door.z)
   await sleep(15000)
@@ -88,7 +91,7 @@ for (const yaw of YAWS) {
   await shot(`classroom-yaw${yaw}`)
 }
 // Talk to people, in class time.
-await load('10:30', TALK_YAW, [door.out.x, door.out.y])
+await load('10:29', TALK_YAW, [door.out.x, door.out.y])
 await goUnder(door.in.x, door.in.y, door.z)
 await sleep(15000)
 const list = await figs('room:ujs')

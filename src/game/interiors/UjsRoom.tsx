@@ -368,7 +368,7 @@ export function UjsRoom({ it, now }: { it: Interior; now: Date }) {
       <mesh position={[counter.a, counter.h / 2, counter.b]} material={mats.white} castShadow>
         <boxGeometry args={[counter.ha * 2, counter.h, counter.hb * 2]} />
       </mesh>
-      <mesh position={[counter.a, counter.h + 0.02, counter.b]} material={mats.dark}>
+      <mesh position={[counter.a, counter.h + 0.02, counter.b]} material={mats.frame}>
         <boxGeometry args={[counter.ha * 2 + 0.1, 0.04, counter.hb * 2 + 0.05]} />
       </mesh>
       <mesh position={[counter.a, counter.h + 0.08, counter.b - counter.hb * 0.5]} material={mats.steel}>
