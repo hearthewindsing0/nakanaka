@@ -10,6 +10,7 @@ import { donkiPlan } from './donki'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
+import { schoolTime, ujsPlan } from './ujs'
 import type { Role } from '../passersby'
 
 function seeded(seed: number) {
@@ -31,7 +32,7 @@ function uniform(id: string, shirt: string, female: boolean, bag = shirt): Look 
   return { ...look, shirt, pants: '#1b1f27', bag, backpack: false }
 }
 
-type Spot = { key: string; at: [number, number]; to: [number, number]; role: Role; female: boolean; group?: string; look?: (id: string, female: boolean) => Look }
+type Spot = { key: string; at: [number, number]; to: [number, number]; role: Role; female: boolean; group?: string; look?: (id: string, female: boolean) => Look; who?: Figure['who'] }
 
 /** Turn local spots into figures, dropping any that wouldn't fit (rooms
  *  are fitted to each building, so a spot can land in a wall). */
@@ -42,7 +43,7 @@ function place(it: Interior, spots: Spot[], toMap: (a: number, b: number) => [nu
     const [tx, ty] = toMap(...s.to)
     if (!standable(it, x, y, 0.15)) continue
     const id = `${it.id}:${s.key}`
-    out.push({ key: s.key, x, y, z: it.z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group })
+    out.push({ key: s.key, x, y, z: it.z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group, ...(s.who ? { who: s.who } : {}) })
   }
   return out
 }
@@ -136,8 +137,62 @@ function nact(it: Interior): Figure[] {
   return out
 }
 
+/** UJS's students (as of 2024 nearly all from China, plus an American).
+ *  They're learners, so they speak simple textbook Japanese. */
+const LEARNER = 'not a native speaker of Japanese: you speak simple textbook です/ます Japanese at about JLPT N3 level, a little slowly, with the odd small learner’s mistake, and now and then you ask the player for a word or switch to English when stuck'
+const STUDENTS: { key: string; female: boolean; who: NonNullable<Figure['who']> }[] = [
+  { key: 'wang', female: true, who: { family: '王', name: '芳', nameEn: 'Wang Fang', age: 21, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Shanghai, China, in Japan for eight months and aiming for a Japanese university; ${LEARNER}` } },
+  { key: 'chen', female: false, who: { family: '陳', name: '浩', nameEn: 'Chen Hao', age: 23, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Chengdu, China, studying for the JLPT N2 and working part-time at a konbini; ${LEARNER}` } },
+  { key: 'li', female: true, who: { family: '李', name: '雪', nameEn: 'Li Xue', age: 20, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Dalian, China, who loves anime and wants to study design at a Japanese vocational school; ${LEARNER}` } },
+  { key: 'emily', female: true, who: { family: '', name: 'エミリー・カーター', nameEn: 'Emily Carter', age: 26, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Portland, Oregon, USA, who quit her job to study in Tokyo for a year and is the only American in the class; ${LEARNER}` } },
+  { key: 'zhang', female: false, who: { family: '張', name: '偉', nameEn: 'Zhang Wei', age: 24, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Beijing, China, who wants to work at a Japanese IT company; ${LEARNER}` } },
+  { key: 'liu', female: true, who: { family: '劉', name: '佳', nameEn: 'Liu Jia', age: 22, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Guangzhou, China, who came for the food and stayed for the language; ${LEARNER}` } },
+]
+
+/** UJS Language Institute: the office at the reception window, and in
+ *  class time the teacher at the whiteboard with students practising in
+ *  pairs (standing, facing their partner, as in ペア練習). Between classes a
+ *  few students hang about; after school, only the office; at night and at
+ *  weekends nobody. */
+function ujs(it: Interior, now: Date): Figure[] {
+  const plan = ujsPlan(it.place)
+  const when = schoolTime(now)
+  if (when === 'closed') return []
+  const far = plan.side > 0 ? plan.room.a1 : plan.room.a0
+  const counter = plan.boxes.find((b) => b.kind === 'counter')!
+  const teacher = plan.boxes.find((b) => b.kind === 'teacher')!
+  const navy = (id: string, female: boolean) => uniform(id, '#1d4e89', female, '#1d4e89')
+  const smart = (id: string, female: boolean) => ({ ...guestLook(id, female), shirt: female ? '#c9b7d9' : '#e8eef5', pants: '#2d3440', backpack: false })
+  const spots: Spot[] = [{ key: 'office', at: [far - plan.side * 0.75, counter.b - counter.hb * 0.35], to: [0, counter.b], role: 'schoolStaff', female: true, look: navy }]
+  const student = (i: number, at: [number, number], to: [number, number], group?: string): Spot => ({ key: STUDENTS[i].key, at, to, role: 'student', female: STUDENTS[i].female, who: STUDENTS[i].who, group })
+  if (when === 'class') {
+    spots.push({ key: 'teacher', at: [teacher.a + 0.9, teacher.b + 0.6], to: [0, 0], role: 'teacher', female: true, look: smart })
+    plan.desks.slice(0, 3).forEach(([a, b], k) => {
+      const y = b - 0.8
+      spots.push(student(k * 2, [a - 0.38, y], [a + 0.38, y], `pair-${k}`))
+      spots.push(student(k * 2 + 1, [a + 0.38, y], [a - 0.38, y], `pair-${k}`))
+    })
+  } else if (when === 'break') {
+    spots.push({ key: 'teacher', at: [teacher.a, teacher.b + 0.6], to: [0, 0], role: 'teacher', female: true, look: smart })
+    const d = plan.desks[0]
+    if (d) {
+      spots.push(student(0, [d[0] - 0.3, d[1] - 0.9], [d[0] + 0.6, d[1] - 0.6], 'break'))
+      spots.push(student(3, [d[0] + 0.5, d[1] - 1.0], [d[0] - 0.3, d[1] - 0.8], 'break'))
+    }
+    // Someone reading the notice board in the lobby.
+    const nt = plan.signs.find(([k]) => k === 'notices')
+    const near = plan.side > 0 ? plan.room.a0 : plan.room.a1
+    if (nt) spots.push(student(1, [near + plan.side * 0.9, nt[2]], [near, nt[2]]))
+  } else {
+    const d = plan.desks[plan.desks.length - 1]
+    if (d) spots.push(student(4, [d[0], d[1] - 0.9], [d[0], d[1]]))
+  }
+  return place(it, spots, placeFrame(it.place))
+}
+
 /** The people in a place, by its id. */
-export function castOf(it: Interior): Figure[] {
+export function castOf(it: Interior, now = new Date()): Figure[] {
+  if (it.id === 'ujs') return ujs(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'donki') return donki(it)
   if (it.id === 'nact') return nact(it)

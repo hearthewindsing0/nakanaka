@@ -108,6 +108,22 @@
         "lat": 35.665476,
         "lon": 139.731101
       }
+    },
+    {
+      "id": "ujs",
+      "ja": "UJS日本語学校",
+      "en": "UJS Language Institute",
+      "life": "school",
+      "lat": 35.6630908,
+      "lon": 139.7364197,
+      "model": "src/game/landmarks/Ujs.tsx",
+      "interior": "src/game/interiors/ujs.ts",
+      "note": "A Japanese language school at 3-3-29 Roppongi since 1986, for students from abroad (mornings 9:00-12:30, afternoons 13:20-16:50, Monday to Friday). You can walk into the lobby and a classroom.",
+      "sources": [
+        "https://ujsli.jp/overview/",
+        "https://www.nisshinkyo.org/search/college.php?id=94",
+        "https://metropolisjapan.com/learn-japanese-at-ujs-language-institute/"
+      ]
     }
   ]
 }

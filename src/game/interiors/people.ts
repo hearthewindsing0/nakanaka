@@ -22,6 +22,8 @@ export interface Figure {
   group?: string
   /** Their job, where it isn't the role's usual one. */
   job?: string
+  /** Who they are, where it's set (the language school's students). */
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string }
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */

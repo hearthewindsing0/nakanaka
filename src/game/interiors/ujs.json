@@ -1,0 +1,48 @@
+{
+  "id": "ujs",
+  "name": "UJS日本語学校",
+  "nameEn": "UJS Language Institute",
+  "kind": "日本語学校",
+  "kindEn": "Japanese language school",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木3-3-29",
+  "hours": "午前クラス 9:00〜12:30・午後クラス 13:20〜16:50（月〜金）",
+  "hoursEn": "Morning classes 9:00–12:30, afternoon classes 13:20–16:50, Monday to Friday",
+  "door": {
+    "t": "UJS日本語学校",
+    "en": "UJS Language Institute",
+    "n": "日本語学校 (にほんごがっこう) is a Japanese language school. UJS has taught Japanese here in Roppongi since 1986. Students from abroad study full time, mornings or afternoons, for one or two years."
+  },
+  "enter": "Walk in through the glass door.",
+  "signs": {
+    "office": { "t": "受付・事務室", "en": "Reception and office", "n": "受付 (うけつけ) is reception and 事務室 (じむしつ) is the office. To ask something, start with すみません、ちょっといいですか？ (Excuse me, do you have a moment?)." },
+    "classroom": { "t": "教室", "en": "Classroom", "n": "教室 (きょうしつ) is a classroom: 教える (おしえる, to teach) + 室 (しつ, room). Class is 授業 (じゅぎょう), and a class of students is クラス." },
+    "timetable": { "t": "時間割", "en": "Timetable", "n": "時間割 (じかんわり) is a timetable. 午前クラス 9:00〜12:30, 午後クラス 13:20〜16:50, 月曜日から金曜日まで (Monday to Friday). New students start in January, April, July and October." },
+    "notices": { "t": "お知らせ", "en": "Notices", "n": "お知らせ (おしらせ) means notices or news. On the board: 日本語能力試験 (にほんごのうりょくしけん, the JLPT) 申込受付中 (applications open) and スピーチコンテスト (the school's speech contest)." },
+    "quiet": { "t": "授業中はお静かに", "en": "Class in progress: please be quiet", "n": "授業中 (じゅぎょうちゅう) means during class: 〜中 (ちゅう) is 'in the middle of'. お静かに (おしずかに) is the polite way to say 'quietly, please'." },
+    "board": { "t": "ホワイトボード", "en": "Whiteboard", "n": "Today's lesson is 〜たことがあります (I have done ... before): 日本の温泉に入ったことがあります (I have been in a Japanese hot spring). Make the た form of the verb, then add ことがあります. To ask: 〜たことがありますか？" },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is exit and 入口 (いりぐち) is entrance: 出る (でる) to go out, 入る (はいる) to go in." }
+  },
+  "board": {
+    "title": "第24課　〜たことがあります",
+    "lines": [
+      ["日本の温泉に入ったことがあります。", "I have been in a Japanese hot spring."],
+      ["富士山に登ったことがありますか？", "Have you ever climbed Mt. Fuji?"],
+      ["いいえ、まだ一度もありません。", "No, not even once yet."]
+    ],
+    "words": [
+      ["温泉", "おんせん"],
+      ["登る", "のぼる"],
+      ["一度も", "いちども"],
+      ["経験", "けいけん"]
+    ],
+    "homework": "宿題：ワークブック p.58〜59"
+  },
+  "sources": [
+    "https://ujsli.jp/overview/",
+    "https://www.nisshinkyo.org/search/college.php?id=94",
+    "https://metropolisjapan.com/learn-japanese-at-ujs-language-institute/"
+  ]
+}
