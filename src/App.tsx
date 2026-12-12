@@ -470,7 +470,9 @@ export default function App() {
   const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
-  const approachable = useApproachable(life, focus, chatting || seated)
+  // In a seat in class: nobody to walk up to (raise your hand instead).
+  const nearby = useApproachable(life, focus, chatting || seated)
+  const approachable = seated ? null : nearby
   useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)

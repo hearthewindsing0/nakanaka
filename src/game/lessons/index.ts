@@ -130,7 +130,8 @@ export function lessonOf(c: SchoolClass, date: Date): Lesson {
 }
 
 /** A line with the player's name put in. */
-export const withName = (s: string, name: string, nameEn: string) => s.replaceAll('{name}', name).replaceAll('{nameEn}', nameEn)
+export const withName = (s: string, name: string, nameEn: string) =>
+  name ? s.replaceAll('{name}', name).replaceAll('{nameEn}', nameEn || name) : s.replace(/\{name\}さん、?/g, '').replaceAll('{name}', 'わたし').replace(/\{nameEn\},? ?/g, '')
 
 /** What's said out loud: a line voiced ahead can't have the player's name
  *  in it, so a teacher calling on you ("{name}さん、…") says the rest (the

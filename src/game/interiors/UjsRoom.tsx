@@ -364,6 +364,7 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       dark: new THREE.MeshLambertMaterial({ color: '#2b2f33' }),
       frame: new THREE.MeshLambertMaterial({ color: '#b8bec3' }),
       panel: new THREE.MeshBasicMaterial({ color: '#f6fbff' }),
+      ceiling: new THREE.MeshLambertMaterial({ color: '#e9eaea' }),
       signs: tex.signs.map((map) => (map ? new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }) : null)),
     }
   }, [tex, room])
@@ -520,7 +521,7 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
               </mesh>
               {/* The classroom guide, on a stand against the side wall. */}
               {guide && (
-                <group position={[guide.a, 0, guide.b]} rotation-y={wallSide}>
+                <group position={[guide.a, 0, guide.b]} rotation-y={-wallSide}>
                   <mesh position={[0, 1.15, -0.02]} material={mats.guide}>
                     <planeGeometry args={[0.9, 1.44]} />
                   </mesh>
@@ -634,8 +635,13 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
               </mesh>
             ) : null,
           )}
+          {/* The ceiling: seen only from below (from your seat), so the
+              camera above still looks in. */}
+          <mesh rotation-x={Math.PI / 2} position={[(room.a0 + room.a1) / 2, WALL_H, D / 2]} material={mats.ceiling}>
+            <planeGeometry args={[room.a1 - room.a0, D]} />
+          </mesh>
           {lights.map(([a, b], i) => (
-            <mesh key={i} position={[a, WALL_H - 0.02, b]} rotation-x={Math.PI / 2} material={mats.panel}>
+            <mesh key={i} position={[a, WALL_H - 0.03, b]} rotation-x={Math.PI / 2} material={mats.panel}>
               <planeGeometry args={[0.6, 0.6]} />
             </mesh>
           ))}

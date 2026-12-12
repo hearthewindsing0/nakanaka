@@ -34,7 +34,7 @@ function me() {
   const a = loadAvatar()
   const woman = a?.gender === 'woman'
   const p = { id: `player:${playerId() ?? ''}`, gender: woman ? 'female' : 'male', age: 27 }
-  return { person: { ...p, voice: voiceFor(p) } as unknown as LifePerson, name: a?.kana || a?.name || 'あなた', nameEn: a?.name || 'you' }
+  return { person: { ...p, voice: voiceFor(p) } as unknown as LifePerson, name: a?.kana || a?.name || '', nameEn: a?.name || '' }
 }
 
 interface Who {
@@ -77,17 +77,21 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
   // Says a line (or holds it up to be read), then calls `done`.
   const say = (who: Who, ja: string, done: () => void, how: { me?: boolean } = {}) => {
     let off = false
+    const start = Date.now()
+    // Long enough to read, even when the voice is quick (or missing).
+    const least = readMs(ja) * 0.7
     const finish = () => {
       if (off) return
       off = true
       classLive.speaker = null
-      window.setTimeout(done, 650)
+      window.setTimeout(done, Math.max(650, least - (Date.now() - start)))
     }
-    classLive.speaker = how.me ? null : figureId(who.key)
-    const words = spokenOf(ja)
-    if (muted) window.setTimeout(finish, readMs(ja))
+    // (笑) and the like are read, not said.
+    const words = withName(spokenOf(ja), you.name, you.nameEn).replace(/（[^）]*）/g, '').trim()
+    classLive.speaker = how.me || !words ? null : figureId(who.key)
+    if (muted || !words) window.setTimeout(finish, readMs(ja))
     else {
-      void speak(withName(words, you.name, you.nameEn), who.person, finish, how.me ? { huh: true, me: true } : {})
+      void speak(words, who.person, finish, how.me ? { huh: true, me: true } : {})
       // Never stuck on a line that didn't play.
       window.setTimeout(finish, readMs(ja) + 6000)
     }
@@ -133,7 +137,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
     const mine = withName(c.ja, you.name, you.nameEn)
     // Your answer first, in your voice; then the teacher.
     pending.current = mine
-    say({ key: 'me', label: you.name, person: you.person }, mine, () => setReply({ mine, ok: !!c.ok }), { me: true })
+    say({ key: 'me', label: you.name || 'わたし', person: you.person }, mine, () => setReply({ mine, ok: !!c.ok }), { me: true })
   }
   const raiseHand = () => {
     const t = streetLive.get(SRC)?.().find((w) => w.id === figureId(`teacher-${cls.id}`))
@@ -142,19 +146,19 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
     const near: Approachable = { person, group: [person], walking: false, z: t.z, spots: () => [{ x: t.x, y: t.y }], where: () => ({ x: t.x, y: t.y }) }
     setPhase('asking')
     startChat(near)
-    const line = { ja: `はい、${you.name}さん、どうぞ。何ですか？`, en: `Yes, ${you.nameEn}, go ahead. What is it?` }
+    const line = you.name ? { ja: `はい、${you.name}さん、どうぞ。何ですか？`, en: `Yes, ${you.nameEn}, go ahead. What is it?` } : { ja: 'はい、どうぞ。何ですか？', en: 'Yes, go ahead. What is it?' }
     setChat((c) => c && { ...c, line, log: [{ who: 'npc', ja: line.ja }] })
   }
   const noQuestions = () => {
     pending.current = '大丈夫です。'
     setPhase('reply')
-    say({ key: 'me', label: you.name, person: you.person }, '大丈夫です。', next, { me: true })
+    say({ key: 'me', label: you.name || 'わたし', person: you.person }, '大丈夫です。', next, { me: true })
   }
   if (phase === 'asking') return null
   // What's up on screen: the line being said, or your answer.
   const shown =
     phase === 'reply' && !reply
-      ? { label: you.name, ja: pending.current, en: step?.ask?.find((c) => withName(c.ja, you.name, you.nameEn) === pending.current)?.en ?? 'No questions.', idx: 3 }
+      ? { label: you.name || 'わたし', ja: pending.current, en: step?.ask?.find((c) => withName(c.ja, you.name, you.nameEn) === pending.current)?.en ?? 'No questions.', idx: 3 }
       : phase === 'reply' && reply
         ? { label: whoSays(cls, 'teacher').label, ja: (reply.ok ? step?.right : step?.wrong)?.ja ?? '', en: (reply.ok ? step?.right : step?.wrong)?.en ?? '', idx: 0 }
         : phase === 'end'

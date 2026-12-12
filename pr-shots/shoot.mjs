@@ -1,6 +1,7 @@
 // One-off: screenshots of the UJS classes (the lobby and its guide, the
 // classrooms upstairs, sitting in on a lesson, asking reception) for the PR. Run against
 // `bun run dev` (dev build, so window.japango exists). Removed before review.
+// Run 2: ceiling over your seat, teacher beside the board, guide facing the room.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
 
