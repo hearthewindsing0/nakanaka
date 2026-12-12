@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [desktop, phone]
+        set: [outside]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -35,7 +35,8 @@ jobs:
       - name: Shoot
         run: node /tmp/pw/shoot.mjs ${{ matrix.set }}
         env:
-          YAWS: '180'
+          YAWS: '90,270'
+          OUTSIDE_ONLY: '1'
       - run: tail -50 /tmp/vite.log
         if: always()
       - uses: actions/upload-artifact@v4

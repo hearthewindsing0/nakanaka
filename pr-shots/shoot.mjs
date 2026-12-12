@@ -80,6 +80,16 @@ if (!door) {
   process.exit(0)
 }
 writeFileSync(`${OUT}/door.json`, JSON.stringify(door, null, 2))
+if (process.env.OUTSIDE_ONLY) {
+  for (const yaw of YAWS) {
+    for (const time of ['10:29', '18:30']) {
+      await load(time, yaw, [door.out.x, door.out.y])
+      await shot(`outside-${time.replace(':', '')}-yaw${yaw}`)
+    }
+  }
+  await browser.close()
+  process.exit(0)
+}
 for (const yaw of YAWS) {
   await load('10:29', yaw, [door.out.x, door.out.y])
   await shot(`outside-yaw${yaw}`)
