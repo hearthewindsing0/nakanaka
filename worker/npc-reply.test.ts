@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { forgetCast, modelRequest, npcReply, type AiEnv } from './npc-reply'
+import { forgetCast, modelRequest, npcReply, spokenSoFar, type AiEnv } from './npc-reply'
 import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
@@ -149,86 +149,65 @@ describe('a live reply', () => {
     globalThis.fetch = realFetch
   })
 
-  const answer = {
-    ja: 'いいですね！',
-    en: 'Nice!',
-    heard_en: 'Yes, that is right.',
-    heard_register: 'polite',
-    tip: '',
-    end: false,
-    tone: 'warm',
-    facts: [],
-    suggest: '',
-    easy: 'いいね！',
-    easy_en: 'Nice!',
-    romaji: 'Ii desu ne!',
-    easy_romaji: 'Ii ne!',
-    suggest_romaji: '',
-    suggest_en: '',
-    replies: [],
+  const answer = { ja: 'いいですね！', en: 'Nice!', heard_en: 'Yes, that is right.', heard_register: 'polite', tip: '', end: false, tone: 'warm', facts: [], suggest: '', easy: 'いいね！', easy_en: 'Nice!', romaji: 'Ii desu ne!', easy_romaji: 'Ii ne!', suggest_romaji: '', suggest_en: '', replies: [] }
+
+  /** The model's answer as the API streams it: what they say first, then
+   *  (only once their voice is being made) the rest. */
+  function modelStream(text: string, voicing: Promise<unknown>) {
+    const ev = (type: string, data: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`
+    const cut = text.indexOf(',"en"')
+    const enc = new TextEncoder()
+    return new ReadableStream<Uint8Array>({
+      async start(c) {
+        c.enqueue(enc.encode(ev('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0, cache_read_input_tokens: 2000 } } })))
+        c.enqueue(enc.encode(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })))
+        c.enqueue(enc.encode(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: text.slice(0, cut) } })))
+        await voicing
+        c.enqueue(enc.encode(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: text.slice(cut) } })))
+        c.enqueue(enc.encode(ev('content_block_stop', { index: 0 })))
+        c.enqueue(enc.encode(ev('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 10 } })))
+        c.enqueue(enc.encode(ev('message_stop', {})))
+        c.close()
+      },
+    })
   }
 
-  it('comes back with its voice inside, timings, and few trips to the database', async () => {
-    const sentToModel: unknown[] = []
+  function setup(waitForVoice = false) {
+    const sentToModel: { system: { cache_control?: unknown }[] }[] = []
+    let voiced: () => void = () => {}
+    const voicing = new Promise<void>((ok) => (voiced = ok))
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input)
       if (url.includes('/v1/messages')) {
         sentToModel.push(JSON.parse(String(init?.body ?? (await (input as Request).text()))))
-        return Response.json({
-          id: 'm',
-          type: 'message',
-          role: 'assistant',
-          model: 'claude-haiku-5-5',
-          content: [{ type: 'text', text: JSON.stringify(answer) }],
-          stop_reason: 'end_turn',
-          usage: {
-            input_tokens: 10,
-            output_tokens: 10,
-            cache_read_input_tokens: 2000,
-          },
-        })
+        return new Response(modelStream(JSON.stringify(answer), waitForVoice ? voicing : Promise.resolve()), { headers: { 'content-type': 'text/event-stream' } })
       }
-      if (url.includes('elevenlabs.io'))
-        return new Response(new Uint8Array([1, 2, 3, 4]), {
-          headers: { 'content-type': 'audio/mpeg' },
-        })
+      if (url.includes('elevenlabs.io')) {
+        voiced()
+        return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'audio/mpeg' } })
+      }
       throw new Error(`unexpected fetch ${url}`)
     }) as typeof fetch
     const db = fakeDb()
-    const data = fakeR2({
-      'voice/elevenlabs.json': JSON.stringify({ 冥鳴ひまり: { id: 'el-1' } }),
-    })
-    const env = {
-      DB: db,
-      DATA: data,
-      ANTHROPIC_API_KEY: 'k',
-      ANTHROPIC_BASE_URL: 'https://api.anthropic.test',
-      ELEVENLABS_API_KEY: 'x',
-    } as unknown as AiEnv
+    const data = fakeR2({ 'voice/elevenlabs.json': JSON.stringify({ 冥鳴ひまり: { id: 'el-1' } }) })
+    const env = { DB: db, DATA: data, ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: 'https://api.anthropic.test', ELEVENLABS_API_KEY: 'x' } as unknown as AiEnv
     const waits: Promise<unknown>[] = []
-    const ctx = {
-      waitUntil: (p: Promise<unknown>) => waits.push(p),
-    } as unknown as ExecutionContext
-    const req = new Request('https://nakanaka.app/api/ai/reply', {
-      method: 'POST',
-      headers: {
-        origin: 'https://nakanaka.app',
-        'content-type': 'application/json',
-        'cf-connecting-ip': '203.0.113.9',
-      },
-      body: JSON.stringify({
-        player: '00000000-0000-4000-8000-000000000001',
-        ...request(),
-      }),
-    })
-    const res = await npcReply(req, env, new URL(req.url), ctx)
-    const body = (await res.json()) as {
-      reply: { ja: string }
-      voiced: string
-      audio?: string
-      timing: Record<string, number>
-      allowance: { left: number }
+    const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) } as unknown as ExecutionContext
+    const post = (extra: object = {}) => {
+      const req = new Request('https://nakanaka.app/api/ai/reply', {
+        method: 'POST',
+        headers: { origin: 'https://nakanaka.app', 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },
+        body: JSON.stringify({ player: '00000000-0000-4000-8000-000000000001', ...request(), ...extra }),
+      })
+      return npcReply(req, env, new URL(req.url), ctx)
     }
+    return { db, data, waits, sentToModel, post }
+  }
+
+  it('comes back with its voice inside, timings, and few trips to the database', async () => {
+    const { db, data, waits, sentToModel, post } = setup()
+    const res = await post()
+    const body = (await res.json()) as { reply: { ja: string }; voiced: string; audio?: string; timing: Record<string, number>; allowance: { left: number } }
     expect(res.status).toBe(200)
     expect(body.reply.ja).toBe('いいですね！')
     expect(body.voiced).toBe('ok')
@@ -240,10 +219,31 @@ describe('a live reply', () => {
     await Promise.all(waits)
     expect([...data.kept.keys()].some((k) => k.includes('elevenlabs'))).toBe(true)
     // The prompt went with cache markers.
-    expect((sentToModel[0] as { system: { cache_control?: unknown }[] }).system[0].cache_control).toEqual({ type: 'ephemeral' })
-    // Before: ~8 trips before the AI was even asked. Now: the abuse check
-    // with the minute limit, the free counters, the voice counter, and the
-    // allowance's counts (asked at once, while the AI writes).
+    expect(sentToModel[0].system[0].cache_control).toEqual({ type: 'ephemeral' })
+    // Before: ~8 trips one after another before the AI was even asked.
     expect(db.trips).toBeLessThanOrEqual(12)
+  })
+
+  it('streamed: says their line, with its voice, while the rest is still being written', async () => {
+    const { post } = setup(true)
+    const res = await post({ stream: true })
+    expect(res.headers.get('content-type')).toContain('ndjson')
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; ja?: string; audio?: string; reply?: { ja: string; en: string }; timing?: Record<string, number>; allowance?: { left: number } })
+    expect(events.map((e) => e.type)).toEqual(['line', 'done'])
+    expect(events[0]).toEqual({ type: 'line', ja: 'いいですね！', audio: btoa(String.fromCharCode(1, 2, 3, 4)) })
+    // (The model's stream waited for the voice to start before writing the
+    // rest, so the line can only have come before the English.)
+    expect(events[1].reply).toMatchObject({ ja: 'いいですね！', en: 'Nice!' })
+    expect(Object.keys(events[1].timing!)).toContain('first-line')
+    expect(events[1].allowance!.left).toBe(29)
+  })
+
+  it('knows when what they say is fully written', () => {
+    expect(spokenSoFar('{"ja":"いいで')).toBeNull()
+    expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
+    expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
   })
 })
