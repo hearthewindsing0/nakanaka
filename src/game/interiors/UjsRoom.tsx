@@ -1,12 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
-import { UJS, ujsPlan, type SignKey } from './ujs'
+import { FLOOR_H, LEVELS, UJS, guideText, ujsPlan, type PlanSign } from './ujs'
+import { CLASSES, lessonOf, type SchoolClass } from '../lessons'
+import type { Focus } from '../World'
 
-// Inside UJS日本語学校: a cutaway of the ground floor with low walls so the
-// camera can see in. The lobby has the reception window (受付), a bookcase
-// of textbooks, the notice board and the timetable; through the doorway is
-// the classroom, with two-person desks in rows facing the whiteboard, the
+// Inside UJS日本語学校: a cutaway of each floor with no ceiling so the
+// camera can see in. The lobby has the reception desk (受付), the classroom
+// guide (教室案内), a bookcase of textbooks, the notice board and the
+// timetable; up the stairs, a classroom on each floor, with two-person
+// desks in rows facing the whiteboard (today's lesson on it), the
 // teacher's desk, a hiragana chart and a clock, under flat ceiling lights.
 
 const WALL_H = 2.5
@@ -71,9 +75,12 @@ function boardDate(now: Date) {
   return `${get('month')}月${get('day')}日（${get('weekday')}）`
 }
 
-/** Today's lesson on the whiteboard, in marker pen. */
-function whiteboardTex(now: Date) {
-  const b = UJS.board
+/** Today's lesson on the whiteboard, in marker pen: the date, the
+ *  lesson's title and example sentences, new words down the right, and the
+ *  room and level in the corner. */
+function whiteboardTex(now: Date, cls: SchoolClass) {
+  const l = lessonOf(cls, now)
+  const b = l.board
   return canvasTexture(1024, 400, (c) => {
     c.fillStyle = '#fbfcfc'
     c.fillRect(0, 0, 1024, 400)
@@ -83,28 +90,63 @@ function whiteboardTex(now: Date) {
     c.textBaseline = 'top'
     c.fillStyle = '#1f2a36'
     c.font = `600 26px ${HAND}`
-    c.fillText(boardDate(now), 30, 26)
+    c.fillText(`${boardDate(now)}　${cls.room}　${cls.level}（${cls.jlpt}）`, 30, 26)
     c.fillStyle = '#1b4fb5'
-    c.font = `800 40px ${HAND}`
-    c.fillText(b.title, 30, 66)
+    c.font = `800 ${b.title.length > 16 ? 32 : 40}px ${HAND}`
+    c.fillText(b.title, 30, 66, 700)
     b.lines.forEach(([ja], i) => {
-      c.fillStyle = i === 2 ? '#c0392b' : '#1f2a36'
-      c.font = `600 34px ${HAND}`
-      c.fillText(`${i + 1}. ${ja}`, 40, 134 + i * 58)
+      c.fillStyle = i === b.lines.length - 1 ? '#c0392b' : '#1f2a36'
+      c.font = `600 ${ja.length > 20 ? 26 : 32}px ${HAND}`
+      c.fillText(`${i + 1}. ${ja}`, 40, 134 + i * 58, 690)
     })
-    // New words down the right, with readings.
     c.fillStyle = '#1f7a3a'
     c.font = `700 26px ${HAND}`
     c.fillText('ことば', 760, 26)
     b.words.forEach(([w, r], i) => {
-      c.font = `600 30px ${HAND}`
-      c.fillText(w, 760, 66 + i * 52)
+      c.font = `600 ${w.length > 3 ? 24 : 30}px ${HAND}`
+      c.fillText(w, 760, 66 + i * 52, 120)
       c.font = `500 20px ${HAND}`
-      c.fillText(r, 880, 74 + i * 52)
+      c.fillText(r, 890, 74 + i * 52, 120)
     })
     c.fillStyle = '#c0392b'
-    c.font = `700 26px ${HAND}`
-    c.fillText(b.homework, 40, 336)
+    c.font = `700 24px ${HAND}`
+    c.fillText(`ポイント：${l.point}`, 40, 336, 940)
+  })
+}
+
+/** 教室案内: the classroom guide in the lobby, a floor to a row. */
+function guideTex() {
+  const g = guideText()
+  return canvasTexture(320, 512, (c) => {
+    c.fillStyle = '#f7f8f9'
+    c.fillRect(0, 0, 320, 512)
+    c.fillStyle = NAVY
+    c.fillRect(0, 0, 320, 70)
+    c.fillStyle = '#fff'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = `800 38px ${GOTHIC}`
+    c.fillText('教室案内', 160, 30)
+    c.font = `600 14px ${GOTHIC}`
+    c.fillText('CLASSROOM GUIDE', 160, 58)
+    const colors = ['#7b3fb5', '#c0392b', '#e67e22', '#2e8b57', '#4a5560']
+    g.rows.forEach((row, i) => {
+      const y = 92 + i * 82
+      const [fl, ...rest] = row.split('　')
+      c.fillStyle = colors[i] ?? '#4a5560'
+      c.fillRect(14, y, 64, 64)
+      c.fillStyle = '#fff'
+      c.font = `800 30px ${GOTHIC}`
+      c.fillText(fl, 46, y + 33)
+      c.textAlign = 'left'
+      c.fillStyle = '#1f2a36'
+      c.font = `800 24px ${GOTHIC}`
+      c.fillText(rest.slice(0, 2).join(' '), 90, y + 20, 220)
+      c.font = `600 19px ${GOTHIC}`
+      c.fillStyle = '#4a5560'
+      c.fillText(rest.slice(2).join(' '), 90, y + 48, 220)
+      c.textAlign = 'center'
+    })
   })
 }
 
@@ -261,28 +303,46 @@ function clockTex(now: Date) {
 }
 
 /** Signs that hang from the ceiling (the rest are on the walls). */
-const HANGING: SignKey[] = ['office', 'classroom', 'quiet', 'exit']
+const HANGING: PlanSign['key'][] = ['office', 'exit', 'stairs', 'room']
 
-export function UjsRoom({ it, now }: { it: Interior; now: Date }) {
+/** The school, all five floors: the lobby on the ground floor and a
+ *  classroom on each floor above, joined by the stairs. Only your floor and
+ *  the ones just below it show (like the station floors), so the camera
+ *  looks down into the room you're in. */
+export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: React.RefObject<Focus> }) {
   const plan = useMemo(() => ujsPlan(it.place), [it.place])
-  const { room, side } = plan
-  const near = side > 0 ? room.a0 : room.a1
+  const { room, main, lanes, flight, side } = plan
+  const D = room.b1
+  const re = side > 0 ? room.a1 : room.a0
   const minute = Math.floor(now.getTime() / 60000)
+  // The whiteboards change with the lesson (twice a day) and the date.
+  const boardKey = `${boardDate(now)}:${CLASSES.map((c) => lessonOf(c, now).id).join()}`
+  const boards = useMemo(
+    () => Object.fromEntries(CLASSES.map((c) => [c.id, whiteboardTex(now, c)])) as Record<string, THREE.Texture>,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boardKey],
+  )
+  useEffect(() => () => Object.values(boards).forEach((t) => t.dispose()), [boards])
+  const clock = useMemo(() => clockTex(new Date(minute * 60000)), [minute])
+  useEffect(() => () => clock.dispose(), [clock])
   const tex = useMemo(
     () => ({
       floor: floorTex(),
       wall: wallTex(),
-      board: whiteboardTex(new Date(minute * 60000)),
       timetable: timetableTex(),
       notices: noticesTex(),
       kana: kanaTex(),
       books: booksTex(),
-      clock: clockTex(new Date(minute * 60000)),
-      signs: plan.signs.map(([k]) => signTex(UJS.signs[k].t, UJS.signs[k].en)),
+      guide: guideTex(),
+      signs: plan.signs.map((s) => {
+        if (!HANGING.includes(s.key)) return null
+        const d = s.key === 'room' || s.key === 'stairs' ? { t: s.t ?? UJS.signs.stairs.t, en: s.en ?? UJS.signs.stairs.en } : UJS.signs[s.key]
+        return signTex(d.t, d.en)
+      }),
     }),
-    [plan, minute],
+    [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.timetable, tex.notices, tex.kana, tex.books, tex.clock, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.timetable, tex.notices, tex.kana, tex.books, tex.guide, ...tex.signs].forEach((t) => t?.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2.4, (room.b1 - room.b0) / 2.4)
     const basic = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide })
@@ -290,206 +350,303 @@ export function UjsRoom({ it, now }: { it: Interior; now: Date }) {
       floor: new THREE.MeshLambertMaterial({ map: tex.floor }),
       wall: new THREE.MeshLambertMaterial({ map: tex.wall }),
       glass: new THREE.MeshLambertMaterial({ color: '#b5cfd8', transparent: true, opacity: 0.32, side: THREE.DoubleSide }),
-      board: new THREE.MeshBasicMaterial({ map: tex.board, side: THREE.DoubleSide }),
       timetable: basic(tex.timetable),
       notices: basic(tex.notices),
       kana: basic(tex.kana),
+      guide: new THREE.MeshBasicMaterial({ map: tex.guide, side: THREE.DoubleSide }),
       books: new THREE.MeshLambertMaterial({ map: tex.books }),
-      clock: new THREE.MeshBasicMaterial({ map: tex.clock, transparent: true }),
       white: new THREE.MeshLambertMaterial({ color: '#f4f4f2' }),
       deskTop: new THREE.MeshLambertMaterial({ color: '#e9e2d2' }),
       wood: new THREE.MeshLambertMaterial({ color: '#a77b52' }),
+      step: new THREE.MeshLambertMaterial({ color: '#c9c4ba' }),
       steel: new THREE.MeshLambertMaterial({ color: '#8e979e' }),
       chair: new THREE.MeshLambertMaterial({ color: '#4f6d8a' }),
       dark: new THREE.MeshLambertMaterial({ color: '#2b2f33' }),
       frame: new THREE.MeshLambertMaterial({ color: '#b8bec3' }),
       panel: new THREE.MeshBasicMaterial({ color: '#f6fbff' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
+      signs: tex.signs.map((map) => (map ? new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }) : null)),
     }
   }, [tex, room])
+  const boardMats = useMemo(() => Object.fromEntries(Object.entries(boards).map(([k, t]) => [k, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })])) as Record<string, THREE.Material>, [boards])
+  const clockMat = useMemo(() => new THREE.MeshBasicMaterial({ map: clock, transparent: true }), [clock])
   useEffect(
     () => () => {
-      for (const m of Object.values(mats)) for (const x of Array.isArray(m) ? m : [m]) x.dispose()
+      for (const m of [...Object.values(mats), ...Object.values(boardMats), clockMat]) for (const x of Array.isArray(m) ? m : [m]) x?.dispose()
     },
-    [mats],
+    [mats, boardMats, clockMat],
   )
-  // Walls: glass at the front (with the door gap), white round the rest,
-  // and the partition between the lobby and the classroom.
+  const sa0 = Math.min(lanes[0][0], lanes[1][0])
+  const sa1 = Math.max(lanes[0][1], lanes[1][1])
+  const inner = plan.stair > 0 ? sa0 : sa1
+  const laneSplit = plan.stair > 0 ? lanes[0][0] : lanes[0][1]
+  // Walls on every floor: glass along the front (the door on the ground
+  // floor), white round the rest; a low wall between the rooms and the
+  // stairwell, and a rail between the two flights.
   const walls = useMemo(() => {
-    const runs: [number, number, number, number, 'glass' | 'wall' | 'partition'][] = [
-      [room.a0, room.b0, plan.door.a0, room.b0, 'glass'],
-      [plan.door.a1, room.b0, room.a1, room.b0, 'glass'],
-      [room.a0, room.b1, room.a1, room.b1, 'wall'],
-      [room.a0, room.b0, room.a0, room.b1, 'wall'],
-      [room.a1, room.b0, room.a1, room.b1, 'wall'],
-    ]
-    for (const p of plan.boxes) if (p.kind === 'partition') runs.push([p.a - p.ha, p.b, p.a + p.ha, p.b, 'partition'])
-    return runs.map(([a0, b0, a1, b1, kind]) => {
-      const len = Math.hypot(a1 - a0, b1 - b0) + (kind === 'partition' ? 0 : 0.2)
-      let mat: THREE.Material = mats.glass
-      if (kind !== 'glass') {
-        const m = mats.wall.clone()
-        m.map = mats.wall.map!.clone()
-        m.map.repeat.set(len / 2, 1)
-        m.map.needsUpdate = true
-        mat = m
+    const out: { level: number; a: number; b: number; len: number; h: number; ry: number; mat: THREE.Material; kind: string; thick: number }[] = []
+    for (let k = 0; k < LEVELS; k++) {
+      type Run = [number, number, number, number, 'glass' | 'wall' | 'rail']
+      const front: Run[] =
+        k === 0
+          ? [
+              [room.a0, room.b0, plan.door.a0, room.b0, 'glass'],
+              [plan.door.a1, room.b0, room.a1, room.b0, 'glass'],
+            ]
+          : [[room.a0, room.b0, room.a1, room.b0, 'glass']]
+      const runs: Run[] = [
+        ...front,
+        [room.a0, room.b1, room.a1, room.b1, 'wall'],
+        [room.a0, room.b0, room.a0, room.b1, 'wall'],
+        [room.a1, room.b0, room.a1, room.b1, 'wall'],
+        [inner, flight.b0, inner, flight.b1, 'rail'],
+        [laneSplit, flight.b0, laneSplit, flight.b1, 'rail'],
+      ]
+      for (const [a0, b0, a1, b1, kind] of runs) {
+        const len = Math.hypot(a1 - a0, b1 - b0) + (kind === 'wall' ? 0.2 : 0)
+        let mat: THREE.Material = mats.glass
+        if (kind === 'wall') {
+          const m = mats.wall.clone()
+          m.map = mats.wall.map!.clone()
+          m.map.repeat.set(len / 2, 1)
+          m.map.needsUpdate = true
+          mat = m
+        } else if (kind === 'rail') mat = mats.white
+        const h = kind === 'glass' ? WALL_H + 0.25 : kind === 'rail' ? 1.0 : WALL_H
+        out.push({ level: k, a: (a0 + a1) / 2, b: (b0 + b1) / 2, len, h, ry: -Math.atan2(b1 - b0, a1 - a0), mat, kind, thick: kind === 'glass' ? 0.06 : kind === 'rail' ? 0.08 : 0.2 })
       }
-      const h = kind === 'glass' ? WALL_H + 0.4 : kind === 'partition' ? WALL_H - 0.3 : WALL_H
-      return { a: (a0 + a1) / 2, b: (b0 + b1) / 2, len, h, ry: -Math.atan2(b1 - b0, a1 - a0), mat, kind, thick: kind === 'glass' ? 0.06 : kind === 'partition' ? 0.14 : 0.2 }
-    })
-  }, [room, plan, mats])
-  useEffect(() => () => walls.forEach((w) => w.kind !== 'glass' && ((w.mat as THREE.MeshLambertMaterial).map?.dispose(), w.mat.dispose())), [walls])
+    }
+    return out
+  }, [room, plan, mats, inner, laneSplit, flight])
+  useEffect(() => () => walls.forEach((w) => w.kind === 'wall' && ((w.mat as THREE.MeshLambertMaterial).map?.dispose(), w.mat.dispose())), [walls])
   const lights = useMemo(() => {
     const out: [number, number][] = []
-    for (let a = room.a0 + 1.5; a < room.a1 - 0.8; a += 2.6) for (let b = 1.4; b < room.b1 - 0.6; b += 2.4) out.push([a, b])
+    for (let a = main.a0 + 1.2; a < main.a1 - 0.6; a += 2.4) for (let b = 1.4; b < D - 0.6; b += 2.4) out.push([a, b])
     return out
-  }, [room])
+  }, [main, D])
+  // Each flight of stairs: steps on a sloping slab, from one floor to the next.
+  const steps = useMemo(() => {
+    const n = 15
+    const run = flight.b1 - flight.b0
+    return Array.from({ length: LEVELS - 1 }, (_, k) => {
+      const lane = lanes[k % 2]
+      const am = (lane[0] + lane[1]) / 2
+      const w = lane[1] - lane[0] - 0.06
+      const dir = k % 2 ? -1 : 1
+      const start = k % 2 ? flight.b1 : flight.b0
+      return {
+        k,
+        am,
+        w,
+        tread: run / n,
+        riser: FLOOR_H / n,
+        list: Array.from({ length: n }, (_, i) => [start + dir * (i + 0.5) * (run / n), (i + 1) * (FLOOR_H / n)] as [number, number]),
+        slab: { b: start + (dir * run) / 2, y: FLOOR_H / 2 - 0.12, len: Math.hypot(run, FLOOR_H), tilt: -dir * Math.atan2(FLOOR_H, run) },
+      }
+    })
+  }, [flight, lanes])
+  const levelRefs = useRef<(THREE.Group | null)[]>([])
+  const lightRef = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const rel = (focus.current.z ?? it.z) - it.z
+    levelRefs.current.forEach((g, k) => {
+      if (g) g.visible = k * FLOOR_H <= rel + 1.2 && k * FLOOR_H >= rel - 3.2
+    })
+    if (lightRef.current) lightRef.current.position.y = Math.max(0, Math.min(LEVELS - 1, Math.round(rel / FLOOR_H))) * FLOOR_H
+  })
   const wb = plan.whiteboard
-  // The hiragana chart on the classroom's side wall (the one away from the
-  // reception), and the clock above the whiteboard.
-  const classMid = plan.partition ? (plan.lobby + room.b1) / 2 : room.b1 * 0.6
-  const counter = plan.boxes.find((b) => b.kind === 'counter')!
-  const shelf = plan.boxes.find((b) => b.kind === 'shelf')
-  const signAt = (k: SignKey) => plan.signs.find(([key]) => key === k)
+  const signAt = (k: PlanSign['key']) => plan.signs.find((s) => s.key === k)
   const tt = signAt('timetable')
   const nt = signAt('notices')
+  const lobby = plan.levels[0]
+  const counter = lobby.boxes.find((b) => b.kind === 'counter')!
+  const shelf = lobby.boxes.find((b) => b.kind === 'shelf')
+  const guide = lobby.boxes.find((b) => b.kind === 'guide')
+  const wallSide = (side * Math.PI) / 2
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.01, (room.b0 + room.b1) / 2]} material={mats.floor} receiveShadow>
-        <planeGeometry args={[room.a1 - room.a0, room.b1 - room.b0]} />
-      </mesh>
-      {walls.map((w, i) => (
-        <mesh key={i} position={[w.a, w.h / 2, w.b]} rotation-y={w.ry} material={w.mat}>
-          <boxGeometry args={[w.len, w.h, w.thick]} />
-        </mesh>
-      ))}
-      {/* Reception window: a white counter with a dark top, a bell and a
-          tray of forms; the office desk behind it. */}
-      <mesh position={[counter.a, counter.h / 2, counter.b]} material={mats.white} castShadow>
-        <boxGeometry args={[counter.ha * 2, counter.h, counter.hb * 2]} />
-      </mesh>
-      <mesh position={[counter.a, counter.h + 0.02, counter.b]} material={mats.frame}>
-        <boxGeometry args={[counter.ha * 2 + 0.1, 0.04, counter.hb * 2 + 0.05]} />
-      </mesh>
-      <mesh position={[counter.a, counter.h + 0.08, counter.b - counter.hb * 0.5]} material={mats.steel}>
-        <sphereGeometry args={[0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-      </mesh>
-      <mesh position={[counter.a, counter.h + 0.06, counter.b + counter.hb * 0.4]} material={mats.white}>
-        <boxGeometry args={[0.3, 0.04, 0.22]} />
-      </mesh>
-      <group position={[(counter.a + (side > 0 ? room.a1 : room.a0)) / 2 + side * 0.15, 0, counter.b + 0.2]}>
-        <mesh position={[0, 0.36, 0]} material={mats.wood}>
-          <boxGeometry args={[0.6, 0.72, 1.2]} />
-        </mesh>
-        <mesh position={[0, 0.88, 0.1]} rotation-y={(-side * Math.PI) / 2} material={mats.dark}>
-          <boxGeometry args={[0.4, 0.28, 0.03]} />
-        </mesh>
-      </group>
-      {/* Bookcase of textbooks. */}
-      {shelf && (
-        <mesh position={[shelf.a, shelf.h / 2, shelf.b]} material={[mats.wood, mats.wood, mats.wood, mats.wood, mats.wood, mats.wood].map((m, i) => (i === (side > 0 ? 0 : 1) ? mats.books : m))}>
-          <boxGeometry args={[shelf.ha * 2, shelf.h, shelf.hb * 2]} />
-        </mesh>
-      )}
-      {/* Timetable and notice board on the lobby's side wall. */}
-      {tt && (
-        <mesh position={[near + side * 0.12, 1.5, tt[2]]} rotation-y={(side * Math.PI) / 2} material={mats.timetable}>
-          <planeGeometry args={[0.6, 0.75]} />
-        </mesh>
-      )}
-      {nt && (
-        <mesh position={[near + side * 0.12, 1.45, nt[2]]} rotation-y={(side * Math.PI) / 2} material={mats.notices}>
-          <planeGeometry args={[1.2, 0.8]} />
-        </mesh>
-      )}
-      {/* The whiteboard on the back wall, on its aluminium frame and tray. */}
-      <mesh position={[wb.a, 1.45, room.b1 - 0.12]} rotation-y={Math.PI} material={mats.board}>
-        <planeGeometry args={[wb.w, wb.w * 0.39]} />
-      </mesh>
-      <mesh position={[wb.a, 1.45 - wb.w * 0.195 - 0.03, room.b1 - 0.17]} material={mats.frame}>
-        <boxGeometry args={[wb.w, 0.04, 0.1]} />
-      </mesh>
-      {/* The projector screen box above it, rolled up. */}
-      <mesh position={[wb.a, WALL_H - 0.1, room.b1 - 0.2]} rotation-z={Math.PI / 2} material={mats.white}>
-        <cylinderGeometry args={[0.07, 0.07, wb.w * 0.8, 10]} />
-      </mesh>
-      <mesh position={[wb.a + Math.min(1.4, wb.w / 2 + 0.6), WALL_H - 0.35, room.b1 - 0.13]} rotation-y={Math.PI} material={mats.clock}>
-        <circleGeometry args={[0.18, 24]} />
-      </mesh>
-      {/* Hiragana chart on the classroom's side wall. */}
-      <mesh position={[near + side * 0.12, 1.5, classMid]} rotation-y={(side * Math.PI) / 2} material={mats.kana}>
-        <planeGeometry args={[1.5, 0.88]} />
-      </mesh>
-      {plan.boxes.map((s, i) => {
-        if (s.kind === 'teacher')
-          return (
-            <group key={i} position={[s.a, 0, s.b]}>
-              <mesh position={[0, s.h / 2, 0]} material={mats.wood} castShadow>
-                <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
-              </mesh>
-              {/* Laptop for the projector, and a stack of handouts. */}
-              <mesh position={[0.2, s.h + 0.01, 0]} material={mats.dark}>
-                <boxGeometry args={[0.34, 0.02, 0.24]} />
-              </mesh>
-              <mesh position={[0.2, s.h + 0.12, 0.11]} rotation-x={-0.3} material={mats.dark}>
-                <boxGeometry args={[0.34, 0.22, 0.015]} />
-              </mesh>
-              <mesh position={[-0.3, s.h + 0.04, 0]} material={mats.white}>
-                <boxGeometry args={[0.21, 0.06, 0.3]} />
-              </mesh>
-            </group>
-          )
-        if (s.kind !== 'desk') return null
-        return (
-          <group key={i} position={[s.a, 0, s.b]}>
-            <mesh position={[0, s.h, 0]} material={mats.deskTop} castShadow>
-              <boxGeometry args={[s.ha * 2, 0.04, s.hb * 2]} />
+      {plan.levels.map((lv) => (
+        <group key={lv.level} position-y={lv.z} ref={(g) => void (levelRefs.current[lv.level] = g)}>
+          {/* The floor: the rooms, and the landings either end of the stairs. */}
+          <mesh rotation-x={-Math.PI / 2} position={[(main.a0 + main.a1) / 2, 0.01, D / 2]} material={mats.floor} receiveShadow>
+            <planeGeometry args={[main.a1 - main.a0, D]} />
+          </mesh>
+          {[
+            [0, flight.b0],
+            [flight.b1, D],
+          ].map(([b0, b1], i) => (
+            <mesh key={i} rotation-x={-Math.PI / 2} position={[(sa0 + sa1) / 2, 0.01, (b0 + b1) / 2]} material={mats.floor} receiveShadow>
+              <planeGeometry args={[sa1 - sa0, b1 - b0]} />
             </mesh>
-            {[-1, 1].map((k) => (
-              <mesh key={k} position={[k * (s.ha - 0.05), s.h / 2, 0]} material={mats.steel}>
-                <boxGeometry args={[0.04, s.h, s.hb * 1.6]} />
+          ))}
+          {walls
+            .filter((w) => w.level === lv.level)
+            .map((w, i) => (
+              <mesh key={i} position={[w.a, w.h / 2, w.b]} rotation-y={w.ry} material={w.mat}>
+                <boxGeometry args={[w.len, w.h, w.thick]} />
               </mesh>
             ))}
-            {/* Two chairs, tucked in (everyone is up for pair practice). */}
-            {[-0.3, 0.3].map((k) => (
-              <group key={k} position={[k, 0, -s.hb - 0.15]}>
-                <mesh position={[0, 0.44, 0]} material={mats.chair}>
-                  <boxGeometry args={[0.4, 0.05, 0.4]} />
-                </mesh>
-                <mesh position={[0, 0.7, -0.19]} material={mats.chair}>
-                  <boxGeometry args={[0.4, 0.4, 0.04]} />
-                </mesh>
-                <mesh position={[0, 0.22, 0]} material={mats.steel}>
-                  <boxGeometry args={[0.3, 0.44, 0.3]} />
+          {steps
+            .filter((f) => f.k === lv.level)
+            .map((f) => (
+              <group key={f.k}>
+                {f.list.map(([b, y], i) => (
+                  <mesh key={i} position={[f.am, y - f.riser / 2, b]} material={mats.step} castShadow receiveShadow>
+                    <boxGeometry args={[f.w, f.riser, f.tread + 0.01]} />
+                  </mesh>
+                ))}
+                <mesh position={[f.am, f.slab.y, f.slab.b]} rotation-x={f.slab.tilt} material={mats.white}>
+                  <boxGeometry args={[f.w, 0.1, f.slab.len]} />
                 </mesh>
               </group>
             ))}
-            {/* Textbook and notebook. */}
-            <mesh position={[-0.3, s.h + 0.03, 0]} material={mats.books}>
-              <boxGeometry args={[0.21, 0.02, 0.28]} />
+          {lv.level === 0 ? (
+            <>
+              {/* Reception: a white desk across the back, facing the door,
+                  with a bell and a tray of forms. */}
+              <mesh position={[counter.a, counter.h / 2, counter.b]} material={mats.white} castShadow>
+                <boxGeometry args={[counter.ha * 2, counter.h, counter.hb * 2]} />
+              </mesh>
+              <mesh position={[counter.a, counter.h + 0.02, counter.b]} material={mats.frame}>
+                <boxGeometry args={[counter.ha * 2 + 0.1, 0.04, counter.hb * 2 + 0.05]} />
+              </mesh>
+              <mesh position={[counter.a - counter.ha * 0.5, counter.h + 0.08, counter.b - counter.hb * 0.4]} material={mats.steel}>
+                <sphereGeometry args={[0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              </mesh>
+              <mesh position={[counter.a + counter.ha * 0.6, counter.h + 0.06, counter.b]} material={mats.white}>
+                <boxGeometry args={[0.3, 0.04, 0.22]} />
+              </mesh>
+              <mesh position={[counter.a + counter.ha * 0.1, counter.h + 0.17, counter.b + 0.12]} rotation-x={-0.2} material={mats.dark}>
+                <boxGeometry args={[0.42, 0.28, 0.03]} />
+              </mesh>
+              {/* The classroom guide, on a stand against the side wall. */}
+              {guide && (
+                <group position={[guide.a, 0, guide.b]} rotation-y={wallSide}>
+                  <mesh position={[0, 1.15, -0.02]} material={mats.guide}>
+                    <planeGeometry args={[0.9, 1.44]} />
+                  </mesh>
+                  <mesh position={[0, 1.15, -0.06]} material={mats.frame}>
+                    <boxGeometry args={[0.98, 1.52, 0.05]} />
+                  </mesh>
+                </group>
+              )}
+              {shelf && (
+                <mesh position={[shelf.a, shelf.h / 2, shelf.b]} material={[mats.wood, mats.wood, mats.wood, mats.wood, mats.wood, mats.wood].map((m, i) => (i === (side > 0 ? 1 : 0) ? mats.books : m))}>
+                  <boxGeometry args={[shelf.ha * 2, shelf.h, shelf.hb * 2]} />
+                </mesh>
+              )}
+              {tt && (
+                <mesh position={[re - side * 0.12, 1.5, tt.b]} rotation-y={-wallSide} material={mats.timetable}>
+                  <planeGeometry args={[0.6, 0.75]} />
+                </mesh>
+              )}
+              {nt && (
+                <mesh position={[re - side * 0.12, 1.45, nt.b]} rotation-y={-wallSide} material={mats.notices}>
+                  <planeGeometry args={[1.2, 0.8]} />
+                </mesh>
+              )}
+            </>
+          ) : (
+            lv.cls && (
+              <>
+                {/* The whiteboard on the back wall, on its frame and tray,
+                    the projector screen rolled up over it, and the clock. */}
+                <mesh position={[wb.a, 1.45, D - 0.12]} rotation-y={Math.PI} material={boardMats[lv.cls.id]}>
+                  <planeGeometry args={[wb.w, wb.w * 0.39]} />
+                </mesh>
+                <mesh position={[wb.a, 1.45 - wb.w * 0.195 - 0.03, D - 0.17]} material={mats.frame}>
+                  <boxGeometry args={[wb.w, 0.04, 0.1]} />
+                </mesh>
+                <mesh position={[wb.a, WALL_H - 0.12, D - 0.2]} rotation-z={Math.PI / 2} material={mats.white}>
+                  <cylinderGeometry args={[0.07, 0.07, wb.w * 0.8, 10]} />
+                </mesh>
+                <mesh position={[wb.a + side * Math.min(1.6, wb.w / 2 + 0.4), WALL_H - 0.35, D - 0.13]} rotation-y={Math.PI} material={clockMat}>
+                  <circleGeometry args={[0.18, 24]} />
+                </mesh>
+                {lv.cls.id === 'n5' && (
+                  <mesh position={[re - side * 0.12, 1.5, D * 0.45]} rotation-y={-wallSide} material={mats.kana}>
+                    <planeGeometry args={[1.5, 0.88]} />
+                  </mesh>
+                )}
+                {lv.cls.id !== 'n5' && (
+                  <mesh position={[re - side * 0.12, 1.45, D * 0.45]} rotation-y={-wallSide} material={mats.notices}>
+                    <planeGeometry args={[1.2, 0.8]} />
+                  </mesh>
+                )}
+                {lv.boxes.map((s, i) => {
+                  if (s.kind === 'teacher')
+                    return (
+                      <group key={i} position={[s.a, 0, s.b]}>
+                        <mesh position={[0, s.h / 2, 0]} material={mats.wood} castShadow>
+                          <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+                        </mesh>
+                        <mesh position={[0.2, s.h + 0.01, 0]} material={mats.dark}>
+                          <boxGeometry args={[0.34, 0.02, 0.24]} />
+                        </mesh>
+                        <mesh position={[0.2, s.h + 0.12, 0.11]} rotation-x={-0.3} material={mats.dark}>
+                          <boxGeometry args={[0.34, 0.22, 0.015]} />
+                        </mesh>
+                        <mesh position={[-0.3, s.h + 0.04, 0]} material={mats.white}>
+                          <boxGeometry args={[0.21, 0.06, 0.3]} />
+                        </mesh>
+                      </group>
+                    )
+                  if (s.kind !== 'desk') return null
+                  return (
+                    <group key={i} position={[s.a, 0, s.b]}>
+                      <mesh position={[0, s.h, 0]} material={mats.deskTop} castShadow>
+                        <boxGeometry args={[s.ha * 2, 0.04, s.hb * 2]} />
+                      </mesh>
+                      {[-1, 1].map((k) => (
+                        <mesh key={k} position={[k * (s.ha - 0.05), s.h / 2, 0]} material={mats.steel}>
+                          <boxGeometry args={[0.04, s.h, s.hb * 1.6]} />
+                        </mesh>
+                      ))}
+                      {/* Two chairs, pulled out to sit on. */}
+                      {[-0.3, 0.3].map((k) => (
+                        <group key={k} position={[k, 0, -0.5]}>
+                          <mesh position={[0, 0.44, 0]} material={mats.chair}>
+                            <boxGeometry args={[0.4, 0.05, 0.4]} />
+                          </mesh>
+                          <mesh position={[0, 0.7, -0.19]} material={mats.chair}>
+                            <boxGeometry args={[0.4, 0.4, 0.04]} />
+                          </mesh>
+                          <mesh position={[0, 0.22, 0]} material={mats.steel}>
+                            <boxGeometry args={[0.3, 0.44, 0.3]} />
+                          </mesh>
+                        </group>
+                      ))}
+                      <mesh position={[-0.3, s.h + 0.03, 0]} material={mats.books}>
+                        <boxGeometry args={[0.21, 0.02, 0.28]} />
+                      </mesh>
+                      <mesh position={[0.3, s.h + 0.03, 0]} material={mats.white}>
+                        <boxGeometry args={[0.21, 0.01, 0.28]} />
+                      </mesh>
+                    </group>
+                  )
+                })}
+              </>
+            )
+          )}
+          {plan.signs.map((s, i) =>
+            s.level === lv.level && mats.signs[i] ? (
+              <mesh key={i} position={[s.a, WALL_H + 0.1, s.b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]!}>
+                <planeGeometry args={[1.5, 0.56]} />
+              </mesh>
+            ) : null,
+          )}
+          {lights.map(([a, b], i) => (
+            <mesh key={i} position={[a, WALL_H - 0.02, b]} rotation-x={Math.PI / 2} material={mats.panel}>
+              <planeGeometry args={[0.6, 0.6]} />
             </mesh>
-            <mesh position={[0.3, s.h + 0.03, 0]} material={mats.white}>
-              <boxGeometry args={[0.21, 0.01, 0.28]} />
-            </mesh>
-          </group>
-        )
-      })}
-      {plan.signs.map(([k, a, b], i) =>
-        HANGING.includes(k) ? (
-          <mesh key={i} position={[a, WALL_H + 0.3, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.5, 0.56]} />
-          </mesh>
-        ) : null,
-      )}
-      {/* Flat ceiling lights. */}
-      {lights.map(([a, b], i) => (
-        <mesh key={i} position={[a, WALL_H - 0.02, b]} rotation-x={Math.PI / 2} material={mats.panel}>
-          <planeGeometry args={[0.6, 0.6]} />
-        </mesh>
+          ))}
+        </group>
       ))}
-      <pointLight position={[(room.a0 + room.a1) / 2, 3.0, room.b1 * 0.6]} intensity={9} distance={24} decay={1.2} color="#f4f8ff" />
-      <pointLight position={[wb.a, 2.6, room.b1 - 2]} intensity={5} distance={10} decay={1.2} color="#ffffff" />
-      <pointLight position={[(room.a0 + room.a1) / 2, 2.8, Math.min(1.6, plan.lobby / 2)]} intensity={4} distance={10} decay={1.2} color="#fff6e8" />
+      {/* The lights of the floor you're on. */}
+      <group ref={lightRef}>
+        <pointLight position={[main.mid, 3.0, D * 0.55]} intensity={9} distance={20} decay={1.2} color="#f4f8ff" />
+        <pointLight position={[wb.a, 2.4, D - 2]} intensity={4} distance={9} decay={1.2} color="#ffffff" />
+        <pointLight position={[(sa0 + sa1) / 2, 2.6, D / 2]} intensity={3} distance={8} decay={1.2} color="#fff6e8" />
+      </group>
       <ambientLight intensity={0.35} />
     </group>
   )

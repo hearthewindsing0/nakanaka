@@ -1,0 +1,471 @@
+{
+  "level": "N4",
+  "lessons": [
+    {
+      "id": "n4-1",
+      "title": "〜たことがあります",
+      "titleEn": "Things you've done before",
+      "point": "Vた＋ことがあります",
+      "pointEn": "Verb in the ta form + koto ga arimasu: I have done it (at least once)",
+      "board": {
+        "title": "第19課　〜たことがあります",
+        "lines": [
+          [
+            "日本の温泉に入ったことがあります。",
+            "I have been in a Japanese hot spring."
+          ],
+          [
+            "富士山に登ったことがありますか。",
+            "Have you ever climbed Mt. Fuji?"
+          ],
+          [
+            "いいえ、まだ一度もありません。",
+            "No, not even once yet."
+          ]
+        ],
+        "words": [
+          [
+            "温泉",
+            "おんせん"
+          ],
+          [
+            "登る",
+            "のぼる"
+          ],
+          [
+            "一度も",
+            "いちども"
+          ],
+          [
+            "経験",
+            "けいけん"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "はい、始めましょう。今日のテーマは「経験」です。",
+          "en": "OK, let's begin. Today's theme is experience."
+        },
+        {
+          "who": "teacher",
+          "ja": "動詞のた形に「ことがあります」をつけると、「前にしたことがある」という意味になります。",
+          "en": "Add ことがあります to a verb's ta form and it means you've done it before."
+        },
+        {
+          "who": "teacher",
+          "ja": "入る、入った、入ったことがあります。",
+          "en": "Hairu, haitta, haitta koto ga arimasu."
+        },
+        {
+          "who": "class",
+          "ja": "入ったことがあります。",
+          "en": "I have been in (it)."
+        },
+        {
+          "who": "teacher",
+          "ja": "劉さん、日本の温泉に入ったことがありますか。",
+          "en": "Liu, have you ever been in a Japanese hot spring?"
+        },
+        {
+          "who": "liu",
+          "ja": "はい、あります。箱根の温泉に入ったことがあります。気持ちよかったです。",
+          "en": "Yes, I have. I've been in the hot springs at Hakone. It felt great."
+        },
+        {
+          "who": "teacher",
+          "ja": "いいですね。周さんは、富士山に登ったことがありますか。",
+          "en": "Nice. Zhou, have you ever climbed Mt. Fuji?"
+        },
+        {
+          "who": "zhou",
+          "ja": "いいえ、登ることがありません。",
+          "en": "No, I don't ever climb (it)."
+        },
+        {
+          "who": "teacher",
+          "ja": "おしいです。「登ったことがありません」。た形ですよ。",
+          "en": "Close. 登ったことがありません: use the ta form."
+        },
+        {
+          "who": "zhou",
+          "ja": "あ、登ったことがありません。来年、登りたいです。",
+          "en": "Oh, I've never climbed it. I want to next year."
+        },
+        {
+          "who": "teacher",
+          "ja": "「まだ一度もありません」も使えますね。",
+          "en": "You can also say まだ一度もありません (not even once yet)."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、納豆を食べたことがありますか。",
+          "en": "{nameEn}, have you ever eaten natto?",
+          "ask": [
+            {
+              "ja": "はい、食べたことがあります。",
+              "en": "Yes, I have eaten it.",
+              "ok": true
+            },
+            {
+              "ja": "いいえ、まだ一度もありません。",
+              "en": "No, not even once yet.",
+              "ok": true
+            },
+            {
+              "ja": "はい、食べることがあります。",
+              "en": "Yes, I sometimes eat it."
+            }
+          ],
+          "right": {
+            "ja": "完璧です！",
+            "en": "Perfect!"
+          },
+          "wrong": {
+            "ja": "「食べることがあります」は「ときどき食べる」という意味になります。経験は「食べたことがあります」ですよ。",
+            "en": "食べることがあります means you sometimes eat it. For experience, it's 食べたことがあります."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "では、となりの人とペアで、「〜たことがありますか」と聞き合ってください。",
+          "en": "Now, in pairs, ask each other 〜たことがありますか questions."
+        },
+        {
+          "who": "huang",
+          "ja": "孫さん、カラオケで日本の歌を歌ったことがありますか。",
+          "en": "Sun, have you ever sung a Japanese song at karaoke?"
+        },
+        {
+          "who": "sun",
+          "ja": "はい、あります。でも、とても下手でした。",
+          "en": "Yes, I have. But I was terrible."
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題はワークブックの58ページと59ページです。",
+          "en": "Homework is workbook pages 58 and 59."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまで。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n4-2",
+      "title": "〜てもいいですか",
+      "titleEn": "Asking permission, and rules",
+      "point": "〜てもいいです・〜てはいけません",
+      "pointEn": "...te mo ii desu (you may) and ...te wa ikemasen (you must not)",
+      "board": {
+        "title": "第15課　〜てもいいですか",
+        "lines": [
+          [
+            "写真をとってもいいですか。",
+            "May I take a photo?"
+          ],
+          [
+            "ええ、どうぞ。",
+            "Yes, go ahead."
+          ],
+          [
+            "ここでたばこを吸ってはいけません。",
+            "You must not smoke here."
+          ]
+        ],
+        "words": [
+          [
+            "吸う",
+            "すう"
+          ],
+          [
+            "電話",
+            "でんわ"
+          ],
+          [
+            "禁止",
+            "きんし"
+          ],
+          [
+            "許可",
+            "きょか"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "始めましょう。今日は「許可」と「禁止」です。",
+          "en": "Let's begin. Today: permission and prohibition."
+        },
+        {
+          "who": "teacher",
+          "ja": "て形＋「もいいですか」で、許可をもらいます。写真をとってもいいですか。",
+          "en": "Te form + もいいですか asks for permission. May I take a photo?"
+        },
+        {
+          "who": "class",
+          "ja": "写真をとってもいいですか。",
+          "en": "May I take a photo?"
+        },
+        {
+          "who": "teacher",
+          "ja": "て形＋「はいけません」は禁止です。ここでたばこを吸ってはいけません。",
+          "en": "Te form + はいけません is a prohibition. You must not smoke here."
+        },
+        {
+          "who": "class",
+          "ja": "ここでたばこを吸ってはいけません。",
+          "en": "You must not smoke here."
+        },
+        {
+          "who": "teacher",
+          "ja": "日本の電車のルールを考えましょう。黄さん、電車の中で電話してもいいですか。",
+          "en": "Let's think about rules on Japanese trains. Huang, may you talk on the phone on the train?"
+        },
+        {
+          "who": "huang",
+          "ja": "いいえ、電話してはいけません。でも、メールはしてもいいです。",
+          "en": "No, you mustn't talk on the phone. But you may text."
+        },
+        {
+          "who": "teacher",
+          "ja": "そのとおりです。孫さん、電車の中で食べてもいいですか。",
+          "en": "Exactly. Sun, may you eat on the train?"
+        },
+        {
+          "who": "sun",
+          "ja": "うーん、新幹線は食べていいです。でも山手線は、ちょっと…。",
+          "en": "Hmm, on the Shinkansen you can eat. But on the Yamanote line, it's a bit..."
+        },
+        {
+          "who": "teacher",
+          "ja": "いい答えですね。ルールじゃないけど、あまりしませんね。",
+          "en": "Good answer. It's not a rule, but people don't really do it."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、トイレに行きたいとき、先生に何と言いますか。",
+          "en": "{nameEn}, when you want to go to the restroom, what do you say to the teacher?",
+          "ask": [
+            {
+              "ja": "トイレに行ってもいいですか。",
+              "en": "May I go to the restroom?",
+              "ok": true
+            },
+            {
+              "ja": "トイレに行ってはいけません。",
+              "en": "You must not go to the restroom."
+            },
+            {
+              "ja": "トイレに行きてもいいですか。",
+              "en": "May I go (wrong form) to the restroom?"
+            }
+          ],
+          "right": {
+            "ja": "はい、どうぞ。…あ、練習ですから、座っていてくださいね。",
+            "en": "Yes, go ahead... oh, it's just practice, so please stay seated."
+          },
+          "wrong": {
+            "ja": "おしい。「行く」のて形は「行って」です。「トイレに行ってもいいですか。」",
+            "en": "Close. The te form of 行く is 行って: トイレに行ってもいいですか。"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。あなたの国の学校のルールを三つ、「〜てはいけません」で書いてください。",
+          "en": "Homework: write three school rules from your country with 〜てはいけません."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまで。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n4-3",
+      "title": "漢字が読めます",
+      "titleEn": "Can do: the potential form",
+      "point": "可能形（読める・食べられる・来られる・できる）",
+      "pointEn": "The potential form: yomeru (can read), taberareru (can eat), korareru (can come), dekiru (can do)",
+      "board": {
+        "title": "第27課　可能形",
+        "lines": [
+          [
+            "漢字が読めます。",
+            "I can read kanji."
+          ],
+          [
+            "さしみが食べられますか。",
+            "Can you eat sashimi?"
+          ],
+          [
+            "日本語が少し話せます。",
+            "I can speak a little Japanese."
+          ]
+        ],
+        "words": [
+          [
+            "読める",
+            "よめる"
+          ],
+          [
+            "話せる",
+            "はなせる"
+          ],
+          [
+            "食べられる",
+            "たべられる"
+          ],
+          [
+            "できる",
+            "can do"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "おはようございます。今日は「できること」を話します。可能形です。",
+          "en": "Good morning. Today we'll talk about what we can do: the potential form."
+        },
+        {
+          "who": "teacher",
+          "ja": "グループ1の動詞は、う段をえ段に変えて「る」。読む、読める。",
+          "en": "Group 1 verbs: change the u sound to e and add ru. Yomu, yomeru."
+        },
+        {
+          "who": "class",
+          "ja": "読む、読める。",
+          "en": "Yomu, yomeru."
+        },
+        {
+          "who": "teacher",
+          "ja": "グループ2は「られる」。食べる、食べられる。",
+          "en": "Group 2: add rareru. Taberu, taberareru."
+        },
+        {
+          "who": "class",
+          "ja": "食べる、食べられる。",
+          "en": "Taberu, taberareru."
+        },
+        {
+          "who": "teacher",
+          "ja": "来る、来られる。する、できる。これは覚えてください。",
+          "en": "Kuru, korareru. Suru, dekiru. Please memorize these."
+        },
+        {
+          "who": "teacher",
+          "ja": "それから、「を」が「が」になることが多いです。漢字を読む、漢字が読める。",
+          "en": "Also, を often becomes が. Kanji o yomu, kanji ga yomeru."
+        },
+        {
+          "who": "teacher",
+          "ja": "劉さん、何が作れますか。",
+          "en": "Liu, what can you make?"
+        },
+        {
+          "who": "liu",
+          "ja": "ぎょうざが作れます。皮から作れますよ。",
+          "en": "I can make gyoza. I can even make the wrappers from scratch."
+        },
+        {
+          "who": "teacher",
+          "ja": "すごい！今度、教えてください。周さんは？",
+          "en": "Amazing! Teach me sometime. Zhou?"
+        },
+        {
+          "who": "zhou",
+          "ja": "わたしは、日本語の歌が歌えれます。",
+          "en": "I can sing (wrong form) Japanese songs."
+        },
+        {
+          "who": "teacher",
+          "ja": "「歌えれます」じゃなくて、「歌えます」。「歌う」はグループ1ですね。",
+          "en": "Not 歌えれます: 歌えます. 歌う is group 1."
+        },
+        {
+          "who": "zhou",
+          "ja": "歌えます。カラオケで歌えます！",
+          "en": "I can sing. I can sing at karaoke!"
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、はしで、ごはんが食べられますか。",
+          "en": "{nameEn}, can you eat rice with chopsticks?",
+          "ask": [
+            {
+              "ja": "はい、食べられます。",
+              "en": "Yes, I can.",
+              "ok": true
+            },
+            {
+              "ja": "いいえ、まだ上手に食べられません。",
+              "en": "No, I can't do it well yet.",
+              "ok": true
+            },
+            {
+              "ja": "はい、食べれれます。",
+              "en": "Yes, I can (wrong form)."
+            }
+          ],
+          "right": {
+            "ja": "いいですね。正しい可能形です！",
+            "en": "Good. That's the right potential form!"
+          },
+          "wrong": {
+            "ja": "「食べる」はグループ2ですから、「食べられます」ですよ。",
+            "en": "食べる is group 2, so it's 食べられます."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。「日本に来てからできるようになったこと」を三つ書いてください。",
+          "en": "Homework: write three things you've become able to do since coming to Japan."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまで。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    }
+  ]
+}

@@ -653,7 +653,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <UjsRoom it={it} now={now} />
+                <UjsRoom it={it} now={now} focus={focus} />
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>

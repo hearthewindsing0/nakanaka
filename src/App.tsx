@@ -7,7 +7,7 @@ import { AREA_ID } from './game/area'
 import { tokyoWeekMinute } from './game/hours'
 import { autopilot, chatView, view } from './game/input'
 import { LabelLayerSync, Labels } from './game/Labels'
-import { discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
+import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
 import { ControlsHelp, FadeTip, PullTab, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
@@ -35,6 +35,8 @@ import { starbucksDoor } from './game/landmarks/Midtown'
 import { ujsDoor } from './game/landmarks/Ujs'
 import { Interiors, type Glass } from './game/Interiors'
 import { BarMenu } from './game/BarMenu'
+import { ClassPanel } from './game/ClassPanel'
+import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
@@ -266,6 +268,20 @@ export default function App() {
         // The tiles around the start, before the player appears.
         return loadAround(m, start.x, start.y, 32).then(() => {
           if (!alive) return
+          // A spot inside a building or a vending machine: out to the
+          // nearest open ground, so you aren't stuck.
+          if (at && !focus.current.under && circleBlocked(m, start.x, start.y, 0.35)) {
+            free: for (let r = 0.5; r <= 12; r += 0.5)
+              for (let k = 0; k < 16; k++) {
+                const x = start.x + Math.cos((k / 16) * Math.PI * 2) * r
+                const y = start.y + Math.sin((k / 16) * Math.PI * 2) * r
+                if (!circleBlocked(m, x, y, 0.35)) {
+                  start.x = focus.current.x = x
+                  start.y = focus.current.y = y
+                  break free
+                }
+              }
+          }
           setMap(m)
           setPos({ ...start })
         })
@@ -453,7 +469,9 @@ export default function App() {
   }, [])
   const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
-  const approachable = useApproachable(life, focus, chatting)
+  const seated = useClassroom((s) => !!s.seated)
+  const approachable = useApproachable(life, focus, chatting || seated)
+  useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
   const lifeCaption = useLifeTalk(life, focus, !spotCaption && !chatting)
@@ -792,10 +810,13 @@ export default function App() {
                 compact
               />
             )}
+            {inside?.id === 'ujs' && (seated || !chatting) && (
+              <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+            )}
             {caption && !(barOpen && inside) && (
               <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
             )}
-            {readable && reading !== readable.key && !chatting && (
+            {readable && reading !== readable.key && !chatting && !seated && (
               <button
                 type="button"
                 onClick={() => setReading(readable.key)}
@@ -846,7 +867,7 @@ export default function App() {
                 onWord={tap}
               />
             )}
-            {sign && !chatting && !(barOpen && inside) && shows(`s:${sign.s.t}`) && (
+            {sign && !chatting && !seated && !(barOpen && inside) && shows(`s:${sign.s.t}`) && (
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="station"
