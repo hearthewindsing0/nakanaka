@@ -98,7 +98,7 @@ const list = await figs('room:ujs')
 say('people', JSON.stringify(list))
 const from = door.in
 const teacher = list.find((f) => f.id.endsWith(':teacher'))
-const student = list.find((f) => f.id.endsWith(':emily')) ?? list.find((f) => f.id.endsWith(':wang'))
+const student = list.find((f) => f.id.endsWith(':emily')) ?? list.find((f) => !/:(teacher|office)$/.test(f.id))
 const office = list.find((f) => f.id.endsWith(':office'))
 if (teacher) await talkTo(teacher, 'teacher', door.mid)
 if (student) await talkTo(student, 'student', door.mid)
