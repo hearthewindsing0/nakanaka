@@ -306,7 +306,9 @@ const MIN_CLIP = 2_000
  *  are used then). */
 async function hearClip(clip: Blob): Promise<string> {
   if (clip.size < MIN_CLIP) return ''
+  const began = performance.now()
   const res = await runMutation(hearMutation(), clip).catch(() => null)
+  voiceLog?.(`heard in ${Math.round(performance.now() - began)} ms (${Math.round(clip.size / 1024)} KB)`)
   return res?.text ?? ''
 }
 
@@ -427,6 +429,44 @@ function clip(url: string) {
   return got
 }
 
+/** Clips the server sent along with a reply, by the URL speak() would
+ *  fetch them from, for the <audio> fallback (no Web Audio yet). */
+const sent = new Map<string, string>()
+
+/** The URL speak() looks for a line's clip at (see speak below). */
+function clipUrl(voice: string, text: string, how: SayHow) {
+  if (how.huh) {
+    const q = new URLSearchParams({ v: voice, t: text, ...(how.slow && { slow: '1' }), ...(how.sig && { sig: how.sig }), ...(how.me && { me: '1' }) })
+    return `${BASE}api/voice/say?${q}`
+  }
+  return `${BASE}${elevenClipPath(voice, text)}`
+}
+
+/**
+ * A reply's clip came inside the reply (worker/npc-reply.ts): keep it where
+ * speak() will look, so the line starts right away instead of after another
+ * trip to fetch it. `how` is how speak() will be asked to say it.
+ */
+export function primeClip(text: string, p: LifePerson, how: SayHow, base64: string) {
+  const url = clipUrl(voiceFor(p), text, how)
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  const old = sent.get(url)
+  if (old) URL.revokeObjectURL(old)
+  sent.set(url, URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })))
+  if (sent.size > 20) {
+    const [k, v] = sent.entries().next().value!
+    URL.revokeObjectURL(v)
+    sent.delete(k)
+  }
+  if (ctx) clips.set(url, ctx.decodeAudioData(bytes.buffer).catch(() => null))
+}
+
+/** Fetches and decodes a clip ahead of time (a filler they may say while
+ *  thinking), so it plays at once when asked. */
+export function warmClip(text: string, p: LifePerson, how: SayHow) {
+  if (ctx) void clip(clipUrl(voiceFor(p), text, how))
+}
+
 /** On the first tap or key: unlock sound for lines that come later. */
 export function unlockVoice() {
   if (unlocked) return
@@ -508,7 +548,7 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
         voiceLog?.(`clip error ${a.error?.code ?? '?'} ${url.slice(-40)}`)
         resolve(false)
       }
-      a.src = url
+      a.src = sent.get(url) ?? url
       a.play().then(
         () => {
           voiceLog?.(`clip playing ${url.slice(-40)}`)
@@ -521,8 +561,7 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
       )
     })
   if (voice && how.huh && (await elevenOn())) {
-    const q = new URLSearchParams({ v: voice, t: text, ...(how.slow && { slow: '1' }), ...(how.sig && { sig: how.sig }), ...(how.me && { me: '1' }) })
-    if (await play(`${BASE}api/voice/say?${q}`)) return
+    if (await play(clipUrl(voice, text, how))) return
     // No slow clip: the browser's voice, slowly, rather than the usual pace.
     if (how.slow) {
       if (mine === turn) systemVoice(text, p, onEnd, true)
@@ -531,7 +570,7 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
   }
   if (voice) {
     if (await elevenOn()) {
-      if (await play(`${BASE}${elevenClipPath(voice, text)}`)) return
+      if (await play(clipUrl(voice, text, {}))) return
     }
     if (mine === turn && (await play(`${BASE}${clipPath(voice, text)}`))) return
   }

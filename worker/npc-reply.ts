@@ -74,7 +74,7 @@ import {
 } from './abuse'
 import { sessionUser, type AuthEnv, type SessionUser } from './auth'
 import { refund, spend, userCard, type CardEnv } from './card'
-import { count, giveBack, minute, prune, take, tokyoDay, tokyoHour, tokyoWeek, type Counter } from './usage'
+import { count, giveBack, minute, prune, take, takeMany, tokyoDay, tokyoHour, tokyoWeek, type Counter } from './usage'
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak } from './elevenlabs'
 import { signLine } from './say'
@@ -109,41 +109,91 @@ export interface AiEnv extends CardEnv, AuthEnv, AbuseEnv {
  *  credits (~40 characters a reply). */
 export const VOICED_PER_DAY = 1500
 
+/** The voice cast (voice -> ElevenLabs id), kept for a while in this
+ *  Worker's memory: it only changes when the Voice lines workflow recasts,
+ *  and reading it from R2 on every reply cost a trip. */
+let cast: { at: number; ids: Promise<Record<string, { id?: string } | string>> } | null = null
+const CAST_MS = 10 * 60_000
+
 /** The ElevenLabs voice id cast for one of the game's voices. */
 export async function castId(data: R2Bucket, voice: string) {
-  const cast = (await (await data.get(ELEVEN_CAST))?.json<Record<string, { id?: string } | string>>()) ?? {}
-  const entry = cast[voice]
+  if (!cast || Date.now() - cast.at > CAST_MS) {
+    const ids = data.get(ELEVEN_CAST).then(async (o) => (await o?.json<Record<string, { id?: string } | string>>()) ?? {})
+    cast = { at: Date.now(), ids }
+    ids.catch(() => (cast = null))
+  }
+  const entry = (await cast.ids)[voice]
   return typeof entry === 'string' ? entry : entry?.id
 }
 
+/** Tests: forget the remembered cast. */
+export const forgetCast = () => (cast = null)
+
+/** A voiced reply: how it went, and the MP3 itself when it was made. */
+export interface Voiced {
+  note: string
+  mp3?: ArrayBuffer
+}
+
 /**
- * Voices a live reply in the person's ElevenLabs voice and keeps it in R2
- * where the game looks for clips (elevenClipPath), before the reply goes
- * back: iPhones won't start the browser's own voice after the wait for a
- * reply, but play a clip. Best effort: on any failure the reply still goes,
- * and the game falls back to the browser's voice.
+ * Voices a live reply in the person's ElevenLabs voice, before the reply
+ * goes back: iPhones won't start the browser's own voice after the wait for
+ * a reply, but play a clip. The MP3 goes back inside the reply (one less
+ * trip for the game, which used to fetch it from R2 right after), and is
+ * kept in R2 where the game looks for clips (elevenClipPath) in the
+ * background, for "Huh?" and replays. Best effort: on any failure the reply
+ * still goes, and the game falls back to the browser's voice.
  */
-async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow = false): Promise<string> {
-  if (!env.ELEVENLABS_API_KEY) return 'no ElevenLabs key'
-  if (!env.DATA) return 'no R2'
-  if (!voice || !text) return 'no voice'
+async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void): Promise<Voiced> {
+  if (!env.ELEVENLABS_API_KEY) return { note: 'no ElevenLabs key' }
+  if (!env.DATA) return { note: 'no R2' }
+  if (!voice || !text) return { note: 'no voice' }
+  const data = env.DATA
   // After "Huh?", said slowly, where the game will look for it (say.ts).
   const key = slow ? slowClipPath(voice, text) : elevenClipPath(voice, text)
   try {
-    if (await env.DATA.head(key)) return 'ok'
-    const id = await castId(env.DATA, voice)
-    if (!id) return `not cast: ${voice}`
-    if (!(await take(env.DB, day, 'ai:voice', VOICED_PER_DAY))) return 'daily cap'
-    const audio = await Promise.race([
+    // Everything it needs to know, at once.
+    const [kept, id, room] = await Promise.all([data.head(key), castId(data, voice), take(env.DB, day, 'ai:voice', VOICED_PER_DAY)])
+    if (kept || !id) {
+      if (room) later(giveBack(env.DB, [[day, 'ai:voice']]))
+      return { note: kept ? 'ok' : `not cast: ${voice}` }
+    }
+    if (!room) return { note: 'daily cap' }
+    const mp3 = await Promise.race([
       elevenSpeak(env.ELEVENLABS_API_KEY, id, text, undefined, slow ? SLOW_SPEED : undefined),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
-    await env.DATA.put(key, audio, { httpMetadata: { contentType: 'audio/mpeg' } })
-    return 'ok'
+    later(data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))
+    return { note: 'ok', mp3 }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error('voicing a reply failed', msg)
-    return `failed: ${msg.slice(0, 80)}`
+    return { note: `failed: ${msg.slice(0, 80)}` }
+  }
+}
+
+/** Base64 of an MP3, to send inside the JSON reply. */
+function base64(buf: ArrayBuffer) {
+  const bytes = new Uint8Array(buf)
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+/** Where a reply's time went, in ms, for the Server-Timing header (the
+ *  browser's network panel shows it) and the game's voice log. */
+class Clock {
+  private t = Date.now()
+  readonly parts: Record<string, number> = {}
+  lap(name: string) {
+    const now = Date.now()
+    this.parts[name] = now - this.t
+    this.t = now
+  }
+  header() {
+    return Object.entries(this.parts)
+      .map(([k, v]) => `${k};dur=${v}`)
+      .join(', ')
   }
 }
 
@@ -367,36 +417,79 @@ async function takeFree(env: AiEnv, a: Asker): Promise<Counter[] | 'used' | 'bus
     const hold = await accountHold(env, a, true)
     if (hold) return hold
   }
-  const taken: Counter[] = []
-  for (const [c, limit, means] of freeSteps(env, a)) {
-    const n = await take(env.DB, c[0], c[1], limit)
-    if (!n) {
-      await giveBack(env.DB, taken)
-      if (c[1] === 'ai:free') await alert(env, a.day, 'paused', `All ${limit} free AI replies for today are used; free replies are paused until midnight Tokyo time.`)
-      else if (c[1] === 'ai:free:h') await alert(env, a.day, 'hourly', `Free AI replies hit the hourly cap (${limit} in hour ${a.hour}). Normal play doesn't come close; check the logs for one network or ASN.`)
-      else if (c[1].startsWith('ai:asn:')) await alert(env, a.day, `asn-${a.net.asn ?? 0}`, `Network operator AS${a.net.asn ?? '?'}${isHosting(a.net.asn) ? ' (cloud/hosting)' : ''} used its ${limit} free AI replies for today.`)
-      return means
-    }
-    if (c[1] === 'ai:free' && n === Math.ceil(limit / 2)) await alert(env, a.day, 'half', `Half of today's ${limit} free AI replies are used (Tokyo time ${a.hour.slice(11)}:00).`)
-    taken.push(c)
+  // All of them in one trip; if any was full, the rest are given back.
+  const steps = freeSteps(env, a)
+  const got = await takeMany(env.DB, steps.map(([[d, w], limit]) => [d, w, limit]))
+  const full = got.findIndex((n) => !n)
+  if (full >= 0) {
+    await giveBack(env.DB, steps.filter((_, i) => got[i]).map(([c]) => c))
+    const [c, limit, means] = steps[full]
+    if (c[1] === 'ai:free') await alert(env, a.day, 'paused', `All ${limit} free AI replies for today are used; free replies are paused until midnight Tokyo time.`)
+    else if (c[1] === 'ai:free:h') await alert(env, a.day, 'hourly', `Free AI replies hit the hourly cap (${limit} in hour ${a.hour}). Normal play doesn't come close; check the logs for one network or ASN.`)
+    else if (c[1].startsWith('ai:asn:')) await alert(env, a.day, `asn-${a.net.asn ?? 0}`, `Network operator AS${a.net.asn ?? '?'}${isHosting(a.net.asn) ? ' (cloud/hosting)' : ''} used its ${limit} free AI replies for today.`)
+    return means
   }
-  return taken
+  const today = steps.findIndex(([c]) => c[1] === 'ai:free')
+  if (today >= 0 && got[today] === Math.ceil(steps[today][1] / 2)) await alert(env, a.day, 'half', `Half of today's ${steps[today][1]} free AI replies are used (Tokyo time ${a.hour.slice(11)}:00).`)
+  return steps.map(([c]) => c)
 }
 
-async function ask(env: AiEnv, r: ReplyRequest) {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
-  const res = await client.messages.create({
+/** The request to the model. The clock time changes every minute, so it
+ *  goes last, as a short system note after the newest line, and everything
+ *  before it stays the same from turn to turn: the person's prompt and the
+ *  talk so far are cached (a cached read is quicker to start and costs a
+ *  tenth), each turn adding only its new lines. */
+export function modelRequest(r: ReplyRequest) {
+  const turns = chatMessages(r.turns)
+  const last = turns.length - 1
+  const messages: Anthropic.MessageParam[] = turns.map((t, i) => (i === last ? { role: t.role, content: [{ type: 'text' as const, text: t.content, cache_control: { type: 'ephemeral' as const } }] } : t))
+  if (r.time) messages.push({ role: 'system', content: `It is now ${r.time}.` })
+  return {
     model: MODEL,
     max_tokens: MAX_TOKENS,
     // One or two spoken sentences: no thinking, which also keeps it quick.
-    thinking: { type: 'disabled' },
-    system: persona(r),
-    messages: chatMessages(r.turns),
+    thinking: { type: 'disabled' as const },
+    system: [{ type: 'text' as const, text: persona({ ...r, time: '' }), cache_control: { type: 'ephemeral' as const } }],
+    messages,
     // Always the reply's JSON, however the history reads (replySchema).
-    output_config: { format: { type: 'json_schema', schema: replySchema(r.story) } },
-  })
+    output_config: { format: { type: 'json_schema' as const, schema: replySchema(r.story) } },
+  }
+}
+
+/** What they say ("ja", the first field of the reply), once the model has
+ *  written all of it; null while it's still writing it. */
+export function spokenSoFar(text: string): string | null {
+  const m = text.match(/^\s*\{\s*"ja"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (!m) return null
+  try {
+    return (JSON.parse(`"${m[1]}"`) as string).trim() || null
+  } catch {
+    return null
+  }
+}
+
+/** The model's answer (the reply's JSON). Streamed, so `said` hears what
+ *  they say as soon as it's written, while the rest (English, romaji, the
+ *  easier line, suggestions...) is still being written. */
+async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
+  const stream = client.messages.stream(modelRequest(r))
+  if (said) {
+    let heard = false
+    stream.on('text', (_, all) => {
+      if (heard) return
+      const ja = spokenSoFar(all)
+      if (ja) {
+        heard = true
+        said(ja)
+      }
+    })
+  }
+  const res = await stream.finalMessage()
   // Cut off mid-JSON: our limit, not their fault (nothing used, not abuse).
   if (res.stop_reason === 'max_tokens') throw new Error('reply cut off at max_tokens')
+  const u = res.usage
+  console.log(`reply tokens: in ${u.input_tokens} cached ${u.cache_read_input_tokens ?? 0} written ${u.cache_creation_input_tokens ?? 0} out ${u.output_tokens}`)
   const text = res.content.find((c) => c.type === 'text')
   return text?.type === 'text' ? text.text : ''
 }
@@ -412,6 +505,7 @@ function sameSite(req: Request, env: AiEnv, url: URL) {
 
 export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: ExecutionContext): Promise<Response> {
   if (!sameSite(req, env, url)) return json({ error: 'wrong origin' }, 403)
+  const clock = new Clock()
 
   if (req.method === 'GET') {
     const player = url.searchParams.get('player') ?? ''
@@ -431,9 +525,14 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   const later = (p: Promise<unknown>) => (ctx ? ctx.waitUntil(p) : void p.catch(() => {}))
   if (Math.random() < 0.005) later(prune(env.DB))
 
-  if ((await count(env.DB, a.day, `ai:bad:${a.net.narrow}`)) >= BAD_PER_DAY)
+  // Both at once: one wait for the database instead of two.
+  const rpm: Counter = [minute(), `rpm:${a.who}`]
+  const [bad, fast] = await Promise.all([count(env.DB, a.day, `ai:bad:${a.net.narrow}`), take(env.DB, rpm[0], rpm[1], PER_MINUTE)])
+  if (bad >= BAD_PER_DAY) {
+    if (fast) later(giveBack(env.DB, [rpm]))
     return json({ error: 'The AI is off from this network today.', allowance: await allowance(env, req, a) }, 403)
-  if (!(await take(env.DB, minute(), `rpm:${a.who}`, PER_MINUTE))) return json({ error: 'Slow down a little, then try again.' }, 429)
+  }
+  if (!fast) return json({ error: 'Slow down a little, then try again.' }, 429)
 
   // Free replies need a human check (Turnstile) once in a while, when it's
   // set up: a pass cookie, or a fresh token that makes one.
@@ -480,35 +579,95 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     paid = { card, yen: s.yen }
   }
 
-  let text: string
-  try {
-    text = await ask(env, r)
-  } catch (e) {
-    console.error('AI reply failed', e instanceof Error ? e.message : e)
-    // Nothing delivered, nothing used.
-    if (free) await giveBack(env.DB, free)
-    if (paid) {
-      await giveBack(env.DB, [[a.day, 'ai:paid']])
-      await refund(env, paid.card, 'ai:reply', paid.yen)
+  clock.lap('checks')
+  // Nothing the AI says changes the counters (a failure gives back and
+  // answers without them), so the new allowance is worked out meanwhile.
+  const after = allowance(env, req, a)
+  after.catch(() => {})
+
+  /** Asks the AI, voices what they say, and settles up. `line` (streamed
+   *  answers) hears what they say, with its voice, as soon as both are
+   *  ready: before the rest of the reply is written. */
+  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>): Promise<{ status: number; body: Record<string, unknown> }> => {
+    let early: { ja: string; voiced: Promise<Voiced> } | null = null
+    let lineSent: Promise<unknown> = Promise.resolve()
+    const said = line
+      ? (ja: string) => {
+          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later)
+          early = { ja, voiced }
+          lineSent = voiced.then((v) => {
+            clock.lap('first-line')
+            return line(ja, v.mp3)
+          })
+        }
+      : undefined
+    let text: string
+    try {
+      text = await ask(env, r, said)
+    } catch (e) {
+      console.error('AI reply failed', e instanceof Error ? e.message : e)
+      // Nothing delivered, nothing used.
+      if (free) await giveBack(env.DB, free)
+      if (paid) {
+        await giveBack(env.DB, [[a.day, 'ai:paid']])
+        await refund(env, paid.card, 'ai:reply', paid.yen)
+      }
+      return { status: 502, body: { error: 'They didn’t catch that. Try again.' } }
     }
-    return withPass(json({ error: 'They didn’t catch that. Try again.' }, 502))
-  }
-  try {
-    const reply = parseReply(text)
+    clock.lap('ai')
+    let reply
+    try {
+      reply = parseReply(text)
+    } catch {
+      // The AI answered, but not with a reply: usually someone writing the
+      // person's details or their lines to push it off its job. That reply
+      // still cost the game, so a free one stays used (a card one is given
+      // back: it's their money), and a network that keeps doing it is off
+      // for the day.
+      if (paid) await refund(env, paid.card, 'ai:reply', paid.yen)
+      const bad = await take(env.DB, a.day, `ai:bad:${a.net.narrow}`, 1e9)
+      console.warn('[abuse] not a reply', a.net.narrow, a.net.asn, bad)
+      if (bad === BAD_PER_DAY) later(alert(env, a.day, 'bad', `A network (${a.net.narrow}, AS${a.net.asn ?? '?'}) got ${BAD_PER_DAY} answers today that weren't replies; its AI replies are off until tomorrow.`))
+      return { status: 502, body: { error: 'They didn’t catch that. Try again.', allowance: await allowance(env, req, a) } }
+    }
+    const got = early as { ja: string; voiced: Promise<Voiced> } | null
+    const voicing = got?.ja === reply.ja ? got.voiced : voiceReply(env, a.day, r.person.voice, reply.ja, !!r.simple, later)
     // Signed, so "Huh?" can have it voiced later, only if asked (say.ts).
-    if (reply.easy) reply.easySig = await signLine(env, reply.easy)
-    const voiced = await voiceReply(env, a.day, r.person.voice, reply.ja, r.simple)
-    return withPass(json({ reply, voiced, paid: paid?.yen ?? 0, allowance: await allowance(env, req, a) }))
-  } catch {
-    // The AI answered, but not with a reply: usually someone writing the
-    // person's details or their lines to push it off its job. That reply
-    // still cost the game, so a free one stays used (a card one is given
-    // back: it's their money), and a network that keeps doing it is off
-    // for the day.
-    if (paid) await refund(env, paid.card, 'ai:reply', paid.yen)
-    const bad = await take(env.DB, a.day, `ai:bad:${a.net.narrow}`, 1e9)
-    console.warn('[abuse] not a reply', a.net.narrow, a.net.asn, bad)
-    if (bad === BAD_PER_DAY) later(alert(env, a.day, 'bad', `A network (${a.net.narrow}, AS${a.net.asn ?? '?'}) got ${BAD_PER_DAY} answers today that weren't replies; its AI replies are off until tomorrow.`))
-    return withPass(json({ error: 'They didn’t catch that. Try again.', allowance: await allowance(env, req, a) }, 502))
+    const [sig, voiced] = await Promise.all([reply.easy ? signLine(env, reply.easy) : '', voicing])
+    if (sig) reply.easySig = sig
+    // Not heard early (or heard differently): their line goes now.
+    if (line && got?.ja !== reply.ja) lineSent = lineSent.then(() => line(reply.ja, voiced.mp3))
+    await lineSent
+    clock.lap('voice')
+    const now = await after
+    clock.lap('rest')
+    return { status: 200, body: { reply, voiced: voiced.note, audio: !line && voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now } }
   }
+
+  // Streamed (the game asks for it): one JSON object a line, as they come.
+  //   { type: 'line', ja, audio? }      what they say, and its voice
+  //   { type: 'done', reply, ... }      the whole reply, as a plain answer has it
+  //   { type: 'error', status, error }  no reply after all (nothing used)
+  if (body?.stream === true) {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const w = writable.getWriter()
+    const enc = new TextEncoder()
+    const emit = (o: unknown) => w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {})
+    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }))
+      .then(({ status, body }) => emit(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body }))
+      .catch((e) => {
+        console.error('streamed reply failed', e instanceof Error ? e.message : e)
+        return emit({ type: 'error', status: 500, error: 'They didn’t catch that. Try again.' })
+      })
+      .finally(() => w.close().catch(() => {}))
+    later(work)
+    return withPass(new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } }))
+  }
+
+  const { status, body: out } = await finish()
+  const res = json(out, status)
+  if (status === 200) res.headers.set('server-timing', clock.header())
+  return withPass(res)
 }
+
+
