@@ -134,7 +134,7 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
       // together a step along the aisle.
       const seats = seatsOf(tr, tr.car)
       const mySeat = rideLive.seat
-      const across = mySeat != null ? -seats[mySeat].side : l.across >= 0 ? -1 : 1
+      const across = mySeat != null && seats[mySeat] ? -seats[mySeat].side : l.across >= 0 ? -1 : 1
       let spots: { along: number; across: number; face: number; sit: boolean }[] = []
       const cand = seats
         .map((s, i) => ({ s, i }))

@@ -120,7 +120,17 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
         rideLive.train = fresh
         const space = spaceOf(fresh, 0, 0)
         rideLive.space = space
-        const [x, y] = seat != null ? carPoint(space, seatsOf(fresh, fresh.car)[seat]?.along ?? l.along, (seatsOf(fresh, fresh.car)[seat]?.side ?? 1) * SEAT_ACROSS) : carPoint(space, l.along, Math.max(-AISLE + 0.35, Math.min(AISLE - 0.35, l.across)))
+        // The same seat (the nearest one on this train: the other track's
+        // platform may be a little shorter, so the seats differ).
+        const was = seat != null ? seatsOf(cur, cur.car)[seat] : undefined
+        const seats = seatsOf(fresh, fresh.car)
+        let mine = -1
+        if (was)
+          seats.forEach((q, i) => {
+            if (q.side === was.side && (mine < 0 || Math.abs(q.along - was.along) < Math.abs(seats[mine].along - was.along))) mine = i
+          })
+        rideLive.seat = mine >= 0 ? mine : null
+        const [x, y] = mine >= 0 ? carPoint(space, seats[mine].along, seats[mine].side * SEAT_ACROSS) : carPoint(space, l.along, Math.max(-AISLE + 0.35, Math.min(AISLE - 0.35, l.across)))
         cameraNudge.x += x - f.x
         cameraNudge.y += y - f.y
         f.x = x

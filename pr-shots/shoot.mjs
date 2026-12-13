@@ -97,7 +97,7 @@ const pt = (t, along, across) => [t.mx + t.dx * along - t.dy * across, t.my + t.
 async function waitTrain(tk) {
   // Until a train stands at this track with its doors open.
   for (let k = 0; k < 40; k++) {
-    const ok = await J((key) => window.japango.ug.cars.some((c) => c.key.startsWith(key) && c.open && Number(c.key.split(':')[2]) - Date.now() > 22000), `${tk.id}:${tk.i}:`)
+    const ok = await J((key) => window.japango.ug.cars.some((c) => c.key.startsWith(key) && c.open && Number(c.key.split(':')[2]) - Date.now() > 16000), `${tk.id}:${tk.i}:`)
     if (ok) return true
     await page.clock.fastForward(15000)
     await sleep(1500)
@@ -122,7 +122,7 @@ const door = await J((key) => {
 // Quick look from the platform, then straight in (the doors stay open ~25 s).
 ;[x, y] = pt(tk, door + 3, tk.side * 2.2)
 await go(x, y, tk.z)
-await look(-tk.side * -tk.dy, -tk.side * tk.dx)
+await look(-tk.dx, -tk.dy)
 await sleep(2500)
 await shot('platform-train-in')
 ;[x, y] = pt(tk, door, 0)
@@ -236,12 +236,13 @@ const door2 = await J((key) => {
   const c = window.japango.ug.cars.find((c) => c.key.startsWith(key))
   return c ? c.doors.reduce((b, d) => (Math.abs(d - 6) < Math.abs(b - 6) ? d : b), c.doors[0]) : 6
 }, `${tk2.id}:${tk2.i}:`)
-;[x, y] = pt(tk2, door2, tk2.side * 1.4)
-await go(x, y, tk2.z)
-await sleep(800)
 ;[x, y] = pt(tk2, door2, 0)
 await go(x, y, tk2.z)
-await sleep(4000)
+for (let k = 0; k < 8; k++) {
+  await sleep(1000)
+  if ((await state()).on) break
+}
+say('rush boarded', JSON.stringify(await state()))
 await look(tk2.dx, tk2.dy)
 await sleep(8000)
 await shot('rush-hour')

@@ -346,8 +346,12 @@ export function passengersAt(tr: RideTrain, car: number, at: number, before: Pas
     add(i)
   }
   let standing = takenStand.size
-  const sOrder = stands.map((_, i) => i)
-  // By the doors first, then in from the doors along the aisle.
+  // Mostly by the doors, but some along the aisle, holding a strap.
+  const nDoor = stands.filter((q) => Math.abs(q.across) > 0.9).length
+  const sOrder = stands
+    .map((_, i) => ({ i, k: (i < nDoor ? 0 : 0.6) + r() }))
+    .sort((a, b) => a.k - b.k)
+    .map((q) => q.i)
   for (const i of sOrder) {
     if (room() <= 0 || standing >= want.standing) break
     if (takenStand.has(i)) continue

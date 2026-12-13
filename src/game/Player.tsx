@@ -434,9 +434,11 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     // view above (it'd see the roof, or the tunnel through it).
     if (car && !shot) {
       const l = carLocal(car, camera.position.x, camera.position.z)
+      const x0 = -car.half + carLocal(car, f.x, f.y).car * car.carLen + 0.4
+      const along = Math.max(x0, Math.min(x0 + car.carLen - 0.8, l.along))
       const across = Math.max(-1.1, Math.min(1.1, l.across))
-      if (across !== l.across || camera.position.y > st.ground + 2.05) {
-        const [x, y] = carPoint(car, l.along, across)
+      if (across !== l.across || along !== l.along || camera.position.y > st.ground + 2.05) {
+        const [x, y] = carPoint(car, along, across)
         camera.position.set(x, Math.min(camera.position.y, st.ground + 2.05), y)
       }
     }
