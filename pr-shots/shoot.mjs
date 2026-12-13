@@ -14,7 +14,7 @@ await ctx.addInitScript(() => {
 const page = await ctx.newPage()
 page.setDefaultTimeout(300000)
 page.on('pageerror', (e) => say('pageerror', e.message.slice(0, 300)))
-const shot = async (name, q, wait = 45000) => {
+const shot = async (name, q, wait = 35000) => {
   await page.goto(`http://localhost:5173/?area=ebisu&play&weather=clear${q}`, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => !!window.japango?.focus, null, { timeout: 300000 }).catch((e) => say('no focus', e.message))
   await sleep(wait)
@@ -33,7 +33,7 @@ if (door) {
   const len = Math.hypot(door.ux, door.uy)
   const ux = door.ux / len
   const uy = door.uy / len
-  const at = (a, b) => [door.x + a * ux - b * uy, door.y + a * uy + b * ux].map((v) => v.toFixed(1)).join(',')
+  const at = (a, b) => [door.x + a * ux - b * uy, door.y + a * uy + b * ux].map((v) => v.toFixed(1)).join(',') + `,${door.z.toFixed(2)}`
   // Camera yaw that looks into the building from the door side.
   const yaw = Math.round(((Math.atan2(-uy, ux) * 180) / Math.PI + 360) % 360)
   for (const [name, a, b, y, t] of [
@@ -42,9 +42,8 @@ if (door) {
     ['inside-3', -4, 6, 180, '15:00'],
     ['inside-4', 0, 9, 270, '15:00'],
     ['inside-night', 0, 6, 45, '23:00'],
+    ['inside-morning', 2, 12, 135, '08:30'],
   ])
     await shot(name, `&at=${at(a, b)}&time=${t}&dist=13&yaw=${(yaw + y) % 360}`)
-  await shot('outside-door', `&at=${at(0, -6)}&time=15:00&dist=24&yaw=${(yaw + 180) % 360}`)
 }
-await shot('roof', '&at=786,772&time=13:00&dist=30&yaw=240')
 await browser.close()
