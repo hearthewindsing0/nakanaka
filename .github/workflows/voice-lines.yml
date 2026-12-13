@@ -29,6 +29,7 @@ on:
       - src/game/passersby.ts
       - src/game/intent.ts
       - src/game/voices.ts
+      - src/game/taxi/lines.ts
       - worker/elevenlabs.ts
       - scripts/street-lines.mjs
       - scripts/voice-lines-elevenlabs.mjs

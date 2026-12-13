@@ -1,0 +1,367 @@
+// A taxi ride, from raising your hand at the curb to stepping out at the
+// other end. The cab is a car in the traffic (traffic.ts) given a planned
+// route (route.ts): first to where you stand, then to where you're going.
+// This file keeps the ride's state (useTaxi, for the HUD) and the parts
+// that change every frame (taxiLive: the car, the door, the meter), and the
+// steps of a ride (hail, get in, go, stop, get out). TaxiCab.tsx draws the
+// cab and runs tickTaxi each frame; TaxiPanel.tsx is what you see and say.
+import { create } from 'zustand'
+import type { Look } from '../character'
+import type { LifePerson } from '../life'
+import type { GameMap } from '../map'
+import { passerby } from '../passersby'
+import type { Car, Network, Traffic } from '../traffic'
+import { autopilot, rideView, view } from '../input'
+import type { Avatar } from '../avatar'
+import { CRAWL, fareOf, FLAG_YEN, isNight } from './fare'
+import { DESTS, DRIVER_BANK, DRIVERS, type Dest, type Driver } from './lines'
+import { halfWidth, nearestRoad, planRoute, routeLength, routeNetwork, type Prefer } from './route'
+
+export type Phase =
+  /** Nothing doing (or no taxi in sight). */
+  | 'idle'
+  /** A taxi is on its way to you. */
+  | 'hailing'
+  /** It's pulled up, door open, waiting for you to get in. */
+  | 'waiting'
+  /** Walking to the door. */
+  | 'boarding'
+  /** In the back seat: the HUD runs the ride's talk. */
+  | 'aboard'
+  /** Out on the pavement, the taxi pulling away. */
+  | 'leaving'
+
+export interface TaxiState {
+  phase: Phase
+  driver: Driver | null
+  dest: Dest | null
+  /** Yen on the meter. */
+  fare: number
+  /** The meter is running (賃走). */
+  meterOn: boolean
+  /** Stopped at the end of its route. */
+  arrived: boolean
+  /** Route length when set off (meters), for picking the ride's scenes. */
+  meters: number
+  /** Why a hail didn't work (no road here, nothing comes). */
+  note: string | null
+  /** Counts each raised hand (the player waves; Player.tsx). */
+  wave: number
+}
+
+export const useTaxi = create<TaxiState>(() => ({ phase: 'idle', driver: null, dest: null, fare: FLAG_YEN, meterOn: false, arrived: false, meters: 0, note: null, wave: 0 }))
+
+/** What changes every frame, outside React. */
+export const taxiLive = {
+  /** The traffic (Cars.tsx sets it) and the map. */
+  sim: null as Traffic | null,
+  map: null as GameMap | null,
+  car: null as Car | null,
+  /** The rear left door: 0 shut, 1 open (eased toward `doorTo`). */
+  door: 0,
+  doorTo: 0,
+  /** Meter: meters driven and seconds at a crawl since the flag went down. */
+  meters: 0,
+  crawlS: 0,
+  night: false,
+  lastOdo: 0,
+  /** The driver is talking (lips move). */
+  talking: false,
+  /** When the taxi pulled up for the player (performance.now). */
+  waitingSince: 0,
+}
+
+/** A driver, as someone to talk to (live chat). */
+export function driverPerson(d: Driver, dest: Dest | null): LifePerson {
+  const look: Look = { shirt: '#f4f4f2', pants: '#1f2533', skin: d.look.skin, hair: d.look.hairColor, bag: '#1f2533', backpack: false, longHair: d.female, height: 1 }
+  const p = passerby(`taxi:${d.id}`, d.age * 977, look, d.female)
+  return {
+    ...p,
+    name: d.given,
+    family: d.family,
+    nameEn: d.nameEn,
+    age: d.age,
+    gender: d.female ? 'female' : 'male',
+    occupation: d.occupation,
+    personality: d.personality,
+    mood: 'relaxed, on shift',
+    voice: d.voice,
+    style: { ...p.style!, register: 'polite', dialect: 'standard', slang: 0, endings: ['〜ねえ'], fillers: ['ええ', 'まあ'], self: '私', swears: false, toward: undefined },
+    approach: {
+      openness: d.chatty > 0.5 ? 'chatty' : 'polite-brief',
+      register: 'polite',
+      english: d.id === 'yamaguchi' ? 'little' : 'none',
+      foreigners: 'welcoming',
+      topics: d.topics,
+      knows: ['every road in Minato ward', 'Roppongi, Akasaka and Azabu', `that you are riding in the back seat of the taxi they are driving${dest ? `, on the way to ${dest.en} (${dest.ja})` : ''}`, 'taxi fares (¥500 for the first km, ¥100 per 232 m, 20% more from 22:00 to 5:00)'],
+      avoids: 'taking their eyes off the road',
+      lines: DRIVER_BANK,
+    },
+  }
+}
+
+/** How a driver looks (Person3D avatar): white shirt, navy uniform. */
+export function driverAvatar(d: Driver): Avatar {
+  return {
+    v: 1,
+    gender: d.female ? 'woman' : 'man',
+    build: d.look.build,
+    height: 'average',
+    skin: d.look.skin,
+    eyes: d.age > 55 ? 'smile' : 'round',
+    blush: false,
+    hair: d.look.hair as Avatar['hair'],
+    hairColor: d.look.hairColor,
+    outfit: 'jacket',
+    top: '#26324f',
+    bottom: '#1f2533',
+    accent: '#26324f',
+    glasses: d.look.glasses,
+    hat: 'none',
+    backpack: false,
+    name: d.nameEn,
+    kana: d.kana,
+  }
+}
+
+const TAXI_PAINT = '#1f2b4d'
+
+let seed = (Date.now() % 100000) + 7
+const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
+
+/** Who's driving: chattier drivers by day, the night shift quieter. */
+function pickDriver(hour: number): Driver {
+  const w = DRIVERS.map((d) => (isNight(hour) ? (d.id === 'kobayashi' || d.id === 'tanaka' ? 2 : 1) : d.id === 'kobayashi' ? 0.7 : 1.2))
+  let r = rand() * w.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < DRIVERS.length; i++) if ((r -= w[i]) <= 0) return DRIVERS[i]
+  return DRIVERS[0]
+}
+
+/** Where the player can raise a hand for a taxi: standing within a couple
+ *  of meters of a road (pavements here are wide). The road and which side of it they're on. */
+export function curbNear(net: Network | null, x: number, y: number) {
+  if (!net) return null
+  const r = nearestRoad(net, x, y, 18)
+  if (!r || r.way.total < 30) return null
+  const edge = r.dist - halfWidth(r.way)
+  if (edge > 5.5 || edge < -0.6) return null
+  return r
+}
+
+/** Raise a hand: a taxi on its way to you, from a little way off. */
+export async function hail(map: GameMap, x: number, y: number, hour: number) {
+  const sim = taxiLive.sim
+  if (!sim?.net || useTaxi.getState().phase !== 'idle') return
+  const curb = curbNear(sim.net, x, y)
+  if (!curb) {
+    useTaxi.setState({ note: 'Stand at the edge of a road to hail a taxi.' })
+    return
+  }
+  useTaxi.setState((s) => ({ wave: s.wave + 1 }))
+  useTaxi.setState({ phase: 'hailing', note: null, driver: pickDriver(hour), dest: null, arrived: false, meterOn: false, fare: FLAG_YEN })
+  const net = await routeNetwork(map, x - 260, y - 260, x + 260, y + 260, 0)
+  const at = nearestRoad(net, x, y, 18)
+  if (!at) return giveUp('No taxis come down this street.')
+  // Pull up with you on its left (on a one-way street, either side).
+  const left = at.side > 0
+  const dir: 1 | -1 = at.way.oneway ? 1 : left ? 1 : -1
+  const curbSide: 1 | -1 = at.way.oneway ? (left ? 1 : -1) : 1
+  const d = Math.max(6, Math.min(at.way.total - 6, at.d))
+  // From somewhere just out of sight, 70-160 m off.
+  const starts: { way: (typeof net.ways)[number]; d: number }[] = []
+  for (const w of net.ways) {
+    if (w.cls === 'expressway' || w.z || w.cls === 'minor') continue
+    for (let s = 5; s < w.total - 5; s += 25) {
+      const i = Math.floor(w.p.length / 2 * (s / w.total)) * 2
+      const dist = Math.hypot(w.p[Math.min(i, w.p.length - 2)] - x, w.p[Math.min(i, w.p.length - 2) + 1] - y)
+      if (dist > 70 && dist < 160) starts.push({ way: w, d: s })
+    }
+  }
+  for (let k = starts.length - 1; k > 0; k--) {
+    const j = Math.floor(rand() * (k + 1))
+    ;[starts[k], starts[j]] = [starts[j], starts[k]]
+  }
+  for (const s of starts.slice(0, 40)) {
+    for (const sd of s.way.oneway ? ([1] as const) : ([1, -1] as const)) {
+      const plan = planRoute(net, { way: s.way, d: s.d, dir: sd }, { way: at.way, d }, 'usual', dir)
+      if (!plan) continue
+      const len = routeLength(plan)
+      if (len < 80 || len > 360) continue
+      if (useTaxi.getState().phase !== 'hailing') return
+      const car = sim.addRouted('taxi', TAXI_PAINT, plan, curbSide)
+      if (!car) return giveUp('No taxi free right now.')
+      taxiLive.car = car
+      taxiLive.door = taxiLive.doorTo = 0
+      return
+    }
+  }
+  giveUp('No taxis come down this street. Try a bigger road.')
+}
+
+function giveUp(note: string) {
+  useTaxi.setState({ phase: 'idle', note, driver: null })
+}
+
+/** Wave it off (or walk away): the taxi drives on. */
+export function cancelHail() {
+  const car = taxiLive.car
+  if (car && taxiLive.sim) taxiLive.sim.setFree(car)
+  taxiLive.car = null
+  useTaxi.setState({ phase: 'idle', driver: null, dest: null, note: null })
+}
+
+/** Rotate a car-space point (x left, z forward) to the map. */
+export function carToMap(car: Car, lx: number, lz: number) {
+  const h = car.heading
+  return { x: car.x + lx * Math.cos(h) + lz * Math.sin(h), y: car.y - lx * Math.sin(h) + lz * Math.cos(h) }
+}
+
+/** Where to stand to get in or out: beside the rear door, on the curb. */
+export function doorSpot(car: Car) {
+  const side = car.curbSide ?? 1
+  return carToMap(car, side * 1.55, -0.55)
+}
+
+/** Walk to the door and get in. */
+export function getIn() {
+  const car = taxiLive.car
+  if (!car || useTaxi.getState().phase !== 'waiting') return
+  const s = doorSpot(car)
+  useTaxi.setState({ phase: 'boarding' })
+  autopilot.path = [[s.x, s.y]]
+  autopilot.done = () => {
+    autopilot.done = undefined
+    rideView.on = true
+    rideView.base = view.yaw
+    useTaxi.setState({ phase: 'aboard', arrived: false })
+    window.setTimeout(() => (taxiLive.doorTo = 0), 1100)
+  }
+}
+
+/** Off to `dest`: plan from where the taxi stands, and the meter starts. */
+export async function goTo(dest: Dest, prefer: Prefer = 'usual') {
+  const car = taxiLive.car
+  const map = taxiLive.map
+  if (!car || !map) return false
+  const net = await routeNetwork(map, car.x, car.y, dest.at[0], dest.at[1])
+  const from = nearestRoad(net, car.x, car.y, 12)
+  const to = nearestRoad(net, dest.at[0], dest.at[1], 160)
+  if (!from || !to) return false
+  // Its own road at its spot, facing the way it faces.
+  const fdir: 1 | -1 = from.way.sig === car.way.sig ? car.dir : 1
+  // Pull up on the destination's side of the road.
+  const left = to.side > 0
+  const arrive: 1 | -1 | undefined = to.way.oneway ? undefined : left ? 1 : -1
+  let plan = planRoute(net, { way: from.way, d: from.d, dir: fdir }, to, prefer, arrive)
+  if (!plan && arrive) plan = planRoute(net, { way: from.way, d: from.d, dir: fdir }, to, prefer)
+  if (!plan) return false
+  const last = plan[plan.length - 1]
+  car.curbSide = to.way.oneway ? (left ? 1 : -1) : 1
+  if (last.way.oneway === false && arrive && last.dir !== arrive) car.curbSide = 1
+  // The car keeps its own road object; the plan's become it once loaded.
+  if (from.way.sig === car.way.sig) plan[0] = { ...plan[0], way: car.way }
+  car.plan = plan
+  car.leg = 0
+  car.way = plan[0].way
+  car.d = plan[0].from
+  car.dir = plan[0].dir
+  useTaxi.setState({ dest, meters: routeLength(plan) })
+  return true
+}
+
+/** The meter goes down (賃走): it runs from here. */
+export function startMeter(hour: number) {
+  taxiLive.meters = 0
+  taxiLive.crawlS = 0
+  taxiLive.night = isNight(hour)
+  taxiLive.lastOdo = taxiLive.car?.odo ?? 0
+  useTaxi.setState({ meterOn: true, fare: FLAG_YEN })
+}
+
+/** "Here's fine": pull over just ahead. */
+export function stopSoon() {
+  const car = taxiLive.car
+  if (!car?.plan) return
+  const li = car.leg ?? 0
+  const leg = car.plan[li]
+  const ahead = Math.max(14, (car.v * car.v) / 5 + 8)
+  const want = car.d + ahead * car.dir
+  const room = (leg.to - car.d) * car.dir
+  car.plan = car.plan.slice(0, li + 1)
+  car.plan[li] = { ...leg, to: room > ahead ? want : leg.to }
+  car.curbSide = car.way.oneway ? (car.curbSide ?? 1) : 1
+}
+
+/** The meter's final fare and what the card is asked to pay. */
+export function fareItem() {
+  return `taxi:${Math.round(taxiLive.meters)}:${Math.round(taxiLive.crawlS)}:${taxiLive.night ? 'n' : 'd'}`
+}
+
+/** Out of the car: onto the pavement by the door, and the taxi goes. */
+export function getOut(focus: { current: { x: number; y: number; z?: number; under?: boolean } }) {
+  const car = taxiLive.car
+  if (!car) return
+  taxiLive.doorTo = 1
+  useTaxi.setState({ meterOn: false })
+  window.setTimeout(() => {
+    const s = doorSpot(car)
+    focus.current = { x: s.x, y: s.y }
+    rideView.on = false
+    // The view from above, looking the way the taxi was going.
+    view.target = car.heading + Math.PI
+    useTaxi.setState({ phase: 'leaving' })
+    window.setTimeout(() => {
+      taxiLive.doorTo = 0
+      window.setTimeout(() => {
+        taxiLive.sim?.setFree(car)
+        if (taxiLive.car === car) taxiLive.car = null
+        useTaxi.setState({ phase: 'idle', driver: null, dest: null, arrived: false })
+      }, 1400)
+    }, 1600)
+  }, 900)
+}
+
+/** Every frame (TaxiCab): the door, the meter, the player riding along,
+ *  and noticing when the taxi has pulled up. */
+export function tickTaxi(dt: number, focus: { current: { x: number; y: number; z?: number; under?: boolean } }) {
+  const car = taxiLive.car
+  taxiLive.door += (taxiLive.doorTo - taxiLive.door) * (1 - Math.exp(-3.2 * dt))
+  if (!car) return
+  const st = useTaxi.getState()
+  const plan = car.plan
+  const stopped = !!plan && car.leg === plan.length - 1 && Math.abs((plan[plan.length - 1].to - car.d) * car.dir) < 1.2 && car.v < 0.15
+  if (st.phase === 'hailing' && stopped) {
+    taxiLive.doorTo = 1
+    taxiLive.waitingSince = performance.now()
+    useTaxi.setState({ phase: 'waiting' })
+  }
+  if (st.phase === 'waiting') {
+    // Walked off: it doesn't wait for ever.
+    const far = Math.hypot(focus.current.x - car.x, focus.current.y - car.y) > 40
+    if (far || focus.current.under || performance.now() - taxiLive.waitingSince > 90000) cancelHail()
+  }
+  if (st.phase === 'aboard') {
+    focus.current.x = car.x
+    focus.current.y = car.y
+    if (st.meterOn) {
+      const moved = car.odo - taxiLive.lastOdo
+      taxiLive.lastOdo = car.odo
+      if (car.v > CRAWL) taxiLive.meters += moved
+      else taxiLive.crawlS += dt
+      const fare = fareOf(taxiLive.meters, taxiLive.crawlS, taxiLive.night)
+      if (fare !== st.fare) useTaxi.setState({ fare })
+    }
+    if (stopped !== st.arrived) useTaxi.setState({ arrived: stopped })
+  }
+}
+
+/** Destinations worth a ride from here (not just round the corner). */
+export function destsFrom(x: number, y: number) {
+  return DESTS.filter((d) => Math.hypot(d.at[0] - x, d.at[1] - y) > 180)
+}
+
+// For test scripts and the console while developing.
+if (import.meta.env.DEV)
+  Object.assign(((window as unknown as { japango: object }).japango ??= {}), {
+    taxi: { live: taxiLive, state: useTaxi, hail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS },
+  })
