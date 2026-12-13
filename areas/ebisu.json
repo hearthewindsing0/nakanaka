@@ -1,0 +1,19 @@
+{
+  "id": "ebisu",
+  "name": "恵比寿・中目黒",
+  "nameEn": "Ebisu & Naka-Meguro",
+  "note": "Ebisu, Daikanyama and Naka-Meguro on one map: two Hibiya Line stops (H01 Naka-Meguro, H02 Ebisu), the Meguro River, Ebisu Yokocho and Yebisu Garden Place.",
+  "center": {
+    "lat": 35.646,
+    "lon": 139.7065
+  },
+  "rotationDeg": 0,
+  "width": 2081,
+  "height": 1770,
+  "cell": 1,
+  "spawn": {
+    "lat": 35.6468,
+    "lon": 139.7096
+  },
+  "spawnNote": "Outside Ebisu Station's west exit by the Ebisu statue (えびす像), the area's classic meeting point. Position is approximate; nudge after the first Map data run."
+}
