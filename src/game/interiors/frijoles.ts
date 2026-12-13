@@ -78,12 +78,15 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   const cb = Math.max(3.4, Math.min(D - 1.9, 4.6 + (D - 7.5) * 0.3))
   const R = 0.8
   const start = dir > 0 ? room.a0 + 0.7 : room.a1 - 0.7
-  const legA = wallEnd - dir * 1.45
+  // The leg runs right beside the door (Henry's photos: the counter is just
+  // inside, to one side of the door, the seats on the other side), with
+  // the staff's side between it and the side wall.
+  const legA = dir > 0 ? Math.min(door.a1 + 1.7, wallEnd - 1.3) : Math.max(door.a0 - 1.7, wallEnd + 1.3)
   const turn = legA - dir * R
   const legB = cb - R
   const regB = legB - 0.6
   const barB1 = legB - 1.2
-  const barB0 = Math.max(1.5, barB1 - 1.5)
+  const barB0 = Math.max(0.5, barB1 - 1.6)
   boxes.push({ kind: 'line', a: (start + turn) / 2, b: cb, ha: Math.abs(turn - start) / 2, hb: 0.4, h: 0.95 })
   boxes.push({ kind: 'corner', a: turn + (dir * R) / 2, b: legB + R / 2, ha: R / 2 + 0.2, hb: R / 2 + 0.2, h: 0.95 })
   boxes.push({ kind: 'register', a: legA, b: regB, ha: 0.4, hb: 0.6, h: 1.0 })
@@ -109,10 +112,9 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   const seats: FrijolesPlan['seats'] = []
   // Two seats at the counter past the register.
   if (barB1 - barB0 >= 1.1) for (const k of [0.3, 0.7]) seats.push({ kind: 'bar', at: [legA - dir * 0.75, barB0 + (barB1 - barB0) * k], to: [legA, barB0 + (barB1 - barB0) * k] })
-  const runs: [number, number][] = [
-    [room.a0 + 0.3, door.a0 - 0.7],
-    [door.a1 + 0.7, room.a1 - 0.3],
-  ]
+  // Window seats only on the seats' side of the door; the counter and the
+  // staff are on the other.
+  const runs: [number, number][] = dir > 0 ? [[room.a0 + 0.3, door.a0 - 0.7]] : [[door.a1 + 0.7, room.a1 - 0.3]]
   for (const [w0, w1] of runs) {
     if (w1 - w0 < 1.4) continue
     boxes.push({ kind: 'window', a: (w0 + w1) / 2, b: 0.38, ha: (w1 - w0) / 2, hb: 0.24, h: 0.72 })
@@ -130,7 +132,7 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
       for (const k of [-1, 1]) seats.push({ kind: 'table', at: [a + k * 0.75, tb], to: [a, tb] })
     }
   }
-  signs.push(['seats', door.a0 - dir * 1.4, 1.5])
+  signs.push(['seats', -dir * 1.6, 1.5])
   signs.push(['exit', 0, 0.25])
   signs.push(['terrace', 0, -2.6])
   return {

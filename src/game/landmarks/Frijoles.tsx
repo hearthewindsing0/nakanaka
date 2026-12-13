@@ -139,8 +139,8 @@ function paintFront(width: number) {
   for (let x = 0; x < w; x += 37) c.fillRect(x, base + ((x * 7) % 20), 18, 3)
   e.fillStyle = 'rgba(255,190,110,0.95)'
   e.fillRect(0, base, w, h - base)
-  // Black frames every 2.4 m and round the glass.
-  c.fillStyle = '#1d1f21'
+  // Stainless frames every 2.4 m and round the glass (Henry's photos).
+  c.fillStyle = '#b9bec2'
   for (let x = 0; x <= w; x += 2.4 * PX) c.fillRect(x - 4, top, 8, base - top)
   c.fillRect(0, top, w, 6)
   c.fillRect(0, base - 6, w, 6)
@@ -173,7 +173,7 @@ function paintSign() {
 
 function paintDoor() {
   const [color, c] = canvas(128, 256)
-  c.fillStyle = '#1d1f21'
+  c.fillStyle = '#b9bec2'
   c.fillRect(0, 0, 128, 256)
   c.fillStyle = 'rgba(220,230,232,0.4)'
   c.fillRect(10, 10, 108, 236)
@@ -252,6 +252,12 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   const doorTex = bin.add(paintDoor())
   const doorMat = bin.add(new THREE.MeshLambertMaterial({ map: doorTex }))
   put(new THREE.PlaneGeometry(plan.door.a1 - plan.door.a0, 2.2), doorMat, 0, -OUT * 2, 1.1, Math.PI)
+  // The air curtain's louvred box over the door, and the round black bin
+  // beside it (Henry's photos).
+  const louvreMat = bin.add(new THREE.MeshLambertMaterial({ color: '#9ea4a9' }))
+  put(new THREE.BoxGeometry(plan.door.a1 - plan.door.a0 + 0.3, 0.45, 0.25), louvreMat, 0, -0.15, 2.5)
+  const binMat = bin.add(new THREE.MeshLambertMaterial({ color: '#22262a' }))
+  put(new THREE.CylinderGeometry(0.3, 0.3, 0.95, 16), binMat, -plan.dir * 1.0, -0.45, 0.475)
   // The glass sign, standing out from the wall beside the door.
   const signTex = bin.add(paintSign())
   const signMat = bin.add(new THREE.MeshLambertMaterial({ map: signTex, transparent: true, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0, side: THREE.DoubleSide }))
@@ -262,7 +268,7 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   const boardTex = bin.add(paintBoard())
   const boardMat = bin.add(new THREE.MeshLambertMaterial({ map: boardTex }))
   const legMat = bin.add(new THREE.MeshLambertMaterial({ color: '#3a3f44' }))
-  const bs = -plan.dir * 1.5
+  const bs = plan.dir * 2.4
   for (const s of [-1, 1]) {
     const m = put(new THREE.PlaneGeometry(0.5, 0.75), boardMat, bs, -0.55 + s * 0.12, 0.62, s < 0 ? Math.PI : 0)
     m.rotation.x = s * 0.17

@@ -212,11 +212,23 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       pans: pansTex(),
       counter: counterTex(),
       fridge: fridgeTex(),
+      pickup: canvasTexture(256, 86, (c) => {
+        c.fillStyle = '#ffffff'
+        c.fillRect(0, 0, 256, 86)
+        c.strokeStyle = '#222'
+        c.lineWidth = 4
+        c.strokeRect(2, 2, 252, 82)
+        c.fillStyle = '#222'
+        c.font = `800 44px ${GOTHIC}`
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillText('PICK UP', 128, 45)
+      }),
       signs: plan.signs.map(([k]) => signTex(FRIJOLES.signs[k].t, FRIJOLES.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pans, tex.counter, tex.fridge, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pans, tex.counter, tex.fridge, tex.pickup, ...tex.signs].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2, (room.b1 - room.b0) / 2)
     return {
@@ -231,6 +243,7 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       counterFront: new THREE.MeshLambertMaterial({ map: tex.counter }),
       fridge: new THREE.MeshLambertMaterial({ map: tex.fridge, emissive: '#ffffff', emissiveMap: tex.fridge, emissiveIntensity: 0.3 }),
       white: new THREE.MeshLambertMaterial({ color: '#f4f4f2' }),
+      pickup: new THREE.MeshBasicMaterial({ map: tex.pickup, side: THREE.DoubleSide }),
       tile: new THREE.MeshLambertMaterial({ color: '#25272a' }),
       steel: new THREE.MeshLambertMaterial({ color: '#c3c7ca' }),
       dark: new THREE.MeshLambertMaterial({ color: '#2b2d2f' }),
@@ -541,6 +554,10 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       </group>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0.55]} material={mats.mat}>
         <planeGeometry args={[plan.door.a1 - plan.door.a0 + 0.2, 0.9]} />
+      </mesh>
+      {/* PICK UP over the register (Henry's photos). */}
+      <mesh position={[plan.leg.a, 2.25, plan.leg.reg]} rotation={[0, (-plan.dir * Math.PI) / 2, 0]} material={mats.pickup}>
+        <planeGeometry args={[0.9, 0.3]} />
       </mesh>
       {/* Pendant lights over the line and the window seats. */}
       {lamps.map(([a, b], i) => (
