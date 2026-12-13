@@ -31,6 +31,8 @@ export interface Figure {
   dress?: Partial<Avatar>
   /** Dressed up for a night's work: lipstick, heels, jewelry. */
   glam?: boolean
+  /** Flirting with whoever she's with (a hostess at work). */
+  flirt?: boolean
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */

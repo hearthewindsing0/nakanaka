@@ -238,7 +238,7 @@ function kamasutra(it: Interior, now: Date): Figure[] {
     return { key, x, y, z, fx: tx - x, fy: ty - y, look: guestLook(`${it.id}:${key}`, female), role, female, ...extra }
   }
   const hostess = (key: keyof typeof HOSTESSES, at: [number, number], to: [number, number], extra: Partial<Figure> = {}) =>
-    fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, glam: true, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
+    fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, glam: true, flirt: true, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
   const host = plan.host
   const counter = plan.counter
   out.push(fig('kurofuku', [host.a, host.b + 0.6], [host.a, 3], 'clubStaff', false, { look: black(`${it.id}:kurofuku`, false), dress: suit }))
@@ -268,7 +268,7 @@ function kamasutra(it: Interior, now: Date): Figure[] {
   out.push(hostess('camila', [A(1.0), 2.0], [0, 3.0]))
   // At the bar: a regular, standing, and Maria working on him.
   out.push(fig('regular', [counter.a - A(0.5), counter.b - 0.75], [counter.a - A(0.5), counter.b], 'clubGuest', false, { group: 'bar' }))
-  out.push(fig('maria', [counter.a + A(0.3), counter.b - 0.8], [counter.a - A(0.5), counter.b - 0.75], 'hostess', true, { who: HOSTESSES.maria.who, dress: HOSTESSES.maria.dress, glam: true, look: { ...guestLook(`${it.id}:maria`, true), longHair: true, height: 1.05 }, group: 'bar' }))
+  out.push(fig('maria', [counter.a + A(0.3), counter.b - 0.8], [counter.a - A(0.5), counter.b - 0.75], 'hostess', true, { who: HOSTESSES.maria.who, dress: HOSTESSES.maria.dress, glam: true, flirt: true, look: { ...guestLook(`${it.id}:maria`, true), longHair: true, height: 1.05 }, group: 'bar' }))
   return out
 }
 

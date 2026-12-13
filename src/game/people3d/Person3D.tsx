@@ -64,6 +64,10 @@ export interface PersonProps {
   drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit'>>
   /** Earrings and a necklace in this color (dressed up for a night's work). */
   jewelry?: string
+  /** Flirting (a hostess at work): leaning in with her head tilted, now
+   *  and then playing with her hair, reaching out to touch your arm, or
+   *  laughing. Laid over whatever clip plays, like `sit`. */
+  flirt?: boolean
 }
 
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
@@ -381,9 +385,24 @@ const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|H
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 /** The model's side-to-side axis (it faces +z), and a chair's seat height. */
 const SIDE = new THREE.Vector3(1, 0, 0)
+const FWD = new THREE.Vector3(0, 0, 1)
+const UP = new THREE.Vector3(0, 1, 0)
+
+/** How far into each flirting move at time t (s): a 14 s loop of leaning
+ *  in, playing with her hair, reaching out to touch, and a laugh, each
+ *  eased in and out. */
+function flirtWeights(t: number) {
+  const p = ((t % 14) + 14) % 14
+  const bump = (a: number, b: number) => {
+    if (p < a || p > b) return 0
+    const e = Math.min(1, (p - a) / 0.7, (b - p) / 0.7)
+    return e * e * (3 - 2 * e)
+  }
+  return { hair: bump(3, 6.5), touch: bump(7.5, 10.5), laugh: bump(11.5, 13.3) }
+}
 const SEAT_H = 0.47
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, jewelry }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, jewelry, flirt = false }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -510,6 +529,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
   const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 2, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
+  // Each flirt starts at her own point in the loop.
+  const flirtSeed = useMemo(() => Math.random() * 14, [])
 
   const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
   useFrame(({ clock }, dtRaw) => {
@@ -566,30 +587,66 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     // the clip's pose back first (or the bends pile up).
     const seat = seated.current
     for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
-    if (sit) {
-      root.updateMatrixWorld(true)
-      const inv = root.getWorldQuaternion(seat.q0).invert()
-      // Turn a bone by `angle` about the model's own side-to-side axis.
-      const turn = (b: THREE.Object3D | undefined, angle: number) => {
-        if (!b?.parent) return
-        let q = seat.bent.get(b)
-        if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
-        q.base.copy(b.quaternion)
-        const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
-        const r = seat.q2.setFromAxisAngle(SIDE, angle)
-        b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
-        q.out.copy(b.quaternion)
-        b.updateMatrixWorld(true)
+    const bending = sit || flirt
+    if (!bending) seat.bent.clear()
+    let inv: THREE.Quaternion | null = null
+    // Turn a bone by `angle` about an axis of the model's own (SIDE bends
+    // forward and back, FWD tips to the side, UP twists).
+    const turn = (b: THREE.Object3D | undefined, angle: number, axis: THREE.Vector3 = SIDE) => {
+      if (!b?.parent || !angle) return
+      if (!inv) {
+        root.updateMatrixWorld(true)
+        inv = root.getWorldQuaternion(seat.q0).invert()
       }
+      let q = seat.bent.get(b)
+      if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
+      if (!b.quaternion.equals(q.out)) q.base.copy(b.quaternion)
+      const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
+      const r = seat.q2.setFromAxisAngle(axis, angle)
+      b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
+      q.out.copy(b.quaternion)
+      b.updateMatrixWorld(true)
+    }
+    // Sitting: bend the hips and knees over the clip, and sit down. A clip
+    // that doesn't move the legs leaves last frame's bend on them, so the
+    // clip's pose is put back first (above), or the bends pile up.
+    if (sit) {
       for (const s of ['Left', 'Right']) {
         turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
         turn(boneMap.get(`${s}Leg`), Math.PI / 2)
       }
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
       seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
-    } else {
-      seat.bent.clear()
-      seat.drop = damp(seat.drop, 0, 10, dt)
+    } else seat.drop = damp(seat.drop, 0, 10, dt)
+    if (flirt) {
+      const w = flirtWeights(t + flirtSeed)
+      const deg = Math.PI / 180
+      const bone = (n: string) => boneMap.get(n)
+      // Leaning in, head on one side; back for a laugh.
+      turn(bone('Spine'), (7 - 9 * w.laugh) * deg)
+      turn(bone('Spine1'), (6 - 6 * w.laugh) * deg)
+      turn(bone('Head'), (14 * (1 - w.laugh) * (1 - 0.5 * w.hair)) * deg, FWD)
+      turn(bone('Head'), (-4 - 12 * w.laugh) * deg)
+      turn(bone('Spine'), 5 * Math.sin((t + flirtSeed) * 0.9) * deg, FWD)
+      // Playing with her hair: the left hand up by her ear.
+      if (w.hair > 0.001) {
+        turn(bone('LeftArm'), 68 * w.hair * deg, FWD)
+        turn(bone('LeftArm'), -35 * w.hair * deg)
+        turn(bone('LeftForeArm'), 140 * w.hair * deg, FWD)
+      }
+      // Reaching out to touch your arm.
+      if (w.touch > 0.001) {
+        turn(bone('RightArm'), -55 * w.touch * deg)
+        turn(bone('RightArm'), 12 * w.touch * deg, UP)
+        turn(bone('RightForeArm'), -25 * w.touch * deg)
+      }
+      // A laugh: a hand to her chest.
+      if (w.laugh > 0.001) {
+        turn(bone('RightArm'), 20 * w.laugh * deg, FWD)
+        turn(bone('RightArm'), -30 * w.laugh * deg)
+        turn(bone('RightForeArm'), -90 * w.laugh * deg)
+        turn(bone('RightForeArm'), 60 * w.laugh * deg, UP)
+      }
     }
     root.position.y = 0.79 * (legs - 1) * k - seat.drop
 

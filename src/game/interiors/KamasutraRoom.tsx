@@ -443,7 +443,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
         <spotLight ref={spot} position={[stage.a, WALL_H + 0.8, stage.b - 0.6]} angle={0.55} penumbra={0.6} intensity={24} distance={8} decay={1.2} color="#ff4fa3" />
         {show && (
           <group ref={dancer}>
-            <Person look={dancerLook} position={[0, 0, 0]} face={0} female glam dress={{ outfit: 'skirt', top: '#e8e8f0', bottom: '#0a0a0a', body: 'tall-elegant', height: 'tall', hair: 'long', hairColor: '#b0124f', backpack: false, glasses: 'none', hat: 'none' }} />
+            <Person look={dancerLook} position={[0, 0, 0]} face={0} female glam flirt dress={{ outfit: 'skirt', top: '#e8e8f0', bottom: '#0a0a0a', body: 'tall-elegant', height: 'tall', hair: 'long', hairColor: '#b0124f', backpack: false, glasses: 'none', hat: 'none' }} />
           </group>
         )}
 
