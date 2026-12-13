@@ -36,13 +36,14 @@
       "ja": "恵比寿ストア",
       "en": "Ebisu Store",
       "life": "shop",
-      "lat": 35.6472,
-      "lon": 139.711,
+      "lat": 35.6468,
+      "lon": 139.708,
       "find": [
+        "えびすストア",
         "恵比寿ストア",
         "Ebisu Store"
       ],
-      "note": "Showa-style shopping arcade near the station."
+      "note": "Arcade of about 30 small shops on the west side of the station, grown from a postwar barrack market (President Online)."
     },
     {
       "id": "afuri-ebisu",
