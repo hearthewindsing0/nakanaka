@@ -415,7 +415,7 @@ export const BURRITO_STAFF: Bank = {
   directions: [
     L('お会計は、カウンターの奥でお願いします。', 'Please pay at the far end of the counter.'),
     L('テラス席もご利用いただけますよ。', 'You’re welcome to use the terrace seats too.'),
-    L('六本木ヒルズなら、出てすぐ右手です。', 'Roppongi Hills is just to the right as you go out.'),
+    L('六本木ヒルズなら、すぐそこですよ。', 'Roppongi Hills is right nearby.'),
   ],
   topic: [
     L('お昼はいつも行列なんですよ。', 'There’s always a line at lunch.'),

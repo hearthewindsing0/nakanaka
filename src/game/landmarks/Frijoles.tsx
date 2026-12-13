@@ -10,9 +10,10 @@ import { Bin, canvas, fitRoom, openWalls, ringOf, segDist, seeThrough, texture, 
 
 // Frijoles (フリホーレス), the burrito and taco place on the ground floor of
 // the Piramide building, 6-6-9 Roppongi, one of Henry's old haunts (in
-// data/places/roppongi.json). The map build already put its sign on the
-// wall nearest its point; that wall is the shop front here, as in the
-// shop's own 2024 photos on Tabelog: dark grey tiles, a big window in black
+// data/places/roppongi.json). The shop front is the building's open wall
+// facing south (Henry remembers the door on the south side) nearest the
+// sign the map build put up, and looks like the shop's own 2024 photos on
+// Tabelog: dark grey tiles, a big window in black
 // frames with a counter and silver chairs behind it, a glowing amber panel
 // under the glass, and a glass sign standing beside the door with FRIJOLES
 // in gold down it. The terrace is under the building's overhang: round
@@ -45,7 +46,12 @@ function findShop(map: GameMap, tiles: MapTile[]): ShopPlan | null {
     const walls = openWalls(map, tile, b, 3)
     if (!walls.length) continue
     const dist = (w: OpenWall) => segDist(s.x, s.y, w.l[0], w.l[1], w.r[0], w.r[1])
-    const front = walls.reduce((a, w) => (dist(w) < dist(a) ? w : a))
+    // The door is on the building's south side (Henry, who went there):
+    // the open wall nearest the sign among those facing south, if any.
+    const th = ((map.rotationDeg ?? 0) * Math.PI) / 180
+    const south: [number, number] = [-Math.sin(th), Math.cos(th)]
+    const facing = walls.filter((w) => w.n[0] * south[0] + w.n[1] * south[1] > 0.5)
+    const front = (facing.length ? facing : walls).reduce((a, w) => (dist(w) < dist(a) ? w : a))
     // The door: the sign's spot on the wall, kept 2.5 m from its ends.
     const ex = front.r[0] - front.l[0]
     const ey = front.r[1] - front.l[1]
