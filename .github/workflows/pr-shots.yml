@@ -1,10 +1,10 @@
-# One-off: first look at the Ebisu map (pr-shots/shoot.mjs), committed
-# to this branch. Removed before review.
+# One-off: screenshots of Kamasutra (pr-shots/shoot.mjs), committed to this
+# branch. Removed before review.
 name: PR shots
 
 on:
   push:
-    branches: [claude/project-thread-vpm0kg]
+    branches: [claude/project-thread-r75ydk]
     paths: [pr-shots/shoot.mjs, .github/workflows/pr-shots.yml]
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [desktop]
+        set: [desktop, phone]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -31,7 +31,7 @@ jobs:
         run: |
           nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 2; done
-          curl -sf http://localhost:5173/tiles/ebisu/manifest.json | head -c 200
+          curl -sf http://localhost:5173/tiles/roppongi/manifest.json | head -c 200
       - name: Shoot
         run: node /tmp/pw/shoot.mjs ${{ matrix.set }}
       - run: tail -50 /tmp/vite.log

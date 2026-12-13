@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { PARTS, UMBRELLAS, hasPart, paintOf, randomLook, type Look } from './character'
+import type { Avatar } from './avatar'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
 import { avatarFromLook, chatFace, MODELED_RANGE } from './people3d/mode'
@@ -137,6 +138,8 @@ interface PersonArgs {
   female?: boolean
   /** Sitting on a chair (seat height). */
   sit?: boolean
+  /** Work clothes and build, over what the look picks (modeled only). */
+  dress?: Partial<Avatar>
 }
 
 /** One person: a modeled person near the player (people3d/), the simple
@@ -161,8 +164,9 @@ export function Person(props: PersonArgs) {
   return <group ref={here}>{near ? <ModeledPerson {...props} /> : <SimplePerson {...props} />}</group>
 }
 
-function ModeledPerson({ look, state, id, female, sit }: PersonArgs) {
-  const avatar = useMemo(() => avatarFromLook(look, female, id), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id]) // eslint-disable-line react-hooks/exhaustive-deps
+function ModeledPerson({ look, state, id, female, sit, dress }: PersonArgs) {
+  const dressKey = dress ? JSON.stringify(dress) : ''
+  const avatar = useMemo(() => ({ ...avatarFromLook(look, female, id), ...dress }), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id, dressKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
     const st = state()
     const mine = !!id && chatFace.id === id

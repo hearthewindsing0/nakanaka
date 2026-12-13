@@ -1,0 +1,64 @@
+{
+  "id": "kamasutra",
+  "name": "KAMASUTRA",
+  "nameEn": "Kamasutra",
+  "kind": "クラブ",
+  "kindEn": "Club (hostess bar with a stage)",
+  "floor": "4階",
+  "floorEn": "4th floor",
+  "chip": "4F",
+  "hours": "20:00〜翌5:00",
+  "hoursEn": "8 pm to 5 am",
+  "door": {
+    "t": "KAMASUTRA 4F",
+    "en": "Kamasutra, 4th floor",
+    "n": "Most bars in Roppongi aren't on the street: they're up in narrow buildings, one or two to a floor, and the tower sign by the door (袖看板, そでかんばん) lists who's on which floor. Kamasutra is on 4階 (よんかい), the 4th floor. Take the エレベーター (elevator)."
+  },
+  "enter": "Walk in and take the elevator to 4F.",
+  "signs": {
+    "tenants": {
+      "t": "テナント案内",
+      "en": "Building directory: 5F BAR 楓 · 4F KAMASUTRA · 3F スナック 和 · 2F 居酒屋 ほたる",
+      "n": "テナント案内 (テナントあんない) is the list of who's in the building. 階 (かい) counts floors: 2階 (にかい), 3階 (さんがい), 4階 (よんかい), 5階 (ごかい). Note 3階 is さんがい, not さんかい."
+    },
+    "lift": {
+      "t": "エレベーター",
+      "en": "Elevator: step in and wait",
+      "n": "エレベーター is the elevator. Inside you'll hear 上へ参ります (うえへまいります, going up), 4階です (4th floor) and ドアが閉まります (the doors are closing). 開 (open) and 閉 (close) are the two door buttons."
+    },
+    "system": {
+      "t": "料金システム",
+      "en": "Price system: set charge 60 min ¥5,000 (house drinks free-flow) · extension 30 min ¥3,000 · lady drink ¥1,500 · VIP room 30 min ¥10,000 · service charge 20% · tax 8%",
+      "n": "料金 (りょうきん) is the charge. セット料金 is the cover for a set time, here with 飲み放題 (のみほうだい, all you can drink). 延長 (えんちょう) is an extension. A レディースドリンク (lady drink) is a drink you buy for a hostess, at her price. On top come サービス料 (service charge) and 税 (ぜい, tax). Ask 全部でいくらですか？ (How much is it all together?) before you sit down."
+    },
+    "stage": {
+      "t": "SHOW TIME",
+      "en": "The stage: shows through the night",
+      "n": "ショータイム is show time. The dancers go on in turns: 次のショーは何時ですか？ (つぎのショーはなんじですか, When's the next show?)"
+    },
+    "vip": {
+      "t": "VIP ROOM",
+      "en": "Private rooms",
+      "n": "VIPルーム (ブイアイピールーム) is a private room, charged by the half hour. 個室 (こしつ) is the everyday word for a private room in any restaurant or karaoke place."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the polite word for the restroom; トイレ is the everyday one. To ask: トイレはどこですか？"
+    },
+    "bar": {
+      "t": "BAR",
+      "en": "The bar",
+      "n": "At the counter you order with 〜をください (please give me ~) or 〜お願いします. A whisky with water is 水割り (みずわり), on the rocks ロック, with soda ハイボール."
+    },
+    "register": {
+      "t": "お会計",
+      "en": "Pay here",
+      "n": "お会計 (おかいけい) is the bill. When you want to pay: お会計お願いします. Places like this add the service charge and tax at the end, so the bill is more than the prices on the menu."
+    }
+  },
+  "sources": [
+    "Henry (2026-11-21, 2026-12-13): 4th floor, up an elevator, on Gaien-Higashi-dori toward Tokyo Tower past Gas Panic; a dark room with a stage and a pole, round booths with black leather couches, a bar, private rooms and a small restroom at the back; buy-me-a-drink hostess bar for foreigners.",
+    "No listing, review or photo of the Roppongi Kamasutra could be found online (English and Japanese searches, 2026-12-13). The price system is typical of Roppongi foreigner clubs of the mid-2010s, not Kamasutra's own; consumption tax was 8% from April 2014."
+  ]
+}

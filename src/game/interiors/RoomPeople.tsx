@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { Look } from '../character'
+import type { Avatar } from '../avatar'
 import { Person as StreetPerson, type PersonState } from '../Talkers'
 import { lifeLive, streetLive, type LifePerson } from '../life'
 import { hashId, roomPerson } from '../passersby'
@@ -16,7 +17,7 @@ import type { Focus } from '../World'
 /** One person standing still, drawn like everyone else: modeled up close,
  *  the simple chibi build farther off (Talkers.tsx Person). `id` is who
  *  they are (lifeLive), so they talk and make faces in a chat. */
-export function Person({ look, position, face, refCb, id, female, sit }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean }) {
+export function Person({ look, position, face, refCb, id, female, sit, dress }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar> }) {
   const state = (): PersonState => {
     if (id && classLive.speaker === id) return 'speak'
     if (!id || !lifeLive.paused.has(id)) return null
@@ -25,7 +26,7 @@ export function Person({ look, position, face, refCb, id, female, sit }: { look:
   }
   return (
     <group position={position} rotation-y={face} ref={refCb}>
-      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} />
+      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} dress={dress} />
     </group>
   )
 }
@@ -63,7 +64,7 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
   return (
     <>
       {figures.map((f, i) => (
-        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} look={f.look} position={[f.x, f.z, f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
+        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} dress={f.dress} look={f.look} position={[f.x, f.z, f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
       ))}
     </>
   )
