@@ -3,7 +3,7 @@
 // for players who haven't brought their own AI (ai.ts). How many are left is a query, ['ai', 'allowance'];
 // each reply's answer brings the new count with it.
 
-import { voiceNote } from './speech'
+import { primeClip, voiceNote } from './speech'
 import { mutationOptions, queryOptions, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../query/client'
 import { HttpError, getJson, sendJson } from '../query/http'
@@ -47,7 +47,7 @@ export class GameAiError extends Error {
 export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean): Promise<Reply> {
   const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }) }
   const send = (turnstile?: string) =>
-    sendJson<{ reply: Reply; voiced?: string; paid: number; allowance: AiAllowance }>('/api/ai/reply', { ...body, ...(turnstile && { turnstile }) }, 'POST', {
+    sendJson<{ reply: Reply; voiced?: string; audio?: string; timing?: Record<string, number>; paid: number; allowance: AiAllowance }>('/api/ai/reply', { ...body, ...(turnstile && { turnstile }) }, 'POST', {
       credentials: 'same-origin',
     })
   /** A Turnstile token, when free replies need the human check. */
@@ -59,6 +59,7 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
       throw new GameAiError(e instanceof Error ? e.message : 'Couldn’t check you’re a person.', null)
     }
   }
+  const began = performance.now()
   try {
     let got
     try {
@@ -70,7 +71,16 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
       got = await send(await check({ ...a.allowance, human: false }))
     }
     queryClient.setQueryData(allowanceQuery().queryKey, got.allowance)
-    voiceNote(`server voice: ${got.voiced ?? 'n/a'}`)
+    voiceNote(`server voice: ${got.voiced ?? 'n/a'}${got.audio ? ' (sent along)' : ''}`)
+    if (got.timing) voiceNote(`reply took ${Math.round(performance.now() - began)} ms; server ${Object.entries(got.timing).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+    // Their voice came with the answer: ready before speak() asks for it.
+    if (got.audio) {
+      try {
+        primeClip(got.reply.ja, p, ctx.simple ? { huh: true, slow: true } : {}, got.audio)
+      } catch {
+        /* then speak() fetches it as before */
+      }
+    }
     // The card's balance changed.
     if (got.paid) void queryClient.invalidateQueries({ queryKey: ['card'] })
     return got.reply

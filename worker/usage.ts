@@ -3,19 +3,29 @@
 // a minute (UTC) "2026-12-06T00:45", a week "w2958", or 'ever' for things
 // given once.
 
+const TAKE = `INSERT INTO usage (day, who, calls) VALUES (?1, ?2, 1)
+       ON CONFLICT(day, who) DO UPDATE SET calls = calls + 1 WHERE calls < ?3
+       RETURNING calls`
+
 /** Adds one to a counter, only if it's under `limit`. Its new count, or 0
  *  when it was already at the limit. */
 export async function take(db: D1Database, day: string, who: string, limit: number) {
   if (limit <= 0) return 0
-  const row = await db
-    .prepare(
-      `INSERT INTO usage (day, who, calls) VALUES (?1, ?2, 1)
-       ON CONFLICT(day, who) DO UPDATE SET calls = calls + 1 WHERE calls < ?3
-       RETURNING calls`,
-    )
-    .bind(day, who, limit)
-    .first<{ calls: number }>()
+  const row = await db.prepare(TAKE).bind(day, who, limit).first<{ calls: number }>()
   return row?.calls ?? 0
+}
+
+/** take() on several counters in ONE trip to the database (each trip can
+ *  be tens of milliseconds from where the Worker runs, and a reply used to
+ *  make them one after another). Each one's new count, or 0 where it was
+ *  already at its limit; the others still counted, so give those back if
+ *  any came back 0. */
+export async function takeMany(db: D1Database, steps: [day: string, who: string, limit: number][]): Promise<number[]> {
+  const live = steps.map(([, , limit]) => limit > 0)
+  const sent = steps.filter((_, i) => live[i])
+  const res = sent.length ? await db.batch<{ calls: number }>(sent.map(([day, who, limit]) => db.prepare(TAKE).bind(day, who, limit))) : []
+  let j = 0
+  return steps.map((_, i) => (live[i] ? (res[j++]?.results?.[0]?.calls ?? 0) : 0))
 }
 
 /** A counter: its day and who. */
