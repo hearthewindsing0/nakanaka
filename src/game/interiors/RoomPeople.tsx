@@ -47,15 +47,20 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
     }
   }, [src, figures])
   const refs = useRef<(THREE.Group | null)[]>([])
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const p = focus.current
+    const t = clock.elapsedTime
     figures.forEach((f, i) => {
       const g = refs.current[i]
       if (!g) return
       // Hidden on floors above you, like the station floors.
       g.visible = f.z <= (p.z ?? 0) + 1.2
       const talking = lifeLive.paused.has(`${src}:${f.key}`)
-      const want = talking ? yaw(p.x - f.x, p.y - f.y) : yaw(f.fx, f.fy)
+      // Dancers bob on the beat (128 bpm) and sway, each a little off.
+      const groove = f.dance && !talking
+      const ph = i * 1.7
+      g.position.y = f.z + (groove ? Math.abs(Math.sin(t * Math.PI * 2.13 + ph * 0.3)) * 0.07 : 0)
+      const want = (talking ? yaw(p.x - f.x, p.y - f.y) : yaw(f.fx, f.fy)) + (groove ? Math.sin(t * 1.1 + ph) * 0.6 : 0)
       const d = want - g.rotation.y
       g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * 0.08
     })

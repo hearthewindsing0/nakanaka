@@ -26,6 +26,8 @@ export interface Figure {
   who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
+  /** Dancing (a club's floor): bobs to the beat and sways. */
+  dance?: boolean
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */

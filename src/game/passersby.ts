@@ -399,6 +399,80 @@ export const STATION_STAFF: Bank = {
   ],
 }
 
+/** Staff at ColoR., the club and café in The Terrace (mid-2010s): the
+ *  host, waiter and bartenders, and reception taking the cover. Bright,
+ *  quick club-staff keigo, half shouted over the music at night. */
+export const CLUB_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！今日は何名様ですか？', 'Welcome! How many of you tonight?'),
+    L('こんばんは！ドリンクチケットお持ちですか？', 'Good evening! Got a drink ticket?'),
+    L('いらっしゃいませー！今日、盛り上がってますよ！', 'Welcome! It’s really going tonight!'),
+  ],
+  recommend: [
+    L('テキーラ、いかがですか？みんなで乾杯しましょう！', 'How about tequila? Let’s all do a toast!'),
+    L('カップのドリンクは全部700円です。', 'All drinks in a cup are 700 yen.'),
+    L('VIP席はボトルのご注文でご案内できますよ。', 'We can seat you in VIP with a bottle order.'),
+    L('お昼はパスタがおすすめです。テラス席もどうぞ。', 'At lunch I’d recommend the pasta. The terrace is open too.'),
+  ],
+  directions: [
+    L('トイレは奥の左側です。', 'The restroom is at the back on the left.'),
+    L('ロッカーは入口の横です。100円玉が三枚いりますよ。', 'The lockers are by the entrance. You need three 100-yen coins.'),
+    L('バーはフロアの左側、ずっと奥まで続いてます。', 'The bar runs all the way down the left of the floor.'),
+  ],
+  topic: [
+    L('一時過ぎから一気に混みますよ。', 'It fills up fast after one.'),
+    L('今日のDJ、かなりいいですよ！', 'Tonight’s DJ is really good!'),
+    L('金曜と土曜は朝までパンパンなんです。', 'Fridays and Saturdays it’s packed till morning.'),
+  ],
+  bye: [
+    L('ありがとうございました！また遊びに来てください！', 'Thank you! Come and party again!'),
+    L('気をつけて帰ってくださいね！', 'Get home safe!'),
+  ],
+}
+
+/** The doorman and security at ColoR.: short, firm, polite. */
+export const BOUNCER: Bank = {
+  greet: [
+    L('こんばんは。身分証、お願いします。', 'Good evening. ID, please.'),
+    L('すみません、写真付きのIDを見せてください。', 'Excuse me, please show me photo ID.'),
+    L('いらっしゃいませ。年齢確認させていただきます。', 'Welcome. I need to check your age.'),
+  ],
+  recommend: [
+    L('サンダルだと入れないので、気をつけてください。', 'You can’t get in wearing sandals, so careful.'),
+    L('再入場はできませんので、ご注意ください。', 'There’s no re-entry, so keep that in mind.'),
+  ],
+  directions: [
+    L('受付はまっすぐ奥です。料金はそちらで。', 'Reception is straight ahead. Pay the cover there.'),
+    L('レディース席は女性専用です。男性はご遠慮ください。', 'The ladies’ seats are women only. Men, please keep out.'),
+  ],
+  topic: [
+    L('今日は混んでるので、中で押さないでくださいね。', 'It’s busy tonight, so no pushing inside.'),
+    L('飲みすぎの方はお断りしてます。', 'We turn away anyone who’s had too much.'),
+  ],
+  bye: [
+    L('ありがとうございました。お気をつけて。', 'Thank you. Take care.'),
+    L('はい、どうぞ。楽しんでください。', 'All right, go ahead. Enjoy.'),
+  ],
+}
+
+/** The DJ: casual, hyped, between tracks. */
+export const DJ: Bank = {
+  greet: [
+    L('おー、来てくれてありがとう！楽しんでる？', 'Hey, thanks for coming! Having fun?'),
+    L('イェー！みんな、盛り上がってる？', 'Yeah! Everybody having a good time?'),
+  ],
+  recommend: [
+    L('次の曲、ヤバいよ。前の方で踊って！', 'The next track is insane. Dance up front!'),
+    L('リクエスト？EDMならだいたいあるよ。', 'A request? I’ve got most EDM.'),
+  ],
+  directions: [L('バーは左だよ。テキーラ飲んできな！', 'Bar’s on the left. Go get a tequila!')],
+  topic: [
+    L('三時くらいが一番アツいんだよね。', 'Around three is when it gets hottest.'),
+    L('今夜はハウス多めでいくよ。', 'Tonight I’m going heavy on house.'),
+  ],
+  bye: [L('またね！最後まで踊ってって！', 'See you! Dance till the end!')],
+}
+
 /** The teacher at the language school: slow, clear です/ます Japanese, the
  *  way teachers talk to learners, and happy to help you study. */
 export const TEACHER: Bank = {
@@ -483,7 +557,29 @@ export const STUDENT: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  club: {
+    polite: [
+      L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
+      L('三時くらいが一番盛り上がるんですよ。', 'It gets wildest around three.'),
+    ],
+    casual: [
+      L('ねえ、一人？一緒に踊ろうよ！', 'Hey, you alone? Come dance with us!'),
+      L('テキーラいこ！乾杯！', 'Let’s do tequila! Cheers!'),
+      L('女の子は千円で入れるんだよ。男はずるいって言うけど。', 'Girls get in for a thousand yen. The guys say it’s not fair.'),
+      L('終電もうないし、朝までいるしかないね。', 'The last train’s gone, so we’re here till morning.'),
+    ],
+  },
+  lounge: {
+    polite: [
+      L('ここのパスタ、意外とおいしいんですよ。', 'The pasta here is surprisingly good.'),
+      L('夜はクラブになるんです。ちょっと信じられないですよね。', 'At night it turns into a club. Hard to believe, right?'),
+    ],
+    casual: [
+      L('天井のシマウマ柄、ヤバくない？', 'Isn’t the zebra ceiling crazy?'),
+      L('ここ、夜十時からクラブになるんだよ。', 'This place turns into a club at ten.'),
+    ],
+  },
   bar: {
     polite: [
       L('ここのIPA、おいしいですよ。ぜひ飲んでみてください。', 'The IPA here is great. You should try it.'),
@@ -664,11 +760,37 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
+export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'clubStaff' | 'bouncer' | 'dj' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubber' | 'loungeGuest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  clubStaff: {
+    job: 'staff at ColoR. TOKYO NIGHT CAFE (カラー), a café and Italian dining room by day and a club from 22:00 to 5:00, on the ground floor of The Terrace in Roppongi (it’s the mid-2010s)',
+    bank: CLUB_STAFF,
+    topics: ['tonight’s party', 'drinks'],
+    knows: [
+      'the cover charge (men ¥2,500 with one drink Sunday to Thursday, ¥3,500 with a drink on some nights, ¥4,000 with two drinks on Friday and Saturday; women ¥1,000 with a drink; it depends on the event), paid at reception, drink tickets',
+      'drinks (¥700 in a cup: beer, gin and tonic, cassis orange, a tequila shot; ¥1,000 a bottle: Corona; vodka Red Bull), VIP booths come with a bottle order',
+      'lockers ¥300 (three ¥100 coins), by the entrance',
+      'hours (café 12:00–22:00, club 22:00–5:00 every day; busy from 1:00, peaks around 3:00, Fridays and Saturdays packed)',
+      'music: mostly EDM and house, some R&B and live acts',
+      'rules: 20 and over with photo ID, no sandals, sportswear or sweatpants, no re-entry; the ladies’ seats are for women only',
+      'the restroom (back left), the café’s Italian menu (pasta, pizza, tiramisu), the terrace',
+    ],
+  },
+  bouncer: {
+    job: 'doorman and security at ColoR. TOKYO NIGHT CAFE, a Roppongi club (mid-2010s): checking photo ID (20 and over), turning away sandals, sportswear and anyone too drunk, keeping men out of the ladies’ seats; big, calm and firm, few words',
+    bank: BOUNCER,
+    topics: [],
+    knows: ['the door rules (photo ID, 20 and over, dress code, no re-entry)', 'where reception and the lockers are', 'the way to Roppongi Station'],
+  },
+  dj: {
+    job: 'the DJ tonight at ColoR. TOKYO NIGHT CAFE, a Roppongi club (mid-2010s), playing EDM and house; hyped, casual, shouting over the music between mixes',
+    bank: DJ,
+    topics: ['the music', 'tonight’s crowd'],
+    knows: ['EDM and house tracks of the mid-2010s', 'the club’s sound system and LED ceiling'],
+  },
   clerk: { job: 'clerk at Don Quijote Roppongi (a discount store open 24 hours)', bank: CLERK, topics: ['what sells well', 'souvenirs'], knows: ['where things are in the store', 'tax-free shopping'] },
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
   guard: { job: 'security guard at the National Art Center, Tokyo', bank: GUARD, topics: [], knows: ['the exits', 'the restrooms'] },
@@ -698,6 +820,11 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
+  clubber: {
+    where: 'out clubbing at ColoR. TOKYO NIGHT CAFE in Roppongi (mid-2010s) with friends, a few drinks in, loud over the EDM, flirty and teasing in a playful club way (may invite the player to dance or do a tequila toast, ask where they’re from, joke about the cover being cheaper for women, complain the last train is gone); nothing explicit',
+    about: 'club',
+  },
+  loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -717,11 +844,11 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       occupation: job ?? who?.occupation ?? staff.job,
       // Teachers talk to learners in plain です/ます, not shop keigo, and
       // have time for them.
-      style: { ...p.style!, register: role === 'teacher' ? 'polite' : 'keigo' },
+      style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' ? 'chatty' : 'polite-brief',
-        register: role === 'teacher' ? 'polite' : 'keigo',
+        openness: role === 'teacher' || role === 'dj' ? 'chatty' : 'polite-brief',
+        register: role === 'teacher' ? 'polite' : role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
         knows: staff.knows,
@@ -739,6 +866,14 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
     }
   const g = GUEST[role]!
   const recs = GUEST_RECOMMEND[g.about]
+  // Clubbers are young (20 is the door's limit) and up for a chat.
+  if (role === 'clubber')
+    return {
+      ...p,
+      age: 20 + (seed % 15),
+      occupation: `${p.occupation}, ${g.where}`,
+      approach: { ...a, openness: 'chatty', lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite } },
+    }
   return {
     ...p,
     occupation: `${p.occupation}, ${g.where}`,
@@ -774,6 +909,9 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: TEACHER, voices: () => true },
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: STUDENT, voices: (v) => !v.older },
+  { bank: CLUB_STAFF, voices: (v) => !v.older },
+  { bank: BOUNCER, voices: (v) => !v.female },
+  { bank: DJ, voices: (v) => !v.older },
   ...Object.values(KIND_TOPICS).flatMap((parts) =>
     Object.values(parts).flatMap((t) => [
       { bank: { topic: t.polite } as Bank, voices: () => true },

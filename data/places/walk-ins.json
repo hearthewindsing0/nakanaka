@@ -81,6 +81,19 @@
       "code": "src/game/landmarks/Ujs.tsx + src/game/interiors/ujs.ts",
       "start": "1400.0,1167.2&yaw=270",
       "status": "live"
+    },
+    {
+      "id": "color",
+      "area": "roppongi",
+      "ja": "カラー（ColoR. TOKYO NIGHT CAFE）",
+      "en": "ColoR. Tokyo Night Cafe (club)",
+      "kind": "club",
+      "place": "color",
+      "floors": "1F of The Terrace (rebuilt as it was in the mid-2010s), door by the big ColoR. letters",
+      "inside": "Doorman ID check, reception and lockers; café with zebra ceiling and white sofas (12:00–22:00); club behind it (22:00–5:00) with the LED dot ceiling, long glowing bar, DJ booth and LED wall, platforms, red VIP booths and ladies' seats, lasers. Crowd grows through the night, peaks around 3:00, fuller Fri/Sat. Nobody 5:00–12:00.",
+      "code": "src/game/restored.ts + src/game/landmarks/Color.tsx + src/game/interiors/color.ts",
+      "start": "880.4,1329.2",
+      "status": "pr"
     }
   ]
 }
