@@ -421,7 +421,6 @@ export function TSiteRoom({ it }: { it: Interior }) {
           <mesh position={[0, s.h, 0]} material={mats.shade}>
             <cylinderGeometry args={[0.18, 0.24, 0.3, 16, 1, true]} />
           </mesh>
-          <pointLight position={[0, s.h - 0.1, 0]} intensity={1.5} distance={4} decay={1.5} color="#ffb066" />
         </group>
       )
     return null
@@ -463,10 +462,13 @@ export function TSiteRoom({ it }: { it: Interior }) {
           <mesh position={[a, WALL_H - 0.05, b]} rotation-x={Math.PI / 2} material={mats.bulb}>
             <circleGeometry args={[0.12, 12]} />
           </mesh>
-          <pointLight position={[a, WALL_H - 0.3, b]} intensity={5} distance={10} decay={1.3} color="#ffd9a8" />
         </group>
       ))}
-      <ambientLight intensity={0.3} color="#ffe9cc" />
+      {/* Two warm lights for the whole floor (cheap on phones); the books
+          glow a little on their own. */}
+      <pointLight position={[(room.a0 + room.a1) / 2 - (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
+      <pointLight position={[(room.a0 + room.a1) / 2 + (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
+      <ambientLight intensity={0.35} color="#ffe9cc" />
     </group>
   )
 }

@@ -29,7 +29,7 @@ import { Bin, canvas, fitRoom, inside, openWalls, ringOf, seeThrough, segDist, t
 const NAME = /^蔦屋書店[123]$/
 /** Ground floor height, then the lattice up past the roof as a parapet. */
 const GLASS_TOP = 4.4
-const PARAPET = 1.1
+const PARAPET = 1.5
 const OUT = 0.07
 /** One lattice repeat, in meters. */
 const WEAVE = 2.4
@@ -320,9 +320,9 @@ function build(map: GameMap, found: NonNullable<ReturnType<typeof find>>, unifor
     // A slim white soffit between the glass and the screen.
     add(band(ring, base + GLASS_TOP, base + GLASS_TOP + 0.3, OUT + 0.18, 4, 1), bin.add(seeThrough(white.clone(), uniforms, base)))
     add(band(ring, base + GLASS_TOP + 0.3, top + PARAPET, OUT + 0.22, WEAVE, WEAVE), lit(lattice))
-    // The roof sits a little above the map's own (which would flicker
-    // through it otherwise), inside the lattice parapet.
-    const roof = roofGeometry(ring, top + 0.2)
+    // The roof sits a metre above the map's own (and its rooftop rails),
+    // hidden behind the lattice parapet.
+    const roof = roofGeometry(ring, top + 1.05)
     const uv = roof.attributes.position
     const uvs: number[] = []
     for (let i = 0; i < uv.count; i++) uvs.push(uv.getX(i) / 24, uv.getZ(i) / 24)
@@ -399,7 +399,7 @@ function build(map: GameMap, found: NonNullable<ReturnType<typeof find>>, unifor
     const gm = bin.add(seeThrough(new THREE.MeshLambertMaterial({ map: glass.tc, emissive: '#ffffff', emissiveMap: glass.tg, emissiveIntensity: 0, side: THREE.DoubleSide }), uniforms, base))
     glowMats.push(gm)
     add(band(ring, base, base + GLASS_TOP, OUT, 4 * BAY, GLASS_TOP), gm)
-    add(roofGeometry(ring, top + 0.2), bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#d4d3cd' }), uniforms, base)), false)
+    add(roofGeometry(ring, top + 1.05), bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#d4d3cd' }), uniforms, base)), false)
   }
   return { group, glowMats, heat, dispose: () => bin.dispose() }
 }
