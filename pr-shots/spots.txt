@@ -1,5 +1,5 @@
-roppongi-crossing|&time=13:00
-roppongi-poles|&at=1375,575&time=13:00&dist=30
-roppongi-night|&at=1375,575&time=21:00&dist=30
-ebisu-spawn|&area=ebisu&time=13:00&dist=40
-ebisu-wide|&area=ebisu&time=13:00&dist=90
+meguro-river|&area=ebisu&at=482,1507&time=13:00&dist=30
+meguro-river-2|&area=ebisu&at=461,2005&time=13:00&dist=30
+nakameguro-poles|&area=ebisu&at=640,880&time=13:00&dist=30
+daikanyama-trees|&area=ebisu&at=680,1040&time=13:00&dist=35
+roppongi-backstreet|&at=1112,1100&yaw=200&time=13:00&dist=40
