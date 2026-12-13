@@ -1,0 +1,390 @@
+{
+  "level": "N3",
+  "lessons": [
+    {
+      "id": "n3-1",
+      "title": "〜ようにする・〜ようになる",
+      "titleEn": "Making an effort, and changes over time",
+      "point": "Vる／Vない＋ようにする・Vる＋ようになる",
+      "pointEn": "...you ni suru: try to make a habit of it. ...you ni naru: come to be able to, or start doing",
+      "board": {
+        "title": "N3文法①　ようにする・ようになる",
+        "lines": [
+          ["毎朝、野菜を食べるようにしています。", "I make a point of eating vegetables every morning."],
+          ["階段を使うようにしています。", "I make a point of taking the stairs."],
+          ["納豆が食べられるようになりました。", "I've become able to eat natto."],
+          ["ようにする＝努力　ようになる＝変化", "yō ni suru = effort; yō ni naru = change"]
+        ],
+        "words": [
+          ["習慣", "しゅうかん"],
+          ["努力", "どりょく"],
+          ["変化", "へんか"]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "おはようございます。今日は「ようにする」と「ようになる」を比べます。",
+          "en": "Good morning. Today we compare ようにする and ようになる."
+        },
+        {
+          "who": "teacher",
+          "ja": "「ようにする」は、自分で気をつけて続けること。習慣や努力ですね。",
+          "en": "ようにする is something you consciously keep doing. A habit or an effort."
+        },
+        {
+          "who": "teacher",
+          "ja": "毎朝、野菜を食べるようにしています。",
+          "en": "I make a point of eating vegetables every morning."
+        },
+        {
+          "who": "class",
+          "ja": "毎朝、野菜を食べるようにしています。",
+          "en": "I make a point of eating vegetables every morning."
+        },
+        {
+          "who": "teacher",
+          "ja": "「ようになる」は変化です。前はできなかったけど、今はできる。",
+          "en": "ようになる is a change. You couldn't before, but now you can."
+        },
+        {
+          "who": "teacher",
+          "ja": "楊さん、日本に来て、何ができるようになりましたか。",
+          "en": "Yang, since coming to Japan, what have you become able to do?"
+        },
+        {
+          "who": "yang",
+          "ja": "納豆が食べられるようになりました。最初は匂いがだめでしたけど。",
+          "en": "I've become able to eat natto. At first I couldn't stand the smell."
+        },
+        {
+          "who": "teacher",
+          "ja": "すごいですね。私もまだ苦手な人を知っています。",
+          "en": "Impressive. I know Japanese people who still can't."
+        },
+        {
+          "who": "teacher",
+          "ja": "徐さん、健康のために、何をするようにしていますか。",
+          "en": "Xu, what do you make a point of doing for your health?"
+        },
+        {
+          "who": "xu",
+          "ja": "エレベーターを使わないで、階段を使うようにしています。",
+          "en": "I try to take the stairs instead of the elevator."
+        },
+        {
+          "who": "teacher",
+          "ja": "この学校は五階までありますから、ちょうどいいですね。",
+          "en": "This school goes up to the fifth floor, so that's perfect."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、「前は漢字が読めなかったけど、今は読める」。どう言いますか。",
+          "en": "{nameEn}, 'I couldn't read kanji before, but now I can.' How do you say it?",
+          "ask": [
+            {
+              "ja": "漢字が読めるようになりました。",
+              "en": "I've become able to read kanji.",
+              "ok": true
+            },
+            {
+              "ja": "漢字が読めるようにしました。",
+              "en": "I made sure kanji could be read."
+            },
+            {
+              "ja": "漢字を読むようにしています。",
+              "en": "I make a point of reading kanji."
+            }
+          ],
+          "right": {
+            "ja": "正解です。変化ですから「ようになりました」ですね。",
+            "en": "Correct. It's a change, so ようになりました."
+          },
+          "wrong": {
+            "ja": "おしい。これは努力じゃなくて変化ですから、「読めるようになりました」です。",
+            "en": "Close. It's a change, not an effort, so 読めるようになりました."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。日本に来てできるようになったことを三つ書いてください。",
+          "en": "Homework: write three things you've become able to do since coming to Japan."
+        },
+        {
+          "who": "teacher",
+          "ja": "では、今日はここまでです。",
+          "en": "Well, that's it for today."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n3-2",
+      "title": "〜ことにする・〜ことになる",
+      "titleEn": "Deciding yourself vs. it being decided",
+      "point": "Vる／Vない＋ことにする・ことになる",
+      "pointEn": "...koto ni suru: I decide to. ...koto ni naru: it has been decided (by others or circumstances)",
+      "board": {
+        "title": "N3文法②　ことにする・ことになる",
+        "lines": [
+          ["来年、大学院を受けることにしました。", "I've decided to apply to grad school next year."],
+          ["来月、大阪に転勤することになりました。", "It's been decided that I'll transfer to Osaka next month."],
+          ["この教室では日本語だけで話すことになっています。", "In this classroom, the rule is to speak only Japanese."]
+        ],
+        "words": [
+          ["大学院", "だいがくいん"],
+          ["転勤", "てんきん"],
+          ["規則", "きそく"]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "はい、始めます。今日は「ことにする」と「ことになる」です。",
+          "en": "OK, let's start. Today: ことにする and ことになる."
+        },
+        {
+          "who": "teacher",
+          "ja": "「ことにする」は自分で決めたこと。「ことになる」は、ほかの人や状況が決めたことです。",
+          "en": "ことにする is something you decided. ことになる is something others or the situation decided."
+        },
+        {
+          "who": "teacher",
+          "ja": "来年、大学院を受けることにしました。",
+          "en": "I've decided to apply to grad school next year."
+        },
+        {
+          "who": "class",
+          "ja": "来年、大学院を受けることにしました。",
+          "en": "I've decided to apply to grad school next year."
+        },
+        {
+          "who": "teacher",
+          "ja": "会社の話なら？来月、大阪に転勤することになりました。",
+          "en": "What about news from your company? It's been decided I'll transfer to Osaka next month."
+        },
+        {
+          "who": "class",
+          "ja": "来月、大阪に転勤することになりました。",
+          "en": "It's been decided I'll transfer to Osaka next month."
+        },
+        {
+          "who": "teacher",
+          "ja": "日本人は、自分で決めたことも「ことになりました」とよく言います。少しやわらかく聞こえますから。",
+          "en": "Japanese people often say ことになりました even for their own decisions. It sounds softer."
+        },
+        {
+          "who": "teacher",
+          "ja": "何さん、最近、何か決めたことはありますか。",
+          "en": "He, have you decided anything recently?"
+        },
+        {
+          "who": "he",
+          "ja": "はい。お金をためるために、毎日お弁当を作ることにしました。",
+          "en": "Yes. To save money, I've decided to make a bento every day."
+        },
+        {
+          "who": "teacher",
+          "ja": "えらいですね。林さんは？",
+          "en": "Good for you. And you, Lin?"
+        },
+        {
+          "who": "lin",
+          "ja": "私は、四月から日本の会社で働くことになりました。",
+          "en": "It's been decided I'll work at a Japanese company from April."
+        },
+        {
+          "who": "teacher",
+          "ja": "おめでとうございます！",
+          "en": "Congratulations!"
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、学校の規則です。「この教室では日本語だけで話す」。どう言いますか。",
+          "en": "{nameEn}, a school rule: 'speak only Japanese in this classroom.' How do you say it?",
+          "ask": [
+            {
+              "ja": "この教室では日本語だけで話すことになっています。",
+              "en": "In this classroom, the rule is to speak only Japanese.",
+              "ok": true
+            },
+            {
+              "ja": "この教室では日本語だけで話すことにしています。",
+              "en": "In this classroom, I personally make a point of speaking only Japanese."
+            },
+            {
+              "ja": "この教室では日本語だけで話すようになっています。",
+              "en": "This classroom has come to speak only Japanese."
+            }
+          ],
+          "right": {
+            "ja": "そのとおり。規則は「ことになっています」です。",
+            "en": "Exactly. A rule is ことになっています."
+          },
+          "wrong": {
+            "ja": "おしい。それは自分の習慣ですね。規則なら「ことになっています」です。",
+            "en": "Close, but that's your own habit. For a rule, use ことになっています."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。今年決めたことと、決まったことを一つずつ書いてください。",
+          "en": "Homework: write one thing you decided this year and one thing that was decided for you."
+        },
+        {
+          "who": "teacher",
+          "ja": "おつかれさまでした。",
+          "en": "Good work today."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n3-3",
+      "title": "〜てばかりいる",
+      "titleEn": "Doing nothing but...",
+      "point": "Vて＋ばかりいる",
+      "pointEn": "...te bakari iru: doing nothing but X (usually a complaint)",
+      "board": {
+        "title": "N3文法③　〜てばかりいる",
+        "lines": [
+          ["弟はゲームをしてばかりいます。", "My brother does nothing but play games."],
+          ["最近、コンビニのお弁当ばかり食べています。", "Lately I eat nothing but konbini bento."],
+          ["ルームメイトは寝てばかりいます。", "My roommate does nothing but sleep."],
+          ["Vて＋ばかりいる　名詞＋ばかり", "V-te + bakari iru, noun + bakari"]
+        ],
+        "words": [
+          ["文句", "もんく"],
+          ["掃除", "そうじ"],
+          ["反省", "はんせい"]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "はい、今日は「てばかりいる」です。ちょっと文句を言う表現です。",
+          "en": "OK, today it's てばかりいる. It's a way of complaining a little."
+        },
+        {
+          "who": "teacher",
+          "ja": "同じことを何回もして、ほかのことをしない。弟はゲームをしてばかりいます。",
+          "en": "Doing the same thing over and over and nothing else. My brother does nothing but play games."
+        },
+        {
+          "who": "class",
+          "ja": "弟はゲームをしてばかりいます。",
+          "en": "My brother does nothing but play games."
+        },
+        {
+          "who": "teacher",
+          "ja": "名詞なら「名詞＋ばかり」。最近、コンビニのお弁当ばかり食べています。",
+          "en": "With a noun, use noun + ばかり. Lately I've been eating nothing but convenience store bento."
+        },
+        {
+          "who": "class",
+          "ja": "最近、コンビニのお弁当ばかり食べています。",
+          "en": "Lately I've been eating nothing but convenience store bento."
+        },
+        {
+          "who": "teacher",
+          "ja": "楊さん、ルームメイトに何か文句はありますか。",
+          "en": "Yang, any complaints about your roommate?"
+        },
+        {
+          "who": "yang",
+          "ja": "あります。ルームメイトは寝てばかりいて、全然掃除しません。",
+          "en": "Yes. My roommate does nothing but sleep and never cleans."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "それは大変ですね。徐さんは、自分のことでどうですか。",
+          "en": "That's rough. Xu, how about yourself?"
+        },
+        {
+          "who": "xu",
+          "ja": "私は休みの日、スマホを見てばかりいます。反省しています。",
+          "en": "On my days off I do nothing but look at my phone. I regret it."
+        },
+        {
+          "who": "teacher",
+          "ja": "正直ですね。みんな同じです。",
+          "en": "Honest. We're all the same."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、お母さんが子どもに言います。「遊ぶだけじゃなくて、勉強もしなさい」。どう言いますか。",
+          "en": "{nameEn}, a mother tells her child 'don't just play, study too.' How do you say it?",
+          "ask": [
+            {
+              "ja": "遊んでばかりいないで、勉強もしなさい。",
+              "en": "Stop doing nothing but playing, and study too.",
+              "ok": true
+            },
+            {
+              "ja": "遊ぶばかりいないで、勉強もしなさい。",
+              "en": "(wrong form) Stop only playing, and study too."
+            },
+            {
+              "ja": "遊んでばかりいて、勉強もしなさい。",
+              "en": "Do nothing but play, and study too."
+            }
+          ],
+          "right": {
+            "ja": "完璧です。お母さんの声が聞こえますね。",
+            "en": "Perfect. I can hear the mother's voice."
+          },
+          "wrong": {
+            "ja": "おしい。て形を使って、「遊んでばかりいないで」です。",
+            "en": "Close. Use the te form: 遊んでばかりいないで."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。家族や友だちの「〜てばかりいる」を三つ書いてください。やさしくね。",
+          "en": "Homework: write three てばかりいる sentences about family or friends. Be kind."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまでです。",
+          "en": "That's all for today."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    }
+  ]
+}

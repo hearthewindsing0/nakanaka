@@ -1,0 +1,459 @@
+{
+  "level": "N2–N1",
+  "lessons": [
+    {
+      "id": "n2-1",
+      "title": "〜にもかかわらず",
+      "titleEn": "Despite...",
+      "point": "普通形／名詞＋にもかかわらず",
+      "pointEn": "...ni mo kakawarazu: despite, even though (formal, written and news style)",
+      "board": {
+        "title": "N2文法①　〜にもかかわらず",
+        "lines": [
+          [
+            "雨にもかかわらず、たくさんの人が集まった。",
+            "Despite the rain, many people gathered."
+          ],
+          [
+            "平日にもかかわらず、展望台は観光客でいっぱいだった。",
+            "Even on a weekday, the observatory was full of tourists."
+          ],
+          [
+            "一生懸命勉強したにもかかわらず、試験に落ちてしまった。",
+            "Despite studying hard, I failed the exam."
+          ],
+          [
+            "後ろに命令・依頼は×",
+            "No commands or requests after it"
+          ]
+        ],
+        "words": [
+          [
+            "集まる",
+            "あつまる"
+          ],
+          [
+            "平日",
+            "へいじつ"
+          ],
+          [
+            "観光客",
+            "かんこうきゃく"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "では始めましょう。今日は「にもかかわらず」。ニュースや書き言葉でよく見る表現です。",
+          "en": "Let's begin. Today: にもかかわらず. You see it a lot in news and writing."
+        },
+        {
+          "who": "teacher",
+          "ja": "「のに」と意味は近いですが、もっと硬くて、客観的です。",
+          "en": "It's close to のに in meaning, but stiffer and more objective."
+        },
+        {
+          "who": "teacher",
+          "ja": "雨にもかかわらず、たくさんの人が集まった。",
+          "en": "Despite the rain, a lot of people gathered."
+        },
+        {
+          "who": "class",
+          "ja": "雨にもかかわらず、たくさんの人が集まった。",
+          "en": "Despite the rain, a lot of people gathered."
+        },
+        {
+          "who": "teacher",
+          "ja": "馬さん、ニュースっぽく、一文作ってみてください。",
+          "en": "Ma, try making a sentence that sounds like the news."
+        },
+        {
+          "who": "ma",
+          "ja": "平日にもかかわらず、六本木ヒルズの展望台は観光客でいっぱいだった。",
+          "en": "Despite it being a weekday, the Roppongi Hills observation deck was packed with tourists."
+        },
+        {
+          "who": "teacher",
+          "ja": "いいですね。本物のニュースみたいです。",
+          "en": "Nice. It sounds like real news."
+        },
+        {
+          "who": "teacher",
+          "ja": "注意点です。後ろに命令や依頼は来ません。「雨にもかかわらず、来てください」は×です。",
+          "en": "A caution: you can't follow it with a command or request. 'Despite the rain, please come' is wrong."
+        },
+        {
+          "who": "gao",
+          "ja": "先生、それは「のに」も同じですか。",
+          "en": "Teacher, is that the same for のに?"
+        },
+        {
+          "who": "teacher",
+          "ja": "いい質問ですね。はい、同じです。どちらも、予想と違った結果を言います。",
+          "en": "Good question. Yes, the same. Both describe a result different from what you'd expect."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、正しいのはどれですか。",
+          "en": "{nameEn}, which one is correct?",
+          "ask": [
+            {
+              "ja": "一生懸命勉強したにもかかわらず、試験に落ちてしまった。",
+              "en": "Despite studying hard, I failed the exam.",
+              "ok": true
+            },
+            {
+              "ja": "一生懸命勉強したにもかかわらず、試験に合格した。",
+              "en": "Despite studying hard, I passed the exam."
+            },
+            {
+              "ja": "試験があるにもかかわらず、勉強してください。",
+              "en": "Despite there being an exam, please study."
+            }
+          ],
+          "right": {
+            "ja": "正解。予想と違う結果ですね。悲しいですけど。",
+            "en": "Correct. A result against expectations. Sad, though."
+          },
+          "wrong": {
+            "ja": "うーん。後ろは予想と違う結果でなければいけません。依頼もだめです。",
+            "en": "Hmm. What follows has to be an unexpected result, and requests don't work."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。今日の新聞かネットのニュースから「にもかかわらず」を一つ探してきてください。",
+          "en": "Homework: find one にもかかわらず in today's paper or online news."
+        },
+        {
+          "who": "teacher",
+          "ja": "おつかれさまでした。",
+          "en": "Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n2-2",
+      "title": "敬語　尊敬語と謙譲語",
+      "titleEn": "Keigo: raising them, lowering yourself",
+      "point": "尊敬語（いらっしゃる・召し上がる）・謙譲語（参る・いただく・申す）",
+      "pointEn": "Sonkeigo raises the other person's actions; kenjougo lowers your own",
+      "board": {
+        "title": "N2文法②　敬語　尊敬語・謙譲語",
+        "lines": [
+          [
+            "部長は何時にいらっしゃいますか。",
+            "What time will the manager come?"
+          ],
+          [
+            "明日、私が御社に参ります。",
+            "I will visit your company tomorrow."
+          ],
+          [
+            "山田はおりません。",
+            "Yamada is not in."
+          ],
+          [
+            "尊敬語＝相手↑　謙譲語＝自分↓",
+            "Honorific: them up. Humble: me down."
+          ]
+        ],
+        "words": [
+          [
+            "尊敬語",
+            "そんけいご"
+          ],
+          [
+            "謙譲語",
+            "けんじょうご"
+          ],
+          [
+            "御社",
+            "おんしゃ"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "今日は、みなさんが大好きな敬語です。",
+          "en": "Today it's everyone's favorite: keigo."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "尊敬語は、相手の動作を高くします。謙譲語は、自分の動作を低くします。",
+          "en": "Sonkeigo raises the other person's actions. Kenjougo lowers your own."
+        },
+        {
+          "who": "teacher",
+          "ja": "「行く」「来る」「いる」。尊敬語はぜんぶ「いらっしゃる」。謙譲語は「参る」「おる」です。",
+          "en": "For go, come and be, the sonkeigo is いらっしゃる for all three. Kenjougo is 参る and おる."
+        },
+        {
+          "who": "teacher",
+          "ja": "部長は何時にいらっしゃいますか。",
+          "en": "What time will the department head come?"
+        },
+        {
+          "who": "class",
+          "ja": "部長は何時にいらっしゃいますか。",
+          "en": "What time will the department head come?"
+        },
+        {
+          "who": "teacher",
+          "ja": "明日、私が御社に参ります。",
+          "en": "I will come to your company tomorrow."
+        },
+        {
+          "who": "class",
+          "ja": "明日、私が御社に参ります。",
+          "en": "I will come to your company tomorrow."
+        },
+        {
+          "who": "teacher",
+          "ja": "宋さん、会社でよく間違えることはありますか。",
+          "en": "Song, is there something you often get wrong at work?"
+        },
+        {
+          "who": "song",
+          "ja": "電話で、自分の部長のことを「部長はいらっしゃいません」と言ってしまいました。",
+          "en": "On the phone, I said 'the manager is not in' with sonkeigo about my own manager."
+        },
+        {
+          "who": "teacher",
+          "ja": "ああ、よくある間違いですね。外の人には、自分の会社の人は低くします。「山田はおりません」です。",
+          "en": "Ah, a common mistake. To outsiders, you lower people from your own company: 山田はおりません."
+        },
+        {
+          "who": "ma",
+          "ja": "部長なのに、呼び捨てですか。",
+          "en": "Even though he's the manager, no title?"
+        },
+        {
+          "who": "teacher",
+          "ja": "そうです。それがウチとソトです。",
+          "en": "Yes. That's uchi and soto, inside and outside."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、お客さんにお茶を出します。何と言いますか。",
+          "en": "{nameEn}, you're serving tea to a guest. What do you say?",
+          "ask": [
+            {
+              "ja": "どうぞ、召し上がってください。",
+              "en": "Please, help yourself.",
+              "ok": true
+            },
+            {
+              "ja": "どうぞ、いただいてください。",
+              "en": "Please, (humbly) receive it."
+            },
+            {
+              "ja": "どうぞ、食べてください。",
+              "en": "Please, eat. (too plain for a guest)"
+            }
+          ],
+          "right": {
+            "ja": "すばらしい。お客さんの動作ですから、尊敬語の「召し上がる」ですね。",
+            "en": "Wonderful. It's the guest's action, so sonkeigo 召し上がる."
+          },
+          "wrong": {
+            "ja": "おしい。「いただく」は自分の動作です。お客さんには「召し上がってください」です。",
+            "en": "Close. いただく is for your own action. To a guest, 召し上がってください."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。アルバイト先や会社で聞いた敬語を五つメモしてきてください。",
+          "en": "Homework: note five keigo phrases you hear at your part-time job or office."
+        },
+        {
+          "who": "teacher",
+          "ja": "おつかれさまでございました…なんて、言いませんね。おつかれさまでした。",
+          "en": "Otsukaresama de gozaimashita... no, nobody says that. Good work today."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n1-1",
+      "title": "〜ざるを得ない",
+      "titleEn": "Having no choice but to...",
+      "point": "Vない形（ない→ざる）＋を得ない",
+      "pointEn": "...zaru wo enai: can't help but, have no choice but to (する → せざるを得ない)",
+      "board": {
+        "title": "N1文法①　〜ざるを得ない",
+        "lines": [
+          [
+            "行かない → 行かざるを得ない",
+            "ikanai → ikazaru o enai"
+          ],
+          [
+            "する → せざるを得ない",
+            "suru → sezaru o enai"
+          ],
+          [
+            "台風で、旅行を中止せざるを得なかった。",
+            "Because of the typhoon, we had to cancel the trip."
+          ],
+          [
+            "タクシーで帰らざるを得ませんでした。",
+            "I had no choice but to go home by taxi."
+          ]
+        ],
+        "words": [
+          [
+            "中止",
+            "ちゅうし"
+          ],
+          [
+            "終電",
+            "しゅうでん"
+          ],
+          [
+            "台風",
+            "たいふう"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "今日は N1 の表現、「ざるを得ない」です。",
+          "en": "Today, an N1 expression: ざるを得ない."
+        },
+        {
+          "who": "teacher",
+          "ja": "したくないけど、ほかに方法がない。そういう時に使います。",
+          "en": "You don't want to, but there's no other way. That's when you use it."
+        },
+        {
+          "who": "teacher",
+          "ja": "作り方。ない形の「ない」を「ざる」に変えます。行かない、行かざるを得ない。",
+          "en": "How to make it: replace ない in the nai form with ざる. 行かない becomes 行かざるを得ない."
+        },
+        {
+          "who": "teacher",
+          "ja": "ただし「する」だけは特別で、「せざるを得ない」です。",
+          "en": "But する is special: せざるを得ない."
+        },
+        {
+          "who": "class",
+          "ja": "せざるを得ない。",
+          "en": "Have no choice but to do it."
+        },
+        {
+          "who": "teacher",
+          "ja": "台風で、旅行を中止せざるを得なかった。",
+          "en": "Because of the typhoon, we had no choice but to cancel the trip."
+        },
+        {
+          "who": "class",
+          "ja": "台風で、旅行を中止せざるを得なかった。",
+          "en": "Because of the typhoon, we had no choice but to cancel the trip."
+        },
+        {
+          "who": "teacher",
+          "ja": "鄭さん、最近、しかたなくしたことはありますか。",
+          "en": "Zheng, is there something you had to do recently, reluctantly?"
+        },
+        {
+          "who": "zheng",
+          "ja": "終電を逃したので、タクシーで帰らざるを得ませんでした。六千円もかかりました。",
+          "en": "I missed the last train, so I had no choice but to take a taxi home. It cost 6,000 yen."
+        },
+        {
+          "who": "teacher",
+          "ja": "六本木あるあるですね。宋さんは？",
+          "en": "A classic Roppongi story. Song?"
+        },
+        {
+          "who": "song",
+          "ja": "部長に誘われたので、カラオケに行かざるを得ませんでした。三時間も。",
+          "en": "My manager invited me, so I had no choice but to go to karaoke. For three hours."
+        },
+        {
+          "who": "teacher",
+          "ja": "日本の会社ですね…。",
+          "en": "That's a Japanese company for you..."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、「勉強する」で作ってください。明日は試験ですから…",
+          "en": "{nameEn}, make one with 勉強する. Since the exam is tomorrow...",
+          "ask": [
+            {
+              "ja": "明日は試験だから、今夜は勉強せざるを得ない。",
+              "en": "The exam is tomorrow, so I have no choice but to study tonight.",
+              "ok": true
+            },
+            {
+              "ja": "明日は試験だから、今夜は勉強しざるを得ない。",
+              "en": "(wrong form) ...I have no choice but to study tonight."
+            },
+            {
+              "ja": "明日は試験だから、今夜は勉強するざるを得ない。",
+              "en": "(wrong form) ...I have no choice but to study tonight."
+            }
+          ],
+          "right": {
+            "ja": "完璧です。「せざる」、ちゃんと覚えていますね。",
+            "en": "Perfect. You remembered せざる."
+          },
+          "wrong": {
+            "ja": "残念。「する」は特別で、「せざるを得ない」です。",
+            "en": "Not quite. する is special: せざるを得ない."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。「ざるを得ない」で、仕事か学校の話を二つ書いてください。",
+          "en": "Homework: write two ざるを得ない sentences about work or school."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまでです。",
+          "en": "That's it for today."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    }
+  ]
+}

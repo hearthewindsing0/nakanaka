@@ -51,6 +51,9 @@ export interface Approach {
   english?: English
   foreigners?: Foreigners
   lines: Record<'greet' | 'recommend' | 'directions' | 'topic' | 'bye', ApproachLine[]>
+  /** They speak slowly and simply from the first line (a teacher of a
+   *  beginners' class), as if "Huh?" had been asked. */
+  slow?: boolean
 }
 
 export interface Leg {

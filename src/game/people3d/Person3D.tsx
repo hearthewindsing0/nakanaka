@@ -58,7 +58,10 @@ export interface PersonProps {
    *  moves without re-rendering (speed, talking, stance, expression). */
   /** Hold one frame of a clip (0..1 through it), for stills. */
   freeze?: { clip: Clip; t: number }
-  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression'>>
+  /** Sitting on a chair (seat about 0.45 m up): thighs forward, shins
+   *  down, hips lowered onto the seat. Laid over whatever clip plays. */
+  sit?: boolean
+  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit'>>
 }
 
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
@@ -374,8 +377,11 @@ function vowelsOf(kana: string): FaceKey[] {
 const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
+/** The model's side-to-side axis (it faces +z), and a chair's seat height. */
+const SIDE = new THREE.Vector3(1, 0, 0)
+const SEAT_H = 0.47
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -499,9 +505,11 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     return () => mixer.removeEventListener('finished', done)
   }, [gesture, gestureKey, actions, mixer])
 
+  const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
   const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 2, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
 
+  const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1)
     const t = clock.elapsedTime
@@ -510,6 +518,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const talking = d.talking ?? talkingProp
     const stance = d.stance ?? stanceProp
     const expression = d.expression ?? expressionProp
+    const sit = d.sit ?? sitProp
     if (freeze && actions[freeze.clip]) {
       const a = actions[freeze.clip]
       if (state.current.base !== freeze.clip) {
@@ -549,6 +558,38 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         }
       }
     }
+
+    // Sitting: bend the hips and knees over the clip, and sit down. A clip
+    // that doesn't move the legs leaves last frame's bend on them, so put
+    // the clip's pose back first (or the bends pile up).
+    const seat = seated.current
+    for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
+    if (sit) {
+      root.updateMatrixWorld(true)
+      const inv = root.getWorldQuaternion(seat.q0).invert()
+      // Turn a bone by `angle` about the model's own side-to-side axis.
+      const turn = (b: THREE.Object3D | undefined, angle: number) => {
+        if (!b?.parent) return
+        let q = seat.bent.get(b)
+        if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
+        q.base.copy(b.quaternion)
+        const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
+        const r = seat.q2.setFromAxisAngle(SIDE, angle)
+        b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
+        q.out.copy(b.quaternion)
+        b.updateMatrixWorld(true)
+      }
+      for (const s of ['Left', 'Right']) {
+        turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
+        turn(boneMap.get(`${s}Leg`), Math.PI / 2)
+      }
+      // Hips down to the seat (hip to ankle is 0.79 m in the model).
+      seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
+    } else {
+      seat.bent.clear()
+      seat.drop = damp(seat.drop, 0, 10, dt)
+    }
+    root.position.y = 0.79 * (legs - 1) * k - seat.drop
 
     // Face.
     if (!faces.length) return
@@ -606,8 +647,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     }
   })
 
-  const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
-  // Longer or shorter legs move the feet; lift the person back onto the
-  // floor (hip to ankle is 0.79 m in the model).
-  return <primitive object={root} scale={k} position-y={0.79 * (legs - 1) * k} />
+  // Longer or shorter legs move the feet; the person is lifted back onto
+  // the floor (hip to ankle is 0.79 m in the model) in the frame loop.
+  return <primitive object={root} scale={k} />
 }

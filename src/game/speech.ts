@@ -335,7 +335,7 @@ function systemVoice(text: string, p: LifePerson | null, onEnd?: () => void, slo
   const female = p?.gender?.startsWith('f')
   const age = p?.age ?? 35
   u.pitch = Math.min(2, Math.max(0.1, (female ? 1.25 : 0.75) + (age < 25 ? 0.15 : age > 60 ? -0.15 : 0)))
-  u.rate = (age > 60 ? 0.9 : age < 25 ? 1.1 : 1) * (slow ? 0.72 : 1)
+  u.rate = (age > 60 ? 0.9 : age < 25 ? 1.1 : 1) * (slow ? 0.6 : 1)
   const all = speechSynthesis.getVoices()
   voiceLog?.(`system voice: ${v?.name ?? 'none'} (${all.filter((x) => x.lang.startsWith('ja')).length} ja of ${all.length}) "${text.slice(0, 12)}"`)
   u.onstart = () => voiceLog?.('system voice started')
