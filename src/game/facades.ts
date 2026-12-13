@@ -328,7 +328,7 @@ export function buildFacades(tile: MapTile, cell: CellFn, height: HeightFn): Fac
     if (ring.length < 3) return
     const area = footprintArea(b.p)
     if (area < 20) return
-    if (landmarkPois.some((p) => inside(ring, p.x, p.y))) return
+    if (b.lm || landmarkPois.some((p) => inside(ring, p.x, p.y))) return
     const kind = buildingKind(b)
     const hash = buildingHash(b.p)
     const rand = seeded(hash)
