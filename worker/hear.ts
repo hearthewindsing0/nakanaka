@@ -20,7 +20,7 @@
 // GET /api/voice/hear: { on } whether the game can hear this way at all.
 
 import type { AiEnv } from './npc-reply'
-import { minute, take, tokyoDay } from './usage'
+import { giveBack, minute, takeMany, tokyoDay } from './usage'
 import { networkOf } from './abuse'
 
 const API = 'https://api.elevenlabs.io/v1/speech-to-text'
@@ -45,27 +45,35 @@ export const cleanHeard = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-export async function hear(req: Request, env: AiEnv): Promise<Response> {
-  if (req.method === 'GET') return json({ on: !!env.ELEVENLABS_API_KEY })
-  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
-  if (!env.ELEVENLABS_API_KEY) return json({ error: 'off' }, 503)
-  const type = (req.headers.get('content-type') ?? '').split(';')[0].trim()
-  if (!/^(audio|video)\//.test(type)) return json({ error: 'not audio' }, 415)
-  const size = Number(req.headers.get('content-length') ?? '0')
-  if (size > MAX_BYTES) return json({ error: 'too long' }, 413)
-  const body = await req.arrayBuffer()
-  if (!body.byteLength) return json({ error: 'empty' }, 400)
-  if (body.byteLength > MAX_BYTES) return json({ error: 'too long' }, 413)
-  // A /64 for IPv6, so one home can't dodge it by changing address.
-  const ip = networkOf(req).narrow
-  if (!(await take(env.DB, minute(), `hear:${ip}`, PER_MINUTE))) return json({ error: 'slow down' }, 429)
+/** The kinds of recording Scribe takes, as a file name extension. */
+const extOf = (type: string) => (type.includes('mp4') || type.includes('aac') || type.includes('m4a') ? 'm4a' : type.includes('ogg') ? 'ogg' : type.includes('wav') ? 'wav' : 'webm')
+
+/**
+ * What the player said in a recorded turn, written down by Scribe, within
+ * the caps (one trip to the database for all three). Also used by the
+ * reply endpoint, which takes the recording with the reply request
+ * (worker/npc-reply.ts) so hearing and answering are one trip for the game.
+ */
+export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type: string): Promise<{ text: string } | { error: string; status: number }> {
+  if (!env.ELEVENLABS_API_KEY) return { error: 'off', status: 503 }
+  if (!/^(audio|video)\//.test(type)) return { error: 'not audio', status: 415 }
+  if (!body.byteLength) return { error: 'empty', status: 400 }
+  if (body.byteLength > MAX_BYTES) return { error: 'too long', status: 413 }
   const day = tokyoDay()
-  if (!(await take(env.DB, day, `hear:${ip}`, PER_NETWORK))) return json({ error: 'daily cap' }, 429)
-  if (!(await take(env.DB, day, 'ai:hear', PER_DAY))) return json({ error: 'daily cap' }, 429)
-  const ext = type.includes('mp4') || type.includes('aac') || type.includes('m4a') ? 'm4a' : type.includes('ogg') ? 'ogg' : type.includes('wav') ? 'wav' : 'webm'
+  const steps: [string, string, number][] = [
+    [minute(), `hear:${ip}`, PER_MINUTE],
+    [day, `hear:${ip}`, PER_NETWORK],
+    [day, 'ai:hear', PER_DAY],
+  ]
+  const got = await takeMany(env.DB, steps)
+  const full = got.findIndex((n) => !n)
+  if (full >= 0) {
+    await giveBack(env.DB, steps.filter((_, i) => got[i]).map(([d, w]) => [d, w]))
+    return { error: full === 0 ? 'slow down' : 'daily cap', status: 429 }
+  }
   const form = new FormData()
   form.append('model_id', STT_MODEL)
-  form.append('file', new Blob([body], { type }), `turn.${ext}`)
+  form.append('file', new Blob([body], { type }), `turn.${extOf(type)}`)
   form.append('language_code', 'ja')
   // Repeated once per language (a JSON list isn't accepted).
   form.append('secondary_language_codes', 'en')
@@ -75,12 +83,25 @@ export async function hear(req: Request, env: AiEnv): Promise<Response> {
     const res = await fetch(API, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_API_KEY }, body: form })
     if (!res.ok) {
       console.error('Scribe failed', res.status, (await res.text()).slice(0, 300))
-      return json({ error: 'hearing failed' }, 502)
+      return { error: 'hearing failed', status: 502 }
     }
     const out = (await res.json()) as { text?: string }
-    return json({ text: cleanHeard(out.text ?? '') })
+    return { text: cleanHeard(out.text ?? '') }
   } catch (e) {
     console.error('Scribe failed', e instanceof Error ? e.message : e)
-    return json({ error: 'hearing failed' }, 502)
+    return { error: 'hearing failed', status: 502 }
   }
+}
+
+export async function hear(req: Request, env: AiEnv): Promise<Response> {
+  if (req.method === 'GET') return json({ on: !!env.ELEVENLABS_API_KEY })
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+  if (!env.ELEVENLABS_API_KEY) return json({ error: 'off' }, 503)
+  const type = (req.headers.get('content-type') ?? '').split(';')[0].trim()
+  if (!/^(audio|video)\//.test(type)) return json({ error: 'not audio' }, 415)
+  const size = Number(req.headers.get('content-length') ?? '0')
+  if (size > MAX_BYTES) return json({ error: 'too long' }, 413)
+  // A /64 for IPv6, so one home can't dodge it by changing address.
+  const out = await transcribe(env, networkOf(req).narrow, await req.arrayBuffer(), type)
+  return 'text' in out ? json(out) : json({ error: out.error }, out.status)
 }

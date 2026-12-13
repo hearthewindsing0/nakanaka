@@ -5,7 +5,7 @@ import { npcReplyMutation, type Turn } from './ai'
 import { useTalkSettings } from '../state/talk'
 import { setChat, useChat } from '../state/chat'
 import { talkHintSeen } from '../state/prefs'
-import { GameAiError, gameReplyMutation, useAllowance, type Out } from './game-ai'
+import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
 import type { AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
@@ -435,12 +435,16 @@ export function Approach({
     if (endChat()) onTalked()
   }
 
-  /** The player says something: out loud, typed, or a stock reply. */
-  const say = async (ja: string, stock?: Step, spoken = false) => {
+  /** The player says something: out loud, typed, or a stock reply. `clip`:
+   *  said into the mic, and the game's AI will write it down on the way. */
+  const say = async (said: string, stock?: Step, spoken = false, clip?: Blob) => {
     const c = useChat.getState().chat
-    if (!c || c.thinking || c.partial || !ja.trim()) return
-    if (!spoken && !muted) void sayAsPlayer(ja)
-    const log: Turn[] = [...c.log, { who: 'player', ja }]
+    if (!c || c.thinking || c.partial || !said.trim()) return
+    if (!spoken && !muted) void sayAsPlayer(said)
+    // What they said: the recording's words replace the browser's when
+    // they come back with the reply.
+    let ja = said
+    let log: Turn[] = [...c.log, { who: 'player', ja }]
     const turn = c.turn + 1
     // Swapping numbers is the game's call, not the AI's (numberAnswer).
     if (stock === 'number') {
@@ -476,6 +480,12 @@ export function Approach({
               turns: log,
               ctx,
               pay: payCard,
+              clip,
+              heard: (text) => {
+                ja = text
+                log = [...log.slice(0, -1), { who: 'player', ja }]
+                setChat((now) => (now && now.person.id === c.person.id && now.thinking ? { ...now, log, heard: { ja } } : now))
+              },
               // Their line is ready (with its voice) before the rest of the
               // reply: they start saying it now, and the English, romaji
               // and what you could say next fill in when they come.
@@ -529,14 +539,24 @@ export function Approach({
         // Left in, the screen showed it under their previous answer (as if
         // that answered it), and the next reply answered it instead of the
         // newest line: the talk ran one step behind.
-        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, thinking: false, partial: false, error: msg, retry: ja } : now))
+        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, thinking: false, partial: false, error: msg, retry: ja === NOTHING ? undefined : ja } : now))
       }
       return
     }
     setChat(scripted(c))
   }
 
-  const mic = useListen((text) => void say(text, undefined, true))
+  const mic = useListen(
+    (text) => void say(text, undefined, true),
+    // Live with the game's AI: the recording goes with the reply request,
+    // heard and answered in one trip, and they react the moment you let go.
+    (clip, words) => {
+      const c = useChat.getState().chat
+      if (!gameLive || ai || !c || c.thinking || c.partial || c.step === 'bye') return false
+      void say(words.trim() || NOTHING, undefined, true, clip)
+      return true
+    },
+  )
   /** The mic button: press and hold to speak, let go to say it. */
   const holdToTalk = {
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
