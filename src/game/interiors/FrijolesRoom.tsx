@@ -467,7 +467,7 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       {plan.signs.map(([, a, b], i) =>
         b < 0 ? null : (
           <mesh key={i} position={[a, WALL_H + 0.3, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.3, 0.49]} />
+            <planeGeometry args={[1.05, 0.4]} />
           </mesh>
         ),
       )}

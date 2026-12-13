@@ -48,26 +48,23 @@ const out = (d) => [door.x + uy * d, door.y - ux * d].map((v) => v.toFixed(1)).j
 const inn = (a, b) => [door.x + a * ux - b * uy, door.y + a * uy + b * ux].map((v) => v.toFixed(1)).join(',')
 // Camera yaw that looks into the building from outside: try each quarter
 // once from outside and keep going (cheap enough).
-const yaws = [0, 90, 180, 270]
 if (SET === 'desktop') {
-  for (const y of yaws) {
-    await go(`&at=${out(4)}&time=12:30&dist=16&yaw=${y}`, 40000)
-    await shot(`front-yaw${y}`)
-  }
-  for (const y of yaws) {
-    await go(`&at=${inn(0, 2.5)},${door.z}&time=12:30&dist=11&yaw=${y}`, 40000)
-    await shot(`inside-lunch-yaw${y}`)
-  }
-  await go(`&at=${inn(0, 2.5)},${door.z}&time=15:30&dist=9&yaw=0`, 40000)
+  await go(`&at=${inn(0, 3)},${door.z}&time=12:30&dist=11&yaw=180`, 40000)
+  await shot('inside-lunch')
+  await go(`&at=${inn(-2, 2)},${door.z}&time=12:30&dist=6&yaw=160`, 40000)
+  await shot('inside-line-close')
+  await go(`&at=${inn(0, 3)},${door.z}&time=15:30&dist=11&yaw=200`, 40000)
   await shot('inside-afternoon')
-  await go(`&at=${out(4)}&time=20:00&dist=18&yaw=0`, 40000)
+  await go(`&at=${inn(0, 3)},${door.z}&time=22:30&dist=11&yaw=180`, 40000)
+  await shot('inside-closed')
+  await go(`&at=${out(3)}&time=12:30&dist=12&yaw=180`, 40000)
+  await shot('front-day')
+  await go(`&at=${out(3)}&time=18:45&dist=12&yaw=200`, 40000)
   await shot('front-evening')
 } else {
-  for (const y of [0, 180]) {
-    await go(`&at=${out(4)}&time=12:30&dist=14&yaw=${y}`, 45000)
-    await shot(`front-yaw${y}`)
-    await go(`&at=${inn(0, 2.5)},${door.z}&time=12:30&dist=9&yaw=${y}`, 45000)
-    await shot(`inside-yaw${y}`)
-  }
+  await go(`&at=${out(3)}&time=12:30&dist=10&yaw=180`, 45000)
+  await shot('front')
+  await go(`&at=${inn(0, 3)},${door.z}&time=12:30&dist=9&yaw=180`, 45000)
+  await shot('inside')
 }
 await browser.close()

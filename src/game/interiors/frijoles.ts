@@ -90,7 +90,7 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   signs.push(['drinks', end - dir * 0.2, cb - 1.7])
   // Napkins and hot sauce on a shelf on the other side wall.
   const wallStart = dir > 0 ? room.a0 : room.a1
-  const napB = Math.max(1.3, cb - 1.6)
+  const napB = Math.max(1.6, cb - 2.6)
   boxes.push({ kind: 'napkins', a: wallStart + dir * 0.25, b: napB, ha: 0.2, hb: 0.45, h: 1.0 })
   signs.push(['napkins', wallStart + dir * 0.8, napB])
   // Window seats: a counter along the glass either side of the door, chairs
