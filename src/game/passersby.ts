@@ -427,6 +427,37 @@ export const TEACHER: Bank = {
   ],
 }
 
+/** The bar staff at BrewDog Roppongi: friendly, quick, mad about the beer
+ *  (a Scottish brewery's bar, so English comes easily too). */
+export const BREWDOG_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！ブリュードッグへようこそ。', 'Welcome! Welcome to BrewDog.'),
+    L('こんばんは！何か飲まれますか？', 'Good evening! Can I get you a drink?'),
+    L('いらっしゃいませ。ご注文はこちらでどうぞ。', 'Welcome. You can order here.'),
+  ],
+  recommend: [
+    L('初めてなら、やっぱりパンクIPAですね。うちの看板ビールです。', 'If it’s your first time, it has to be Punk IPA. It’s our flagship.'),
+    L('軽めがよければ、デッド・ポニー・クラブがおすすめです。', 'If you want something light, I’d go for Dead Pony Club.'),
+    L('黒ビールがお好きなら、ココア・サイコはいかがですか？10%なので、3分の1パイントからどうぞ。', 'If you like dark beer, how about Cocoa Psycho? It’s 10%, so start with a third.'),
+    L('迷ったら、少しだけ味見もできますよ。', 'If you can’t decide, you can have a little taste.'),
+  ],
+  directions: [
+    L('お手洗いは一番奥です。', 'The restroom is right at the back.'),
+    L('駅なら、六本木の交差点の方へ歩いて3分くらいです。', 'The station is about three minutes’ walk, toward the Roppongi crossing.'),
+    L('奥のテーブル席も空いてますので、お好きな席へどうぞ。', 'The tables at the back are free too, so sit wherever you like.'),
+  ],
+  topic: [
+    L('このソファ、イギリスから運んできたんですよ。', 'This sofa came all the way from Britain.'),
+    L('今日はゲストビールにミッケラーが入ってます。', 'We’ve got Mikkeller on as a guest beer today.'),
+    L('おかげさまで、週末は外国の方もたくさん来られます。', 'Thankfully we get lots of people from abroad at the weekend.'),
+  ],
+  bye: [
+    L('ありがとうございました！またお待ちしてます。', 'Thank you! Hope to see you again.'),
+    L('ありがとうございます。気をつけて帰ってくださいね。', 'Thank you. Get home safe.'),
+    L('チアーズ！また来てください。', 'Cheers! Come again.'),
+  ],
+}
+
 /** The language school's office, at the reception window. */
 export const SCHOOL_OFFICE: Bank = {
   greet: [
@@ -483,7 +514,7 @@ export const STUDENT: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   bar: {
     polite: [
       L('ここのIPA、おいしいですよ。ぜひ飲んでみてください。', 'The IPA here is great. You should try it.'),
@@ -494,6 +525,18 @@ const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train', { po
       L('ここのIPA、マジでうまいよ。飲んでみて！', 'The IPA here is really good. Try it!'),
       L('迷ったら、バーテンさんにおすすめ聞くといいよ。', 'If you can’t decide, ask the bartender for a pick.'),
       L('黒ビールもいいよ。けっこう飲みやすい。', 'The dark beer’s good too. Pretty easy to drink.'),
+    ],
+  },
+  pub: {
+    polite: [
+      L('パンクIPA、本場スコットランドの味ですよ。', 'Punk IPA is the real taste of Scotland.'),
+      L('ここのフィッシュ&チップス、衣にビールが入ってるんです。', 'The fish and chips here have beer in the batter.'),
+      L('板に書いてあるのがブリュードッグのビールで、ゲストビールはあっちのボードです。', 'The planks are BrewDog’s beers, and the guest beers are on that board.'),
+    ],
+    casual: [
+      L('ハーフで何種類か飲み比べるのが一番だよ。', 'Best thing is to try a few as halves.'),
+      L('ココア・サイコ、10%だから気をつけてね。', 'Careful with Cocoa Psycho, it’s 10%.'),
+      L('奥のネオンの前の席、けっこう落ち着くよ。', 'The seats by the neon at the back are pretty chill.'),
     ],
   },
   cafe: {
@@ -664,10 +707,23 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
+  pubStaff: {
+    job: 'bartender at BrewDog Roppongi (the Scottish craft brewery BrewDog’s first bar in Asia, opened March 2014, on the ground floor of the Saito Building at 5-3-2 Roppongi). It is the mid-2010s',
+    bank: BREWDOG_STAFF,
+    topics: ['BrewDog’s beers', 'the guest beers', 'craft beer in Japan'],
+    knows: [
+      'the taps: 20 beers, half BrewDog (Punk IPA 5.4%, Dead Pony Club 3.8%, 5am Saint, Jack Hammer, Libertine Black Ale, Hardcore IPA, #Mashtag, Cocoa Psycho 10%, Shipwrecker Circus 10.5%), half guests (Mikkeller, 8 Wired, Lagunitas, Minoh, Shiga Kogen)',
+      'sizes and prices: half pint ¥750–850, two thirds ¥1,000–1,200; the strongest come in thirds and halves; order and pay at the bar, no seat charge',
+      'the food: fish and chips in Punk IPA batter, scotch eggs, cheese board, pork chop cooked with 5am Saint',
+      'hours: weekdays 17:00 to midnight, weekends from 15:00',
+      'the restroom (at the back)',
+      'the way to Roppongi Station (about 3 minutes’ walk to exit 3, by the crossing)',
+    ],
+  },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
   clerk: { job: 'clerk at Don Quijote Roppongi (a discount store open 24 hours)', bank: CLERK, topics: ['what sells well', 'souvenirs'], knows: ['where things are in the store', 'tax-free shopping'] },
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
@@ -694,6 +750,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
 }
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
+  pubGuest: { where: 'having a craft beer at BrewDog Roppongi', about: 'pub' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
@@ -720,7 +777,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : 'keigo',
         ...(role === 'teacher' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -766,6 +823,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: SUSU, voices: (v, n) => !v.female && !v.older && n !== '青山龍星' },
   { bank: ELDER, voices: (v) => !!v.female && !!v.older },
   { bank: BAR_STAFF, voices: (v) => !v.older },
+  { bank: BREWDOG_STAFF, voices: (v) => !v.older },
   { bank: BARISTA, voices: (v) => !v.older },
   { bank: CLERK, voices: () => true },
   { bank: MUSEUM_STAFF, voices: () => true },

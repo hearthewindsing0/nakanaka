@@ -7,6 +7,7 @@
 // reading them is practice too. Only the charge packs are made up.
 
 import { ANTNBEE } from './interiors/antnbee'
+import { fareOf, MAX_RIDE_M } from './taxi/fare'
 
 /** Yen a new card starts with, so everyone can try it before paying. */
 export const STARTER_YEN = 1000
@@ -43,9 +44,19 @@ export const PHONE_YEN = 500
  *    ai:reply           one live AI reply (AI_REPLY_YEN)
  *    antnbee:<size>     a beer at Ant 'n Bee, by glass size
  *    phone:prepaid      a prepaid Japanese phone (PHONE_YEN)
+ *    taxi:<m>:<s>:<d|n> a taxi ride on the meter: meters driven, seconds
+ *                       at a crawl, day or late night (taxi/fare.ts). The
+ *                       game's meter counts these; the price is worked out
+ *                       here from them, never sent.
  *  Null for anything else. */
 export function priceOf(item: string): { yen: number; ja: string; en: string } | null {
   if (item === 'phone:prepaid') return { yen: PHONE_YEN, ja: 'プリペイド携帯', en: 'Prepaid phone' }
+  const taxi = /^taxi:(\d{1,5}):(\d{1,4}):([dn])$/.exec(item)
+  if (taxi) {
+    const m = Number(taxi[1])
+    if (m > MAX_RIDE_M) return null
+    return { yen: fareOf(m, Number(taxi[2]), taxi[3] === 'n'), ja: 'タクシー', en: `Taxi ride (${(m / 1000).toFixed(1)} km)` }
+  }
   if (item === 'ai:reply') return { yen: AI_REPLY_YEN, ja: '会話', en: 'Conversation reply' }
   const fare = /^fare:([A-Z]{1,2}\d{2})$/.exec(item)
   if (fare) return { yen: FARE_YEN, ja: `乗車 ${fare[1]}`, en: `Subway ride from ${fare[1]}` }

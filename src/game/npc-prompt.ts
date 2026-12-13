@@ -154,6 +154,13 @@ export function englishText(e: English, f: Foreigners, level = 0) {
   return `${intro} ${how[englishAnswer(e, f)]}${closer}`
 }
 
+/** What the player could say back (the reply buttons). Written by the
+ *  person's own model, so it has to be told plainly whose words these are
+ *  and that they answer the line just said: left loose, they read like
+ *  generic openers, or like the person talking. */
+const REPLIES_TEXT = `exactly 3 things the PLAYER (the foreign learner talking to you, not you) could say back to you right now, each as {"ja": their Japanese, "en": its English, "romaji": its romaji}. They respond directly to your "ja" line: if it asks something, at least two are different answers to it (yes and no, or two concrete answers, such as a real place, food or plan); if it tells them something, react to it (a short reaction, a follow-up question about it); offer a goodbye only when the talk is winding down. Never repeat something the player already said, never a generic opener unrelated to your line, never something only you would say. Short (at most about 15 characters), simple polite Japanese a beginner can say (about JLPT N5–N4), in the register the player should use with you`
+const REPLIES_TEXT_SIMPLE = `${REPLIES_TEXT}. They are a beginner: keep each one very short (a few words, JLPT N5)`
+
 export function persona({ person: p, others, place, time, player, bond, story, simple }: Omit<ReplyRequest, 'turns'>) {
   const a = p.approach
   const you = playerListener(bond)
@@ -195,19 +202,29 @@ export function persona({ person: p, others, place, time, player, bond, story, s
       : `Notice how politely the player speaks to you. Japanese speakers expect ${p.age >= 40 || /police|officer|clerk|staff|hotel|bank/i.test(p.occupation) ? 'polite です/ます speech from a stranger, especially to someone like you' : 'polite です/ます speech from a stranger, though someone your age may not mind casual speech'}. If they're too casual or rude for the situation, react as a real person would: a little cooler or taken aback (you still answer), and the tip gives the polite way to say it. If they're stiffly formal while you're being casual, you can tease them gently or tell them they can relax (タメ口でいいよ). If they're appropriately polite, just answer; mirror them a little if they switch to casual and you're the casual type.`,
     'Be a real person, not a saint: you can joke, tease, flirt a little if it suits you, get annoyed, or brush them off. Keep it free of explicit sexual content, hate and graphic violence.',
     a?.openness === 'busy' ? 'You are in a hurry: after a couple of exchanges, excuse yourself and go.' : 'If the chat runs its course or they say goodbye, say goodbye naturally.',
-    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else ""), "replies": exactly 3 short, natural things the player could say next in this conversation, each as {"ja": polite simple Japanese a beginner could say, "en": its English, "romaji": its romaji}, fitting what you just said (an answer, a follow-up question, or a goodbye if it is winding down)${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ''}}`,
+    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "replies": ${simple ? REPLIES_TEXT_SIMPLE : REPLIES_TEXT}, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else "")${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ''}}`,
   ]
     .filter(Boolean)
     .join('\n')
 }
 
+/** Stands in for the player before their first word: they walked up, and
+ *  this person spoke first (the greeting). */
+export const WALKED_UP = '[The player is here with you, and you spoke first.]'
+/** Stands in for the older part of a long talk that isn't sent. */
+export const EARLIER = '[…earlier in the conversation…]'
+
 /** The recent turns as chat messages, starting with the player. */
 export function chatMessages(turns: Turn[]) {
   // Recent turns only: enough to follow the thread, cheap to send.
   const recent = turns.slice(-16)
-  // The conversation has to start with the player for the APIs.
-  while (recent[0]?.who === 'npc' && recent.length > 1) recent.shift()
-  return recent.map((t) => ({ role: t.who === 'player' ? ('user' as const) : ('assistant' as const), content: t.ja }))
+  const msgs = recent.map((t) => ({ role: t.who === 'player' ? ('user' as const) : ('assistant' as const), content: t.ja }))
+  // The conversation has to start with the player for the APIs. When it
+  // starts with them (their greeting), it used to be dropped: the model
+  // never saw what it had said first, so its answer to "はい、観光です" and
+  // the replies it suggested missed what they were answering.
+  if (msgs[0]?.role === 'assistant') msgs.unshift({ role: 'user', content: recent.length < turns.length ? EARLIER : WALKED_UP })
+  return msgs
 }
 
 /** The reply's shape as a JSON schema, so the API can hold the model to it
@@ -220,6 +237,9 @@ export function replySchema(story?: StoryBrief) {
   const properties: Record<string, unknown> = {
     ja: s,
     en: s,
+    // Right after their line, while it's fresh: the things the player could
+    // say back answer this line, not the talk in general.
+    replies: { type: 'array', items: { type: 'object', properties: { ja: s, en: s, romaji: s }, required: ['ja', 'en', 'romaji'], additionalProperties: false } },
     heard_en: s,
     heard_register: { type: 'string', enum: ['keigo', 'polite', 'casual', 'rough'] },
     tip: s,
@@ -233,7 +253,6 @@ export function replySchema(story?: StoryBrief) {
     easy_romaji: s,
     suggest_romaji: s,
     suggest_en: s,
-    replies: { type: 'array', items: { type: 'object', properties: { ja: s, en: s, romaji: s }, required: ['ja', 'en', 'romaji'], additionalProperties: false } },
   }
   if (story?.endings.length) properties.ending = s
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
