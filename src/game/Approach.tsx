@@ -141,6 +141,9 @@ export interface Chat {
   story?: { arc: string; beat: string; node: string; tone: number }
   /** A beat was played to its end (it already counted as a meeting). */
   storyDone?: boolean
+  /** Their live line is being said, and the rest of the reply (English,
+   *  romaji, what you could say next) is still on its way. */
+  partial?: boolean
 }
 
 const lineFor = (p: LifePerson, step: Step, turn: number): ApproachLine => {
@@ -290,7 +293,7 @@ const prefaceFor = (p: LifePerson) => {
  *  the tap, so phones let the voice play. */
 export function huh(muted = false) {
   const c = useChat.getState().chat
-  if (!c || c.thinking) return
+  if (!c || c.thinking || c.partial) return
   const n = huhCount(c)
   if (n >= 2) return
   if (n === 1) {
@@ -435,7 +438,7 @@ export function Approach({
   /** The player says something: out loud, typed, or a stock reply. */
   const say = async (ja: string, stock?: Step, spoken = false) => {
     const c = useChat.getState().chat
-    if (!c || c.thinking || !ja.trim()) return
+    if (!c || c.thinking || c.partial || !ja.trim()) return
     if (!spoken && !muted) void sayAsPlayer(ja)
     const log: Turn[] = [...c.log, { who: 'player', ja }]
     const turn = c.turn + 1
@@ -450,7 +453,7 @@ export function Approach({
       const intent = stock ?? matchIntent(ja)
       const step: Step = intent ?? 'again'
       const line = lineFor(now.person, step, turn)
-      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, error: null, suggest: '', replies: undefined, out }
+      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out }
     }
     if (ai || gameLive) {
       setChat({ ...c, log, heard: { ja }, thinking: true, error: null })
@@ -467,7 +470,22 @@ export function Approach({
         const ctx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow }
         const r = ai
           ? await reply.mutateAsync({ ai, person: c.person, group: c.group, turns: log, ctx })
-          : await game.mutateAsync({ person: c.person, group: c.group, turns: log, ctx, pay: payCard })
+          : await game.mutateAsync({
+              person: c.person,
+              group: c.group,
+              turns: log,
+              ctx,
+              pay: payCard,
+              // Their line is ready (with its voice) before the rest of the
+              // reply: they start saying it now, and the English, romaji
+              // and what you could say next fill in when they come.
+              said: (line) =>
+                setChat((now) =>
+                  now && now.person.id === c.person.id && now.thinking
+                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', easy: undefined, live: true }
+                    : now,
+                ),
+            })
         // The ending is the game's to check: only one of the beat's own.
         const ended = beat && r.ending && beat.beat.outcomes[r.ending] ? r.ending : null
         if (beat && ended) {
@@ -486,6 +504,7 @@ export function Approach({
                 log: [...log, { who: 'npc', ja: r.ja }],
                 heard: { ja, en: r.heardEn, tip: r.tip, register: r.heardRegister || undefined },
                 thinking: false,
+                partial: false,
                 warmth: now.warmth + TONE[r.tone],
                 facts: [...now.facts, ...r.facts],
                 suggest: r.suggest,
@@ -510,7 +529,7 @@ export function Approach({
         // Left in, the screen showed it under their previous answer (as if
         // that answered it), and the next reply answered it instead of the
         // newest line: the talk ran one step behind.
-        setChat((now) => (now && now.person.id === c.person.id ? { ...now, log: c.log, heard: c.heard, thinking: false, error: msg, retry: ja } : now))
+        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, thinking: false, partial: false, error: msg, retry: ja } : now))
       }
       return
     }
@@ -573,7 +592,7 @@ export function Approach({
         // Before the reply list sees it (Space there picks a reply).
         e.preventDefault()
         e.stopPropagation()
-        if (e.repeat || chat.thinking || mic.hearing) return
+        if (e.repeat || chat.thinking || chat.partial || mic.hearing) return
         hush()
         mic.start()
       }
@@ -703,7 +722,9 @@ export function Approach({
   const helped = romajiOn || !!chat.slow
   const hint = (r: { ja: string; en: string; romaji?: string }) => [helped && (r.romaji || toRomaji(r.ja, dict)), (english || chat.slow) && r.en].filter(Boolean).join(' · ') || undefined
   const tryRomaji = chat.suggest ? chat.suggestHelp?.romaji || toRomaji(chat.suggest, dict) : null
-  const huhButton = !chat.thinking && asked < (english ? 1 : 2) && (
+  // Waiting on them: their answer, or the rest of it.
+  const busy = chat.thinking || !!chat.partial
+  const huhButton = !busy && asked < (english ? 1 : 2) && (
     <HuhButton asked={asked} compact={compact} onClick={() => huh(muted)} />
   )
   return (
@@ -826,7 +847,7 @@ export function Approach({
                 <button
                   type="button"
                   aria-pressed={mic.listening}
-                  disabled={chat.thinking || mic.hearing}
+                  disabled={busy || mic.hearing}
                   {...holdToTalk}
                   title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
                   aria-label="Hold to speak (Japanese, English or both)"
@@ -842,7 +863,7 @@ export function Approach({
                   size="md"
                   variant={mic.listening ? 'primary' : 'gold'}
                   aria-pressed={mic.listening}
-                  disabled={chat.thinking || mic.hearing}
+                  disabled={busy || mic.hearing}
                   {...holdToTalk}
                   className="touch-none select-none"
                   title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
@@ -861,7 +882,7 @@ export function Approach({
               value={typed}
               lang="ja"
               placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
-              disabled={chat.thinking}
+              disabled={busy}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
                 // Not while the IME is still choosing kanji.
@@ -891,7 +912,7 @@ export function Approach({
               autoFocus={!typed}
               numbered
               subtle={compact}
-              items={story.choices.map((r) => ({ label: r.ja, hint: hint(r), disabled: chat.thinking }))}
+              items={story.choices.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
               onChoose={(i) => (live ? void sayChoice(i) : storyChoose(i))}
             />
           ) : fitting ? (
@@ -901,7 +922,7 @@ export function Approach({
               autoFocus={!typed}
               numbered
               subtle={compact}
-              items={fitting.map((r) => ({ label: r.ja, hint: hint(r), disabled: chat.thinking }))}
+              items={fitting.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
               onChoose={(i) => void say(fitting[i].ja, 'step' in fitting[i] ? (fitting[i] as typeof NUMBER_ASK).step : undefined)}
             />
           ) : (
@@ -910,7 +931,7 @@ export function Approach({
               autoFocus={!typed}
               numbered
               subtle={compact}
-              items={shown.map((i) => replies[i]).map((r) => ({ label: r.ja, hint: hint(r), disabled: chat.thinking }))}
+              items={shown.map((i) => replies[i]).map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
               onChoose={(i) => choose(shown[i])}
             />
           )}

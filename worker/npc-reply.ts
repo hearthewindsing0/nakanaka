@@ -456,9 +456,36 @@ export function modelRequest(r: ReplyRequest) {
   }
 }
 
-async function ask(env: AiEnv, r: ReplyRequest) {
+/** What they say ("ja", the first field of the reply), once the model has
+ *  written all of it; null while it's still writing it. */
+export function spokenSoFar(text: string): string | null {
+  const m = text.match(/^\s*\{\s*"ja"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (!m) return null
+  try {
+    return (JSON.parse(`"${m[1]}"`) as string).trim() || null
+  } catch {
+    return null
+  }
+}
+
+/** The model's answer (the reply's JSON). Streamed, so `said` hears what
+ *  they say as soon as it's written, while the rest (English, romaji, the
+ *  easier line, suggestions...) is still being written. */
+async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
-  const res = await client.messages.create(modelRequest(r))
+  const stream = client.messages.stream(modelRequest(r))
+  if (said) {
+    let heard = false
+    stream.on('text', (_, all) => {
+      if (heard) return
+      const ja = spokenSoFar(all)
+      if (ja) {
+        heard = true
+        said(ja)
+      }
+    })
+  }
+  const res = await stream.finalMessage()
   // Cut off mid-JSON: our limit, not their fault (nothing used, not abuse).
   if (res.stop_reason === 'max_tokens') throw new Error('reply cut off at max_tokens')
   const u = res.usage
@@ -557,43 +584,90 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   // answers without them), so the new allowance is worked out meanwhile.
   const after = allowance(env, req, a)
   after.catch(() => {})
-  let text: string
-  try {
-    text = await ask(env, r)
-  } catch (e) {
-    console.error('AI reply failed', e instanceof Error ? e.message : e)
-    // Nothing delivered, nothing used.
-    if (free) await giveBack(env.DB, free)
-    if (paid) {
-      await giveBack(env.DB, [[a.day, 'ai:paid']])
-      await refund(env, paid.card, 'ai:reply', paid.yen)
+
+  /** Asks the AI, voices what they say, and settles up. `line` (streamed
+   *  answers) hears what they say, with its voice, as soon as both are
+   *  ready: before the rest of the reply is written. */
+  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>): Promise<{ status: number; body: Record<string, unknown> }> => {
+    let early: { ja: string; voiced: Promise<Voiced> } | null = null
+    let lineSent: Promise<unknown> = Promise.resolve()
+    const said = line
+      ? (ja: string) => {
+          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later)
+          early = { ja, voiced }
+          lineSent = voiced.then((v) => {
+            clock.lap('first-line')
+            return line(ja, v.mp3)
+          })
+        }
+      : undefined
+    let text: string
+    try {
+      text = await ask(env, r, said)
+    } catch (e) {
+      console.error('AI reply failed', e instanceof Error ? e.message : e)
+      // Nothing delivered, nothing used.
+      if (free) await giveBack(env.DB, free)
+      if (paid) {
+        await giveBack(env.DB, [[a.day, 'ai:paid']])
+        await refund(env, paid.card, 'ai:reply', paid.yen)
+      }
+      return { status: 502, body: { error: 'They didn’t catch that. Try again.' } }
     }
-    return withPass(json({ error: 'They didn’t catch that. Try again.' }, 502))
+    clock.lap('ai')
+    let reply
+    try {
+      reply = parseReply(text)
+    } catch {
+      // The AI answered, but not with a reply: usually someone writing the
+      // person's details or their lines to push it off its job. That reply
+      // still cost the game, so a free one stays used (a card one is given
+      // back: it's their money), and a network that keeps doing it is off
+      // for the day.
+      if (paid) await refund(env, paid.card, 'ai:reply', paid.yen)
+      const bad = await take(env.DB, a.day, `ai:bad:${a.net.narrow}`, 1e9)
+      console.warn('[abuse] not a reply', a.net.narrow, a.net.asn, bad)
+      if (bad === BAD_PER_DAY) later(alert(env, a.day, 'bad', `A network (${a.net.narrow}, AS${a.net.asn ?? '?'}) got ${BAD_PER_DAY} answers today that weren't replies; its AI replies are off until tomorrow.`))
+      return { status: 502, body: { error: 'They didn’t catch that. Try again.', allowance: await allowance(env, req, a) } }
+    }
+    const got = early as { ja: string; voiced: Promise<Voiced> } | null
+    const voicing = got?.ja === reply.ja ? got.voiced : voiceReply(env, a.day, r.person.voice, reply.ja, !!r.simple, later)
+    // Signed, so "Huh?" can have it voiced later, only if asked (say.ts).
+    const [sig, voiced] = await Promise.all([reply.easy ? signLine(env, reply.easy) : '', voicing])
+    if (sig) reply.easySig = sig
+    // Not heard early (or heard differently): their line goes now.
+    if (line && got?.ja !== reply.ja) lineSent = lineSent.then(() => line(reply.ja, voiced.mp3))
+    await lineSent
+    clock.lap('voice')
+    const now = await after
+    clock.lap('rest')
+    return { status: 200, body: { reply, voiced: voiced.note, audio: !line && voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now } }
   }
-  clock.lap('ai')
-  let reply
-  try {
-    reply = parseReply(text)
-  } catch {
-    // The AI answered, but not with a reply: usually someone writing the
-    // person's details or their lines to push it off its job. That reply
-    // still cost the game, so a free one stays used (a card one is given
-    // back: it's their money), and a network that keeps doing it is off
-    // for the day.
-    if (paid) await refund(env, paid.card, 'ai:reply', paid.yen)
-    const bad = await take(env.DB, a.day, `ai:bad:${a.net.narrow}`, 1e9)
-    console.warn('[abuse] not a reply', a.net.narrow, a.net.asn, bad)
-    if (bad === BAD_PER_DAY) later(alert(env, a.day, 'bad', `A network (${a.net.narrow}, AS${a.net.asn ?? '?'}) got ${BAD_PER_DAY} answers today that weren't replies; its AI replies are off until tomorrow.`))
-    return withPass(json({ error: 'They didn’t catch that. Try again.', allowance: await allowance(env, req, a) }, 502))
+
+  // Streamed (the game asks for it): one JSON object a line, as they come.
+  //   { type: 'line', ja, audio? }      what they say, and its voice
+  //   { type: 'done', reply, ... }      the whole reply, as a plain answer has it
+  //   { type: 'error', status, error }  no reply after all (nothing used)
+  if (body?.stream === true) {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const w = writable.getWriter()
+    const enc = new TextEncoder()
+    const emit = (o: unknown) => w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {})
+    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }))
+      .then(({ status, body }) => emit(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body }))
+      .catch((e) => {
+        console.error('streamed reply failed', e instanceof Error ? e.message : e)
+        return emit({ type: 'error', status: 500, error: 'They didn’t catch that. Try again.' })
+      })
+      .finally(() => w.close().catch(() => {}))
+    later(work)
+    return withPass(new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } }))
   }
-  // Signed, so "Huh?" can have it voiced later, only if asked (say.ts).
-  const [sig, voiced] = await Promise.all([reply.easy ? signLine(env, reply.easy) : '', voiceReply(env, a.day, r.person.voice, reply.ja, !!r.simple, later)])
-  if (sig) reply.easySig = sig
-  clock.lap('voice')
-  const now = await after
-  clock.lap('rest')
-  const res = json({ reply, voiced: voiced.note, audio: voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now })
-  res.headers.set('server-timing', clock.header())
+
+  const { status, body: out } = await finish()
+  const res = json(out, status)
+  if (status === 200) res.headers.set('server-timing', clock.header())
   return withPass(res)
 }
+
 
