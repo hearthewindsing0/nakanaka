@@ -99,6 +99,8 @@ export interface Car {
   /** The player's taxi: never sent away for being far off, and drawn by
    *  taxi/TaxiCab.tsx instead of with the traffic. */
   ours?: boolean
+  /** On its way to a fare who hailed it: doesn't wait at the lights. */
+  hurry?: boolean
 }
 
 /** One stretch of a planned route: along `way` in `dir`, from distance
@@ -621,6 +623,7 @@ export class Traffic {
     c.plan = undefined
     c.leg = undefined
     c.ours = false
+    c.hurry = false
     c.curb = 0
     c.next = null
   }
@@ -809,7 +812,7 @@ export class Traffic {
       }
       // Red lights.
       for (const s of w.stops) {
-        if (s.dir !== c.dir || c.odo < c.clearTo) continue
+        if (s.dir !== c.dir || c.odo < c.clearTo || c.hurry) continue
         const ahead = (s.d - c.d) * c.dir - c.len / 2
         if (ahead < -0.5 || ahead > 60) continue
         const pt = pointAt(w, s.d)
@@ -839,9 +842,14 @@ export class Traffic {
           c.why = why
         }
       }
-      if (playerOnStreet) yieldTo(px, py, 1.7, 'player')
+      // (A taxi pulling in for the player who hailed it comes right up to
+      // them.)
+      const fare = c.ours && c.plan && c.leg === c.plan.length - 1 && Math.abs(c.plan[c.leg].to - c.d) < 25
+      if (playerOnStreet && !fare) yieldTo(px, py, 1.7, 'player')
       // Any other car in the way: its front, middle and back.
-      if ((c.blocked ?? 0) < 6) {
+      // (Stuck for a while, a car squeezes past; a taxi on its way to a fare
+      // sooner.)
+      if ((c.blocked ?? 0) < (c.hurry ? 2 : 6)) {
         let car = Infinity
         const gx = Math.floor(c.x / 12)
         const gy = Math.floor(c.y / 12)
