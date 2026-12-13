@@ -6,6 +6,7 @@
 import type { StationFloor, StationRamp, StationSign } from './station'
 import type { Lift } from './elevator'
 import { antnbeeLayout, ANTNBEE } from './interiors/antnbee'
+import { brewdogLayout, BREWDOG } from './interiors/brewdog'
 import { donkiLayout, DONKI } from './interiors/donki'
 import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
@@ -85,6 +86,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
     layout: antnbeeLayout,
     info: { ...ANTNBEE, chip: 'B1', floorEn: 'basement 1', door: ANTNBEE.signs.street, enter: 'Walk down the stairs to go in.' },
   },
+  brewdog: { layout: brewdogLayout, info: BREWDOG },
   donki: { layout: donkiLayout, info: DONKI },
   nact: { layout: nactLayout, info: NACT },
   starbucks: { layout: starbucksLayout, info: STARBUCKS },

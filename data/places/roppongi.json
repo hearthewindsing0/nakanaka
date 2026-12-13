@@ -47,11 +47,12 @@
       "lon": 139.7334482,
       "precision": "building",
       "address": "港区六本木5-3-2",
-      "years": "2014-",
+      "years": "2014-2025",
       "status": "unknown",
-      "note": "Scottish craft brewery's first Japan bar, opened March 2014, a short walk down Gaien-Higashi-dori from the crossing.",
+      "note": "Scottish craft brewery's first Japan bar, opened March 2014, a short walk down Gaien-Higashi-dori from the crossing. Closed for good on 28 December 2025 (Tabelog, Retty: 閉店); kept open in the game as it was in Henry's mid-2010s, and you can walk in (src/game/landmarks/BrewDog.tsx).",
       "sources": [
         "https://www.timeout.com/tokyo/bars-and-pubs/brewdog-roppongi",
+        "https://retty.me/restaurant/100000871469/",
         "https://www.phileweb.com/news/hobby/201403/03/1365.html"
       ]
     },

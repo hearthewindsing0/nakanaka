@@ -24,13 +24,15 @@
 // tiles-roppongi. With no sets, pull and status take all of them.
 //   --local       push to wrangler's local R2 (for `bun run cf:dev`)
 //   --root DIR    read and write files under DIR instead of this folder
+//   --merge       push: add the files here to the server's set instead of
+//                 replacing its list (for pushing only new files)
 // NAKANAKA_DATA_URL (or the old JAPANGO_DATA_URL) picks the site to pull from.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { parseArgs, promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -151,26 +153,84 @@ async function pool(items, n, fn) {
   )
 }
 
-/** Uploads changed files, manifests after the rest, and the index last. */
-async function push(name, area, { root, local, allowEmpty }) {
+/** Cloudflare's API takes about 1,200 requests in 5 minutes per account;
+ *  keep the uploads under that, all chunks of a push together. */
+const WINDOW_MS = 5 * 60_000
+const WINDOW_MAX = 1000
+const recent = []
+
+/** Uploads many files at once (one `wrangler r2 bulk put` per chunk of the
+ *  same type, many uploads at a time), retrying a chunk that fails. */
+async function putMany(paths, root, local) {
+  const byType = Map.groupBy(paths, typeOf)
+  for (const [type, all] of byType) {
+    for (let i = 0; i < all.length; i += 250) {
+      const chunk = all.slice(i, i + 250)
+      if (!local) {
+        // Wait until this chunk fits in the rate window.
+        for (;;) {
+          while (recent.length && recent[0] < Date.now() - WINDOW_MS) recent.shift()
+          if (recent.length + chunk.length <= WINDOW_MAX) break
+          await new Promise((r) => setTimeout(r, recent[0] + WINDOW_MS - Date.now() + 1000))
+        }
+      }
+      const list = join(tmpdir(), `japango-bulk-${process.pid}-${i}.json`)
+      await writeFile(list, JSON.stringify(chunk.map((f) => ({ key: keyOf(f), file: resolve(root, f) }))))
+      for (let attempt = 1; ; attempt++) {
+        if (!local) recent.push(...chunk.map(() => Date.now()))
+        try {
+          const args = ['wrangler', 'r2', 'bulk', 'put', BUCKET, '--filename', list, '--content-type', type, '--concurrency', '16', '--force']
+          await run('bunx', [...args, local ? '--local' : '--remote'], {
+            maxBuffer: 64 << 20,
+            env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+          })
+          break
+        } catch (e) {
+          if (attempt >= 4) throw new Error(`Upload of ${chunk.length} ${type} files failed: ${e.stderr || e.message}`)
+          console.log(`  upload of ${chunk.length} files failed (${`${e.stderr || e.message}`.trim().split('\n').at(-1)}); again in ${15 * attempt} s`)
+          await new Promise((r) => setTimeout(r, 15_000 * attempt))
+        }
+      }
+      if (all.length > 250) console.log(`  ${type}: ${Math.min(i + 250, all.length)}/${all.length}`)
+    }
+  }
+}
+
+/**
+ * Uploads changed files, manifests after the rest, and the index last.
+ * With `merge`, the files here are added to what the server has (files only
+ * on the server stay listed), so a workflow can push only what it made
+ * without downloading the whole set first.
+ */
+async function push(name, area, { root, local, allowEmpty, merge }) {
   const id = setId(name, area)
   const files = await localIndex(root, SETS[name](area))
   const count = Object.keys(files).length
-  if (!count && !allowEmpty) {
+  if (!count && !allowEmpty && !merge) {
     throw new Error(`${id}: no files here to push (looked in ${SETS[name](area).join(', ')}). Pull or build them first.`)
   }
   const before = (await remoteIndex(id, { local }))?.files ?? {}
   const changed = Object.keys(files).filter((f) => before[f]?.hash !== files[f].hash)
+  if (merge && !changed.length) {
+    console.log(`${id}: nothing new to upload`)
+    return
+  }
   const last = (f) => /(^|\/)manifest\.json$/.test(f)
-  const first = changed.filter((f) => !last(f))
-  await pool(first, 8, (f) => put(keyOf(f), join(root, f), local))
-  await pool(changed.filter(last), 8, (f) => put(keyOf(f), join(root, f), local))
-  const index = { set: id, updated: new Date().toISOString(), files }
+  await putMany(changed.filter((f) => !last(f)), root, local)
+  await putMany(changed.filter(last), root, local)
+  const all = merge ? { ...before, ...files } : files
+  const index = { set: id, updated: new Date().toISOString(), files: all }
   const tmp = join(tmpdir(), `japango-index-${id}-${process.pid}.json`)
   await writeFile(tmp, JSON.stringify(index))
   await put(`index/${id}.json`, tmp, local)
-  const gone = Object.keys(before).filter((f) => !files[f]).length
-  console.log(`${id}: ${count} files, uploaded ${changed.length}${gone ? `, ${gone} no longer listed` : ''}`)
+  const gone = Object.keys(before).filter((f) => !all[f]).length
+  console.log(`${id}: ${Object.keys(all).length} files, uploaded ${changed.length}${gone ? `, ${gone} no longer listed` : ''}`)
+}
+
+/** The files the server has in a set ({ path: { hash, size } }), from the
+ *  live site's index, without downloading them. */
+export async function serverFiles(name, area = process.env.AREA || 'roppongi') {
+  return (await remoteIndex(setId(name, area), { viaSite: true }))?.files ?? {}
 }
 
 async function pull(name, area, { root }) {
@@ -225,13 +285,14 @@ if (import.meta.main) {
       local: { type: 'boolean', default: false },
       root: { type: 'string', default: '.' },
       'allow-empty': { type: 'boolean', default: false },
+      merge: { type: 'boolean', default: false },
     },
   })
   const [cmd, ...names] = positionals
   const area = process.env.AREA || 'roppongi'
   if (!/^[a-z0-9-]+$/.test(area)) throw new Error(`Bad area id "${area}"`)
   const root = v.root.replace(/\/$/, '') || '.'
-  const opts = { root, local: v.local, allowEmpty: v['allow-empty'] }
+  const opts = { root, local: v.local, allowEmpty: v['allow-empty'], merge: v.merge }
   const unknown = names.filter((n) => !SETS[n])
   if (unknown.length) throw new Error(`Unknown set ${unknown.join(', ')}. Sets: ${Object.keys(SETS).join(', ')}`)
   const sets = names.length ? names : Object.keys(SETS).filter((n) => !ON_REQUEST.has(n))
