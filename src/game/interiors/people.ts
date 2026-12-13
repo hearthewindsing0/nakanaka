@@ -23,7 +23,9 @@ export interface Figure {
   /** Their job, where it isn't the role's usual one. */
   job?: string
   /** Who they are, where it's set (the language school's students). */
-  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string }
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
+  /** Sitting down (on a chair at their desk). */
+  sit?: boolean
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */
@@ -35,9 +37,10 @@ export function placeFrame(p: { x: number; y: number; ux: number; uy: number }) 
 }
 
 /** Standing room: on the floor and clear of the counters and shelves. */
-export function standable(it: Interior, x: number, y: number, r = 0.3) {
-  if (!it.floors.some((f) => inPoly(f.p, x, y))) return false
+export function standable(it: Interior, x: number, y: number, r = 0.3, z?: number) {
+  if (!it.floors.some((f) => (z === undefined || Math.abs(f.z - z) < 0.3) && inPoly(f.p, x, y))) return false
   return !it.blocks.some((b) => {
+    if (z !== undefined && Math.abs(b.z - z) > 1.5) return false
     const dx = x - b.x
     const dy = y - b.y
     return Math.abs(dx * b.ax + dy * b.ay) <= b.hl + r && Math.abs(-dx * b.ay + dy * b.ax) <= b.hd + r

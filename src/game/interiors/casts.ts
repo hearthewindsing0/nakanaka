@@ -10,7 +10,8 @@ import { donkiPlan } from './donki'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
-import { schoolTime, ujsPlan } from './ujs'
+import { FLOOR_H, FREE_SEAT, schoolTime, ujsPlan } from './ujs'
+import { lessonOf, slowFor, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
 import type { Role } from '../passersby'
 
 function seeded(seed: number) {
@@ -36,14 +37,14 @@ type Spot = { key: string; at: [number, number]; to: [number, number]; role: Rol
 
 /** Turn local spots into figures, dropping any that wouldn't fit (rooms
  *  are fitted to each building, so a spot can land in a wall). */
-function place(it: Interior, spots: Spot[], toMap: (a: number, b: number) => [number, number]): Figure[] {
+function place(it: Interior, spots: Spot[], toMap: (a: number, b: number) => [number, number], z = it.z): Figure[] {
   const out: Figure[] = []
   for (const s of spots) {
     const [x, y] = toMap(...s.at)
     const [tx, ty] = toMap(...s.to)
-    if (!standable(it, x, y, 0.15)) continue
+    if (!standable(it, x, y, 0.15, z)) continue
     const id = `${it.id}:${s.key}`
-    out.push({ key: s.key, x, y, z: it.z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group, ...(s.who ? { who: s.who } : {}) })
+    out.push({ key: s.key, x, y, z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group, ...(s.who ? { who: s.who } : {}) })
   }
   return out
 }
@@ -137,57 +138,68 @@ function nact(it: Interior): Figure[] {
   return out
 }
 
-/** UJS's students (as of 2024 nearly all from China, plus an American).
- *  They're learners, so they speak simple textbook Japanese. */
-const LEARNER = 'not a native speaker of Japanese: you speak simple textbook です/ます Japanese at about JLPT N3 level, a little slowly, with the odd small learner’s mistake, and now and then you ask the player for a word or switch to English when stuck'
-const STUDENTS: { key: string; female: boolean; who: NonNullable<Figure['who']> }[] = [
-  { key: 'wang', female: true, who: { family: '王', name: '芳', nameEn: 'Wang Fang', age: 21, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Shanghai, China, in Japan for eight months and aiming for a Japanese university; ${LEARNER}` } },
-  { key: 'chen', female: false, who: { family: '陳', name: '浩', nameEn: 'Chen Hao', age: 23, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Chengdu, China, studying for the JLPT N2 and working part-time at a konbini; ${LEARNER}` } },
-  { key: 'li', female: true, who: { family: '李', name: '雪', nameEn: 'Li Xue', age: 20, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Dalian, China, who loves anime and wants to study design at a Japanese vocational school; ${LEARNER}` } },
-  { key: 'emily', female: true, who: { family: '', name: 'エミリー・カーター', nameEn: 'Emily Carter', age: 26, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Portland, Oregon, USA, who quit her job to study in Tokyo for a year and is the only American in the class; ${LEARNER}` } },
-  { key: 'zhang', female: false, who: { family: '張', name: '偉', nameEn: 'Zhang Wei', age: 24, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Beijing, China, who wants to work at a Japanese IT company; ${LEARNER}` } },
-  { key: 'liu', female: true, who: { family: '劉', name: '佳', nameEn: 'Liu Jia', age: 22, occupation: `student at UJS Language Institute (a Japanese language school in Roppongi), from Guangzhou, China, who came for the food and stayed for the language; ${LEARNER}` } },
-]
-
-/** UJS Language Institute: the office at the reception window, and in
- *  class time the teacher at the whiteboard with students practising in
- *  pairs (standing, facing their partner, as in ペア練習). Between classes a
- *  few students hang about; after school, only the office; at night and at
- *  weekends nobody. */
+/** UJS Language Institute: the office behind the reception desk in the
+ *  lobby, and a class on each floor above. In class time the teacher stands
+ *  at the whiteboard and the students sit at their desks, one seat left
+ *  free for you (FREE_SEAT); between classes a couple chat by the window;
+ *  after school only the office, and someone reading the classroom guide;
+ *  at night and at weekends nobody. Teachers and students are always the
+ *  same people (lessons/). */
 function ujs(it: Interior, now: Date): Figure[] {
   const plan = ujsPlan(it.place)
   const when = schoolTime(now)
   if (when === 'closed') return []
-  const far = plan.side > 0 ? plan.room.a1 : plan.room.a0
-  const counter = plan.boxes.find((b) => b.kind === 'counter')!
-  const teacher = plan.boxes.find((b) => b.kind === 'teacher')!
+  const toMap = placeFrame(it.place)
+  const D = plan.room.b1
+  const out: Figure[] = []
   const navy = (id: string, female: boolean) => uniform(id, '#1d4e89', female, '#1d4e89')
   const smart = (id: string, female: boolean) => ({ ...guestLook(id, female), shirt: female ? '#c9b7d9' : '#e8eef5', pants: '#2d3440', backpack: false })
-  const spots: Spot[] = [{ key: 'office', at: [far - plan.side * 0.75, counter.b - counter.hb * 0.35], to: [0, counter.b], role: 'schoolStaff', female: true, look: navy }]
-  const student = (i: number, at: [number, number], to: [number, number], group?: string): Spot => ({ key: STUDENTS[i].key, at, to, role: 'student', female: STUDENTS[i].female, who: STUDENTS[i].who, group })
-  if (when === 'class') {
-    spots.push({ key: 'teacher', at: [teacher.a + 0.9, teacher.b + 0.6], to: [0, 0], role: 'teacher', female: true, look: smart })
-    plan.desks.slice(0, 3).forEach(([a, b], k) => {
-      const y = b - 0.8
-      spots.push(student(k * 2, [a - 0.38, y], [a + 0.38, y], `pair-${k}`))
-      spots.push(student(k * 2 + 1, [a + 0.38, y], [a - 0.38, y], `pair-${k}`))
-    })
-  } else if (when === 'break') {
-    spots.push({ key: 'teacher', at: [teacher.a, teacher.b + 0.6], to: [0, 0], role: 'teacher', female: true, look: smart })
-    const d = plan.desks[0]
-    if (d) {
-      spots.push(student(0, [d[0] - 0.3, d[1] - 0.9], [d[0] + 0.6, d[1] - 0.6], 'break'))
-      spots.push(student(3, [d[0] + 0.5, d[1] - 1.0], [d[0] - 0.3, d[1] - 0.8], 'break'))
-    }
-    // Someone reading the notice board in the lobby.
-    const nt = plan.signs.find(([k]) => k === 'notices')
-    const near = plan.side > 0 ? plan.room.a0 : plan.room.a1
-    if (nt) spots.push(student(1, [near + plan.side * 0.9, nt[2]], [near, nt[2]]))
-  } else {
-    const d = plan.desks[plan.desks.length - 1]
-    if (d) spots.push(student(4, [d[0], d[1] - 0.9], [d[0], d[1]]))
+  const add = (level: number, spots: (Spot & { sit?: boolean })[]) => {
+    const z = it.z + level * FLOOR_H
+    for (const f of place(it, spots, toMap, z)) out.push({ ...f, ...(spots.find((s) => s.key === f.key)?.sit ? { sit: true } : {}) })
   }
-  return place(it, spots, placeFrame(it.place))
+  const lobby = plan.levels[0]
+  const counter = lobby.boxes.find((b) => b.kind === 'counter')!
+  const lobbySpots: (Spot & { sit?: boolean })[] = [{ key: 'office', at: [counter.a + counter.ha * 0.4, D - 0.4], to: [counter.a, 0], role: 'schoolStaff', female: true, look: navy }]
+  const person = (s: SchoolPerson): NonNullable<Figure['who']> => ({ name: s.name, family: s.family, nameEn: s.nameEn, age: s.age, occupation: s.occupation, voice: s.voice })
+  const student = (key: string, at: [number, number], to: [number, number], extra: Partial<Spot> & { sit?: boolean } = {}): Spot & { sit?: boolean } => {
+    const s = studentOf(key)!
+    return { key, at, to, role: 'student', female: s.female, who: person(s), ...extra }
+  }
+  for (const lv of plan.levels) {
+    const cls = lv.cls
+    if (!cls) continue
+    const t = cls.teacher
+    const desk = lv.boxes.find((b) => b.kind === 'teacher')!
+    const teacher = (at: [number, number]): Spot => ({ key: `teacher-${cls.id}`, at, to: [desk.a, 0], role: 'teacher', female: t.female, look: smart, who: { ...person(t), occupation: teacherJob(cls, now), slow: slowFor(cls) } })
+    if (when === 'class') {
+      const seats = lv.seats.filter((_, i) => i !== FREE_SEAT)
+      add(lv.level, [
+        // Beside the whiteboard, so you can read it.
+        teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]),
+        ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true })),
+      ])
+    } else if (when === 'break') {
+      const a = plan.cr.mid
+      add(lv.level, [
+        teacher([desk.a, desk.b + 0.6]),
+        student(cls.students[0], [a - 0.4, 0.8], [a + 0.4, 0.8], { group: `break-${cls.id}` }),
+        student(cls.students[1], [a + 0.4, 0.8], [a - 0.4, 0.8], { group: `break-${cls.id}` }),
+      ])
+    }
+  }
+  if (when === 'office') {
+    const g = lobby.boxes.find((b) => b.kind === 'guide')
+    if (g) lobbySpots.push(student('chen', [g.a - plan.side * 0.9, g.b], [g.a, g.b]))
+  }
+  add(0, lobbySpots)
+  return out
+}
+
+/** Who the teacher is, with today's lesson, for live chat. */
+function teacherJob(c: SchoolClass, now: Date) {
+  const l = lessonOf(c, now)
+  return `${c.teacher.occupation}. You teach in room ${c.room} on the ${c.floor}th floor. Today's lesson is 「${l.title}」 (${l.titleEn}): ${l.point}, ${l.pointEn}. When a student raises their hand to ask about it, answer at the level of the class (${c.level}, JLPT ${c.jlpt}) with a short example or two, and check they've understood`
 }
 
 /** The people in a place, by its id. */

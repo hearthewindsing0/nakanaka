@@ -19,7 +19,19 @@ export const HUH_PREFACE = {
 export const HUH_PREFACES: readonly string[] = Object.values(HUH_PREFACE).map((l) => l.ja)
 
 /** Where a line said slowly is kept in R2 (beside the normal clips). */
-export const slowClipPath = (voice: string, text: string) => clipPath(`elevenlabs-slow:${voice}`, text)
+// "slow2": slower than the first slow clips (0.78, no pauses), so those
+// aren't reused.
+export const slowClipPath = (voice: string, text: string) => clipPath(`elevenlabs-slow2:${voice}`, text)
 
-/** How fast a slow line is said (ElevenLabs allows 0.7 to 1.2). */
-export const SLOW_SPEED = 0.78
+/** How fast a slow line is said: ElevenLabs' slowest (it allows 0.7 to 1.2). */
+export const SLOW_SPEED = 0.7
+
+/** A line as it's sent to be said slowly: a short pause after each comma
+ *  and sentence, the way you'd speak to a beginner (ElevenLabs reads
+ *  <break> tags; the pause is never shown). */
+export const slowly = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, '<break time="0.3s" />')
+    .replace(/([、。！？!?…])(?=[^<]|$)/g, '$1<break time="0.45s" />')
+    .replace(/(<break time="[\d.]+s" \/>)+$/, '')

@@ -12,6 +12,7 @@ import type { Focus } from './World'
 import { useChat } from '../state/chat'
 import { streetLive } from './life'
 import { carToMap, taxiLive, useTaxi } from './taxi/ride'
+import { classSeat } from './lessons/classroom'
 
 const WALK_SPEED = 4.5 // m/s
 const RUN_SPEED = 9
@@ -222,8 +223,21 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const st = s.current
     const f = focus.current
     let [ix, iy] = input.vector()
+    // Sitting in on a class: in your seat, facing the front, not walking.
+    const seat = classSeat.now
+    if (seat) {
+      f.x = seat.x
+      f.y = seat.y
+      f.z = seat.z
+      f.under = true
+      ix = iy = 0
+      if (!chatView.on) {
+        const d = Math.atan2(Math.sin(seat.heading - st.heading), Math.cos(seat.heading - st.heading))
+        st.heading += d * (1 - Math.exp(-8 * dt))
+      }
+    }
     // Walking on its own (the arrival scene): toward the next point.
-    const auto = autopilot.path[0]
+    const auto = seat ? undefined : autopilot.path[0]
     if (auto) {
       const dx = auto[0] - f.x
       const dy = auto[1] - f.y
@@ -302,18 +316,23 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     // On a station platform, the camera comes down to eye level and, when
     // you step onto the platform, turns to look along it.
     const plat = f.under && ug ? ug.platformAt(f.x, f.y, f.z ?? 0) : null
-    const key = plat ? `${plat.station.id}:${plat.frame.i}` : null
+    const key = plat ? `${plat.station.id}:${plat.frame.i}` : seat ? `seat:${seat.x},${seat.y}` : null
     if (key !== onPlatform.current) {
       onPlatform.current = key
-      if (plat) {
+      // In a seat: the camera at eye level behind you, toward the board.
+      if (seat) {
+        const want = seat.heading + Math.PI
+        view.target = view.yaw + Math.atan2(Math.sin(want - view.yaw), Math.cos(want - view.yaw))
+      } else if (plat) {
         // Of the two ways along the track, the one nearer where you look.
         const a = Math.atan2(-plat.frame.ux, -plat.frame.uy)
         const turns = [a, a + Math.PI].map((t) => view.yaw + Math.atan2(Math.sin(t - view.yaw), Math.cos(t - view.yaw)))
         view.target = Math.abs(turns[0] - view.yaw) < Math.abs(turns[1] - view.yaw) ? turns[0] : turns[1]
       }
     }
-    platformView.on = !!plat
-    platformView.amount = placed.current ? damp(platformView.amount, plat ? 1 : 0, 4, dt) : plat ? 1 : 0
+    const eye = !!plat || !!seat
+    platformView.on = eye
+    platformView.amount = placed.current ? damp(platformView.amount, eye ? 1 : 0, 4, dt) : eye ? 1 : 0
     const k = platformView.amount
     const cam = camera as THREE.PerspectiveCamera
     const c = chatView.amount
@@ -353,16 +372,17 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
 
     // Camera: behind and above the player, turned by the view's yaw.
     view.yaw = placed.current ? damp(view.yaw, view.target, 7, dt) : view.target
-    let low = Math.min(9, Math.max(4.5, distance * 0.3))
-    // Don't back through the wall: stay over the platform.
-    if (plat && ug) {
-      for (let d = 1.5; d <= low; d += 0.5) {
+    let back0 = Math.min(9, Math.max(4.5, distance * 0.3))
+    // Don't back through the wall: stay over the platform (or the room).
+    if ((plat || seat) && ug) {
+      for (let d = 1.5; d <= back0; d += 0.5) {
         if (!ug.inHall(f.x + Math.sin(view.yaw) * d, f.y + Math.cos(view.yaw) * d, f.z ?? 0)) {
-          low = Math.max(1.5, d - 0.6)
+          back0 = Math.max(1.5, d - 0.6)
           break
         }
       }
     }
+    const low = back0
     const pitch = CAMERA_PITCH + (PLATFORM_PITCH - CAMERA_PITCH) * k
     // The long lens sits further back to frame the same "distance".
     const dist = distance * LENS + (low - distance * LENS) * k
@@ -432,7 +452,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       </mesh>
       {/* The modeled person made in the creator. */}
       <Suspense fallback={null}>
-        <Person3D avatar={avatar} gesture={wave ? 'Wave' : null} gestureKey={wave} drive={() => ({ speed: s.current.speed })} />
+        <Person3D avatar={avatar} gesture={wave ? 'Wave' : null} gestureKey={wave} drive={() => ({ speed: s.current.speed, sit: !!classSeat.now })} />
       </Suspense>
     </group>
   )
