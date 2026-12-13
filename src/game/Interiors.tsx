@@ -15,7 +15,7 @@ import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
 import { FONT } from './Stations'
 import type { Focus } from './World'
-import { cutRoom } from './seeThrough'
+import { hideBetween, wallsOf } from './seeThrough'
 
 // The walk-in places, drawn like the stations: a cutaway room with low
 // walls while you're down there, and the front door (a stairwell with a
@@ -626,15 +626,20 @@ function useNow(offset: number) {
   return now
 }
 
-/** Gives a room's walls and furniture the chat cut (cutRoom), now and
- *  then, as its materials are made. */
+/** While you're talking, hides the room's walls that stand between the
+ *  camera and you (hideBetween); the list of walls is found again now and
+ *  then, as the room is built. */
 function CutWalls({ children }: { children: React.ReactNode }) {
   const ref = useRef<THREE.Group>(null)
   const next = useRef(0)
+  const walls = useRef<THREE.Mesh[]>([])
   useFrame(({ clock }) => {
-    if (!ref.current || clock.elapsedTime < next.current) return
-    next.current = clock.elapsedTime + 1
-    cutRoom(ref.current)
+    if (!ref.current) return
+    if (clock.elapsedTime >= next.current) {
+      next.current = clock.elapsedTime + 1
+      walls.current = wallsOf(ref.current)
+    }
+    hideBetween(walls.current)
   })
   return <group ref={ref}>{children}</group>
 }

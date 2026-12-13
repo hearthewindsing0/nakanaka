@@ -97,8 +97,8 @@ function whiteboardTex(now: Date, cls: SchoolClass, playing?: string) {
     c.fillText(b.title, 30, 66, 700)
     b.lines.forEach(([ja], i) => {
       c.fillStyle = i === b.lines.length - 1 ? '#c0392b' : '#1f2a36'
-      c.font = `600 ${ja.length > 20 ? 26 : 32}px ${HAND}`
-      c.fillText(`${i + 1}. ${ja}`, 40, 134 + i * 58, 690)
+      c.font = `600 ${ja.length > 20 ? 25 : 30}px ${HAND}`
+      c.fillText(`${i + 1}. ${ja}`, 40, 126 + i * 50, 690)
     })
     c.fillStyle = '#1f7a3a'
     c.font = `700 26px ${HAND}`
@@ -111,7 +111,7 @@ function whiteboardTex(now: Date, cls: SchoolClass, playing?: string) {
     })
     c.fillStyle = '#c0392b'
     c.font = `700 24px ${HAND}`
-    c.fillText(`ポイント：${l.point}`, 40, 336, 940)
+    c.fillText(`ポイント：${l.point}`, 40, 346, 940)
   })
 }
 

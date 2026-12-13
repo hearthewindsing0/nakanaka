@@ -176,7 +176,7 @@ function ujs(it: Interior, now: Date): Figure[] {
       const seats = lv.seats.filter((_, i) => i !== FREE_SEAT)
       add(lv.level, [
         // Beside the whiteboard, so you can read it.
-        teacher([desk.a + plan.side * 1.7, plan.cr.b1 - 0.7]),
+        teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]),
         ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true })),
       ])
     } else if (when === 'break') {

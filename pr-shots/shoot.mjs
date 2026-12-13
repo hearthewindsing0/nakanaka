@@ -1,7 +1,7 @@
 // One-off: screenshots of the UJS classes (the lobby and its guide, the
 // classrooms upstairs, sitting in on a lesson, asking reception) for the PR. Run against
 // `bun run dev` (dev build, so window.japango exists). Removed before review.
-// Run 4: Henry's feedback: bigger classrooms, whiteboard = the lesson,
+// Run 5: Henry's feedback: bigger classrooms, whiteboard = the lesson,
 // Huh? without the preface every time, nothing between camera and you.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
@@ -76,19 +76,41 @@ const doorOf = () =>
 const at = (d, a, b) => ({ x: d.place.x + a * d.ux - b * d.uy, y: d.place.y + a * d.uy + b * d.ux })
 const FH = 2.8
 
-// The street first: talk to someone with buildings about (the camera
-// should see you both, not a wall).
+// The street first: walk up to the nearest person out there and talk
+// (the camera should see you both, not a building).
 await load('10:29', 270)
-await page.keyboard.press('Space')
-await sleep(30000)
-await shot('street-chat')
-// Huh? twice in one chat: the first time "I'll say it slowly", the next
-// line just slower (no preface).
-await page.keyboard.press('Shift+Slash')
-await sleep(8000)
-await shot('street-huh')
-await page.keyboard.press('Escape')
-await sleep(8000)
+const street = await J(() => {
+  const me = window.japango.focus.current
+  let best = null
+  for (const [, list] of window.japango.streetLive) {
+    for (const f of list()) {
+      if (f.z != null) continue
+      const d = Math.hypot(f.x - me.x, f.y - me.y) + (f.walking ? 40 : 0)
+      if (!best || d < best.d) best = { x: f.x, y: f.y, d, id: f.id }
+    }
+  }
+  return best
+})
+say('street person', JSON.stringify(street))
+if (street) {
+  await J(([x, y]) => (window.japango.focus.current = { ...window.japango.focus.current, x, y, under: false }), [street.x + 1.3, street.y + 0.4])
+  await sleep(20000)
+  await page.keyboard.press('Space')
+  await sleep(25000)
+  await shot('street-chat')
+  // Huh? twice in one chat: the first time "I'll say it slowly"; on a
+  // later line it's just said again slower, no preface.
+  await page.keyboard.press('Shift+Slash')
+  await sleep(8000)
+  await shot('street-huh-1')
+  await page.keyboard.press('Digit1')
+  await sleep(15000)
+  await page.keyboard.press('Shift+Slash')
+  await sleep(8000)
+  await shot('street-huh-2')
+  await page.keyboard.press('Escape')
+  await sleep(8000)
+}
 const door = await doorOf()
 say('door', JSON.stringify(door))
 if (!door) {
@@ -96,7 +118,7 @@ if (!door) {
   await browser.close()
   process.exit(0)
 }
-// Reception, from the side: the camera shouldn't end up behind a wall.
+// Reception, from the side: the wall behind you is hidden while you talk.
 let p = at(door, 0, 1.2)
 await goUnder(p.x, p.y, door.z)
 await sleep(15000)
@@ -104,27 +126,20 @@ const people = await figs('room:ujs')
 say('people', JSON.stringify(people.map((f) => f.id)))
 const office = people.find((f) => f.id.endsWith(':office'))
 if (office) await talkTo(office, 'reception', at(door, 2.5, 4.5))
-// The bigger classrooms.
-for (const k of [1, 4]) {
-  p = at(door, -2.8, 0.8)
-  await goUnder(p.x, p.y, door.z + k * FH)
-  await sleep(15000)
-  await shot(`classroom-${k + 1}F`)
-}
+// The bigger classroom.
+p = at(door, -2.8, 0.8)
+await goUnder(p.x, p.y, door.z + FH)
+await sleep(15000)
+await shot('classroom-2F')
 // Sit in on the beginner class: the empty seat (front row), then the lesson.
 p = at(door, -3.885, 5.95)
 await goUnder(p.x, p.y, door.z + FH)
 await sleep(12000)
-await shot('by-the-seat')
 await page.keyboard.press('KeyJ')
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 3; i++) {
   await sleep(14000)
   await shot(`lesson-${i}`)
   const text = await page.evaluate(() => document.body.innerText).catch(() => '')
-  if (text.includes('Next lesson')) {
-    await page.getByText('Next lesson').first().click().catch(() => {})
-    continue
-  }
   await page.keyboard.press(text.includes('Raise your hand') ? 'Digit2' : 'Digit1')
 }
 await browser.close()

@@ -121,18 +121,48 @@ export function withChatCut<M extends THREE.Material>(m: M) {
   return m
 }
 
-/** The walls and furniture of a room you've walked into (box meshes) get
- *  the chat cut, so while talking nothing stands between the camera and
- *  the face you're looking at. Safe to call again: each material once. */
-export function cutRoom(root: THREE.Object3D) {
+/**
+ * Inside a room, while you're talking: walls (and anything tall and boxy)
+ * standing between the camera and the two of you are hidden, whole. A hole
+ * cut in a wall the camera is right up against shows mostly the wall's dark
+ * outside; with the wall gone you see straight into the room. `walls` is
+ * the room's tall boxes (wallsOf), found now and then; returns how many it
+ * hid.
+ */
+const ray = new THREE.Ray()
+const box = new THREE.Box3()
+const hit = new THREE.Vector3()
+export function hideBetween(walls: THREE.Mesh[]) {
+  const on = chatCut.uCut.value > 0.01
+  const cam = chatCut.uCam.value
+  const aim = chatCut.uAim.value
+  const far = cam.distanceTo(aim) - 0.25
+  ray.origin.copy(cam)
+  ray.direction.copy(aim).sub(cam).normalize()
+  let n = 0
+  for (const w of walls) {
+    let show = true
+    if (on && far > 0) {
+      if (!w.geometry.boundingBox) w.geometry.computeBoundingBox()
+      box.copy(w.geometry.boundingBox!).applyMatrix4(w.matrixWorld)
+      show = !(ray.intersectBox(box, hit) && hit.distanceTo(cam) < far) || box.containsPoint(aim)
+    }
+    if (w.visible !== show) w.visible = show
+    if (!show) n++
+  }
+  return n
+}
+
+/** A room's tall boxes (walls, partitions, shelves): what hideBetween may hide. */
+export function wallsOf(root: THREE.Object3D) {
+  const out: THREE.Mesh[] = []
   root.traverse((o) => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh || !(mesh.geometry instanceof THREE.BoxGeometry)) return
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      if (m.userData.chatCut || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) continue
-      m.userData.chatCut = true
-      withChatCut(m)
-      m.needsUpdate = true
-    }
+    const { width, height, depth } = mesh.geometry.parameters
+    const s = new THREE.Vector3()
+    mesh.getWorldScale(s)
+    if (height * s.y >= 1.4 && Math.max(width * s.x, depth * s.z) >= 0.8) out.push(mesh)
   })
+  return out
 }
