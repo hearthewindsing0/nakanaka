@@ -14,6 +14,9 @@
 //   DJ booth against an LED wall, wide dancing platforms beside it, red
 //   VIP booths along the far wall (one kept for women, watched by
 //   security), and round high tables with pink stools round the floor.
+// - The restrooms in the back corner past the end of the bar: men's
+//   (urinals, a stall, a sink) and women's (two stalls and a long lit
+//   vanity mirror, with the usual line outside at peak).
 //
 // `a` runs along the front (toward the north-east end), `b` into the
 // building, in meters from the door (see landmarks/Color.tsx).
@@ -32,7 +35,11 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'wall' | 'reception' | 'lockers' | 'cafebar' | 'shelves' | 'sofa' | 'low' | 'high' | 'bar' | 'backbar' | 'dj' | 'platform' | 'booth' | 'vipTable'
+  /** Standing on something (the DJ booth on its riser). */
+  y0?: number
+  kind:
+    | 'wall' | 'reception' | 'lockers' | 'cafebar' | 'shelves' | 'sofa' | 'low' | 'high' | 'bar' | 'backbar' | 'dj' | 'riser' | 'platform' | 'booth' | 'vipTable'
+    | 'wcwall' | 'partition' | 'urinal' | 'toilet' | 'sink'
 }
 
 export interface ColorPlan {
@@ -50,6 +57,11 @@ export interface ColorPlan {
   lobby: { a0: number; a1: number; b: number }
   /** The dance floor under the LED ceiling. */
   dance: { a0: number; a1: number; b0: number; b1: number }
+  /** The DJ riser (the DJ stands on it, behind the booth). */
+  riser: { a: number; b: number; h: number }
+  /** The restrooms: men's from a0 to mid, women's from mid to a1, from b0
+   *  to the back wall; each door's a range on the front wall. */
+  wc: { a0: number; mid: number; a1: number; b0: number; menDoor: [number, number]; womenDoor: [number, number] }
   /** Seats: where someone sits and what they face. */
   seats: { at: [number, number]; to: [number, number]; zone: 'cafe' | 'vip' | 'ladies' }[]
 }
@@ -118,16 +130,45 @@ export function colorPlan(p: InteriorPlace): ColorPlan {
   signs.push(['cafe', (lobby.a1 + room.a1) / 2, split - 0.6], ['terrace', (window.a0 + window.a1) / 2, -1.6])
   // The club's long bar down the left end wall, from the front to well past
   // the dance floor; the bottle shelves behind it.
-  const barB0 = 1.2
-  const barB1 = Math.min(D - 3.5, 14)
+  // The restrooms take the back corner past the end of the bar.
+  const wcD = Math.min(4.2, D * 0.24)
+  const wc = { a0: room.a0, mid: room.a0 + 3.1, a1: room.a0 + 6.2, b0: D - wcD, menDoor: [room.a0 + 2.0, room.a0 + 2.9] as [number, number], womenDoor: [room.a0 + 3.3, room.a0 + 4.2] as [number, number] }
+  const barB0 = 1.0
+  const barB1 = wc.b0 - 0.45
   boxes.push({ kind: 'bar', a: room.a0 + 1.9, b: (barB0 + barB1) / 2, ha: 0.35, hb: (barB1 - barB0) / 2, h: 1.1 })
   boxes.push({ kind: 'backbar', a: room.a0 + 0.3, b: (barB0 + barB1) / 2, ha: 0.25, hb: (barB1 - barB0) / 2, h: 2.4 })
   signs.push(['bar', room.a0 + 3.0, (barB0 + barB1) / 2])
-  // The DJ booth in the middle of the back wall, platforms either side.
+  // The DJ up on a riser in the middle of the back wall, behind a long
+  // booth; dancing platforms either side.
   const djA = (room.a0 + room.a1) / 2 - 2
-  boxes.push({ kind: 'dj', a: djA, b: D - 1.2, ha: 1.4, hb: 0.5, h: 1.15 })
-  for (const k of [-1, 1]) boxes.push({ kind: 'platform', a: djA + k * 5, b: D - 1.1, ha: 1.8, hb: 0.8, h: 0.5 })
-  signs.push(['dj', djA, D - 2.3])
+  const riser = { a: djA, b: D - 1.3, h: 0.45 }
+  boxes.push({ kind: 'riser', a: djA, b: D - 1.3, ha: 2.6, hb: 1.3, h: riser.h })
+  boxes.push({ kind: 'dj', a: djA, b: D - 2.05, ha: 1.7, hb: 0.38, h: 1.05, y0: riser.h })
+  for (const k of [-1, 1]) boxes.push({ kind: 'platform', a: djA + k * 5.3, b: D - 1.1, ha: 1.8, hb: 0.8, h: 0.5 })
+  signs.push(['dj', djA, D - 3.1])
+  // The restrooms: tiled walls, the men's with three urinals on the end
+  // wall, a stall and a sink; the women's with two stalls along the back
+  // and a vanity with a big mirror.
+  const tile = (a0: number, b0: number, a1: number, b1: number) => boxes.push({ kind: 'wcwall', a: (a0 + a1) / 2, b: (b0 + b1) / 2, ha: Math.max(0.08, (a1 - a0) / 2), hb: Math.max(0.08, (b1 - b0) / 2), h: 2.8 })
+  tile(wc.a0 + 0.1, wc.b0 - 0.08, wc.menDoor[0], wc.b0 + 0.08)
+  tile(wc.menDoor[1], wc.b0 - 0.08, wc.womenDoor[0], wc.b0 + 0.08)
+  tile(wc.womenDoor[1], wc.b0 - 0.08, wc.a1 + 0.08, wc.b0 + 0.08)
+  tile(wc.mid - 0.07, wc.b0, wc.mid + 0.07, D - 0.1)
+  tile(wc.a1 - 0.08, wc.b0, wc.a1 + 0.08, D - 0.1)
+  for (const k of [0, 1, 2]) boxes.push({ kind: 'urinal', a: wc.a0 + 0.28, b: wc.b0 + 1.1 + k * 0.8, ha: 0.18, hb: 0.22, h: 1.1 })
+  const stall = (a0: number, a1: number, b0: number) => {
+    boxes.push({ kind: 'partition', a: a0 + 0.03, b: (b0 + D) / 2, ha: 0.03, hb: (D - b0) / 2 - 0.1, h: 2.0 })
+    boxes.push({ kind: 'partition', a: a1 - 0.03, b: (b0 + D) / 2, ha: 0.03, hb: (D - b0) / 2 - 0.1, h: 2.0 })
+    boxes.push({ kind: 'partition', a: a0 + 0.12, b: b0, ha: 0.12, hb: 0.03, h: 2.0 })
+    boxes.push({ kind: 'partition', a: a1 - 0.12, b: b0, ha: 0.12, hb: 0.03, h: 2.0 })
+    boxes.push({ kind: 'toilet', a: (a0 + a1) / 2, b: D - 0.45, ha: 0.2, hb: 0.3, h: 0.42 })
+  }
+  stall(wc.mid - 1.35, wc.mid - 0.07, D - 1.5)
+  boxes.push({ kind: 'sink', a: wc.mid - 0.33, b: wc.b0 + 1.0, ha: 0.26, hb: 0.5, h: 0.85 })
+  stall(wc.mid + 0.07, wc.mid + 1.5, D - 1.55)
+  stall(wc.mid + 1.5, wc.a1 - 0.08, D - 1.55)
+  boxes.push({ kind: 'sink', a: wc.a1 - 0.34, b: wc.b0 + 1.05, ha: 0.26, hb: 0.75, h: 0.85 })
+  signs.push(['men', (wc.menDoor[0] + wc.menDoor[1]) / 2, wc.b0 - 0.5], ['women', (wc.womenDoor[0] + wc.womenDoor[1]) / 2, wc.b0 - 0.5])
   // VIP booths down the right end wall; the back one is the ladies' seats.
   const booths: number[] = []
   for (let b = split + 2; b <= D - 1.6; b += 3.2) booths.push(b)
@@ -141,16 +182,15 @@ export function colorPlan(p: InteriorPlace): ColorPlan {
     if (booths.length > 1) signs.push(['ladies', room.a1 - 2.6, booths[booths.length - 1]])
   }
   // The dance floor, and high tables round it.
-  const dance = { a0: room.a0 + 3.4, a1: room.a1 - 3.2, b0: split + 1.6, b1: D - 2.4 }
+  const dance = { a0: wc.a1 + 0.8, a1: room.a1 - 3.2, b0: split + 1.6, b1: D - 2.7 }
   for (const [a, b] of [
     [room.a0 + 3.4, split + 1.2],
     [room.a1 - 3.6, split + 1.2],
     [lobby.a1 + 2.2, split + 1.2],
-    [room.a0 + 3.4, D - 2.6],
   ] as [number, number][])
     boxes.push({ kind: 'high', a, b, ha: 0.32, hb: 0.32, h: 1.05 })
-  signs.push(['floor', (dance.a0 + dance.a1) / 2, (dance.b0 + dance.b1) / 2], ['toilet', room.a0 + 3.4, D - 0.6], ['exit', 0, 0.9])
-  return { room, boxes, signs, door, ramp: { b0: -0.7, b1: 1.2, w: door.a1 - door.a0 }, window, split, arch, lobby, dance, seats }
+  signs.push(['floor', (dance.a0 + dance.a1) / 2, (dance.b0 + dance.b1) / 2], ['toilet', wc.a1 + 0.9, wc.b0 - 0.3], ['exit', 0, 0.9])
+  return { room, boxes, signs, door, ramp: { b0: -0.7, b1: 1.2, w: door.a1 - door.a0 }, window, split, arch, lobby, dance, riser, wc, seats }
 }
 
 /** The walkable layout, in map meters. */
@@ -172,7 +212,7 @@ export function colorLayout(p: InteriorPlace): InteriorLayout {
       const [x, y] = toMap(p, s.a, s.b)
       // Stools round the high tables take room too.
       const pad = s.kind === 'high' ? 0.2 : 0
-      return { x, y, ax: ux, ay: uy, hl: s.ha + pad, hd: s.hb + pad, z }
+      return { x, y, ax: ux, ay: uy, hl: s.ha + pad, hd: s.hb + pad, z: z + (s.y0 ?? 0) }
     }),
     signs: plan.signs
       .filter(([key]) => key !== 'terrace')

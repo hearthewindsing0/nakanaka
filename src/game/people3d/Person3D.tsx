@@ -61,9 +61,18 @@ export interface PersonProps {
   /** Sitting on a chair (seat about 0.45 m up): thighs forward, shins
    *  down, hips lowered onto the seat. Laid over whatever clip plays. */
   sit?: boolean
-  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit'>>
+  /** Dancing, laid over the idle clip: `style` picks the moves (0 hands
+   *  up, 1 fist pump, 2 groove, 3 the DJ: a hand on the headphones, one on
+   *  the decks), `ph` puts each dancer a little off the others. */
+  dance?: Dance | null
+  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit' | 'dance'>>
   /** Earrings and a necklace in this color (dressed up for a night's work). */
   jewelry?: string
+}
+
+export interface Dance {
+  style: number
+  ph: number
 }
 
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
@@ -381,9 +390,14 @@ const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|H
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 /** The model's side-to-side axis (it faces +z), and a chair's seat height. */
 const SIDE = new THREE.Vector3(1, 0, 0)
+/** Front to back: turning an arm about it lifts it out to the side (its
+ *  left is +x). */
+const FWD = new THREE.Vector3(0, 0, 1)
 const SEAT_H = 0.47
+/** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
+const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, jewelry }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -521,6 +535,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const stance = d.stance ?? stanceProp
     const expression = d.expression ?? expressionProp
     const sit = d.sit ?? sitProp
+    const dance = d.dance === undefined ? danceProp : d.dance
     if (freeze && actions[freeze.clip]) {
       const a = actions[freeze.clip]
       if (state.current.base !== freeze.clip) {
@@ -566,21 +581,62 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     // the clip's pose back first (or the bends pile up).
     const seat = seated.current
     for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
-    if (sit) {
-      root.updateMatrixWorld(true)
-      const inv = root.getWorldQuaternion(seat.q0).invert()
-      // Turn a bone by `angle` about the model's own side-to-side axis.
-      const turn = (b: THREE.Object3D | undefined, angle: number) => {
-        if (!b?.parent) return
-        let q = seat.bent.get(b)
-        if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
-        q.base.copy(b.quaternion)
-        const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
-        const r = seat.q2.setFromAxisAngle(SIDE, angle)
-        b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
-        q.out.copy(b.quaternion)
-        b.updateMatrixWorld(true)
+    let inv: THREE.Quaternion | null = null
+    // Turn a bone by `angle` about one of the model's own axes.
+    const turn = (b: THREE.Object3D | undefined, angle: number, axis = SIDE) => {
+      if (!b?.parent) return
+      if (!inv) {
+        root.updateMatrixWorld(true)
+        inv = root.getWorldQuaternion(seat.q0).invert()
       }
+      let q = seat.bent.get(b)
+      if (!q) seat.bent.set(b, (q = { base: new THREE.Quaternion(), out: new THREE.Quaternion() }))
+      if (!b.quaternion.equals(q.out)) q.base.copy(b.quaternion)
+      const pq = b.parent.getWorldQuaternion(seat.q1).premultiply(inv)
+      const r = seat.q2.setFromAxisAngle(axis, angle)
+      b.quaternion.premultiply(seat.q3.copy(pq).invert().multiply(r).multiply(pq))
+      q.out.copy(b.quaternion)
+      b.updateMatrixWorld(true)
+    }
+    if (dance && !sit && speed <= 0.15) {
+      const beat = t * BEAT + dance.ph
+      const pump = Math.max(0, Math.sin(beat))
+      const sway = Math.sin(beat * 0.5)
+      const bone = (n: string) => boneMap.get(n)
+      turn(bone('Spine'), 0.08 * sway, FWD)
+      turn(bone('Spine1'), 0.06 * pump)
+      turn(bone('Head'), 0.12 * pump)
+      if (dance.style === 0) {
+        // Both hands in the air, pumping on the beat.
+        turn(bone('LeftArm'), 2.4 + 0.3 * pump, FWD)
+        turn(bone('RightArm'), -2.4 - 0.3 * pump, FWD)
+        turn(bone('LeftForeArm'), -0.4 * pump, FWD)
+        turn(bone('RightForeArm'), 0.4 * pump, FWD)
+      } else if (dance.style === 1) {
+        // One fist punching the air, the other hand loose.
+        turn(bone('RightArm'), -1.7 - 1.0 * pump, FWD)
+        turn(bone('RightForeArm'), 0.5 - 0.5 * pump, FWD)
+        turn(bone('LeftArm'), 0.25 + 0.15 * sway, FWD)
+        turn(bone('LeftArm'), -0.5)
+      } else if (dance.style === 2) {
+        // Elbows in, forearms up, rocking side to side.
+        for (const [s, k] of [['Left', 1], ['Right', -1]] as const) {
+          turn(bone(`${s}Arm`), -0.7 - 0.25 * pump)
+          turn(bone(`${s}Arm`), k * (0.35 + 0.15 * sway), FWD)
+          turn(bone(`${s}ForeArm`), -1.1)
+        }
+        turn(bone('Hips'), 0.12 * sway, FWD)
+      } else {
+        // The DJ: a hand holding the headphones to one ear, the other on
+        // the mixer, nodding hard.
+        turn(bone('LeftArm'), 2.0, FWD)
+        turn(bone('LeftForeArm'), -2.0, FWD)
+        turn(bone('RightArm'), -0.9 - 0.15 * pump)
+        turn(bone('RightForeArm'), -0.5)
+        turn(bone('Head'), 0.12 * pump)
+      }
+    }
+    if (sit) {
       for (const s of ['Left', 'Right']) {
         turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
         turn(boneMap.get(`${s}Leg`), Math.PI / 2)
@@ -588,7 +644,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
       seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
     } else {
-      seat.bent.clear()
+      if (!dance) seat.bent.clear()
       seat.drop = damp(seat.drop, 0, 10, dt)
     }
     root.position.y = 0.79 * (legs - 1) * k - seat.drop
