@@ -661,7 +661,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
+export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'passenger'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
@@ -689,6 +689,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
+  passenger: { where: 'riding the Hibiya Line', about: 'train' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -729,7 +730,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
   const recs = GUEST_RECOMMEND[g.about]
   return {
     ...p,
-    occupation: `${p.occupation}, ${g.where}`,
+    occupation: `${p.occupation}, ${job ?? g.where}`,
     approach: { ...a, openness: a.openness === 'busy' && role !== 'rider' ? 'polite-brief' : a.openness, lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite } },
   }
 }

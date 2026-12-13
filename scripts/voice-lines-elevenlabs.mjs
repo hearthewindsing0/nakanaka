@@ -57,7 +57,7 @@ if (missing.length) {
   await writeFile(castFile, JSON.stringify(cast, null, 1))
 }
 
-const want = (await streetLines()).map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
+const want = (await streetLines({ english: true })).map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
 const todo = want.filter(([path]) => REDO || !existsSync(`public/${path}`))
 console.log(`${ELEVEN_MODEL}: ${want.length} lines, ${todo.length} to voice (${todo.reduce((n, [, , t]) => n + t.length, 0)} characters)`)
 let n = 0

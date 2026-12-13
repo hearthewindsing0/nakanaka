@@ -68,6 +68,18 @@ export const SPOT_DEFS = [
     about:
       'Hinokicho Park (檜町公園), a quiet Japanese garden park with a pond behind Tokyo Midtown, once the garden of a feudal lord\'s residence. Neighbours walk dogs, retirees do radio exercises in the morning, parents bring small children to the playground, office workers eat lunch on the benches. A residential, calm corner of Roppongi.',
   },
+  {
+    // On the train, not the street: the game plays these in the car you
+    // ride (src/game/TrainRide.tsx), not at a place on the map.
+    id: 'hibiya',
+    ride: true,
+    name: '日比谷線の車内',
+    nameEn: 'On the Hibiya Line',
+    find: null,
+    at: { lat: 35.66276, lon: 139.73135 },
+    about:
+      'Inside a Tokyo Metro Hibiya Line subway car (silver 13000 series, long bench seats along both sides, straps, screens over the doors) running under central Tokyo through Roppongi: Naka-meguro, Ebisu, Hiro-o, Roppongi, Kamiyacho, Toranomon Hills, Kasumigaseki, Hibiya, Ginza, Tsukiji, Akihabara, Ueno, out to Kita-senju. The two speakers sit or stand side by side. Japanese trains are quiet: people keep their voices down, so the talk is low and a little clipped, and they glance at the screens over the doors or the next station now and then. They don\'t talk to strangers. Announcements come between lines; they may react to one (their stop, a delay).',
+  },
 ]
 
 export const SCENES = [
@@ -534,6 +546,87 @@ export const SCENES = [
     cast: [
       { about: 'woman, 26, nail artist, cat-obsessed', to: 'friend', style: S('casual', { slang: 2, endings: ['〜すぎ', '〜ねー'], fillers: ['やばい', 'ちょっと'], aizuchi: ['うんうん', 'わかる'], quirks: 'Switches to a high cat-voice (〜でちゅか) for the cat.' }) },
       { about: 'woman, 26, office worker, allergic, deadpan', to: 'friend', style: S('casual', { slang: 1, endings: ['〜けど', '〜って'], fillers: ['いや', 'てか'], aizuchi: ['うん', 'はいはい'], quirks: 'Sneezes mid-sentence; dry comments.' }) },
+    ],
+  },
+  // --- On the Hibiya Line (spot 'hibiya'): heard in the car you ride. ---
+  {
+    id: 'hibiya-commute-meeting', spot: 'hibiya', when: ['morning'], weather: 'any',
+    seed: 'Packed morning train toward Kasumigaseki. Two colleagues from the same ministry contractor squeezed by the door, whispering about a 9:30 meeting with a client: one forgot to print the materials, the other says they can print at the convenience store by the exit. Keep it low and quick; the train is crowded.',
+    cast: [
+      { about: 'man, 29, systems engineer, a bit panicked', to: 'senior', style: S('polite', { endings: ['〜ですよね', '〜っすか'], fillers: ['やばい', 'あの'], self: '僕', aizuchi: ['はい', 'ですよね'], pace: 'fast', quirks: 'Whispers, then forgets and gets too loud, then whispers again.' }) },
+      { about: 'woman, 38, project manager, unflappable', to: 'junior', style: S('casual', { endings: ['〜でしょ', '〜から'], fillers: ['まあ', '大丈夫'], aizuchi: ['うん', 'はいはい'], pace: 'slow', quirks: 'Solves it in one sentence and goes back to her phone.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-school-morning', spot: 'hibiya', when: ['morning'], weather: 'any',
+    seed: 'Two high-school girls in uniform on the morning train toward Hiro-o, cramming vocabulary for an English quiz from the same flashcard ring, testing each other in whispers and blaming the other for staying up late messaging.',
+    cast: [
+      { about: 'girl, 16, high-school student, energetic', to: 'friend', style: S('casual', { slang: 2, endings: ['〜じゃん', '〜なんだけど'], fillers: ['え', 'まって'], self: 'うち', aizuchi: ['うん', 'それな'], pace: 'fast', quirks: 'Says まって when she gets something wrong.' }) },
+      { about: 'girl, 16, high-school student, studious and dry', to: 'friend', style: S('casual', { slang: 1, endings: ['〜でしょ', '〜って'], fillers: ['はい', 'いや'], aizuchi: ['うん', 'はい次'], quirks: 'Quizzes like a strict teacher.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-ginza-lunch', spot: 'hibiya', when: ['lunch'], weather: 'any',
+    seed: 'Two retired women friends heading to Ginza for a department-store lunch and an exhibition, sitting side by side. They discuss which stop is closer to the store (Ginza or Higashi-ginza), how the Toranomon Hills station is new, and complain cheerfully about their knees.',
+    cast: [
+      { about: 'woman, 72, retired schoolteacher, organised', to: 'friend', style: S('polite', { endings: ['〜わよ', '〜のよ'], fillers: ['あら', 'ほら'], aizuchi: ['ええ', 'そうそう'], pace: 'slow', quirks: 'Plans the route out loud.' }) },
+      { about: 'woman, 70, retired, easygoing, forgetful', to: 'friend', style: S('polite', { endings: ['〜わね', '〜かしら'], fillers: ['あらやだ', 'えっと'], aizuchi: ['ええ', 'まあ'], pace: 'slow', quirks: 'Mixes up station names and laughs at herself.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-akiba-students', spot: 'hibiya', when: ['afternoon'], weather: 'any',
+    seed: 'Two university students on their way to Akihabara to buy parts for a PC one of them is building. They argue quietly about a graphics card budget and check the price on a phone; one is from Osaka.',
+    cast: [
+      { about: 'man, 20, university student from Osaka, enthusiastic', to: 'friend', style: S('casual', { dialect: 'kansai', slang: 1, endings: ['〜やん', '〜やで'], fillers: ['いや', 'ほんま'], self: '俺', aizuchi: ['せやな', 'うん'], quirks: 'Talks money in man (万) and sighs.' }) },
+      { about: 'man, 21, university student from Saitama, frugal', to: 'friend', style: S('casual', { slang: 1, endings: ['〜じゃん', '〜でしょ'], fillers: ['いや', 'てか'], self: '俺', aizuchi: ['うん', 'まあね'], quirks: 'Says もったいない about everything.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-mother-child', spot: 'hibiya', when: ['afternoon'], weather: 'any',
+    seed: 'A mother and her five-year-old son on the way to Ueno Zoo to see the pandas. The boy reads the station names off the screen out loud and asks how many stops are left; the mother hushes him gently because it\'s a train (電車の中では静かにね) and they count stops together.',
+    cast: [
+      { about: 'woman, 34, mother, patient and soft-spoken', to: 'child', style: S('casual', { endings: ['〜ね', '〜よ'], fillers: ['ほら', 'しー'], aizuchi: ['うん', 'そうだね'], pace: 'slow', quirks: 'Whispers しー and smiles.' }) },
+      { about: 'boy, 5, excited about pandas', to: 'family', style: S('casual', { endings: ['〜の？', '〜ね！'], fillers: ['ねえねえ', 'あのね'], self: 'ぼく', aizuchi: ['うん'], pace: 'fast', quirks: 'Reads kana off the screen one syllable at a time.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-overtime', spot: 'hibiya', when: ['evening'], weather: 'any',
+    seed: 'Two office workers going home after overtime, standing by the door, tired. One got roped into organising the year-end party (忘年会) and needs a restaurant for twenty near Kayabacho; the other suggests places and teases him.',
+    cast: [
+      { about: 'man, 31, office worker, put-upon', to: 'peer', style: S('casual', { endings: ['〜だよ', '〜けどさ'], fillers: ['はあ', 'まじで'], self: '俺', aizuchi: ['うん', 'だよな'], pace: 'slow', quirks: 'Sighs before answering.' }) },
+      { about: 'woman, 30, office worker, practical, teasing', to: 'peer', style: S('casual', { slang: 1, endings: ['〜じゃん', '〜でしょ'], fillers: ['え', 'ていうか'], aizuchi: ['うんうん', 'あー'], quirks: 'Gives three suggestions at once.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-date-ebisu', spot: 'hibiya', when: ['evening'], weather: 'any',
+    seed: 'A young couple on a second date heading to Ebisu for dinner, still a little formal with each other. They talk about the restaurant he booked, whether she likes spicy food, and get shy when the train lurches and they bump.',
+    cast: [
+      { about: 'man, 27, web designer, nervous and earnest', to: 'acquaintance', style: S('polite', { endings: ['〜ですか', '〜ですよね'], fillers: ['あ、えっと', 'その'], self: '僕', aizuchi: ['はい', 'そうなんですね'], quirks: 'Over-explains the menu.' }) },
+      { about: 'woman, 26, nurse, warm and teasing', to: 'acquaintance', style: S('polite', { endings: ['〜ですね', '〜ですよ'], fillers: ['ふふ', 'え'], aizuchi: ['へえ', 'うん'], quirks: 'Slips into casual speech, then catches herself.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-last-train', spot: 'hibiya', when: ['night'], weather: 'any',
+    seed: 'Near the last train, two salarymen a little drunk after a welcome party, sitting slumped. One worries he will sleep past Kita-senju and asks the other to wake him at Minami-senju; they replay a funny moment from the party in hushed laughter.',
+    cast: [
+      { about: 'man, 45, section chief, jovial and tipsy', to: 'junior', style: S('rough', { endings: ['〜だろ', '〜なあ'], fillers: ['いやあ', 'まあまあ'], self: '俺', aizuchi: ['おう', 'だな'], pace: 'slow', quirks: 'Laughs at his own story before the punchline.' }) },
+      { about: 'man, 26, junior employee, polite even when drunk', to: 'senior', style: S('polite', { endings: ['〜っすね', '〜ですよ'], fillers: ['いや', 'ほんと'], self: '僕', aizuchi: ['はい', 'ですね'], quirks: 'Keeps saying 大丈夫ですか to his boss.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-night-shift', spot: 'hibiya', when: ['night'], weather: 'any',
+    seed: 'Two convenience-store night-shift workers, one Japanese, one from Vietnam who speaks good but careful Japanese, riding in to their shift. They talk about the store manager, a customer who always buys the same thing, and the Vietnamese worker\'s JLPT N2 exam next week.',
+    cast: [
+      { about: 'woman, 24, night-shift convenience store worker from Vietnam, careful polite Japanese', to: 'peer', style: S('polite', { endings: ['〜ですね', '〜ですか'], fillers: ['えーと', 'あの'], aizuchi: ['はい', 'なるほど'], quirks: 'Repeats a new word to remember it.' }) },
+      { about: 'man, 22, night-shift worker and music student, friendly', to: 'peer', style: S('casual', { slang: 1, endings: ['〜じゃん', '〜よ'], fillers: ['あー', 'なんか'], self: '俺', aizuchi: ['うん', 'そうそう'], quirks: 'Slows down and rephrases for her without being asked.' }) },
+    ],
+  },
+  {
+    id: 'hibiya-wrong-way', spot: 'hibiya', when: ['lunch', 'afternoon'], weather: 'any',
+    seed: 'A father and his teenage daughter, visiting Tokyo from Fukuoka, realise at Kamiyacho they may be going the wrong way for Ebisu. They check the screen and the map over the door, bicker a little, and decide to get off and cross to the other platform.',
+    cast: [
+      { about: 'man, 50, visiting from Fukuoka, stubborn', to: 'child', style: S('casual', { dialect: 'hakata', endings: ['〜ばい', '〜っちゃ'], fillers: ['いや', 'ほら'], self: 'お父さん', aizuchi: ['うん', 'そうか'], quirks: 'Insists he is right until the screen proves him wrong.' }) },
+      { about: 'girl, 15, his daughter, embarrassed and sharp', to: 'family', style: S('casual', { slang: 1, endings: ['〜やん', '〜けん'], fillers: ['もう', 'ちょっと'], aizuchi: ['うん', 'はあ'], quirks: 'Whispers もう恥ずかしい.' }) },
     ],
   },
 ]

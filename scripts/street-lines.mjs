@@ -3,18 +3,24 @@
 // each bank in the voices that can say it) and the "say that again" lines
 // (src/game/intent.ts) and the "you again" greetings (src/game/bonds.ts)
 // in every voice, and each written person's own
-// approach lines (public/life/<area>/people.json) in theirs. Voiced by
-// voice-lines.mjs (VOICEVOX) and voice-lines-elevenlabs.mjs.
+// approach lines (public/life/<area>/people.json) in theirs. Also the
+// Hibiya Line's announcements (src/game/hibiya.ts) in the announcer's voice
+// and what people say in the small moments on the train (ride-moments.ts).
+// Voiced by voice-lines.mjs (VOICEVOX) and voice-lines-elevenlabs.mjs;
+// `english` adds the announcements' English (ElevenLabs only: VOICEVOX
+// only speaks Japanese).
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { BANKS } from '../src/game/passersby.ts'
 import { NOT_CAUGHT } from '../src/game/intent.ts'
 import { AGAIN } from '../src/game/bonds.ts'
 import { ENGLISH_LINES } from '../src/game/english.ts'
+import { ANNOUNCER, allAnnouncements } from '../src/game/hibiya.ts'
+import { momentLines } from '../src/game/ride-moments.ts'
 import { AREA } from './area.mjs'
 import { VOICES } from './voices.mjs'
 
-export async function streetLines() {
+export async function streetLines({ english = false } = {}) {
   const out = []
   const seen = new Set()
   const add = (voice, text) => {
@@ -27,6 +33,11 @@ export async function streetLines() {
     for (const { bank, voices } of BANKS) if (voices(v, voice)) for (const l of Object.values(bank).flat()) add(voice, l.ja)
     for (const l of [...NOT_CAUGHT, ...Object.values(AGAIN).flat(), ...Object.values(ENGLISH_LINES).flat()]) add(voice, l.ja)
   }
+  for (const a of allAnnouncements()) {
+    add(ANNOUNCER, a.ja)
+    if (english) add(ANNOUNCER, a.en)
+  }
+  for (const [voice, text] of momentLines()) add(voice, text)
   const people = `public/life/${AREA.id}/people.json`
   if (existsSync(people)) {
     for (const p of JSON.parse(await readFile(people, 'utf8')).people) {

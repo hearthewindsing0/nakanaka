@@ -4,13 +4,16 @@ import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
-import { autopilot, chatView, input, platformView, view } from './input'
+import { autopilot, cameraNudge, chatView, input, platformView, view } from './input'
 import { circleBlocked, groundAt, isBlocked, type GameMap } from './map'
 import { chatCut, seeThroughCone } from './seeThrough'
 import type { Underground } from './station'
 import type { Focus } from './World'
 import { useChat } from '../state/chat'
 import { streetLive } from './life'
+import { rideLive, seatsOf } from './ride'
+import { carLocal } from './station'
+import { standUp } from './ride-seat'
 
 const WALK_SPEED = 4.5 // m/s
 const RUN_SPEED = 9
@@ -214,6 +217,11 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const st = s.current
     const f = focus.current
     let [ix, iy] = input.vector()
+    // Sitting on the train: a push of the stick stands you up.
+    if (rideLive.seat != null) {
+      if (ix || iy) standUp(focus.current)
+      ix = iy = 0
+    }
     // Walking on its own (the arrival scene): toward the next point.
     const auto = autopilot.path[0]
     if (auto) {
@@ -263,6 +271,16 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       st.heading += diff * (1 - Math.exp(-6 * dt))
     }
 
+    // Seated: facing across the car.
+    const seatNow = rideLive.seat != null && rideLive.train && rideLive.space ? seatsOf(rideLive.train, rideLive.train.car)[rideLive.seat] : null
+    if (seatNow && rideLive.space) {
+      const sp = rideLive.space
+      const want = Math.atan2(sp.dy * seatNow.side, -sp.dx * seatNow.side)
+      let diff = want - st.heading
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+      st.heading += diff * (1 - Math.exp(-10 * dt))
+    }
+
     // Walk cycle.
     const moving = st.speed > 0.3
     st.phase += dt * st.speed * 2.4
@@ -280,11 +298,17 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     if (root.current) {
       root.current.position.set(f.x, st.ground, f.y)
       root.current.rotation.y = st.heading
+      // Sitting, the camera's where your eyes are.
+      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5)
     }
 
     // On a station platform, the camera comes down to eye level and, when
     // you step onto the platform, turns to look along it.
-    const plat = f.under && ug ? ug.platformAt(f.x, f.y, f.z ?? 0) : null
+    const onPlat = f.under && ug ? ug.platformAt(f.x, f.y, f.z ?? 0) : null
+    // In a train car (or sitting in one): the same low camera, looking
+    // along the car, kept inside it.
+    const car = f.under && rideLive.on && rideLive.space && rideLive.train ? rideLive.space : null
+    const plat = onPlat ?? (car ? { station: rideLive.train!.station, frame: { i: rideLive.train!.track, ux: car.dx, uy: car.dy } } : null)
     const key = plat ? `${plat.station.id}:${plat.frame.i}` : null
     if (key !== onPlatform.current) {
       onPlatform.current = key
@@ -337,8 +361,18 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     // Camera: behind and above the player, turned by the view's yaw.
     view.yaw = placed.current ? damp(view.yaw, view.target, 7, dt) : view.target
     let low = Math.min(9, Math.max(4.5, distance * 0.3))
-    // Don't back through the wall: stay over the platform.
-    if (plat && ug) {
+    // Don't back through the wall: stay over the platform (or in the car).
+    if (car) {
+      const here = carLocal(car, f.x, f.y)
+      const x0 = -car.half + here.car * car.carLen + 0.4
+      for (let d = 0.25; d <= low; d += 0.25) {
+        const l = carLocal(car, f.x + Math.sin(view.yaw) * d, f.y + Math.cos(view.yaw) * d)
+        if (Math.abs(l.across) > 1.15 || l.along < x0 || l.along > x0 + car.carLen - 0.8) {
+          low = Math.max(0.35, d - 0.3)
+          break
+        }
+      }
+    } else if (plat && ug) {
       for (let d = 1.5; d <= low; d += 0.5) {
         if (!ug.inHall(f.x + Math.sin(view.yaw) * d, f.y + Math.cos(view.yaw) * d, f.z ?? 0)) {
           low = Math.max(1.5, d - 0.6)
@@ -351,7 +385,9 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const dist = distance * LENS + (low - distance * LENS) * k
     const back = Math.cos(pitch) * dist
     // Close in, a little higher, to see over the player's head.
-    const rise = Math.sin(pitch) * dist * (1 - k) + (PLATFORM_EYE + Math.max(0, 4 - low) * 0.2) * k
+    let rise = Math.sin(pitch) * dist * (1 - k) + (PLATFORM_EYE + Math.max(0, 4 - low) * 0.2) * k
+    // Under the car's ceiling.
+    if (car) rise = Math.min(rise, 2.1)
     // Look at the player's chest from above; on a platform, ahead along it
     // at about head height, so the boards and signs are in view.
     const lookY = 0.8 * (1 - k) + 1.5 * k
@@ -370,9 +406,20 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       up = Math.exp(Math.log(Math.max(0.1, rise)) * (1 - e) + Math.log(shot.up) * e)
       look.normalize().multiplyScalar(1 - e).addScaledVector(shot.look, e)
     }
-    const cx = f.x + Math.sin(yaw) * across
-    const cy = st.ground + up
-    const cz = f.y + Math.cos(yaw) * across
+    let cx = f.x + Math.sin(yaw) * across
+    let cy = st.ground + up
+    let cz = f.y + Math.cos(yaw) * across
+    // Sitting on the train: your own eyes, looking across the car (drag or
+    // Q/E to look around).
+    if (seatNow && !shot) {
+      cx = f.x - Math.sin(yaw) * 0.32
+      cy = st.ground + 1.22
+      cz = f.y - Math.cos(yaw) * 0.32
+      look.set(-Math.sin(view.yaw), -0.08, -Math.cos(view.yaw))
+    }
+    camera.position.x += cameraNudge.x
+    camera.position.z += cameraNudge.y
+    cameraNudge.x = cameraNudge.y = 0
     if (!placed.current) {
       camera.position.set(cx, cy, cz)
       placed.current = true
@@ -403,7 +450,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       </mesh>
       {/* The modeled person made in the creator. */}
       <Suspense fallback={null}>
-        <Person3D avatar={avatar} drive={() => ({ speed: s.current.speed })} />
+        <Person3D avatar={avatar} drive={() => ({ speed: s.current.speed, sit: rideLive.seat != null })} />
       </Suspense>
     </group>
   )

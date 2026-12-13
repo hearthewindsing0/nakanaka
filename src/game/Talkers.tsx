@@ -14,11 +14,11 @@ import { talkLive, type Talk } from './talk'
 // the voices of the conversation going on (or the last one).
 
 // VOICEVOX voices (scripts/voices.mjs).
-const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
+export const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
 const OLDER = /東北イタコ|麒ヶ島宗麟/
 
 /** A look that fits a voice: same voice, same person. */
-function lookFor(voice: string): Look {
+export function lookFor(voice: string): Look {
   let seed = 7
   for (const c of voice) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0
   const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
@@ -135,6 +135,8 @@ interface PersonArgs {
   /** Who this is (lifeLive ids), so their face can follow a chat. */
   id?: string
   female?: boolean
+  /** Sitting on a chair (seat height). */
+  sit?: boolean
 }
 
 /** One person: a modeled person near the player (people3d/), the simple
@@ -159,7 +161,7 @@ export function Person(props: PersonArgs) {
   return <group ref={here}>{near ? <ModeledPerson {...props} /> : <SimplePerson {...props} />}</group>
 }
 
-function ModeledPerson({ look, state, id, female }: PersonArgs) {
+function ModeledPerson({ look, state, id, female, sit }: PersonArgs) {
   const avatar = useMemo(() => avatarFromLook(look, female, id), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
     const st = state()
@@ -169,6 +171,7 @@ function ModeledPerson({ look, state, id, female }: PersonArgs) {
       talking: st === 'speak' && (!mine || isSpeaking()),
       stance: st === 'speak' ? ('Talk' as const) : ('Idle' as const),
       expression: mine ? chatFace.expression : st === 'listen' ? ('happy' as const) : ('neutral' as const),
+      sit,
     }
   }
   return (
@@ -180,7 +183,7 @@ function ModeledPerson({ look, state, id, female }: PersonArgs) {
 
 /** One simple chibi person (character.ts), standing on the spot: talking hands when they speak, a nod
  *  when they listen, arms swinging when they walk. */
-function SimplePerson({ look, phase, rain, state }: PersonArgs) {
+function SimplePerson({ look, phase, rain, state, sit }: PersonArgs) {
   const body = useRef<THREE.Group>(null)
   const armL = useRef<THREE.Group>(null)
   const armR = useRef<THREE.Group>(null)
@@ -217,7 +220,8 @@ function SimplePerson({ look, phase, rain, state }: PersonArgs) {
   })
 
   return (
-    <group scale={look.height}>
+    // Far off, someone sitting is just lower (their legs under the desk).
+    <group scale={look.height} position-y={sit ? -0.3 : 0}>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.08, 0]}>
         <circleGeometry args={[0.4, 20]} />
         <meshBasicMaterial color="#000" transparent opacity={0.2} depthWrite={false} />
