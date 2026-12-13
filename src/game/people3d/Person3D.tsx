@@ -62,6 +62,8 @@ export interface PersonProps {
    *  down, hips lowered onto the seat. Laid over whatever clip plays. */
   sit?: boolean
   drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit'>>
+  /** Earrings and a necklace in this color (dressed up for a night's work). */
+  jewelry?: string
 }
 
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
@@ -381,7 +383,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 const SIDE = new THREE.Vector3(1, 0, 0)
 const SEAT_H = 0.47
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, jewelry }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -645,6 +647,55 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       const w = m.morphTargetInfluences!
       for (const k in d) w[d[k]] = cur[k as FaceKey] ?? 0
     }
+  })
+
+  // Jewelry: hung on the head and neck bones once the person is in the
+  // scene, placed from the head's size in its rest pose.
+  const jewels = useRef<{ done: boolean; made: THREE.Object3D[] }>({ done: false, made: [] })
+  useEffect(() => {
+    const j = jewels.current
+    j.done = false
+    return () => {
+      for (const o of j.made) {
+        o.parent?.remove(o)
+        const m = o as THREE.Mesh
+        m.geometry?.dispose()
+        ;(m.material as THREE.Material | undefined)?.dispose()
+      }
+      j.made = []
+    }
+  }, [jewelry, root])
+  useFrame(() => {
+    const j = jewels.current
+    if (!jewelry || j.done || !root.parent) return
+    j.done = true
+    const head = boneMap.get('Head')
+    const neck = boneMap.get('Neck') ?? head
+    const headMesh = meshes.find((m) => m.part === 'HeadMesh')?.mesh
+    if (!head || !neck || !headMesh) return
+    root.updateWorldMatrix(true, true)
+    const box = new THREE.Box3().setFromObject(headMesh)
+    const size = box.getSize(new THREE.Vector3())
+    const c = box.getCenter(new THREE.Vector3())
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))
+    const gold = new THREE.MeshStandardMaterial({ color: jewelry, roughness: 0.2, metalness: 1 })
+    const hang = (bone: THREE.Object3D, mesh: THREE.Mesh, at: THREE.Vector3, worldQ = new THREE.Quaternion()) => {
+      bone.updateWorldMatrix(true, false)
+      const bq = bone.getWorldQuaternion(new THREE.Quaternion())
+      const bs = bone.getWorldScale(new THREE.Vector3())
+      mesh.position.copy(bone.worldToLocal(at.clone()))
+      mesh.quaternion.copy(bq.invert().multiply(worldQ))
+      mesh.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z)
+      bone.add(mesh)
+      j.made.push(mesh)
+    }
+    const r = size.y * 0.035
+    for (const s of [-1, 1]) {
+      const ear = c.clone().addScaledVector(right, (s * size.x) / 2 * 0.93).add(new THREE.Vector3(0, -size.y * 0.18, 0))
+      hang(head, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), gold), ear)
+    }
+    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.06, c.z)
+    hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 - 0.35))
   })
 
   // Longer or shorter legs move the feet; the person is lifted back onto

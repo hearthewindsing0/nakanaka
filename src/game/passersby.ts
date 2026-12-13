@@ -539,8 +539,67 @@ export const STUDENT: Bank = {
   ],
 }
 
+/** The black-suited floor staff (黒服) at Kamasutra: smooth shop keigo,
+ *  the price system, and a bill that's always more than you thought. */
+export const CLUB_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！お一人様ですか？こちらへどうぞ。', 'Welcome! Just one? This way, please.'),
+    L('いらっしゃいませ。当店のシステムはご存知ですか？', 'Welcome. Do you know how our system works?'),
+    L('いらっしゃいませ。今夜は可愛い子がそろってますよ。', 'Welcome. We’ve got all the pretty girls in tonight.'),
+  ],
+  recommend: [
+    L('セット料金は六十分五千円、飲み放題でございます。', 'The set charge is five thousand yen for sixty minutes, all you can drink.'),
+    L('女の子にドリンクをご馳走されますと、喜びますよ。', 'The girls will be delighted if you buy them a drink.'),
+    L('VIPルームもございます。三十分一万円になります。', 'We also have VIP rooms. Ten thousand yen for thirty minutes.'),
+    L('次のショーは十一時からでございます。', 'The next show starts at eleven.'),
+  ],
+  directions: [
+    L('お手洗いは奥の左手でございます。', 'The restroom is at the back on the left.'),
+    L('お帰りはエレベーターで一階までどうぞ。', 'On your way out, take the elevator down to the ground floor.'),
+    L('お席はこちらのボックス席へどうぞ。', 'Please take a seat in this booth.'),
+  ],
+  topic: [
+    L('お会計はこちらになります。サービス料と税、それとチャージが入っております。', 'Here is your bill. It includes the service charge, tax and the table charge.'),
+    L('ご延長なさいますか？三十分三千円でございます。', 'Would you like to extend? Three thousand yen for thirty minutes.'),
+    L('女の子のドリンクは、一杯千五百円になります。', 'The girls’ drinks are one thousand five hundred yen each.'),
+  ],
+  bye: [
+    L('ありがとうございました！またお待ちしております。', 'Thank you! We look forward to seeing you again.'),
+    L('お気をつけてお帰りください。', 'Get home safely.'),
+  ],
+}
+
+/** The hostesses at Kamasutra: friendly, flirty, half Japanese half
+ *  English, and always angling for a lady drink. */
+export const HOSTESS: Bank = {
+  greet: [
+    L('ハーイ！こんばんは〜。隣、座ってもいい？', 'Hi! Good evening. Mind if I sit next to you?'),
+    L('はじめまして〜！どこから来たの？', 'Nice to meet you! Where are you from?'),
+    L('わあ、かっこいいね〜。今日は一人？', 'Wow, you’re cute. Here alone tonight?'),
+  ],
+  recommend: [
+    L('ねえ、私も一杯飲んでいい？', 'Hey, can I have a drink too?'),
+    L('シャンパン開けちゃう？今夜は特別な夜にしよ！', 'Shall we open some champagne? Let’s make tonight special!'),
+    L('VIPルーム行かない？二人でゆっくり話そうよ。', 'Want to go to a VIP room? We can talk, just the two of us.'),
+    L('ショー見た？あの子、すごいでしょ。', 'Did you see the show? She’s amazing, right?'),
+  ],
+  directions: [
+    L('トイレは奥だよ。すぐ戻ってきてね。', 'The restroom’s at the back. Come right back, okay?'),
+    L('駅？まだ帰っちゃダメだよ〜。', 'The station? You can’t go home yet!'),
+  ],
+  topic: [
+    L('日本語上手だね！誰に習ったの？彼女？', 'Your Japanese is good! Who taught you? Your girlfriend?'),
+    L('私、日本に来て三年。六本木はもう庭みたいなもん。', 'I’ve been in Japan three years. Roppongi’s like my backyard.'),
+    L('ここだけの話、あなたが今夜一番タイプ。', 'Just between us, you’re my type tonight.'),
+  ],
+  bye: [
+    L('えー、もう帰っちゃうの？また来てね、絶対だよ！', 'Aw, leaving already? Come back, promise!'),
+    L('ライン交換しよ？また会いたいな。', 'Let’s swap LINE? I want to see you again.'),
+  ],
+}
+
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   burrito: {
     polite: [
       L('私はいつもチキンのブリトーボウルなんです。', 'I always get the chicken burrito bowl.'),
@@ -593,6 +652,17 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'trai
     casual: [
       L('ドンキ、なんでもあるよね。迷子になりそう。', 'Donki has everything. I could get lost.'),
       L('あの黄色い値札、手書きなんだよ。面白いよね。', 'Those yellow price cards are handwritten. Fun, right?'),
+    ],
+  },
+  club: {
+    polite: [
+      L('お会計、ちゃんと確認したほうがいいですよ。知らないうちに増えてますから。', 'Check your bill carefully. It grows when you’re not looking.'),
+      L('女の子のドリンク、一杯千五百円ですからね。気をつけて。', 'The girls’ drinks are fifteen hundred yen each. Careful.'),
+    ],
+    casual: [
+      L('ここ、ショーはいいけど、会計がヤバいんだよな。', 'The shows here are good, but the bill’s brutal.'),
+      L('「一杯いい？」って言われたら、それ千五百円だからな。', 'When she asks “Can I have one?”, that’s fifteen hundred yen.'),
+      L('この前、シャンパン頼んでないのに請求されたよ。', 'Last time they charged me for champagne I never ordered.'),
     ],
   },
   museum: {
@@ -743,9 +813,21 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'diner'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'diner'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
+  clubStaff: {
+    job: 'floor staff (黒服, in a black suit) at Kamasutra, a club for foreign customers on the 4th floor of a building on Gaien-Higashi-dori in Roppongi: dark, a stage with a pole and dancers, round booths in black leather, a bar, VIP rooms. Prices: set charge 60 min ¥5,000 with house drinks free-flow, extension 30 min ¥3,000, lady drink ¥1,500, champagne from ¥30,000, VIP room 30 min ¥10,000, plus 20% service charge and 8% tax. You are smooth and polite, always upselling (extensions, a drink for the girls, champagne, the VIP room). When anyone asks for the bill (お会計) it is padded: a table charge (テーブルチャージ) nobody mentioned, lady drinks they don\'t remember ordering, a champagne "she opened for you", an extension that started automatically. Quote a big total in yen and justify each item with keigo; if they argue firmly and clearly in Japanese, you grudgingly take off one or two items, but never all of it',
+    bank: CLUB_STAFF,
+    topics: ['the price system', 'tonight\'s show', 'the girls', 'the VIP rooms'],
+    knows: ['the price system', 'when the next show is (every hour on the hour from 21:00)', 'the restroom (back left)', 'the elevator down to the street'],
+  },
+  hostess: {
+    job: 'hostess at Kamasutra, a buy-me-a-drink club for foreign customers on the 4th floor of a building in Roppongi (a stage with a pole and dancers, round black leather booths, a bar, VIP rooms). You sit with customers, flirt, tease and flatter them, touch their arm, say they\'re your type, and keep angling for them to buy you a lady drink (¥1,500 each), open champagne, extend their time or take you to a VIP room. You are good at your job: warm and fun, but it is business. You mix Japanese with a little English, and praise their Japanese. Edgy, suggestive banter is fine; nothing explicit',
+    bank: HOSTESS,
+    topics: ['where they\'re from', 'whether they have a girlfriend', 'buying you a drink', 'champagne', 'the VIP room', 'Roppongi nights'],
+    knows: ['the drink prices (lady drink ¥1,500)', 'the show times', 'the best bars and clubs in Roppongi', 'the restroom'],
+  },
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
   pubStaff: {
     job: 'bartender at BrewDog Roppongi (the Scottish craft brewery BrewDog’s first bar in Asia, opened March 2014, on the ground floor of the Saito Building at 5-3-2 Roppongi). It is the mid-2010s',
@@ -805,6 +887,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   diner: { where: 'getting a burrito at Frijoles, a burrito place in Roppongi', about: 'burrito' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
+  clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -823,13 +906,13 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       age: who?.age ?? 22 + (seed % 30),
       occupation: job ?? who?.occupation ?? staff.job,
       // Teachers talk to learners in plain です/ます, not shop keigo, and
-      // have time for them.
-      style: { ...p.style!, register: role === 'teacher' ? 'polite' : 'keigo' },
+      // have time for them; hostesses talk to customers like friends.
+      style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' ? 'chatty' : 'polite-brief',
-        register: role === 'teacher' ? 'polite' : 'keigo',
-        ...(role === 'teacher' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'hostess' || role === 'clubStaff' ? 'chatty' : 'polite-brief',
+        register: role === 'teacher' ? 'polite' : role === 'hostess' ? 'casual' : 'keigo',
+        ...(role === 'teacher' || role === 'hostess' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
         knows: staff.knows,
         lines: staff.bank,
@@ -883,6 +966,8 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: BURRITO_STAFF, voices: (v) => !v.older },
   { bank: STUDENT, voices: (v) => !v.older },
+  { bank: CLUB_STAFF, voices: (v) => !v.female },
+  { bank: HOSTESS, voices: (v) => !!v.female && !v.older },
   ...Object.values(KIND_TOPICS).flatMap((parts) =>
     Object.values(parts).flatMap((t) => [
       { bank: { topic: t.polite } as Bank, voices: () => true },
