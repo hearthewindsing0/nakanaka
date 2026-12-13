@@ -255,17 +255,20 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
           const l = inCar(space, f.x, f.y, f.z ?? 0)
           if (l) {
             rideLive.train = tr = { ...st, car: l.car }
+            rideLive.space = space
             rideLive.on = true
             prevS.current = { id: tr.id, s: 0 }
           }
         }
       })
     ug.cars = spaces
+    if (import.meta.env.DEV)
+      rideLive.dbg = { under, fUnder: f.under, x: +f.x.toFixed(2), y: +f.y.toFixed(2), z: f.z, cars: spaces.map((c) => c.key), sec: Math.round(sec), mine: spaces.map((c) => inCar(c, f.x, f.y, f.z ?? 0)) }
 
     // Off: you walked out onto the platform.
     if (rideLive.on && tr && rideLive.seat == null) {
       const inside = rideLive.space && inCar(rideLive.space, f.x, f.y, f.z ?? 0)
-      if (!inside && f.under && Math.abs((f.z ?? 0) - rideLive.space!.z) < 0.6 && !rideLive.away) {
+      if (!inside && f.under && rideLive.space && Math.abs((f.z ?? 0) - rideLive.space.z) < 0.6 && !rideLive.away) {
         rideLive.on = false
         rideLive.seat = null
       }

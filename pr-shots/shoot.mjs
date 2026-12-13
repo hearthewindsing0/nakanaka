@@ -62,7 +62,7 @@ const state = () =>
   J(() => {
     const r = window.japango.ride?.live
     const n = r?.now
-    return { on: r?.on, away: r?.away, seat: r?.seat, cars: window.japango.ug?.cars.map((c) => c.key + ' open ' + c.open), seg: n && { kind: n.seg.kind, at: n.at, next: n.next, t: Math.round(n.t), togo: Math.round(n.togo), left: Math.round((n.seg.t1 - Date.now()) / 1000) } }
+    return { on: r?.on, away: r?.away, seat: r?.seat, cars: window.japango.ug?.cars.map((c) => c.key + ' open ' + c.open), seg: n && { kind: n.seg.kind, at: n.at, next: n.next, t: Math.round(n.t), togo: Math.round(n.togo), left: Math.round((n.seg.t1 - Date.now()) / 1000) }, dbg: r?.dbg }
   })
 
 async function load(time, at) {
@@ -130,7 +130,11 @@ await go(x, y, tk.z)
 await sleep(1000)
 ;[x, y] = pt(tk, door, 0)
 await go(x, y, tk.z)
-await sleep(4000)
+for (let k = 0; k < 8; k++) {
+  await sleep(1000)
+  say('boarding', k, JSON.stringify(await state()))
+  if ((await state()).on) break
+}
 say('boarded', JSON.stringify(await state()))
 await look(tk.dx, tk.dy)
 await sleep(6000)

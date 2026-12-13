@@ -333,7 +333,8 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
       const on = rideLive.on
       rideVolume(live.current.muted ? 0 : 1)
       rideRumble(!!now && on && (now.seg.kind === 'run' || !now.home), now?.v ?? 0, now?.a ?? 0)
-      useRide.setState({ seatNear: freeSeatNear(focus.current) != null })
+      const near = freeSeatNear(focus.current) != null
+      if (useRide.getState().seatNear !== near) useRide.setState({ seatNear: near })
       if (!tr || !now) {
         if (convOn) stopConversation()
         return

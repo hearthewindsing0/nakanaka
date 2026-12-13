@@ -79,6 +79,8 @@ export const rideLive = {
   /** Roppongi tracks the ride draws its own trains on (station:track), so
    *  Stations.tsx leaves them out. */
   drawn: new Set<string>(),
+  /** What the last frame saw (for test scripts). */
+  dbg: {} as Record<string, unknown>,
 }
 
 /** What the HUD shows. */

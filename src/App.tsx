@@ -71,6 +71,7 @@ import { arrivalPath } from './onboarding/arrival'
 import { TrainRide } from './game/TrainRide'
 import { RideFade, RideHud, useRideDirector } from './game/RideHud'
 import { useRide } from './game/ride'
+import { useShallow } from 'zustand/react/shallow'
 import { HIBIYA, HIBIYA_COLOUR, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
@@ -466,7 +467,7 @@ export default function App() {
   // On the train: the announcements, the people around you, small moments.
   const ride = useRideDirector({ focus, talk, muted, chatting, offset: clockOffset })
   const riding = useRide((s) => s.on)
-  const rideUi = useRide()
+  const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
   const caption = chatting ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
   // The character creator is a quiet studio: no street sound behind it. The
   // city stays on the title (its turning view of Roppongi) and fades back in
