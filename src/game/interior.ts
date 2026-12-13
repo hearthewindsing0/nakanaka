@@ -4,12 +4,14 @@
 // works like the stations: flat floors, stairs from the street, and boxes
 // you can't walk through (see station.ts).
 import type { StationFloor, StationRamp, StationSign } from './station'
+import type { Lift } from './elevator'
 import { antnbeeLayout, ANTNBEE } from './interiors/antnbee'
 import { brewdogLayout, BREWDOG } from './interiors/brewdog'
 import { donkiLayout, DONKI } from './interiors/donki'
 import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
+import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
 
 /** Where a place's front door is, from the map build. */
@@ -55,6 +57,8 @@ export interface InteriorLayout {
   ramps: StationRamp[]
   blocks: InteriorBlock[]
   signs: StationSign[]
+  /** Elevators (elevator.ts). */
+  lifts?: Lift[]
 }
 
 /** What the HUD says about a place. */
@@ -88,6 +92,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   nact: { layout: nactLayout, info: NACT },
   starbucks: { layout: starbucksLayout, info: STARBUCKS },
   ujs: { layout: ujsLayout, info: UJS },
+  kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
 }
 

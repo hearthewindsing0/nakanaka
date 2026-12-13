@@ -146,7 +146,7 @@ export function skyState(date: Date, weather: Weather, rotationDeg: number): Sky
 
   // Diorama light: a warm, late-afternoon sun all day, warmer still when low.
   const sunColor = mix(c(0xffe6c4), c(0xffb36b), low * day)
-  const moonColor = c(0x9fb4ff)
+  const moonColor = c(0xa9b8ec)
   const sun = {
     color: day > 0.02 ? sunColor : moonColor,
     intensity: day > 0.02 ? 1.7 * day * (1 - overcast * 0.75) : 0.5,
@@ -158,8 +158,10 @@ export function skyState(date: Date, weather: Weather, rotationDeg: number): Sky
   const background = mix(mix(nightSky, daySky, day), duskSky, low * day * (1 - overcast) * 0.6)
   const hemi = {
     sky: mix(c(0x7486c4), mix(c(0xfff4e2), c(0xe2dfda), overcast), day),
-    ground: mix(c(0x4a4452), c(0xb9a389), day),
-    intensity: 1.0 + day * (0.45 + overcast * 0.45),
+    ground: mix(c(0x6b5a4e), c(0xb9a389), day),
+    // Night: the street lights and shop fronts bounce warm light up the
+    // walls, as in any Tokyo street after dark.
+    intensity: 1.12 + day * (0.33 + overcast * 0.45),
   }
   const rain = weather.kind === 'rain' ? 1 : weather.kind === 'storm' ? 1.3 : weather.kind === 'drizzle' ? 0.4 : 0
   const snow = weather.kind === 'snow' ? 1 : 0

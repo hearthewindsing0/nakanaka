@@ -22,6 +22,8 @@ export const QUALITY = LOW_POWER
       /** How many passers-by a full street holds, times the phone count
        *  (Crowd.tsx: one walker per 25 m of busy sidewalk). */
       crowd: crowdParam ?? 1,
+      /** Screen effects (PostFx.tsx: ambient occlusion, night bloom). */
+      post: false,
     }
   : // Desktops draw a properly busy street: one walker per 10 m at peak.
-    { maxDpr: 2, shadowMap: 2048, softShadows: true, crowd: crowdParam ?? 2.5 }
+    { maxDpr: 2, shadowMap: 2048, softShadows: true, crowd: crowdParam ?? 2.5, post: true }

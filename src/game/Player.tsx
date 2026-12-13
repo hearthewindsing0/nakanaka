@@ -13,6 +13,7 @@ import { useChat } from '../state/chat'
 import { streetLive } from './life'
 import { carToMap, taxiLive, useTaxi } from './taxi/ride'
 import { classSeat } from './lessons/classroom'
+import { stepLifts } from './elevator'
 
 const WALK_SPEED = 4.5 // m/s
 const RUN_SPEED = 9
@@ -236,6 +237,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
         st.heading += d * (1 - Math.exp(-8 * dt))
       }
     }
+    // In an elevator: it has you until the doors open again.
+    if (ug?.lifts.length && stepLifts(ug.lifts, f, dt)) ix = iy = 0
     // Walking on its own (the arrival scene): toward the next point.
     const auto = seat ? undefined : autopilot.path[0]
     if (auto) {

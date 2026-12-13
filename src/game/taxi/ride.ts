@@ -10,7 +10,7 @@ import type { Look } from '../character'
 import type { LifePerson } from '../life'
 import type { GameMap } from '../map'
 import { passerby } from '../passersby'
-import type { Car, Network, Traffic } from '../traffic'
+import type { Car, Network, RouteLeg, Traffic, Way } from '../traffic'
 import { autopilot, rideView, view } from '../input'
 import type { Avatar } from '../avatar'
 import { CRAWL, fareOf, FLAG_YEN, isNight } from './fare'
@@ -69,6 +69,10 @@ export const taxiLive = {
   talking: false,
   /** When the taxi pulled up for the player (performance.now). */
   waitingSince: 0,
+  /** When the hailed cab set off (performance.now()). */
+  hailedAt: 0,
+  /** How long the hailed cab has sat just short of the pickup. */
+  heldFor: 0,
 }
 
 /** A driver, as someone to talk to (live chat). */
@@ -159,7 +163,7 @@ export async function hail(map: GameMap, x: number, y: number, hour: number) {
   }
   useTaxi.setState((s) => ({ wave: s.wave + 1 }))
   useTaxi.setState({ phase: 'hailing', note: null, driver: pickDriver(hour), dest: null, arrived: false, meterOn: false, fare: FLAG_YEN })
-  const net = await routeNetwork(map, x - 260, y - 260, x + 260, y + 260, 0)
+  const net = await routeNetwork(map, x - 160, y - 160, x + 160, y + 160, 0)
   const at = nearestRoad(net, x, y, 18)
   if (!at) return giveUp('No taxis come down this street.')
   // Pull up with you on its left (on a one-way street, either side).
@@ -167,35 +171,89 @@ export async function hail(map: GameMap, x: number, y: number, hour: number) {
   const dir: 1 | -1 = at.way.oneway ? 1 : left ? 1 : -1
   const curbSide: 1 | -1 = at.way.oneway ? (left ? 1 : -1) : 1
   const d = Math.max(6, Math.min(at.way.total - 6, at.d))
-  // From somewhere just out of sight, 70-160 m off.
-  const starts: { way: (typeof net.ways)[number]; d: number }[] = []
+  // A cab already cruising down the street sees you: it comes from 40-110 m
+  // back along the road, best straight on with no lights in between, so
+  // it's there in under ten seconds.
+  const best = pickStart(net, sim, at.way, d, dir, x, y, 25, 110, 30, 120, true) ?? pickStart(net, sim, at.way, d, dir, x, y, 35, 200, 40, 360, false)
+  if (useTaxi.getState().phase !== 'hailing') return
+  if (best) {
+    const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide)
+    if (!car) return giveUp('No taxi free right now.')
+    taxiLive.car = car
+    taxiLive.door = taxiLive.doorTo = 0
+    taxiLive.hailedAt = performance.now()
+    return
+  }
+  giveUp('No taxis come down this street. Try a bigger road.')
+}
+
+/** Where a hailed cab sets off from: a spot min-max m away whose route to
+ *  the pickup is lo-hi m long, best straight with no lights; `clear`
+ *  skips spots with a car on them. */
+function pickStart(net: Network, sim: Traffic, way: Way, d: number, dir: 1 | -1, x: number, y: number, min: number, max: number, lo: number, hi: number, clear: boolean) {
+  const starts: { way: Way; d: number }[] = []
   for (const w of net.ways) {
-    if (w.cls === 'expressway' || w.z || w.cls === 'minor') continue
-    for (let s = 5; s < w.total - 5; s += 25) {
-      const i = Math.floor(w.p.length / 2 * (s / w.total)) * 2
-      const dist = Math.hypot(w.p[Math.min(i, w.p.length - 2)] - x, w.p[Math.min(i, w.p.length - 2) + 1] - y)
-      if (dist > 70 && dist < 160) starts.push({ way: w, d: s })
+    if (w.cls === 'expressway' || w.z || w.cls === 'minor' || w.total < 20) continue
+    for (let s = 3; s < w.total - 3; s += 10) {
+      const pt = pointOn(w, s)
+      const dist = Math.hypot(pt.x - x, pt.y - y)
+      if (dist < min || dist > max) continue
+      if (clear && sim.cars.some((c) => Math.hypot(c.x - pt.x, c.y - pt.y) < 6)) continue
+      starts.push({ way: w, d: s })
     }
   }
   for (let k = starts.length - 1; k > 0; k--) {
     const j = Math.floor(rand() * (k + 1))
     ;[starts[k], starts[j]] = [starts[j], starts[k]]
   }
-  for (const s of starts.slice(0, 40)) {
+  let best: { plan: RouteLeg[]; score: number } | null = null
+  for (const s of starts.slice(0, 60)) {
     for (const sd of s.way.oneway ? ([1] as const) : ([1, -1] as const)) {
-      const plan = planRoute(net, { way: s.way, d: s.d, dir: sd }, { way: at.way, d }, 'usual', dir)
+      const plan = planRoute(net, { way: s.way, d: s.d, dir: sd }, { way, d }, 'usual', dir)
       if (!plan) continue
       const len = routeLength(plan)
-      if (len < 80 || len > 360) continue
-      if (useTaxi.getState().phase !== 'hailing') return
-      const car = sim.addRouted('taxi', TAXI_PAINT, plan, curbSide)
-      if (!car) return giveUp('No taxi free right now.')
-      taxiLive.car = car
-      taxiLive.door = taxiLive.doorTo = 0
-      return
+      if (len < lo || len > hi) continue
+      const turns = plan.filter((l) => l.turn > 0.5).length
+      const score = 60 * turns + 30 * (plan.length - 1) + 45 * lightsOn(plan) + 50 * carsOn(plan, sim) + Math.abs(len - 70) * 0.5 + rand() * 15
+      if (!best || score < best.score) best = { plan, score }
     }
   }
-  giveUp('No taxis come down this street. Try a bigger road.')
+  return best
+}
+
+/** Cars already on a route, going its way (a queue it would sit in). */
+function carsOn(plan: RouteLeg[], sim: Traffic) {
+  const seen = new Set<Car>()
+  for (const l of plan) {
+    const n = Math.abs(l.to - l.from)
+    for (let k = 0; k <= n; k += 5) {
+      const s = l.from + l.dir * k
+      const pt = pointOn(l.way, s)
+      const q = pointOn(l.way, s + l.dir)
+      const hx = q.x - pt.x
+      const hy = q.y - pt.y
+      for (const c of sim.cars) {
+        if (c.ours || Math.abs(c.x - pt.x) > 6 || Math.abs(c.y - pt.y) > 6) continue
+        if (Math.sin(c.heading) * hx + Math.cos(c.heading) * hy > 0.7) seen.add(c)
+      }
+    }
+  }
+  return seen.size
+}
+
+/** Traffic lights a route passes on its way. */
+function lightsOn(plan: RouteLeg[]) {
+  let n = 0
+  for (const l of plan) for (const st of l.way.stops) if (st.dir === l.dir && (st.d - l.from) * l.dir > 0 && (l.to - st.d) * l.dir > 0) n++
+  return n
+}
+
+/** A point along a way, `s` meters from its start. */
+function pointOn(w: Way, s: number) {
+  let i = 1
+  while (i < w.len.length - 1 && w.len[i] < s) i++
+  const f = (s - w.len[i - 1]) / Math.max(1e-6, w.len[i] - w.len[i - 1])
+  return { x: w.p[(i - 1) * 2] + (w.p[i * 2] - w.p[(i - 1) * 2]) * f, y: w.p[(i - 1) * 2 + 1] + (w.p[i * 2 + 1] - w.p[(i - 1) * 2 + 1]) * f }
 }
 
 function giveUp(note: string) {
@@ -329,8 +387,20 @@ export function tickTaxi(dt: number, focus: { current: { x: number; y: number; z
   if (!car) return
   const st = useTaxi.getState()
   const plan = car.plan
+  // Held up just short of you (a car ahead at the curb): it pulls in right
+  // there instead of waiting its turn.
+  if (st.phase === 'hailing' && plan && car.leg === plan.length - 1) {
+    const end = plan[plan.length - 1]
+    const toEnd = (end.to - car.d) * car.dir
+    taxiLive.heldFor = car.v < 0.15 && toEnd > 1.2 && toEnd < 28 ? taxiLive.heldFor + dt : 0
+    if (taxiLive.heldFor > 1) end.to = car.d
+  }
   const stopped = !!plan && car.leg === plan.length - 1 && Math.abs((plan[plan.length - 1].to - car.d) * car.dir) < 1.2 && car.v < 0.15
+  // Hailed: if it's still on its way after a few seconds, the driver makes
+  // a point of getting to you (through the next amber/red).
+  if (st.phase === 'hailing') car.hurry = performance.now() - taxiLive.hailedAt > 5000
   if (st.phase === 'hailing' && stopped) {
+    car.hurry = false
     taxiLive.doorTo = 1
     taxiLive.waitingSince = performance.now()
     useTaxi.setState({ phase: 'waiting' })
@@ -363,5 +433,5 @@ export function destsFrom(x: number, y: number) {
 // For test scripts and the console while developing.
 if (import.meta.env.DEV)
   Object.assign(((window as unknown as { japango: object }).japango ??= {}), {
-    taxi: { live: taxiLive, state: useTaxi, hail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS },
+    taxi: { live: taxiLive, state: useTaxi, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS },
   })

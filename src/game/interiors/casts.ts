@@ -13,6 +13,7 @@ import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
 import { colorCrowd, colorMode, colorPlan } from './color'
 import { FLOOR_H, FREE_SEAT, schoolTime, ujsPlan } from './ujs'
+import { CLUB_LEVEL, FLOOR_H as CLUB_FLOOR_H, clubTime, kamasutraPlan } from './kamasutra'
 import { lessonOf, slowFor, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
 import type { Role } from '../passersby'
 
@@ -101,9 +102,9 @@ function color(it: Interior, now: Date): Figure[] {
   const spots: (Spot & { sit?: boolean; dance?: boolean })[] = []
   if (mode === 'cafe') {
     spots.push(
-      { key: 'host', at: [1.4, 1.8], to: [0, 0], role: 'clubStaff', female: true, look: black, job: J('the host who seats café guests') },
-      { key: 'waiter', at: [(lobby.a1 + room.a1) / 2, split - 0.7], to: [(lobby.a1 + room.a1) / 2, 0], role: 'clubStaff', female: false, look: cafeStaff, job: J('a waiter in the café (Italian food and cocktails)') },
-      { key: 'cafe-bartender', at: [cafebar.a + 0.75, cafebar.b], to: [cafebar.a, cafebar.b], role: 'clubStaff', female: false, look: cafeStaff, job: J('the bartender at the café’s small bar') },
+      { key: 'host', at: [1.4, 1.8], to: [0, 0], role: 'colorStaff', female: true, look: black, job: J('the host who seats café guests') },
+      { key: 'waiter', at: [(lobby.a1 + room.a1) / 2, split - 0.7], to: [(lobby.a1 + room.a1) / 2, 0], role: 'colorStaff', female: false, look: cafeStaff, job: J('a waiter in the café (Italian food and cocktails)') },
+      { key: 'cafe-bartender', at: [cafebar.a + 0.75, cafebar.b], to: [cafebar.a, cafebar.b], role: 'colorStaff', female: false, look: cafeStaff, job: J('the bartender at the café’s small bar') },
       { key: 'cafe-bar-guest', at: [cafebar.a - 0.85, cafebar.b + 0.6], to: [cafebar.a, cafebar.b + 0.6], role: 'loungeGuest', female: true },
     )
     sofas.slice(0, 6).forEach((s, i) => spots.push({ key: `sofa-${i}`, at: s.at, to: s.to, role: 'loungeGuest', female: i % 3 !== 1, group: `table-${Math.floor(i / 2)}`, sit: true }))
@@ -121,13 +122,13 @@ function color(it: Interior, now: Date): Figure[] {
   // Staff.
   spots.push(
     { key: 'doorman', at: [-1.9, 1.2], to: [0, -2], role: 'bouncer', female: false, look: (id, f) => ({ ...uniform(id, '#0e0e10', f), height: 1.08 }) },
-    { key: 'reception', at: [lobby.a0 + 1.0, lobby.b - 0.3], to: [lobby.a0 + 1.0, 0], role: 'clubStaff', female: true, look: black, job: J('the woman at reception (受付) who takes the cover charge, hands out drink tickets and sells locker coins') },
+    { key: 'reception', at: [lobby.a0 + 1.0, lobby.b - 0.3], to: [lobby.a0 + 1.0, 0], role: 'colorStaff', female: true, look: black, job: J('the woman at reception (受付) who takes the cover charge, hands out drink tickets and sells locker coins') },
     { key: 'dj', at: [plan.boxes.find((b) => b.kind === 'dj')!.a, D - 0.35], to: [plan.boxes.find((b) => b.kind === 'dj')!.a, 0], role: 'dj', female: false },
   )
   const bartenders = c > 0.6 ? 3 : 2
   for (let i = 0; i < bartenders; i++) {
     const b = bar.b - bar.hb + ((i + 0.5) / bartenders) * bar.hb * 2
-    spots.push({ key: `bartender-${i}`, at: [room.a0 + 1.05, b], to: [room.a1, b], role: 'clubStaff', female: i === 1, look: black, job: J('a club bartender known for bottle tricks') })
+    spots.push({ key: `bartender-${i}`, at: [room.a0 + 1.05, b], to: [room.a1, b], role: 'colorStaff', female: i === 1, look: black, job: J('a club bartender known for bottle tricks') })
   }
   if (c >= 0.5) {
     const ladies = plan.seats.find((s) => s.zone === 'ladies')
@@ -324,6 +325,74 @@ function teacherJob(c: SchoolClass, now: Date) {
   return `${c.teacher.occupation}. You teach in room ${c.room} on the ${c.floor}th floor. Today's lesson is 「${l.title}」 (${l.titleEn}): ${l.point}, ${l.pointEn}. When a student raises their hand to ask about it, answer at the level of the class (${c.level}, JLPT ${c.jlpt}) with a short example or two, and check they've understood`
 }
 
+/** The hostesses at Kamasutra: always the same women, from all over (as
+ *  in Roppongi's foreigner clubs), in cocktail dresses, on the tallest
+ *  grown-up builds. */
+/** Nothing from the street look: no bag, glasses or hat at work. */
+const OFF_DUTY = { backpack: false, glasses: 'none', hat: 'none' } as const
+
+const HOSTESSES: Record<string, { who: NonNullable<Figure['who']>; dress: Figure['dress'] }> = {
+  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414', ...OFF_DUTY } },
+  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f', ...OFF_DUTY } },
+  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#3b2a20', ...OFF_DUTY } },
+  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#6b3a22', ...OFF_DUTY } },
+}
+
+/** Kamasutra (4F): open 8 pm to 5 am. A black-suited man at the register,
+ *  the bartender, hostesses sitting in with customers in the round booths
+ *  and one in a private room, one waiting by the elevator for whoever
+ *  comes up. Before opening only the staff; in the day nobody. The dancer
+ *  on the stage is drawn by the room (KamasutraRoom.tsx). */
+function kamasutra(it: Interior, now: Date): Figure[] {
+  const when = clubTime(now)
+  if (when === 'closed') return []
+  const plan = kamasutraPlan(it.place)
+  const toMap = placeFrame(it.place)
+  const z = it.z + CLUB_LEVEL * CLUB_FLOOR_H
+  const A = (x: number) => plan.side * x
+  const black = (id: string, female: boolean) => ({ ...uniform(id, '#111111', female, '#111111'), pants: '#111111' })
+  const suit = { outfit: 'jacket' as const, top: '#111111', bottom: '#111111', hat: 'none' as const, glasses: 'none' as const, backpack: false }
+  const out: Figure[] = []
+  const fig = (key: string, at: [number, number], to: [number, number], role: Figure['role'], female: boolean, extra: Partial<Figure> = {}): Figure => {
+    const [x, y] = toMap(...at)
+    const [tx, ty] = toMap(...to)
+    return { key, x, y, z, fx: tx - x, fy: ty - y, look: guestLook(`${it.id}:${key}`, female), role, female, ...extra }
+  }
+  const hostess = (key: keyof typeof HOSTESSES, at: [number, number], to: [number, number], extra: Partial<Figure> = {}) =>
+    fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, glam: true, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
+  const host = plan.host
+  const counter = plan.counter
+  out.push(fig('kurofuku', [host.a, host.b + 0.6], [host.a, 3], 'clubStaff', false, { look: black(`${it.id}:kurofuku`, false), dress: suit }))
+  out.push(fig('bartender', [counter.a, counter.b + 0.7], [counter.a, 0], 'clubStaff', false, { look: black(`${it.id}:bartender`, false), dress: { ...suit, outfit: 'shirt', top: '#f2f2f2' }, job: 'bartender at Kamasutra, a buy-me-a-drink club with a stage on a 4th floor in Roppongi: you make the drinks (whisky 水割り, highballs, shots, champagne from ¥30,000), keep quiet about the prices unless asked, and pour the girls’ lady drinks (¥1,500 each, mostly tea)' }))
+  if (when === 'setup') return out.filter((f) => standable(it, f.x, f.y, 0.15, z))
+  // Someone on a booth's couch: round its middle, at `deg` from its open
+  // side, facing in.
+  const onCouch = (bt: (typeof plan.booths)[number], deg: number): { at: [number, number]; to: [number, number] } => {
+    const t = bt.open + Math.PI + (deg * Math.PI) / 180
+    return { at: [bt.a + Math.sin(t) * 0.78, bt.b + Math.cos(t) * 0.78], to: [bt.a, bt.b] }
+  }
+  const [b1, b2, b3] = plan.booths
+  // Booth 1: two salarymen on a work night out, Miki between them.
+  let c = onCouch(b1, -45)
+  out.push(fig('salaryman-1', c.at, c.to, 'clubGuest', false, { sit: true, group: 'booth-1', dress: { outfit: 'jacket', top: '#2f3542', bottom: '#2f3542', hat: 'none' } }))
+  c = onCouch(b1, 0)
+  out.push(hostess('miki', c.at, c.to, { sit: true, group: 'booth-1' }))
+  c = onCouch(b1, 45)
+  out.push(fig('salaryman-2', c.at, c.to, 'clubGuest', false, { sit: true, group: 'booth-1', dress: { outfit: 'jacket', top: '#1f2329', bottom: '#1f2329', hat: 'none', glasses: 'square' } }))
+  // Booth 2: a pair of foreign tourists, with Elena.
+  c = onCouch(b2, -40)
+  out.push(fig('tourist-1', c.at, c.to, 'clubGuest', false, { sit: true, group: 'booth-2' }))
+  c = onCouch(b2, 40)
+  out.push(hostess('elena', c.at, c.to, { sit: true, group: 'booth-2' }))
+  // Booth 3: empty, for you; Camila waits by the elevator.
+  void b3
+  out.push(hostess('camila', [A(1.0), 2.0], [0, 3.0]))
+  // At the bar: a regular, standing, and Maria working on him.
+  out.push(fig('regular', [counter.a - A(0.5), counter.b - 0.75], [counter.a - A(0.5), counter.b], 'clubGuest', false, { group: 'bar' }))
+  out.push(fig('maria', [counter.a + A(0.3), counter.b - 0.8], [counter.a - A(0.5), counter.b - 0.75], 'hostess', true, { who: HOSTESSES.maria.who, dress: HOSTESSES.maria.dress, glam: true, look: { ...guestLook(`${it.id}:maria`, true), longHair: true, height: 1.05 }, group: 'bar' }))
+  return out
+}
+
 /** BrewDog Roppongi: two bartenders behind the brick bar by the taps,
  *  and an even mix of expats and Japanese out front (The City Lane). In the
  *  first two hours a couple of people at the bar and two on the
@@ -379,6 +448,7 @@ function brewdog(it: Interior, now: Date): Figure[] {
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
+  if (it.id === 'kamasutra') return kamasutra(it, now)
   if (it.id === 'brewdog') return brewdog(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'color') return color(it, now)

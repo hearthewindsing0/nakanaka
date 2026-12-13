@@ -3,6 +3,7 @@
 // that start on the street. See scripts/stations.mjs for how they're built.
 import type { Flat } from './map'
 import type { Interior } from './interior'
+import type { Lift } from './elevator'
 
 export interface StationFloor {
   kind: 'concourse' | 'corridor' | 'platform'
@@ -313,6 +314,8 @@ export class Underground {
   floors: StationFloor[] = []
   ramps: StationRamp[] = []
   cabinets: ReturnType<typeof gateBoxes> = []
+  /** Elevators in walk-in places (elevator.ts). */
+  lifts: Lift[] = []
   readonly stations: Station[]
   readonly interiors: Interior[]
   /** Rows of ticket-gate lanes, with which side is inside the gates
@@ -352,6 +355,7 @@ export class Underground {
       this.floors.push(...it.floors)
       this.ramps.push(...it.ramps)
       this.cabinets.push(...it.blocks)
+      this.lifts.push(...(it.lifts ?? []))
     }
   }
 

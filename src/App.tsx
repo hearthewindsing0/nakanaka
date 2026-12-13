@@ -1,6 +1,7 @@
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
+import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
@@ -36,6 +37,7 @@ import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
 import { ujsDoor } from './game/landmarks/Ujs'
+import { kamasutraDoor } from './game/landmarks/Kamasutra'
 import { brewdogDoor } from './game/landmarks/BrewDog'
 import { colorDoor } from './game/landmarks/Color'
 import { Interiors, type Glass } from './game/Interiors'
@@ -422,7 +424,8 @@ export default function App() {
   const live = useLiveTrains(map?.id, clockOffset === 0)
   const timetable = useTimetable(map?.id, live)
   const trainClock = useMemo(() => ({ timetable, offset: clockOffset }), [timetable, clockOffset])
-  const month = tokyoMonth(now)
+  // ?month=4 shows another season (trees), for testing.
+  const month = Number(new URLSearchParams(location.search).get('month')) || tokyoMonth(now)
   const holiday = isHoliday(now)
   const weekday = week.day
   const when = useMemo(() => ({ month, holiday, hour, weekday }), [month, holiday, hour, weekday])
@@ -430,7 +433,7 @@ export default function App() {
   // as Don Quijote's ground floor. Kept as a string so the underground is
   // only rebuilt when one appears or changes.
   const landmarkDoors = useMemo(() => {
-    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles)].filter(Boolean))
+    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
@@ -441,8 +444,8 @@ export default function App() {
   }, [map, landmarkDoors])
   // In development, the walk-in places and stations too (for test scripts).
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { ug })
-  }, [ug])
+    if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { ug, map, tiles })
+  }, [ug, map, tiles])
   // Walking up to someone to talk (Space), which pauses listening in.
   const chatting = useChat((s) => !!s.chat)
   // Bring-your-own-AI settings (ai.ts), and finishing an OpenRouter sign-in
@@ -728,6 +731,7 @@ export default function App() {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
+        {phase !== 'create' && <PostFx night={under ? 0.4 : sky.night} />}
       </Canvas>
 
       {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
