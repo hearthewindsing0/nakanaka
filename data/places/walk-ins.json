@@ -95,6 +95,19 @@
       "start": "1118.3,1106.6&yaw=90",
       "status": "pr",
       "pr": 124
+    },
+    {
+      "id": "kamasutra",
+      "area": "roppongi",
+      "ja": "カーマスートラ",
+      "en": "Kamasutra",
+      "kind": "bar",
+      "place": "kamasutra",
+      "floors": "1F street hall with the elevator; the club on 4F",
+      "inside": "Dark club with a round stage and pole, round black leather booths, a bar, two VIP rooms and a small restroom; floor staff, a bartender, hostesses angling for lady drinks, customers, a dancer on the stage; open 20:00-5:00.",
+      "code": "src/game/landmarks/Kamasutra.tsx + src/game/interiors/kamasutra.ts + src/game/elevator.ts",
+      "status": "pr",
+      "pr": 121
     }
   ]
 }

@@ -1,6 +1,7 @@
 // Where people stand in a place: shared by the casts (casts.ts), the
 // station staff and RoomPeople.tsx, which draws them.
 import type { Look } from '../character'
+import type { Avatar } from '../avatar'
 import type { Interior } from '../interior'
 import type { Role } from '../passersby'
 import { inPoly } from '../station'
@@ -26,6 +27,10 @@ export interface Figure {
   who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
+  /** Dressed for work, over the look's own clothes (a club's hostesses). */
+  dress?: Partial<Avatar>
+  /** Dressed up for a night's work: lipstick, heels, jewelry. */
+  glam?: boolean
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */
