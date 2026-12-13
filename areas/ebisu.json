@@ -4,12 +4,12 @@
   "nameEn": "Ebisu & Naka-Meguro",
   "note": "Ebisu, Daikanyama and Naka-Meguro on one map: two Hibiya Line stops (H01 Naka-Meguro, H02 Ebisu), the Meguro River, Ebisu Yokocho and Yebisu Garden Place.",
   "center": {
-    "lat": 35.646,
-    "lon": 139.7035
+    "lat": 35.64647,
+    "lon": 139.70536
   },
-  "rotationDeg": 0,
-  "width": 2624,
-  "height": 1770,
+  "rotationDeg": 41,
+  "width": 2031,
+  "height": 2661,
   "cell": 1,
   "spawn": {
     "lat": 35.6468,

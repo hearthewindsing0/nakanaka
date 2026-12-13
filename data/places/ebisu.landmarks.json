@@ -1,5 +1,5 @@
 {
-  "about": "Ebisu & Naka-Meguro landmarks, same format as roppongi.landmarks.json. Positions are estimates; `find` snaps each to the OpenStreetMap place with that name within 150 m (scripts/life/places.mjs), and the Life run warns when one has no match. None is modelled by hand yet (no `model`).",
+  "about": "Ebisu & Naka-Meguro landmarks, same format as roppongi.landmarks.json. Positions are from OpenStreetMap where it has the place (checked 2026-12-13), otherwise estimates (Ebisu Yokocho, Ebisu Store, AFURI, LIQUIDROOM, Kyu Asakura House, Meguro River, Nakameguro Koukashita); `find` snaps each to the OpenStreetMap place with that name within 150 m (scripts/life/places.mjs), and the Life run warns when one has no match. None is modelled by hand yet (no `model`).",
   "landmarks": [
     {
       "id": "ebisu-statue",
@@ -12,7 +12,8 @@
       "find": [
         "えびす像",
         "恵比寿像",
-        "Ebisu Statue"
+        "Ebisu Statue",
+        "ゑびす像"
       ],
       "note": "The statue of Ebisu outside the station's west exit, the neighborhood's classic meeting point (えびす像前で待ち合わせ)."
     },
@@ -62,8 +63,8 @@
       "ja": "BLUE NOTE PLACE",
       "en": "Blue Note Place",
       "life": "bar",
-      "lat": 35.642,
-      "lon": 139.7133,
+      "lat": 35.642831,
+      "lon": 139.712905,
       "find": [
         "BLUE NOTE PLACE",
         "Blue Note Place"
@@ -88,8 +89,8 @@
       "ja": "恵比寿神社",
       "en": "Ebisu Jinja",
       "life": "shrine",
-      "lat": 35.6476,
-      "lon": 139.7076,
+      "lat": 35.647223,
+      "lon": 139.707785,
       "find": [
         "恵比寿神社",
         "Ebisu Jinja",
@@ -103,8 +104,8 @@
       "en": "Yebisu Garden Place",
       "life": "sight",
       "meet": true,
-      "lat": 35.6421,
-      "lon": 139.7137,
+      "lat": 35.6423,
+      "lon": 139.714,
       "find": [
         "恵比寿ガーデンプレイス",
         "Yebisu Garden Place"
@@ -116,8 +117,8 @@
       "ja": "YEBISU BREWERY TOKYO",
       "en": "YEBISU BREWERY TOKYO",
       "life": "sight",
-      "lat": 35.6417,
-      "lon": 139.7142,
+      "lat": 35.643088,
+      "lon": 139.714541,
       "find": [
         "YEBISU BREWERY TOKYO",
         "ヱビスビール記念館",
@@ -130,8 +131,8 @@
       "ja": "東京都写真美術館",
       "en": "Tokyo Photographic Art Museum",
       "life": "sight",
-      "lat": 35.6416,
-      "lon": 139.715,
+      "lat": 35.641543,
+      "lon": 139.713396,
       "find": [
         "東京都写真美術館",
         "Tokyo Photographic Art Museum"
@@ -144,8 +145,8 @@
       "en": "Daikanyama T-Site",
       "life": "shop",
       "meet": true,
-      "lat": 35.649,
-      "lon": 139.6995,
+      "lat": 35.649287,
+      "lon": 139.699686,
       "find": [
         "代官山 蔦屋書店",
         "代官山T-SITE",
@@ -159,8 +160,8 @@
       "ja": "ヒルサイドテラス",
       "en": "Hillside Terrace",
       "life": "shop",
-      "lat": 35.6495,
-      "lon": 139.6985,
+      "lat": 35.648472,
+      "lon": 139.700262,
       "find": [
         "ヒルサイドテラス",
         "Hillside Terrace"
@@ -186,8 +187,8 @@
       "ja": "ログロード代官山",
       "en": "Log Road Daikanyama",
       "life": "shop",
-      "lat": 35.6505,
-      "lon": 139.7035,
+      "lat": 35.650595,
+      "lon": 139.705229,
       "find": [
         "ログロード代官山",
         "LOG ROAD DAIKANYAMA"
@@ -214,11 +215,12 @@
       "en": "Starbucks Reserve Roastery Tokyo",
       "life": "cafe",
       "meet": true,
-      "lat": 35.6489,
-      "lon": 139.6925,
+      "lat": 35.649189,
+      "lon": 139.692674,
       "find": [
         "スターバックス リザーブ ロースタリー 東京",
-        "Starbucks Reserve Roastery Tokyo"
+        "Starbucks Reserve Roastery Tokyo",
+        "スターバックス"
       ],
       "note": "Four-floor roastery by the Meguro River, designed by Kengo Kuma."
     },
