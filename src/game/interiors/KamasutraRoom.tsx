@@ -162,22 +162,6 @@ const neonTex = () =>
     c.fillText('Kamasutra', 256, 66)
   })
 
-/** Blacked-out windows on the front wall. */
-const windowTex = () =>
-  canvasTexture(
-    256,
-    256,
-    (c) => {
-      c.fillStyle = '#2a0f22'
-      c.fillRect(0, 0, 256, 256)
-      c.fillStyle = '#07070a'
-      c.fillRect(24, 40, 208, 150)
-      c.fillStyle = '#120610'
-      c.fillRect(0, 236, 256, 20)
-    },
-    true,
-  )
-
 /** A hanging label (like the station signs): the sign's text. */
 const labelTex = (t: string) =>
   canvasTexture(384, 144, (c) => {
@@ -284,15 +268,12 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
     floor.repeat.set(4, 4)
     const wall = wallTex()
     wall.repeat.set(4, 1)
-    const win = windowTex()
-    win.repeat.set(4, 1)
     const sign = (s: PlanSign) => new THREE.MeshBasicMaterial({ map: labelTex(KAMASUTRA.signs[s.key].t), transparent: true, side: THREE.DoubleSide })
     return {
       floor: new THREE.MeshStandardMaterial({ map: floor, roughness: 0.25, metalness: 0.1 }),
       hallFloor: new THREE.MeshLambertMaterial({ color: '#6b6560' }),
       hallWall: new THREE.MeshLambertMaterial({ color: '#d8d2c8' }),
       wall: new THREE.MeshLambertMaterial({ map: wall }),
-      front: new THREE.MeshLambertMaterial({ map: win }),
       leather: new THREE.MeshStandardMaterial({ color: '#0c0c0e', roughness: 0.35, metalness: 0.05 }),
       table: new THREE.MeshStandardMaterial({ color: '#0a0a0a', roughness: 0.1, metalness: 0.4 }),
       stage: new THREE.MeshStandardMaterial({ color: '#111014', roughness: 0.15, metalness: 0.3 }),
@@ -305,7 +286,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
       velvet: new THREE.MeshLambertMaterial({ color: '#6d0f2b', side: THREE.DoubleSide }),
       white: new THREE.MeshLambertMaterial({ color: '#f2f2f2' }),
       gold: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.3, metalness: 0.9 }),
-      ceiling: new THREE.MeshLambertMaterial({ color: '#0b0709', side: THREE.BackSide }),
+      ceiling: new THREE.MeshLambertMaterial({ color: '#d8d2c8' }),
       tenants: new THREE.MeshBasicMaterial({ map: tenantsTex() }),
       system: new THREE.MeshBasicMaterial({ map: systemTex() }),
       backBar: new THREE.MeshBasicMaterial({ map: backBarTex(), toneMapped: false }),
@@ -428,7 +409,8 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
         <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.01, D / 2]} material={mats.floor} receiveShadow>
           <planeGeometry args={[room.a1 - room.a0, D]} />
         </mesh>
-        <Wall a0={room.a0} b0={0} a1={room.a1} b1={0} mat={mats.front} />
+        {/* The front wall cut low, so the camera out over the street sees in. */}
+        <Wall a0={room.a0} b0={0} a1={room.a1} b1={0} h={0.9} mat={mats.wall} />
         <Wall a0={room.a0} b0={D} a1={room.a1} b1={D} mat={mats.wall} />
         <Wall a0={room.a0} b0={0} a1={room.a0} b1={D} mat={mats.wall} />
         <Wall a0={room.a1} b0={0} a1={room.a1} b1={D} mat={mats.wall} />

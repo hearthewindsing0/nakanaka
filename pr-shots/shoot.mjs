@@ -84,11 +84,14 @@ if (!door) {
   process.exit(0)
 }
 // Camera out over the street, looking at the front.
-const yaw = (Math.atan2(door.uy, -door.ux) * 180) / Math.PI
+const yaw = (Math.atan2(door.uy, -door.ux) * 180) / Math.PI + 35
 const out = at(door, 0, -2.5)
-await load([out.x, out.y], yaw, phone ? 26 : 30)
+await load([out.x, out.y], yaw, phone ? 22 : 24)
 door = await doorOf()
 await shot('street-night')
+// Closer in for the inside.
+await load([out.x, out.y], yaw - 35, phone ? 14 : 15)
+door = await doorOf()
 // The hall, and the elevator.
 let p = at(door, 0, 1.4)
 await goUnder(p.x, p.y, door.z)
