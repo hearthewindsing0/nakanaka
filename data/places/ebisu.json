@@ -5,14 +5,14 @@
       "id": "good-honest-grub",
       "ja": "グッド・オネスト・グラブ",
       "en": "Good Honest Grub",
-      "kind": "restaurant",
+      "kind": "food",
       "lat": 35.6526,
       "lon": 139.7085,
       "precision": "estimate",
       "address": "渋谷区東2-20-8",
       "years": "1999-c.2020",
       "status": "closed",
-      "note": "Breakfast, weekend brunch and home-style Western cooking in a house on a residential street, halfway between Ebisu and Shibuya. Run by Newfoundland-born chef Don Foley, with vegetables from the owners' own farm at the foot of Mt Fuji. Eggs benedict, the 'Lumber Jack' plate, carrot cake, Thanksgiving turkey dinners.",
+      "note": "Henry's breakfast spot: breakfast, weekend brunch and home-style Western cooking in a house on a residential street, halfway between Ebisu and Shibuya. Run by Newfoundland-born chef Don Foley, with vegetables from the owners' own farm at the foot of Mt Fuji. Eggs benedict, the 'Lumber Jack' plate, carrot cake, Thanksgiving turkey dinners.",
       "sources": [
         "https://en.japantravel.com/tokyo/good-honest-grub-restaurant/15579",
         "https://www.timeout.com/tokyo/restaurants/good-honest-grub",
@@ -23,7 +23,7 @@
       "id": "unit",
       "ja": "UNIT",
       "en": "UNIT",
-      "kind": "nightclub",
+      "kind": "bar",
       "find": [
         "UNIT",
         "ユニット"
