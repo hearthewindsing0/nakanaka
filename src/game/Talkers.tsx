@@ -144,6 +144,8 @@ interface PersonArgs {
   glam?: boolean
   /** Dancing now, and how (null while they stop to talk). */
   dance?: () => Dance | null
+  /** Flirting (a hostess at work; modeled only). */
+  flirt?: boolean
 }
 
 /** One person: a modeled person near the player (people3d/), the simple
@@ -171,7 +173,7 @@ export function Person(props: PersonArgs) {
 /** Lipstick, black heels, gold trim. */
 const GLAM_PAINT = { lips: '#b3123f', shoes: '#0d0d0d', trim: '#d4af37' }
 
-function ModeledPerson({ look, state, id, female, sit, dress, glam, dance }: PersonArgs) {
+function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt, dance }: PersonArgs) {
   const dressKey = dress ? JSON.stringify(dress) : ''
   const avatar = useMemo(() => ({ ...avatarFromLook(look, female, id), ...dress }), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id, dressKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
@@ -188,7 +190,7 @@ function ModeledPerson({ look, state, id, female, sit, dress, glam, dance }: Per
   }
   return (
     <Suspense fallback={null}>
-      <Person3D avatar={avatar} drive={drive} {...(glam ? { paint: GLAM_PAINT, jewelry: '#e8c766' } : {})} />
+      <Person3D avatar={avatar} drive={drive} flirt={flirt} {...(glam ? { paint: GLAM_PAINT, jewelry: '#e8c766' } : {})} />
     </Suspense>
   )
 }

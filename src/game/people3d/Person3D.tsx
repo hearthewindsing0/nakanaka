@@ -68,6 +68,10 @@ export interface PersonProps {
   drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit' | 'dance'>>
   /** Earrings and a necklace in this color (dressed up for a night's work). */
   jewelry?: string
+  /** Flirting (a hostess at work): leaning in with her head tilted, now
+   *  and then playing with her hair, reaching out to touch your arm, or
+   *  laughing. Laid over whatever clip plays, like `sit`. */
+  flirt?: boolean
 }
 
 export interface Dance {
@@ -390,14 +394,26 @@ const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|H
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 /** The model's side-to-side axis (it faces +z), and a chair's seat height. */
 const SIDE = new THREE.Vector3(1, 0, 0)
-/** Front to back: turning an arm about it lifts it out to the side (its
- *  left is +x). */
 const FWD = new THREE.Vector3(0, 0, 1)
+const UP = new THREE.Vector3(0, 1, 0)
+
+/** How far into each flirting move at time t (s): a 14 s loop of leaning
+ *  in, playing with her hair, reaching out to touch, and a laugh, each
+ *  eased in and out. */
+function flirtWeights(t: number) {
+  const p = ((t % 14) + 14) % 14
+  const bump = (a: number, b: number) => {
+    if (p < a || p > b) return 0
+    const e = Math.min(1, (p - a) / 0.7, (b - p) / 0.7)
+    return e * e * (3 - 2 * e)
+  }
+  return { hair: bump(3, 6.5), touch: bump(7.5, 10.5), laugh: bump(11.5, 13.3) }
+}
 const SEAT_H = 0.47
 /** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
 const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry, flirt = false }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -524,6 +540,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
   const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 2, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
+  // Each flirt starts at her own point in the loop.
+  const flirtSeed = useMemo(() => Math.random() * 14, [])
 
   const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
   useFrame(({ clock }, dtRaw) => {
@@ -581,10 +599,13 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     // the clip's pose back first (or the bends pile up).
     const seat = seated.current
     for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
+    const bending = sit || flirt || !!dance
+    if (!bending) seat.bent.clear()
     let inv: THREE.Quaternion | null = null
-    // Turn a bone by `angle` about one of the model's own axes.
-    const turn = (b: THREE.Object3D | undefined, angle: number, axis = SIDE) => {
-      if (!b?.parent) return
+    // Turn a bone by `angle` about an axis of the model's own (SIDE bends
+    // forward and back, FWD tips to the side, UP twists).
+    const turn = (b: THREE.Object3D | undefined, angle: number, axis: THREE.Vector3 = SIDE) => {
+      if (!b?.parent || !angle) return
       if (!inv) {
         root.updateMatrixWorld(true)
         inv = root.getWorldQuaternion(seat.q0).invert()
@@ -598,7 +619,48 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       q.out.copy(b.quaternion)
       b.updateMatrixWorld(true)
     }
-    if (dance && !sit && speed <= 0.15) {
+    // Sitting: bend the hips and knees over the clip, and sit down. A clip
+    // that doesn't move the legs leaves last frame's bend on them, so the
+    // clip's pose is put back first (above), or the bends pile up.
+    if (sit) {
+      for (const s of ['Left', 'Right']) {
+        turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
+        turn(boneMap.get(`${s}Leg`), Math.PI / 2)
+      }
+      // Hips down to the seat (hip to ankle is 0.79 m in the model).
+      seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
+    } else seat.drop = damp(seat.drop, 0, 10, dt)
+    if (flirt) {
+      const w = flirtWeights(t + flirtSeed)
+      const deg = Math.PI / 180
+      const bone = (n: string) => boneMap.get(n)
+      // Leaning in, head on one side; back for a laugh.
+      turn(bone('Spine'), (7 - 9 * w.laugh) * deg)
+      turn(bone('Spine1'), (6 - 6 * w.laugh) * deg)
+      turn(bone('Head'), (14 * (1 - w.laugh) * (1 - 0.5 * w.hair)) * deg, FWD)
+      turn(bone('Head'), (-4 - 12 * w.laugh) * deg)
+      turn(bone('Spine'), 5 * Math.sin((t + flirtSeed) * 0.9) * deg, FWD)
+      // Playing with her hair: the left hand up by her ear.
+      if (w.hair > 0.001) {
+        turn(bone('LeftArm'), 68 * w.hair * deg, FWD)
+        turn(bone('LeftArm'), -35 * w.hair * deg)
+        turn(bone('LeftForeArm'), 140 * w.hair * deg, FWD)
+      }
+      // Reaching out to touch your arm.
+      if (w.touch > 0.001) {
+        turn(bone('RightArm'), -55 * w.touch * deg)
+        turn(bone('RightArm'), 12 * w.touch * deg, UP)
+        turn(bone('RightForeArm'), -25 * w.touch * deg)
+      }
+      // A laugh: a hand to her chest.
+      if (w.laugh > 0.001) {
+        turn(bone('RightArm'), 20 * w.laugh * deg, FWD)
+        turn(bone('RightArm'), -30 * w.laugh * deg)
+        turn(bone('RightForeArm'), -90 * w.laugh * deg)
+        turn(bone('RightForeArm'), 60 * w.laugh * deg, UP)
+      }
+    }
+    if (dance && !flirt && !sit && speed <= 0.15) {
       const beat = t * BEAT + dance.ph
       const pump = Math.max(0, Math.sin(beat))
       const sway = Math.sin(beat * 0.5)
@@ -635,17 +697,6 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         turn(bone('RightForeArm'), -0.5)
         turn(bone('Head'), 0.12 * pump)
       }
-    }
-    if (sit) {
-      for (const s of ['Left', 'Right']) {
-        turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
-        turn(boneMap.get(`${s}Leg`), Math.PI / 2)
-      }
-      // Hips down to the seat (hip to ankle is 0.79 m in the model).
-      seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
-    } else {
-      if (!dance) seat.bent.clear()
-      seat.drop = damp(seat.drop, 0, 10, dt)
     }
     root.position.y = 0.79 * (legs - 1) * k - seat.drop
 
@@ -707,10 +758,11 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
 
   // Jewelry: hung on the head and neck bones once the person is in the
   // scene, placed from the head's size in its rest pose.
-  const jewels = useRef<{ done: boolean; made: THREE.Object3D[] }>({ done: false, made: [] })
+  const jewels = useRef<{ done: boolean; wait: number; made: THREE.Object3D[] }>({ done: false, wait: 0, made: [] })
   useEffect(() => {
     const j = jewels.current
     j.done = false
+    j.wait = 0
     return () => {
       for (const o of j.made) {
         o.parent?.remove(o)
@@ -724,6 +776,9 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   useFrame(() => {
     const j = jewels.current
     if (!jewelry || j.done || !root.parent) return
+    // The head's skinned bounds are only right once the skeleton has been
+    // drawn in its pose, so wait a few frames.
+    if (++j.wait < 3) return
     j.done = true
     const head = boneMap.get('Head')
     const neck = boneMap.get('Neck') ?? head
@@ -733,7 +788,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const box = new THREE.Box3().setFromObject(headMesh)
     const size = box.getSize(new THREE.Vector3())
     const c = box.getCenter(new THREE.Vector3())
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))
+    const rootQ = root.getWorldQuaternion(new THREE.Quaternion())
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rootQ)
     const gold = new THREE.MeshStandardMaterial({ color: jewelry, roughness: 0.2, metalness: 1 })
     const hang = (bone: THREE.Object3D, mesh: THREE.Mesh, at: THREE.Vector3, worldQ = new THREE.Quaternion()) => {
       bone.updateWorldMatrix(true, false)
@@ -750,8 +806,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       const ear = c.clone().addScaledVector(right, (s * size.x) / 2 * 0.93).add(new THREE.Vector3(0, -size.y * 0.18, 0))
       hang(head, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), gold), ear)
     }
-    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.06, c.z)
-    hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 - 0.35))
+    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.26, c.z)
+    hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, rootQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(SIDE, Math.PI / 2 - 0.35)))
   })
 
   // Longer or shorter legs move the feet; the person is lifted back onto
