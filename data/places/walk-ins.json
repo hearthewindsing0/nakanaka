@@ -106,7 +106,7 @@
       "floors": "1F of the Piramide building, door on the courtyard",
       "inside": "Burrito line (order, fillings, toppings, pay) with three staff, the kitchen and menu board, window seats, one table; terrace tables outside. Open 11:00–21:00, nobody inside after hours.",
       "code": "src/game/landmarks/Frijoles.tsx + src/game/interiors/frijoles.ts",
-      "start": "936.1,1046.9,14.91",
+      "start": "934.5,1055.8",
       "status": "pr",
       "pr": 120
     }
