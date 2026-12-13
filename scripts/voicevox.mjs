@@ -1,5 +1,6 @@
 // Talking to a VOICEVOX engine (voicevox.hiroshiba.jp) at VOICEVOX_URL
-// (default http://localhost:50021), for example:
+// (default http://localhost:50021; several, comma-separated, to voice
+// lines side by side: one engine says one line at a time), for example:
 //   docker run --rm -p 50021:50021 voicevox/voicevox_engine:cpu-latest
 // and ffmpeg for the MP3s.
 //
@@ -19,14 +20,15 @@
 import { spawn } from 'node:child_process'
 import { VOICES } from './voices.mjs'
 
-export const ENGINE = process.env.VOICEVOX_URL || 'http://localhost:50021'
+export const ENGINES = (process.env.VOICEVOX_URL || 'http://localhost:50021').split(',').map((u) => u.trim().replace(/\/$/, '')).filter(Boolean)
+export const ENGINE = ENGINES[0]
 /** A little slower than normal speech, for learners (the street lines). */
 export const SPEED = 0.92
 
-async function engine(path, init) {
+async function engine(path, init, base = ENGINE) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await fetch(`${ENGINE}${path}`, init)
+      const res = await fetch(`${base}${path}`, init)
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${await res.text()}`)
       return res
     } catch (e) {
@@ -74,22 +76,22 @@ function toMp3(wav) {
 
 /** The engine's breakdown of a line, before it is spoken. Its `kana` is
  *  how the engine will read it (katakana, ' after the accented syllable). */
-export async function query(id, text) {
-  return (await engine(`/audio_query?speaker=${id}&text=${encodeURIComponent(text)}`, { method: 'POST' })).json()
+export async function query(id, text, base = ENGINE) {
+  return (await engine(`/audio_query?speaker=${id}&text=${encodeURIComponent(text)}`, { method: 'POST' }, base)).json()
 }
 
-async function synth(id, q) {
-  const wav = Buffer.from(await (await engine(`/synthesis?speaker=${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) })).arrayBuffer())
+async function synth(id, q, base = ENGINE) {
+  const wav = Buffer.from(await (await engine(`/synthesis?speaker=${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) }, base)).arrayBuffer())
   return toMp3(wav)
 }
 
-/** One line as an MP3, plainly (the street lines). */
-export async function speak(id, text) {
-  const q = await query(id, text)
+/** One line as an MP3, plainly (the street lines), on the given engine. */
+export async function speak(id, text, base = ENGINE) {
+  const q = await query(id, text, base)
   q.speedScale = SPEED
   q.prePhonemeLength = 0.05
   q.postPhonemeLength = 0.15
-  return synth(id, q)
+  return synth(id, q, base)
 }
 
 // ---- Performed lines ----
