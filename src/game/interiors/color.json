@@ -30,6 +30,8 @@
     "vip": { "t": "VIP席", "en": "VIP seats", "n": "VIP席 (せき) are the red booths: a table comes with a bottle order (ボトル). 予約席 (よやくせき) means reserved." },
     "ladies": { "t": "レディース席", "en": "Ladies' seats", "n": "Seats kept for women, with security watching them. レディース is ladies, and 男性はご遠慮ください (だんせいはごえんりょください) means men, please keep out." },
     "toilet": { "t": "トイレ", "en": "Restroom", "n": "トイレ or お手洗い (おてあらい). 男性用 (だんせいよう) is men's and 女性用 (じょせいよう) women's." },
+    "men": { "t": "男性用", "en": "Men", "n": "男性 (だんせい) is men, 用 (よう) is for. Ask the way with トイレはどこですか？" },
+    "women": { "t": "女性用", "en": "Women", "n": "女性 (じょせい) is women. At peak there's a line (列, れつ) for the women's room: 並んでますか？ (ならんでますか, are you in line?)." },
     "cafe": { "t": "カフェ", "en": "Café", "n": "Before 22:00 this is a café and Italian dining room: パスタ, ピザ and cocktails under the zebra ceiling. ご予約ですか？ means do you have a booking?" },
     "terrace": { "t": "テラス席", "en": "Terrace seats", "n": "テラス席 (テラスせき) are outside seats. 外で飲みましょう (そとでのみましょう): let's drink outside." },
     "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is the way out. Clubs often say 再入場不可 (さいにゅうじょうふか): no re-entry once you leave." }

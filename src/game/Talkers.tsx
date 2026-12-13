@@ -6,7 +6,7 @@ import type { Avatar } from './avatar'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
 import { avatarFromLook, chatFace, MODELED_RANGE } from './people3d/mode'
-import { Person3D } from './people3d/Person3D'
+import { Person3D, type Dance } from './people3d/Person3D'
 import { isSpeaking } from './speech'
 import { talkLive, type Talk } from './talk'
 
@@ -142,6 +142,8 @@ interface PersonArgs {
   dress?: Partial<Avatar>
   /** Dressed up for a night's work: lipstick, heels, jewelry (modeled only). */
   glam?: boolean
+  /** Dancing now, and how (null while they stop to talk). */
+  dance?: () => Dance | null
   /** Flirting (a hostess at work; modeled only). */
   flirt?: boolean
 }
@@ -171,7 +173,7 @@ export function Person(props: PersonArgs) {
 /** Lipstick, black heels, gold trim. */
 const GLAM_PAINT = { lips: '#b3123f', shoes: '#0d0d0d', trim: '#d4af37' }
 
-function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt }: PersonArgs) {
+function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt, dance }: PersonArgs) {
   const dressKey = dress ? JSON.stringify(dress) : ''
   const avatar = useMemo(() => ({ ...avatarFromLook(look, female, id), ...dress }), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id, dressKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
@@ -181,8 +183,9 @@ function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt }: Per
       speed: st === 'walk' ? 1.3 : 0,
       talking: st === 'speak' && (!mine || isSpeaking()),
       stance: st === 'speak' ? ('Talk' as const) : ('Idle' as const),
-      expression: mine ? chatFace.expression : st === 'listen' ? ('happy' as const) : ('neutral' as const),
+      expression: mine ? chatFace.expression : st === 'listen' ? ('happy' as const) : dance?.() ? ('happy' as const) : ('neutral' as const),
       sit,
+      dance: dance?.() ?? null,
     }
   }
   return (
@@ -194,7 +197,7 @@ function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt }: Per
 
 /** One simple chibi person (character.ts), standing on the spot: talking hands when they speak, a nod
  *  when they listen, arms swinging when they walk. */
-function SimplePerson({ look, phase, rain, state, sit }: PersonArgs) {
+function SimplePerson({ look, phase, rain, state, sit, dance }: PersonArgs) {
   const body = useRef<THREE.Group>(null)
   const armL = useRef<THREE.Group>(null)
   const armR = useRef<THREE.Group>(null)
@@ -219,8 +222,11 @@ function SimplePerson({ look, phase, rain, state, sit }: PersonArgs) {
     // Talking hands and a bobbing head; the listener nods now and then; a
     // walker swings their arms and bobs with each step.
     const swing = Math.sin(time * 8.5) * 0.45
-    if (armR.current) armR.current.rotation.x = speaking ? -0.5 - Math.sin(time * 5) * 0.25 : walking ? swing : 0
-    if (armL.current) armL.current.rotation.x = speaking ? -0.2 - Math.sin(time * 3.3 + 1) * 0.15 : walking ? -swing : 0
+    const moves = dance?.()
+    // Far off, a dancer just throws their arms up on the beat.
+    const up = moves ? -2.5 - Math.max(0, Math.sin(time * 6.7 + moves.ph)) * 0.4 : 0
+    if (armR.current) armR.current.rotation.x = moves ? up : speaking ? -0.5 - Math.sin(time * 5) * 0.25 : walking ? swing : 0
+    if (armL.current) armL.current.rotation.x = moves ? (moves.style === 1 ? -0.3 : up) : speaking ? -0.2 - Math.sin(time * 3.3 + 1) * 0.15 : walking ? -swing : 0
     // Hands go with their arms.
     if (handL.current && armL.current) handL.current.rotation.x = armL.current.rotation.x
     if (handR.current && armR.current) handR.current.rotation.x = armR.current.rotation.x

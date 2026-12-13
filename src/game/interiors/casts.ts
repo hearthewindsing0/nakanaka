@@ -81,16 +81,18 @@ function starbucks(it: Interior): Figure[] {
 
 /** ColoR.: by day the café (a host at the door, a waiter, the café
  *  bartender, people on the sofas); from 22:00 the club: the doorman
- *  checking ID inside the door, reception taking the cover, bartenders, the
- *  DJ, and a crowd that grows through the night (colorCrowd), dancing on
- *  the floor and the platforms, ordering at the bar, round the high tables,
- *  in the VIP booths and the ladies' seats (watched by security), and
- *  feeding the lockers. Closed (nobody) 5:00 to 12:00. */
+ *  checking ID inside the door, reception taking the cover, bartenders down
+ *  the long bar, the DJ up on the riser, and a crowd that grows through the
+ *  night (colorCrowd): packed on the floor in front of the booth and up on
+ *  the platforms, two deep at the bar at peak, round the high tables, in
+ *  the VIP booths and the ladies' seats (watched by security), at the
+ *  restroom mirrors and in the line for the women's, and feeding the
+ *  lockers. Closed (nobody) 5:00 to 12:00. */
 function color(it: Interior, now: Date): Figure[] {
   const mode = colorMode(now)
   if (mode === 'closed') return []
   const plan = colorPlan(it.place)
-  const { room, lobby, split, dance } = plan
+  const { room, lobby, split, dance, wc, riser } = plan
   const D = room.b1
   const toMap = placeFrame(it.place)
   const black = (id: string, female: boolean) => uniform(id, '#17171b', female)
@@ -99,7 +101,7 @@ function color(it: Interior, now: Date): Figure[] {
   const bar = plan.boxes.find((b) => b.kind === 'bar')!
   const cafebar = plan.boxes.find((b) => b.kind === 'cafebar')!
   const sofas = plan.seats.filter((s) => s.zone === 'cafe')
-  const spots: (Spot & { sit?: boolean; dance?: boolean })[] = []
+  const spots: ColorSpot[] = []
   if (mode === 'cafe') {
     spots.push(
       { key: 'host', at: [1.4, 1.8], to: [0, 0], role: 'colorStaff', female: true, look: black, job: J('the host who seats café guests') },
@@ -112,90 +114,119 @@ function color(it: Interior, now: Date): Figure[] {
   }
   const c = colorCrowd(now)
   const rnd = seeded(hashId(`color:${Math.round(c * 4)}`))
-  // Dressed to go out: no backpacks, no grey hair, club colors.
-  const CLUB = ['#0d0d10', '#0d0d10', '#f4f4f6', '#b0124f', '#e8b04a', '#1d4ed8', '#7e22ce', '#dc2626', '#111827']
+  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5
+  // Dressed to go out: no backpacks, no grey hair, club colors; dresses and
+  // skirts, shirts and jackets, no caps; some of the women made up.
+  const CLUB = ['#0d0d10', '#0d0d10', '#f4f4f6', '#b0124f', '#e8b04a', '#1d4ed8', '#7e22ce', '#dc2626', '#111827', '#c0c4cc']
   const clubLook = (id: string, female: boolean): Look => {
     const l = guestLook(id, female)
     const h = hashId(`${id}:club`)
     return { ...l, backpack: false, shirt: CLUB[h % CLUB.length], pants: female && h % 3 === 0 ? CLUB[(h >> 3) % CLUB.length] : l.pants, hair: l.hair === '#b8b2a8' ? '#2a211c' : l.hair }
   }
+  const out_ = (key: string, female: boolean): Pick<ColorSpot, 'dress' | 'glam'> => {
+    const h = hashId(`${it.id}:${key}:out`)
+    const top = CLUB[h % CLUB.length]
+    if (female) return { dress: { outfit: h % 3 === 0 ? 'skirt' : 'dress', top, bottom: h % 3 === 0 ? '#0d0d10' : top, hat: 'none', glasses: 'none', backpack: false }, glam: h % 2 === 0 }
+    return { dress: { outfit: (['shirt', 'tee', 'jacket', 'shirt'] as const)[(h >> 2) % 4], top, bottom: (h >> 4) % 3 ? '#15161a' : '#2b3a55', hat: 'none', backpack: false, glasses: (h >> 6) % 7 ? 'none' : 'square' } }
+  }
+  const guest = (s: Omit<ColorSpot, 'role' | 'look'>): ColorSpot => ({ ...s, role: 'clubber', look: clubLook, ...out_(s.key, s.female) })
   // Staff.
   spots.push(
     { key: 'doorman', at: [-1.9, 1.2], to: [0, -2], role: 'bouncer', female: false, look: (id, f) => ({ ...uniform(id, '#0e0e10', f), height: 1.08 }) },
     { key: 'reception', at: [lobby.a0 + 1.0, lobby.b - 0.3], to: [lobby.a0 + 1.0, 0], role: 'colorStaff', female: true, look: black, job: J('the woman at reception (受付) who takes the cover charge, hands out drink tickets and sells locker coins') },
-    { key: 'dj', at: [plan.boxes.find((b) => b.kind === 'dj')!.a, D - 0.35], to: [plan.boxes.find((b) => b.kind === 'dj')!.a, 0], role: 'dj', female: false },
   )
-  const bartenders = c > 0.6 ? 3 : 2
+  const bartenders = c > 0.75 ? 4 : c > 0.4 ? 3 : 2
   for (let i = 0; i < bartenders; i++) {
     const b = bar.b - bar.hb + ((i + 0.5) / bartenders) * bar.hb * 2
-    spots.push({ key: `bartender-${i}`, at: [room.a0 + 1.05, b], to: [room.a1, b], role: 'colorStaff', female: i === 1, look: black, job: J('a club bartender known for bottle tricks') })
+    spots.push({ key: `bartender-${i}`, at: [room.a0 + 1.05, b], to: [room.a1, b], role: 'colorStaff', female: i % 2 === 1, look: black, job: J('a club bartender known for bottle tricks, pouring as fast as you can') })
   }
   if (c >= 0.5) {
     const ladies = plan.seats.find((s) => s.zone === 'ladies')
     if (ladies) spots.push({ key: 'security', at: [ladies.at[0] - 1.9, ladies.at[1] + 0.6], to: [ladies.at[0], ladies.at[1]], role: 'bouncer', female: false, look: (id, f) => ({ ...uniform(id, '#0e0e10', f), height: 1.06 }) })
   }
-  // The floor: friends in twos and threes, mostly facing the booth.
-  const dancers = Math.round(4 + 14 * c)
-  const djA = plan.boxes.find((b) => b.kind === 'dj')!.a
+  // The floor: packed toward the booth, friends in twos and threes.
+  const djA = riser.a
+  const dancers = Math.round(6 + 28 * c)
   const taken: [number, number][] = []
-  for (let i = 0, tries = 0; i < dancers && tries < 200; tries++) {
-    const a = dance.a0 + 0.5 + rnd() * (dance.a1 - dance.a0 - 1)
-    const b = dance.b0 + 0.3 + rnd() * (dance.b1 - dance.b0 - 0.6)
-    if (taken.some(([x, y]) => Math.hypot(x - a, y - b) < 1.0)) continue
+  for (let i = 0, tries = 0; i < dancers && tries < 400; tries++) {
+    const a = Math.min(dance.a1 - 0.4, Math.max(dance.a0 + 0.4, djA + gauss() * 7.5))
+    const b = Math.max(dance.b0 + 0.3, dance.b1 - Math.abs(gauss()) * (dance.b1 - dance.b0) * 0.9)
+    if (taken.some(([x, y]) => Math.hypot(x - a, y - b) < 0.75)) continue
     taken.push([a, b])
     const group = `floor-${Math.floor(i / 3)}`
-    const face: [number, number] = rnd() < 0.7 ? [djA, D] : [taken[Math.max(0, i - 1)][0], taken[Math.max(0, i - 1)][1] + 0.01]
-    spots.push({ key: `dancer-${i}`, at: [a, b], to: face, role: 'clubber', female: rnd() < 0.6, group, dance: true, look: clubLook })
+    const face: [number, number] = rnd() < 0.75 ? [djA, D] : [taken[Math.max(0, i - 1)][0], taken[Math.max(0, i - 1)][1] + 0.01]
+    spots.push(guest({ key: `dancer-${i}`, at: [a, b], to: face, female: rnd() < 0.6, group, dance: true }))
     i++
   }
-  // At the bar, ordering.
-  const atBar = c > 0.6 ? 3 : c > 0.25 ? 2 : 1
+  // At the bar, ordering, and two deep at peak.
+  const front = bar.a + bar.ha + 0.5
+  const atBar = 1 + Math.round(5 * c)
   for (let i = 0; i < atBar; i++) {
-    const b = bar.b - bar.hb + 1 + i * 1.3
-    spots.push({ key: `bar-${i}`, at: [bar.a + bar.ha + 0.5, b], to: [bar.a, b], role: 'clubber', female: i % 2 === 0, group: i < 2 ? 'bar-pair' : undefined, look: clubLook })
+    const b = bar.b - bar.hb + 0.8 + (i * (bar.hb * 2 - 1.6)) / Math.max(1, atBar - 1)
+    spots.push(guest({ key: `bar-${i}`, at: [front, b], to: [bar.a, b], female: i % 2 === 0, group: `bar-${Math.floor(i / 2)}` }))
+    if (c > 0.7 && i % 2 === 1) spots.push(guest({ key: `bar-${i}-back`, at: [front + 0.75, b - 0.4], to: [bar.a, b], female: i % 4 === 1, group: `bar-${Math.floor(i / 2)}` }))
   }
   // Round the high tables.
   const highs = plan.boxes.filter((b) => b.kind === 'high' && b.b > split)
   highs.slice(0, c > 0.5 ? 3 : 1).forEach((h, i) => {
-    spots.push({ key: `table-${i}-a`, at: [h.a + 0.8, h.b], to: [h.a, h.b], role: 'clubber', female: true, group: `table-${i}`, look: clubLook })
-    spots.push({ key: `table-${i}-b`, at: [h.a - 0.8, h.b + 0.3], to: [h.a, h.b], role: 'clubber', female: false, group: `table-${i}`, look: clubLook })
+    spots.push(guest({ key: `table-${i}-a`, at: [h.a + 0.8, h.b], to: [h.a, h.b], female: true, group: `table-${i}` }))
+    spots.push(guest({ key: `table-${i}-b`, at: [h.a - 0.8, h.b + 0.3], to: [h.a, h.b], female: false, group: `table-${i}` }))
   })
   // VIP booths and the ladies' seats.
   if (c >= 0.3) {
     plan.seats
       .filter((s) => s.zone === 'vip')
       .slice(0, c > 0.7 ? 4 : 2)
-      .forEach((s, i) => spots.push({ key: `vip-${i}`, at: s.at, to: s.to, role: 'clubber', female: i % 2 === 1, group: `vip-${Math.floor(i / 2)}`, sit: true, look: clubLook }))
+      .forEach((s, i) => spots.push(guest({ key: `vip-${i}`, at: s.at, to: s.to, female: i % 2 === 1, group: `vip-${Math.floor(i / 2)}`, sit: true })))
   }
-  if (c >= 0.5) plan.seats.filter((s) => s.zone === 'ladies').forEach((s, i) => spots.push({ key: `ladies-${i}`, at: s.at, to: s.to, role: 'clubber', female: true, group: 'ladies', sit: true, look: clubLook }))
+  if (c >= 0.5) plan.seats.filter((s) => s.zone === 'ladies').forEach((s, i) => spots.push(guest({ key: `ladies-${i}`, at: s.at, to: s.to, female: true, group: 'ladies', sit: true })))
   // The café front becomes the lounge: a couple on a sofa.
-  sofas.slice(0, 2).forEach((s, i) => spots.push({ key: `lounge-${i}`, at: s.at, to: s.to, role: 'clubber', female: i === 0, group: 'lounge', sit: true, look: clubLook }))
+  sofas.slice(0, 2).forEach((s, i) => spots.push(guest({ key: `lounge-${i}`, at: s.at, to: s.to, female: i === 0, group: 'lounge', sit: true })))
   // The lobby: someone paying, someone at the lockers.
   if (c >= 0.2) {
-    spots.push({ key: 'paying', at: [lobby.a0 + 1.0, lobby.b - 1.75], to: [lobby.a0 + 1.0, lobby.b], role: 'clubber', female: false, look: clubLook })
-    spots.push({ key: 'lockers', at: [lobby.a1 - 1.1, 2.4], to: [lobby.a1, 2.4], role: 'clubber', female: true, look: clubLook })
+    spots.push(guest({ key: 'paying', at: [lobby.a0 + 1.0, lobby.b - 1.75], to: [lobby.a0 + 1.0, lobby.b], female: false }))
+    spots.push(guest({ key: 'lockers', at: [lobby.a1 - 1.1, 2.4], to: [lobby.a1, 2.4], female: true }))
   }
+  // The restrooms: someone at the men's sink, two friends redoing their
+  // makeup at the women's mirror, and at peak the line outside the women's.
+  if (c >= 0.3) {
+    const sinkM = plan.boxes.find((b) => b.kind === 'sink' && b.a < wc.mid)
+    const sinkW = plan.boxes.find((b) => b.kind === 'sink' && b.a > wc.mid)
+    if (sinkM) spots.push(guest({ key: 'wc-men', at: [sinkM.a - 0.75, sinkM.b], to: [wc.mid, sinkM.b], female: false }))
+    if (sinkW)
+      for (const [k, d] of [[0, -0.35], [1, 0.4]] as const) spots.push(guest({ key: `wc-mirror-${k}`, at: [sinkW.a - 0.75, sinkW.b + d], to: [wc.a1, sinkW.b + d], female: true, group: 'mirror' }))
+  }
+  if (c >= 0.6)
+    for (let i = 0; i < (c > 0.85 ? 3 : 2); i++) spots.push(guest({ key: `wc-line-${i}`, at: [wc.womenDoor[1] + 0.35 + i * 0.7, wc.b0 - 0.5], to: [wc.womenDoor[0], wc.b0], female: true, group: 'wc-line' }))
   const out = finish(it, spots, toMap)
-  // Up on the platforms either side of the booth, once it's busy.
-  if (c >= 0.5)
+  // Up on the riser, the DJ; up on the platforms either side, once it's busy.
+  const up = (key: string, a: number, b: number, h: number, female: boolean, extra: Partial<Figure>) => {
+    const [x, y] = toMap(a, b)
+    const [tx, ty] = toMap(a, 0)
+    out.push({ key, x, y, z: it.z + h, fx: tx - x, fy: ty - y, look: clubLook(`${it.id}:${key}`, female), role: 'clubber', female, ...extra })
+  }
+  up('dj', djA, D - 1.25, riser.h, false, { role: 'dj', dance: 3, dress: { outfit: 'tee', top: '#0d0d10', bottom: '#0d0d10', hat: 'cap', accent: '#0d0d10', backpack: false } })
+  if (c >= 0.4)
     plan.boxes
       .filter((b) => b.kind === 'platform')
-      .slice(0, c > 0.8 ? 2 : 1)
       .forEach((p, i) => {
-        const key = `platform-${i}`
-        const [x, y] = toMap(p.a + (i ? -0.5 : 0.5), p.b)
-        const [tx, ty] = toMap(p.a, 0)
-        const female = i === 0
-        out.push({ key, x, y, z: it.z + p.h, fx: tx - x, fy: ty - y, look: clubLook(`${it.id}:${key}`, female), role: 'clubber', female, dance: true })
+        const n = c > 0.8 ? 2 : 1
+        for (let k = 0; k < n; k++) {
+          const key = `platform-${i}-${k}`
+          const female = (i + k) % 2 === 0
+          up(key, p.a + (n === 1 ? 0 : k ? 0.6 : -0.6), p.b, p.h, female, { dance: true, ...out_(key, female) })
+        }
       })
   return out
 }
 
+type ColorSpot = Spot & { sit?: boolean; dance?: boolean | number; dress?: Figure['dress']; glam?: boolean }
+
 /** Spots to figures, keeping who's sitting and who's dancing. */
-function finish(it: Interior, spots: (Spot & { sit?: boolean; dance?: boolean })[], toMap: (a: number, b: number) => [number, number]) {
+function finish(it: Interior, spots: ColorSpot[], toMap: (a: number, b: number) => [number, number]) {
   return place(it, spots, toMap).map((f) => {
     const s = spots.find((x) => x.key === f.key)
-    return { ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.dance ? { dance: true } : {}), ...(s?.job ? { job: s.job } : {}) }
+    return { ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.dance ? { dance: s.dance } : {}), ...(s?.job ? { job: s.job } : {}), ...(s?.dress ? { dress: s.dress } : {}), ...(s?.glam ? { glam: true } : {}) }
   })
 }
 
