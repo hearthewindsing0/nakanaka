@@ -207,10 +207,10 @@ function teacherJob(c: SchoolClass, now: Date) {
  *  in Roppongi's foreigner clubs), in cocktail dresses, on the tallest
  *  grown-up builds. */
 const HOSTESSES: Record<string, { who: NonNullable<Figure['who']>; dress: Figure['dress'] }> = {
-  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#c0134f', bottom: '#c0134f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414' } },
-  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#111111', bottom: '#111111', body: 'tall-elegant', height: 'tall', hair: 'long', hairColor: '#d9c08a' } },
-  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#e6b422', bottom: '#e6b422', body: 'slim-model', height: 'tall', hair: 'ponytail', hairColor: '#3b2a20' } },
-  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#5b2a86', bottom: '#5b2a86', body: 'slim-model', height: 'tall', hair: 'bob', hairColor: '#4a3426' } },
+  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414' } },
+  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f' } },
+  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#3b2a20' } },
+  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#6b3a22' } },
 }
 
 /** Kamasutra (4F): open 8 pm to 5 am. A black-suited man at the register,
@@ -234,7 +234,7 @@ function kamasutra(it: Interior, now: Date): Figure[] {
     return { key, x, y, z, fx: tx - x, fy: ty - y, look: guestLook(`${it.id}:${key}`, female), role, female, ...extra }
   }
   const hostess = (key: keyof typeof HOSTESSES, at: [number, number], to: [number, number], extra: Partial<Figure> = {}) =>
-    fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
+    fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, glam: true, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
   const host = plan.host
   const counter = plan.counter
   out.push(fig('kurofuku', [host.a, host.b + 0.6], [host.a, 3], 'clubStaff', false, { look: black(`${it.id}:kurofuku`, false), dress: suit }))
@@ -264,7 +264,7 @@ function kamasutra(it: Interior, now: Date): Figure[] {
   out.push(hostess('camila', [A(1.0), 2.0], [0, 3.0]))
   // At the bar: a regular, standing, and Maria working on him.
   out.push(fig('regular', [counter.a - A(0.5), counter.b - 0.75], [counter.a - A(0.5), counter.b], 'clubGuest', false, { group: 'bar' }))
-  out.push(fig('maria', [counter.a + A(0.3), counter.b - 0.8], [counter.a - A(0.5), counter.b - 0.75], 'hostess', true, { who: HOSTESSES.maria.who, dress: HOSTESSES.maria.dress, look: { ...guestLook(`${it.id}:maria`, true), longHair: true, height: 1.05 }, group: 'bar' }))
+  out.push(fig('maria', [counter.a + A(0.3), counter.b - 0.8], [counter.a - A(0.5), counter.b - 0.75], 'hostess', true, { who: HOSTESSES.maria.who, dress: HOSTESSES.maria.dress, glam: true, look: { ...guestLook(`${it.id}:maria`, true), longHair: true, height: 1.05 }, group: 'bar' }))
   return out
 }
 

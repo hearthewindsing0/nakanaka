@@ -29,6 +29,8 @@ export interface Figure {
   sit?: boolean
   /** Dressed for work, over the look's own clothes (a club's hostesses). */
   dress?: Partial<Avatar>
+  /** Dressed up for a night's work: lipstick, heels, jewelry. */
+  glam?: boolean
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */

@@ -140,6 +140,8 @@ interface PersonArgs {
   sit?: boolean
   /** Work clothes and build, over what the look picks (modeled only). */
   dress?: Partial<Avatar>
+  /** Dressed up for a night's work: lipstick, heels, jewelry (modeled only). */
+  glam?: boolean
 }
 
 /** One person: a modeled person near the player (people3d/), the simple
@@ -164,7 +166,10 @@ export function Person(props: PersonArgs) {
   return <group ref={here}>{near ? <ModeledPerson {...props} /> : <SimplePerson {...props} />}</group>
 }
 
-function ModeledPerson({ look, state, id, female, sit, dress }: PersonArgs) {
+/** Lipstick, black heels, gold trim. */
+const GLAM_PAINT = { lips: '#b3123f', shoes: '#0d0d0d', trim: '#d4af37' }
+
+function ModeledPerson({ look, state, id, female, sit, dress, glam }: PersonArgs) {
   const dressKey = dress ? JSON.stringify(dress) : ''
   const avatar = useMemo(() => ({ ...avatarFromLook(look, female, id), ...dress }), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id, dressKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
@@ -180,7 +185,7 @@ function ModeledPerson({ look, state, id, female, sit, dress }: PersonArgs) {
   }
   return (
     <Suspense fallback={null}>
-      <Person3D avatar={avatar} drive={drive} />
+      <Person3D avatar={avatar} drive={drive} {...(glam ? { paint: GLAM_PAINT, jewelry: '#e8c766' } : {})} />
     </Suspense>
   )
 }
