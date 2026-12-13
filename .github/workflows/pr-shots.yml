@@ -27,7 +27,7 @@ jobs:
       - name: Shoot
         working-directory: ${{ github.workspace }}
         env:
-          SPOTS: 'day-wide|&at=772,770&time=13:00&dist=55&yaw=60;day-front|&at=778,775&time=13:00&dist=22&yaw=80;terrace|&at=842,795&time=15:00&dist=20&yaw=250;night|&at=772,770&time=19:30&dist=45&yaw=60'
+          SPOTS: 'street-side|&at=786,772&time=13:00&dist=30&yaw=240;street-side-2|&at=786,772&time=13:00&dist=30&yaw=200;close-door|&at=790,770&time=13:00&dist=16&yaw=240;terrace|&at=835,800&time=15:00&dist=24&yaw=150;night|&at=786,772&time=19:30&dist=30&yaw=240'
         run: node /tmp/pw/shoot.mjs
       - run: tail -40 /tmp/vite.log
         if: always()
