@@ -81,6 +81,20 @@
       "code": "src/game/landmarks/Ujs.tsx + src/game/interiors/ujs.ts",
       "start": "1400.0,1167.2&yaw=270",
       "status": "live"
+    },
+    {
+      "id": "brewdog",
+      "area": "roppongi",
+      "ja": "ブリュードッグ 六本木",
+      "en": "BrewDog Roppongi",
+      "kind": "bar",
+      "landmark": "brewdog",
+      "floors": "1F (glass front with a wooden deck)",
+      "inside": "As it was in the mid-2010s (closed 28 Dec 2025): long brick bar with 20 taps and the June 2014 plank beer list, booths, red Chesterfield, cinema seats, back room under the LOVE HOPS neon; bartenders and customers to talk to, busier later in the evening.",
+      "code": "src/game/landmarks/BrewDog.tsx + src/game/interiors/brewdog.ts",
+      "start": "1118.3,1106.6&yaw=90",
+      "status": "pr",
+      "pr": 124
     }
   ]
 }
