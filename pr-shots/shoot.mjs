@@ -38,11 +38,7 @@ if (door) {
   const yaw = Math.round(((Math.atan2(-uy, ux) * 180) / Math.PI + 360) % 360)
   for (const [name, a, b, y, t] of [
     ['inside-1', 0, 4, 0, '15:00'],
-    ['inside-2', 3, 8, 90, '15:00'],
-    ['inside-3', -4, 6, 180, '15:00'],
-    ['inside-4', 0, 9, 270, '15:00'],
-    ['inside-night', 0, 6, 45, '23:00'],
-    ['inside-morning', 2, 12, 135, '08:30'],
+    ['inside-signs', 0, 6, 180, '15:00'],
   ])
     await shot(name, `&at=${at(a, b)}&time=${t}&dist=13&yaw=${(yaw + y) % 360}`)
 }

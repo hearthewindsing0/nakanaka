@@ -190,8 +190,9 @@ function signTex(t: string, en: string) {
     c.textBaseline = 'middle'
     c.font = `700 ${t.length > 7 ? 46 : 64}px ${GOTHIC}`
     c.fillText(t, 256, 72)
-    c.font = `500 28px ${FUTURA}`
-    c.fillText(en.toUpperCase().split('').join(' '), 256, 138)
+    const label = en.length > 14 ? en.toUpperCase() : en.toUpperCase().split('').join(' ')
+    c.font = `500 ${en.length > 18 ? 24 : 28}px ${FUTURA}`
+    c.fillText(label, 256, 138, 470)
   })
 }
 
@@ -253,7 +254,7 @@ export function TSiteRoom({ it }: { it: Interior }) {
       spines: Object.fromEntries(Object.entries(tex.spines).map(([k, t]) => [k, lit(t)])) as Record<string, THREE.MeshLambertMaterial>,
       mags: tex.mags.map(lit),
       tops: tex.tops.map((t) => (t ? lit(t) : null)),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
+      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map })),
     }
   }, [tex, room])
   useEffect(
@@ -450,11 +451,18 @@ export function TSiteRoom({ it }: { it: Interior }) {
         ),
       )}
       {plan.boxes.map(box)}
-      {/* Genre signs hung over the shelves, tilted up to read from above. */}
+      {/* Genre signs hung over the shelves: a card on wires, the same on
+          both faces, leaning a little so it reads from the camera above. */}
       {plan.signs.map(([, a, b], i) => (
-        <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-          <planeGeometry args={[1.5, 0.52]} />
-        </mesh>
+        <group key={i} position={[a, WALL_H + 0.1, b]}>
+          {[0, Math.PI].map((ry) => (
+            <group key={ry} rotation-y={ry}>
+              <mesh rotation-x={-0.25} material={mats.signs[i]}>
+                <planeGeometry args={[1.5, 0.52]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
       ))}
       {/* Downlights: small warm discs, and the light they give. */}
       {lights.map(([a, b], i) => (
