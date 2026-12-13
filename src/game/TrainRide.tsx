@@ -37,7 +37,8 @@ const PAST = 30
  *  which way its doors run (as Stations.tsx lays them out). */
 function useHibiya(ug: Underground) {
   return useMemo(() => {
-    const station = ug.stations.find((s) => s.line.ref[0] === 'H') ?? null
+    // Roppongi only, for now: the ride's timetable starts there.
+    const station = ug.stations.find((s) => s.id === HIBIYA[ROPPONGI].ref) ?? null
     if (!station) return null
     const frames = platformFrames(station)
     const home = (track: number) => {

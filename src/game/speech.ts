@@ -66,7 +66,13 @@ const ERRORS: Record<string, string> = {
  */
 const LATE_MS = 350
 
-export function useListen(heard: (text: string) => void) {
+/**
+ * `take` (optional): offered each recorded turn first, with the browser's
+ * words so far. Returning true means it will have the recording heard
+ * itself (the game's AI takes it with the reply request, one trip instead
+ * of two: worker/npc-reply.ts), so `heard` isn't called for that turn.
+ */
+export function useListen(heard: (text: string) => void, take?: (clip: Blob, words: string) => boolean) {
   const scribe = useQuery(hearOnQuery()).data === true && canRecord()
   const [listening, setListening] = useState(false)
   const [hearing, setHearing] = useState(false)
@@ -77,6 +83,8 @@ export function useListen(heard: (text: string) => void) {
   const mid = useRef('')
   const heardRef = useRef(heard)
   heardRef.current = heard
+  const takeRef = useRef(take)
+  takeRef.current = take
   /** This turn's words were handed on already (once per turn). */
   const sent = useRef(true)
   const late = useRef(0)
@@ -106,9 +114,20 @@ export function useListen(heard: (text: string) => void) {
     setHearing(true)
     setInterim(text)
     void t.done
-      .then((clip) => (clip ? hearClip(clip) : ''))
+      .then((clip) => {
+        // Taken with the reply: nothing more to do here.
+        if (clip && clip.size >= MIN_CLIP && takeRef.current?.(clip, text)) {
+          if (--waiting.current === 0) {
+            setHearing(false)
+            setInterim('')
+          }
+          return null
+        }
+        return clip ? hearClip(clip) : ''
+      })
       .catch(() => '')
       .then((better) => {
+        if (better === null) return
         if (--waiting.current === 0) {
           setHearing(false)
           setInterim('')
@@ -335,7 +354,7 @@ function systemVoice(text: string, p: LifePerson | null, onEnd?: () => void, slo
   const female = p?.gender?.startsWith('f')
   const age = p?.age ?? 35
   u.pitch = Math.min(2, Math.max(0.1, (female ? 1.25 : 0.75) + (age < 25 ? 0.15 : age > 60 ? -0.15 : 0)))
-  u.rate = (age > 60 ? 0.9 : age < 25 ? 1.1 : 1) * (slow ? 0.72 : 1)
+  u.rate = (age > 60 ? 0.9 : age < 25 ? 1.1 : 1) * (slow ? 0.6 : 1)
   const all = speechSynthesis.getVoices()
   voiceLog?.(`system voice: ${v?.name ?? 'none'} (${all.filter((x) => x.lang.startsWith('ja')).length} ja of ${all.length}) "${text.slice(0, 12)}"`)
   u.onstart = () => voiceLog?.('system voice started')

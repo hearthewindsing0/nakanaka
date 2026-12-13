@@ -2,7 +2,9 @@
 // [voice, text] pairs: the passers-by's stock lines (src/game/passersby.ts,
 // each bank in the voices that can say it) and the "say that again" lines
 // (src/game/intent.ts) and the "you again" greetings (src/game/bonds.ts)
-// in every voice, and each written person's own
+// in every voice, the language school's lessons (src/game/lessons/), the
+// taxi drivers' lines (src/game/taxi/lines.ts), and
+// each written person's own
 // approach lines (public/life/<area>/people.json) in theirs. Also the
 // Hibiya Line's announcements (src/game/hibiya.ts) in the announcer's voice
 // and what people say in the small moments on the train (ride-moments.ts).
@@ -17,6 +19,8 @@ import { AGAIN } from '../src/game/bonds.ts'
 import { ENGLISH_LINES } from '../src/game/english.ts'
 import { ANNOUNCER, allAnnouncements } from '../src/game/hibiya.ts'
 import { momentLines } from '../src/game/ride-moments.ts'
+import { lessonLines } from '../src/game/lessons/index.ts'
+import { taxiLines } from '../src/game/taxi/lines.ts'
 import { AREA } from './area.mjs'
 import { VOICES } from './voices.mjs'
 
@@ -38,6 +42,10 @@ export async function streetLines({ english = false } = {}) {
     if (english) add(ANNOUNCER, a.en)
   }
   for (const [voice, text] of momentLines()) add(voice, text)
+  // The language school's lessons, in each teacher's and student's voice.
+  for (const [voice, text] of lessonLines()) add(voice, text)
+  // The taxi drivers (and the car navigation), each in their own voice.
+  for (const [voice, text] of taxiLines()) add(voice, text)
   const people = `public/life/${AREA.id}/people.json`
   if (existsSync(people)) {
     for (const p of JSON.parse(await readFile(people, 'utf8')).people) {

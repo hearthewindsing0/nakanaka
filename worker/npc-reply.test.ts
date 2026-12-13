@@ -3,45 +3,8 @@ import { forgetCast, modelRequest, npcReply, spokenSoFar, type AiEnv } from './n
 import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
+import { fakeDb } from './test-db'
 import type { ReplyRequest } from '../src/game/npc-prompt'
-
-/** A D1 stand-in for the usage table: take (INSERT ... RETURNING), count
- *  (SELECT) and give back (UPDATE), one at a time or in a batch. Counts
- *  the trips the Worker makes. */
-function fakeDb() {
-  const rows = new Map<string, number>()
-  const db = {
-    rows,
-    trips: 0,
-    prepare(sql: string) {
-      return {
-        bind: (...args: unknown[]) => ({
-          sql,
-          args,
-          run: () => (db.trips++, Promise.resolve(exec(sql, args))),
-          first: () => (db.trips++, Promise.resolve(exec(sql, args)[0] ?? null)),
-        }),
-      }
-    },
-    batch: (stmts: { sql: string; args: unknown[] }[]) => (db.trips++, Promise.resolve(stmts.map((s) => ({ results: exec(s.sql, s.args) })))),
-  }
-  function exec(sql: string, args: unknown[]): { calls: number }[] {
-    const k = `${args[0]}|${args[1]}`
-    const n = rows.get(k) ?? 0
-    if (sql.startsWith('INSERT')) {
-      if (rows.has(k) && n >= (args[2] as number)) return []
-      rows.set(k, n + 1)
-      return [{ calls: n + 1 }]
-    }
-    if (sql.startsWith('UPDATE')) {
-      rows.set(k, Math.max(0, n - 1))
-      return []
-    }
-    if (sql.startsWith('SELECT calls')) return rows.has(k) ? [{ calls: n }] : []
-    return []
-  }
-  return db
-}
 
 /** An R2 stand-in. */
 function fakeR2(files: Record<string, string> = {}) {
@@ -172,7 +135,7 @@ describe('a live reply', () => {
     })
   }
 
-  function setup(waitForVoice = false) {
+  function setup(waitForVoice = false, scribe = 'はい、初めてです。') {
     const sentToModel: { system: { cache_control?: unknown }[] }[] = []
     let voiced: () => void = () => {}
     const voicing = new Promise<void>((ok) => (voiced = ok))
@@ -182,6 +145,7 @@ describe('a live reply', () => {
         sentToModel.push(JSON.parse(String(init?.body ?? (await (input as Request).text()))))
         return new Response(modelStream(JSON.stringify(answer), waitForVoice ? voicing : Promise.resolve()), { headers: { 'content-type': 'text/event-stream' } })
       }
+      if (url.includes('speech-to-text')) return Response.json({ text: scribe })
       if (url.includes('elevenlabs.io')) {
         voiced()
         return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'audio/mpeg' } })
@@ -239,6 +203,31 @@ describe('a live reply', () => {
     expect(events[1].reply).toMatchObject({ ja: 'いいですね！', en: 'Nice!' })
     expect(Object.keys(events[1].timing!)).toContain('first-line')
     expect(events[1].allowance!.left).toBe(29)
+  })
+
+  it('hears a recorded turn on the way: one trip for the game', async () => {
+    const { post, sentToModel } = setup(true)
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ stream: true, turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm;codecs=opus' })
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; text?: string; heard?: string })
+    expect(events.map((e) => e.type)).toEqual(['heard', 'line', 'done'])
+    expect(events[0].text).toBe('はい、初めてです。')
+    expect(events[2].heard).toBe('はい、初めてです。')
+    // The model answered what Scribe heard, not the placeholder.
+    const sent = sentToModel[0] as unknown as { messages: { role: string; content: string | { text: string }[] }[] }
+    const last = sent.messages.filter((m) => m.role === 'user').at(-1)!
+    expect(Array.isArray(last.content) ? last.content[0].text : last.content).toBe('はい、初めてです。')
+  })
+
+  it('says so when the recording had nothing in it, and uses nothing up', async () => {
+    const { post, db } = setup(false, '')
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
+    expect(res.status).toBe(422)
+    expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
   })
 
   it('knows when what they say is fully written', () => {

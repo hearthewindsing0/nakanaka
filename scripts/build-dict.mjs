@@ -61,6 +61,13 @@ for (const f of ['antnbee', 'donki', 'nact', 'starbucks', 'ujs']) {
   for (const t of it.sizes ?? []) add(t)
   if (it.board) for (const t of [it.board.title, it.board.homework, ...it.board.lines.map((l) => l[0]), ...it.board.words.map((w) => w[0])]) add(t)
 }
+// The language school's lessons (src/game/lessons/).
+for (const f of ['n5', 'n4', 'n3', 'n2n1']) {
+  for (const l of JSON.parse(await readFile(`src/game/lessons/${f}.json`, 'utf8')).lessons) {
+    for (const t of [l.title, l.point, l.board.title, ...l.board.lines.map((x) => x[0]), ...l.board.words.map((w) => w[0])]) add(t)
+    for (const st of l.steps) for (const t of [st.ja, st.right?.ja, st.wrong?.ja, ...(st.ask ?? []).map((a) => a.ja)]) if (t) add(t.replace(/\{[a-zA-Z]+\}/g, ''))
+  }
+}
 for (const t of ['営業中', '準備中', '本日', '本日定休日', '24時間営業']) add(t)
 // What people say at the talking spots (scripts/fetch-conversations.mjs).
 const talkFile = `public/talk/${AREA.id}.json`

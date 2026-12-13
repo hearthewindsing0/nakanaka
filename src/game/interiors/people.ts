@@ -23,7 +23,7 @@ export interface Figure {
   /** Their job, where it isn't the role's usual one. */
   job?: string
   /** Who they are, where it's set (the language school's students). */
-  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string }
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
 }

@@ -93,7 +93,7 @@ export const input = {
   /** Unit vector in map terms (x right, y down on the unturned map), after
    *  turning screen directions by the camera's yaw. Zero when idle. */
   vector(): [number, number] {
-    if (inputLock.on) return [0, 0]
+    if (inputLock.on || rideView.on) return [0, 0]
     let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
     let y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0)
     let len = Math.hypot(x, y)
@@ -114,3 +114,10 @@ export const input = {
  *  arrival scene; `done` is called at the end. `heading` is which way the
  *  player faces when they first appear. */
 export const autopilot: { path: [number, number][]; done?: () => void; heading?: number } = { path: [] }
+
+/** Riding in a taxi (taxi/): the camera sits in the back seat, where the
+ *  passenger's eyes are, and looks out ahead past the driver. `amount`
+ *  eases from 0 (the usual view) to 1 (in the seat); Player.tsx drives it.
+ *  `base` is the view's yaw when you got in: turning the view (Q/E, a
+ *  drag, a twist) from there looks round the cab, out of the side windows. */
+export const rideView = { on: false, amount: 0, base: 0 }

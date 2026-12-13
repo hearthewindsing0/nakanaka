@@ -405,7 +405,7 @@ export const TEACHER: Bank = {
   greet: [
     L('こんにちは。見学ですか？どうぞ、入ってください。', 'Hello. Are you here to look around? Please, come in.'),
     L('あ、こんにちは。日本語の勉強ですか？', 'Oh, hello. Are you studying Japanese?'),
-    L('こんにちは。今日は「〜たことがあります」の練習をしていますよ。', 'Hello. Today we’re practising 〜たことがあります.'),
+    L('こんにちは。授業、受けてみますか？空いている席にどうぞ。', 'Hello. Want to try the class? Take the empty seat.'),
   ],
   recommend: [
     L('毎日少しずつ声に出して読むのが一番ですよ。', 'Reading aloud a little every day is the best way.'),
@@ -413,7 +413,7 @@ export const TEACHER: Bank = {
     L('町の看板を読むのも、いい練習になりますよ。', 'Reading the signs around town is good practice too.'),
   ],
   directions: [
-    L('受付は入口の横です。入学の相談もできますよ。', 'Reception is by the entrance. You can ask about enrolling there too.'),
+    L('受付は一階です。入学の相談もできますよ。', 'Reception is on the ground floor. You can ask about enrolling there too.'),
     L('六本木一丁目駅は、ここから歩いて五分ぐらいです。', 'Roppongi-itchome Station is about five minutes’ walk from here.'),
     L('お手洗いは廊下の奥です。', 'The restroom is at the end of the hall.'),
   ],
@@ -438,7 +438,10 @@ export const SCHOOL_OFFICE: Bank = {
     L('入学は一月、四月、七月、十月です。', 'New students start in January, April, July and October.'),
   ],
   directions: [
-    L('教室はこちらの奥でございます。', 'The classroom is through here, at the back.'),
+    L('初級のクラスは二階の201教室です。階段を上がってください。', 'The beginner class is in room 201 on the second floor. Please go up the stairs.'),
+    L('初中級は三階の301、中級は四階の401、上級は五階の501でございます。', 'Lower intermediate is 301 on the third floor, intermediate 401 on the fourth, and advanced 501 on the fifth.'),
+    L('どのクラスかわからなければ、まず初級の201教室がいいと思いますよ。', 'If you’re not sure which class, I’d start with the beginner class in room 201.'),
+    L('階段はあちらです。教室は二階から五階まででございます。', 'The stairs are over there. The classrooms are on the second to fifth floors.'),
     L('午前クラスは九時から、午後クラスは一時二十分からです。', 'Morning classes start at nine, afternoon classes at one twenty.'),
   ],
   topic: [
@@ -465,7 +468,7 @@ export const STUDENT: Bank = {
     L('漢字はアプリで毎日練習しています。', 'I practise kanji every day with an app.'),
   ],
   directions: [
-    L('受付は入口の横ですよ。', 'Reception is next to the entrance.'),
+    L('受付は一階ですよ。', 'Reception is on the ground floor.'),
     L('駅は六本木一丁目のほうが近いです。', 'Roppongi-itchome is the nearer station.'),
   ],
   topic: [
@@ -673,14 +676,20 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
   teacher: {
     job: 'Japanese teacher at UJS Language Institute (UJS日本語学校, a Japanese language school in Roppongi), teaching a class of students from abroad; like any good language teacher you speak slowly and clearly in simple です/ます Japanese, praise effort and gently correct mistakes',
     bank: TEACHER,
-    topics: ['learning Japanese', 'today’s lesson (〜たことがあります)', 'the JLPT', 'your students'],
-    knows: ['the school’s classes and timetable', 'study tips', 'Roppongi-itchome Station'],
+    topics: ['learning Japanese', 'today’s lesson', 'the JLPT', 'your students'],
+    knows: ['the school’s classes and timetable (one class per floor: 2F room 201 beginner N5, 3F 301 lower intermediate N4, 4F 401 intermediate N3, 5F 501 advanced N2–N1)', 'study tips', 'Roppongi-itchome Station'],
   },
   schoolStaff: {
     job: 'office staff at the reception window of UJS Language Institute (UJS日本語学校), a Japanese language school in Roppongi',
     bank: SCHOOL_OFFICE,
     topics: ['enrolling', 'the school’s courses'],
-    knows: ['class times (mornings 9:00–12:30, afternoons 13:20–16:50, Monday to Friday)', 'start months (January, April, July, October)', 'trial lessons', 'student visas'],
+    knows: [
+      'where each class is: 初級 beginner (JLPT N5) in room 201 on 2F with 佐藤先生; 初中級 lower intermediate (N4) in 301 on 3F with 高橋先生; 中級 intermediate (N3) in 401 on 4F with 中村先生; 上級 advanced (N2–N1) in 501 on 5F with 山本先生. The stairs are by the entrance; visitors may sit in on a class: take the empty seat. Unsure of your level? Start with 初級',
+      'class times (mornings 9:00–12:30, afternoons 13:20–16:50, Monday to Friday)',
+      'start months (January, April, July, October)',
+      'trial lessons',
+      'student visas',
+    ],
   },
 }
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
@@ -695,16 +704,18 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
 /** Someone in a place you can walk into, or at the station: staff, who use
  *  shop keigo and know the place, or a customer, who keeps their own
  *  manner but talks about where they are. */
-export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string }, job?: string): LifePerson {
+export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }, job?: string): LifePerson {
   let p = passerby(id, seed, look, female)
-  if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation }
+  if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation, ...(who.voice ? { voice: who.voice } : {}) }
   const a = p.approach!
   const staff = STAFF[role]
   if (staff)
     return {
       ...p,
-      age: 22 + (seed % 30),
-      occupation: job ?? staff.job,
+      // Someone who's always the same person (the school's teachers) keeps
+      // their age and who they are.
+      age: who?.age ?? 22 + (seed % 30),
+      occupation: job ?? who?.occupation ?? staff.job,
       // Teachers talk to learners in plain です/ます, not shop keigo, and
       // have time for them.
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : 'keigo' },
@@ -716,6 +727,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
         topics: staff.topics,
         knows: staff.knows,
         lines: staff.bank,
+        ...(who?.slow ? { slow: true } : {}),
       },
     }
   if (role === 'student')

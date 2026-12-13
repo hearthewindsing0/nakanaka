@@ -1,0 +1,500 @@
+{
+  "level": "N5",
+  "lessons": [
+    {
+      "id": "n5-1",
+      "title": "はじめまして",
+      "titleEn": "Introducing yourself",
+      "point": "〜です・〜から来ました",
+      "pointEn": "X desu (I am X), X kara kimashita (I came from X)",
+      "board": {
+        "title": "第1課　はじめまして",
+        "lines": [
+          [
+            "はじめまして。",
+            "Nice to meet you."
+          ],
+          [
+            "佐藤です。",
+            "I'm Sato."
+          ],
+          [
+            "東京から来ました。",
+            "I came from Tokyo."
+          ],
+          [
+            "どうぞよろしくお願いします。",
+            "Pleased to meet you."
+          ]
+        ],
+        "words": [
+          [
+            "自己紹介",
+            "じこしょうかい"
+          ],
+          [
+            "来ました",
+            "きました"
+          ],
+          [
+            "上手",
+            "じょうず"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "みなさん、おはようございます。",
+          "en": "Good morning, everyone."
+        },
+        {
+          "who": "class",
+          "ja": "おはようございます。",
+          "en": "Good morning."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日は自己紹介をします。",
+          "en": "Today we'll introduce ourselves."
+        },
+        {
+          "who": "teacher",
+          "ja": "まず、先生がやります。聞いてください。",
+          "en": "First, I'll do it. Please listen."
+        },
+        {
+          "who": "teacher",
+          "ja": "はじめまして。佐藤です。東京から来ました。どうぞよろしくお願いします。",
+          "en": "Nice to meet you. I'm Sato. I'm from Tokyo. Pleased to meet you."
+        },
+        {
+          "who": "class",
+          "ja": "よろしくお願いします。",
+          "en": "Pleased to meet you."
+        },
+        {
+          "who": "teacher",
+          "ja": "「〜から来ました」は、英語で「I came from」です。",
+          "en": "〜から来ました is \"I came from\" in English."
+        },
+        {
+          "who": "teacher",
+          "ja": "じゃあ、エミリーさん、お願いします。",
+          "en": "OK, Emily, please."
+        },
+        {
+          "who": "emily",
+          "ja": "はじめまして。エミリーです。アメリカから来ました。どうぞよろしくお願いします。",
+          "en": "Nice to meet you. I'm Emily. I'm from America. Pleased to meet you."
+        },
+        {
+          "who": "teacher",
+          "ja": "はい、上手ですね。次は陳さん。",
+          "en": "Yes, very good. Next, Chen."
+        },
+        {
+          "who": "chen",
+          "ja": "はじめまして。陳です。中国を来ました。",
+          "en": "Nice to meet you. I'm Chen. I came China."
+        },
+        {
+          "who": "teacher",
+          "ja": "おしい！「中国を」じゃなくて、「中国から」ですね。",
+          "en": "Close! Not 中国を: 中国から (from China)."
+        },
+        {
+          "who": "chen",
+          "ja": "あ、中国から来ました。よろしくお願いします。",
+          "en": "Oh, I'm from China. Pleased to meet you."
+        },
+        {
+          "who": "teacher",
+          "ja": "はい、いいですね。",
+          "en": "Yes, good."
+        },
+        {
+          "who": "teacher",
+          "ja": "では、{name}さん、自己紹介をお願いします。",
+          "en": "Now, {nameEn}, please introduce yourself.",
+          "ask": [
+            {
+              "ja": "はじめまして。{name}です。どうぞよろしくお願いします。",
+              "en": "Nice to meet you. I'm {nameEn}. Pleased to meet you.",
+              "ok": true
+            },
+            {
+              "ja": "はじめまして。{name}から来ました。",
+              "en": "Nice to meet you. I came from {nameEn}."
+            },
+            {
+              "ja": "さようなら。{name}です。",
+              "en": "Goodbye. I'm {nameEn}."
+            }
+          ],
+          "right": {
+            "ja": "よくできました！みなさん、拍手！",
+            "en": "Well done! Everyone, a round of applause!"
+          },
+          "wrong": {
+            "ja": "うーん、もう一度。「はじめまして。〜です。」ですよ。",
+            "en": "Hmm, once more. It's はじめまして。〜です。"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。自己紹介を三回、声に出して練習してください。",
+          "en": "Homework: practise your self-introduction out loud three times."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまでです。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n5-2",
+      "title": "いっしょに行きませんか",
+      "titleEn": "Inviting someone",
+      "point": "〜ませんか・〜ましょう",
+      "pointEn": "...masen ka? (won't you...?) and ...mashō (let's...)",
+      "board": {
+        "title": "第6課　いっしょに行きませんか",
+        "lines": [
+          [
+            "いっしょに映画を見ませんか。",
+            "Won't you watch a movie with me?"
+          ],
+          [
+            "いいですね。見ましょう。",
+            "Sounds good. Let's watch it."
+          ],
+          [
+            "すみません、今日はちょっと…。",
+            "Sorry, today is a bit…"
+          ],
+          [
+            "〜ませんか → 〜ましょう",
+            "Won't you…? → Let's…"
+          ]
+        ],
+        "words": [
+          [
+            "映画",
+            "えいが"
+          ],
+          [
+            "日曜日",
+            "にちようび"
+          ],
+          [
+            "今晩",
+            "こんばん"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "おはようございます。今日は「さそいかた」を勉強します。",
+          "en": "Good morning. Today we'll learn how to invite someone."
+        },
+        {
+          "who": "teacher",
+          "ja": "「〜ませんか」は、ていねいなさそいかたです。",
+          "en": "〜ませんか is the polite way to invite someone."
+        },
+        {
+          "who": "teacher",
+          "ja": "いっしょに映画を見ませんか。",
+          "en": "Would you like to see a film together?"
+        },
+        {
+          "who": "teacher",
+          "ja": "みなさん、言ってください。いっしょに映画を見ませんか。",
+          "en": "Everyone, say it: いっしょに映画を見ませんか。"
+        },
+        {
+          "who": "class",
+          "ja": "いっしょに映画を見ませんか。",
+          "en": "Would you like to see a film together?"
+        },
+        {
+          "who": "teacher",
+          "ja": "答えは「いいですね。見ましょう。」",
+          "en": "The answer: いいですね。見ましょう。 (Sounds good, let's.)"
+        },
+        {
+          "who": "teacher",
+          "ja": "でも、行きたくないときは？「ちょっと…」と言います。「いいえ」は言いません。",
+          "en": "But when you don't want to go? Say ちょっと…. You don't say いいえ."
+        },
+        {
+          "who": "teacher",
+          "ja": "王さん、張さんをさそってください。",
+          "en": "Wang, please invite Zhang."
+        },
+        {
+          "who": "wang",
+          "ja": "張さん、日曜日、いっしょに渋谷へ行きませんか。",
+          "en": "Zhang, would you like to go to Shibuya with me on Sunday?"
+        },
+        {
+          "who": "zhang",
+          "ja": "いいですね。行きましょう。",
+          "en": "Sounds good. Let's go."
+        },
+        {
+          "who": "teacher",
+          "ja": "すばらしい！じゃあ、エミリーさん、陳さんを。",
+          "en": "Great! Now Emily, invite Chen."
+        },
+        {
+          "who": "emily",
+          "ja": "陳さん、いっしょにラーメンを食べませんか。",
+          "en": "Chen, would you like to have ramen together?"
+        },
+        {
+          "who": "chen",
+          "ja": "いいえ、食べません。",
+          "en": "No, I won't eat it."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(Laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん、ちょっとつめたいですね。「すみません、今日はちょっと…」がいいですよ。",
+          "en": "Chen, that's a bit cold. すみません、今日はちょっと… is better."
+        },
+        {
+          "who": "chen",
+          "ja": "すみません、今日はちょっと…。",
+          "en": "Sorry, today's a bit... (not good)."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、わたしが聞きます。今晩、いっしょにカラオケに行きませんか。",
+          "en": "{nameEn}, I'll ask you. Would you like to go to karaoke together tonight?",
+          "ask": [
+            {
+              "ja": "いいですね。行きましょう。",
+              "en": "Sounds good. Let's go.",
+              "ok": true
+            },
+            {
+              "ja": "すみません、今晩はちょっと…。",
+              "en": "Sorry, tonight's a bit... (no).",
+              "ok": true
+            },
+            {
+              "ja": "いいえ、行きます。",
+              "en": "No, I'll go."
+            }
+          ],
+          "right": {
+            "ja": "はい、とても自然です！",
+            "en": "Yes, very natural!"
+          },
+          "wrong": {
+            "ja": "あれ？「いいえ」と「行きます」はいっしょに使いません。「いいですね。行きましょう。」ですね。",
+            "en": "Huh? いいえ and 行きます don't go together. Say いいですね。行きましょう。"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。ともだちを三人、何かにさそう文を書いてください。",
+          "en": "Homework: write three sentences inviting a friend to something."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまで。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    },
+    {
+      "id": "n5-3",
+      "title": "どこにありますか",
+      "titleEn": "Where things are",
+      "point": "〜に〜があります・います",
+      "pointEn": "There is (things: arimasu, people and animals: imasu), and ni for where",
+      "board": {
+        "title": "第10課　どこにありますか",
+        "lines": [
+          [
+            "つくえの上に本があります。",
+            "There's a book on the desk."
+          ],
+          [
+            "教室に学生がいます。",
+            "There are students in the classroom."
+          ],
+          [
+            "駅の前にドン・キホーテがあります。",
+            "There's a Don Quijote in front of the station."
+          ],
+          [
+            "もの → あります　人・動物 → います",
+            "Things: arimasu. People/animals: imasu."
+          ]
+        ],
+        "words": [
+          [
+            "上",
+            "うえ"
+          ],
+          [
+            "前",
+            "まえ"
+          ],
+          [
+            "近く",
+            "ちかく"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "who": "teacher",
+          "ja": "おはようございます。今日は「あります」と「います」です。",
+          "en": "Good morning. Today it's あります and います."
+        },
+        {
+          "who": "teacher",
+          "ja": "本、つくえ、コンビニ…動かないものは「あります」。",
+          "en": "Books, desks, convenience stores... things that don't move: あります."
+        },
+        {
+          "who": "teacher",
+          "ja": "人や動物は「います」。",
+          "en": "People and animals: います."
+        },
+        {
+          "who": "teacher",
+          "ja": "見てください。つくえの上に本があります。",
+          "en": "Look. There's a book on the desk."
+        },
+        {
+          "who": "class",
+          "ja": "つくえの上に本があります。",
+          "en": "There's a book on the desk."
+        },
+        {
+          "who": "teacher",
+          "ja": "教室に学生がいます。",
+          "en": "There are students in the classroom."
+        },
+        {
+          "who": "class",
+          "ja": "教室に学生がいます。",
+          "en": "There are students in the classroom."
+        },
+        {
+          "who": "teacher",
+          "ja": "李さん、六本木駅の近くに何がありますか。",
+          "en": "Li, what is there near Roppongi Station?"
+        },
+        {
+          "who": "li",
+          "ja": "えーと、駅の前にドン・キホーテがいます。",
+          "en": "Um, in front of the station there is (imasu) a Don Quijote."
+        },
+        {
+          "who": "teacher",
+          "ja": "ドン・キホーテは動きますか？",
+          "en": "Does Don Quijote move?"
+        },
+        {
+          "who": "li",
+          "ja": "あ、動きません。ドン・キホーテがあります！",
+          "en": "Oh, it doesn't move. There is (arimasu) a Don Quijote!"
+        },
+        {
+          "who": "teacher",
+          "ja": "そうです。でも、ドン・キホーテの中にはペンギンがいますね。",
+          "en": "That's right. Though inside Don Quijote there's a penguin (imasu)."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(Laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、この教室に先生は何人いますか。",
+          "en": "{nameEn}, how many teachers are there in this classroom?",
+          "ask": [
+            {
+              "ja": "先生は一人います。",
+              "en": "There is one teacher.",
+              "ok": true
+            },
+            {
+              "ja": "先生は一人あります。",
+              "en": "There is (arimasu) one teacher."
+            },
+            {
+              "ja": "先生は一つです。",
+              "en": "The teacher is one thing."
+            }
+          ],
+          "right": {
+            "ja": "そのとおり！人は「います」ですね。",
+            "en": "Exactly! For people it's います."
+          },
+          "wrong": {
+            "ja": "おしい。先生は人ですから、「います」ですよ。「先生は一人います。」",
+            "en": "Close. A teacher is a person, so it's います: 先生は一人います。"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "質問はありますか？",
+          "en": "Any questions?",
+          "qa": true
+        },
+        {
+          "who": "teacher",
+          "ja": "宿題です。自分のへやに何がありますか。五つ書いてください。",
+          "en": "Homework: what's in your room? Write five things."
+        },
+        {
+          "who": "teacher",
+          "ja": "今日はここまで。おつかれさまでした。",
+          "en": "That's all for today. Good work."
+        },
+        {
+          "who": "class",
+          "ja": "ありがとうございました。",
+          "en": "Thank you."
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "data:pull": "bun scripts/data.mjs pull",
+    "reference-map": "bun scripts/reference-map.mjs",
     "data:push": "bun scripts/data.mjs push",
     "data:status": "bun scripts/data.mjs status",
     "characters:build": "blender -b -P scripts/characters/build_base.py",
