@@ -26,7 +26,7 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'line' | 'corner' | 'register' | 'bar' | 'kitchen' | 'fridge' | 'napkins' | 'window' | 'table'
+  kind: 'line' | 'corner' | 'leg' | 'register' | 'bar' | 'kitchen' | 'fridge' | 'napkins' | 'window' | 'table'
 }
 
 export interface FrijolesPlan {
@@ -34,13 +34,18 @@ export interface FrijolesPlan {
   boxes: Box[]
   /** Signs: [key, a, b]. */
   signs: [SignKey, number, number][]
-  /** The food line along the back: where it starts (order) and where it
-   *  turns, along a; its b. */
+  /** The food line across the front of the room, a few meters in from the
+   *  glass: where it starts at the side wall (order) and where it turns,
+   *  along a; its b. */
   line: { start: number; end: number; b: number }
-  /** The part that runs toward the window after the curve: its a, where it
-   *  starts (b), the register's middle, and the two-seat counter (b0, b1). */
-  leg: { a: number; top: number; reg: number; bar: [number, number] }
-  /** +1 when the line runs toward +a (start at -a, pay at +a). */
+  /** The leg that runs back into the room after the curve, in line with
+   *  the door: its a, where it starts and ends (b), the register's middle,
+   *  and the two-seat counter past it (b0, b1). */
+  leg: { a: number; top: number; end: number; reg: number; bar: [number, number] }
+  /** The curve's radius (its center is at (line.end, line.b + R)). */
+  R: number
+  /** +1 when the line runs toward +a (start at -a, pay at +a); customers
+   *  are on the -b side of the line and the +dir side of the leg. */
   dir: 1 | -1
   /** Seats: where someone sits, and the table they face. */
   seats: { kind: 'window' | 'table' | 'bar'; at: [number, number]; to: [number, number] }[]
@@ -67,72 +72,67 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   const boxes: Box[] = []
   const signs: FrijolesPlan['signs'] = []
   const door = { a0: -0.6, a1: 0.6 }
-  // The line runs toward the roomier side, so you pay near the seats there.
+  // Henry's sketch of the real place (2026-12-13): the counter starts at
+  // the side wall a couple of meters in from the glass, runs across the
+  // room toward the door's line, curves, and runs straight back into the
+  // room, in line with the door, to the register; past the register a bit
+  // of counter where two people sit. Staff work inside the bend (and at
+  // the kitchen along the back wall); customers queue along the outside.
+  // The line starts on the narrower side, so the seats get the roomier one.
   const dir: 1 | -1 = room.a1 >= -room.a0 ? 1 : -1
+  const wallStart = dir > 0 ? room.a0 : room.a1
   const wallEnd = dir > 0 ? room.a1 : room.a0
-  // The counter: along the back from near the door's side wall, then
-  // curving round toward the window to the register, and past the register
-  // a bit more counter where two people can sit (as Henry remembers it).
-  // The kitchen is behind it against the back wall; the staff work inside
-  // the curve.
-  const cb = Math.max(3.4, Math.min(D - 1.9, 4.6 + (D - 7.5) * 0.3))
   const R = 0.8
-  const start = dir > 0 ? room.a0 + 0.7 : room.a1 - 0.7
-  // The leg runs right beside the door (Henry's photos: the counter is just
-  // inside, to one side of the door, the seats on the other side), with
-  // the staff's side between it and the side wall.
-  const legA = dir > 0 ? Math.min(door.a1 + 1.7, wallEnd - 1.3) : Math.max(door.a0 - 1.7, wallEnd + 1.3)
+  const cb = Math.max(2.1, Math.min(2.6, D * 0.27))
+  const legA = dir > 0 ? Math.max(0, wallStart + 3.2) : Math.min(0, wallStart - 3.2)
   const turn = legA - dir * R
-  const legB = cb - R
-  const regB = legB - 0.6
-  const barB1 = legB - 1.2
-  const barB0 = Math.max(0.5, barB1 - 1.6)
-  boxes.push({ kind: 'line', a: (start + turn) / 2, b: cb, ha: Math.abs(turn - start) / 2, hb: 0.4, h: 0.95 })
-  boxes.push({ kind: 'corner', a: turn + (dir * R) / 2, b: legB + R / 2, ha: R / 2 + 0.2, hb: R / 2 + 0.2, h: 0.95 })
+  const start = wallStart + dir * 0.7
+  const legB0 = cb + R
+  const regB = Math.min(D - 2.4, legB0 + 3.2)
+  const legB1 = regB - 0.6
+  const barB0 = regB + 0.65
+  const barB1 = Math.min(D - 0.3, barB0 + 1.6)
+  boxes.push({ kind: 'line', a: (wallStart + dir * 0.05 + turn) / 2, b: cb, ha: Math.abs(turn - wallStart - dir * 0.05) / 2, hb: 0.4, h: 0.95 })
+  boxes.push({ kind: 'corner', a: turn + (dir * R) / 2, b: cb + R / 2, ha: R / 2 + 0.2, hb: R / 2 + 0.2, h: 0.95 })
+  if (legB1 - legB0 > 0.3) boxes.push({ kind: 'leg', a: legA, b: (legB0 + legB1) / 2, ha: 0.4, hb: (legB1 - legB0) / 2, h: 0.95 })
   boxes.push({ kind: 'register', a: legA, b: regB, ha: 0.4, hb: 0.6, h: 1.0 })
   if (barB1 - barB0 >= 1.1) boxes.push({ kind: 'bar', a: legA, b: (barB0 + barB1) / 2, ha: 0.3, hb: (barB1 - barB0) / 2, h: 0.75 })
-  if (D - cb > 1.5) boxes.push({ kind: 'kitchen', a: (room.a0 + room.a1) / 2, b: D - 0.4, ha: (room.a1 - room.a0) / 2 - 0.3, hb: 0.35, h: 0.92 })
+  // The kitchen along the back wall on the staff side of the leg.
+  const k0 = wallStart + dir * 0.3
+  const k1 = legA - dir * 0.55
+  if (Math.abs(k1 - k0) > 1.5) boxes.push({ kind: 'kitchen', a: (k0 + k1) / 2, b: D - 0.4, ha: Math.abs(k1 - k0) / 2, hb: 0.35, h: 0.92 })
   const span = turn - start
-  signs.push(['start', start + span * 0.12, cb - 0.9])
-  signs.push(['fillings', start + span * 0.4, cb - 0.9])
-  signs.push(['toppings', start + span * 0.7, cb - 0.9])
-  signs.push(['salsa', turn - dir * 0.3, legB - 0.2])
-  signs.push(['pay', legA - dir * 0.95, regB])
-  // The glass-door drinks fridge stands behind the counter, in the back
-  // corner by the side wall (photos).
-  if (D - cb > 2.2) boxes.push({ kind: 'fridge', a: wallEnd - dir * 0.35, b: cb + 0.95, ha: 0.3, hb: 0.4, h: 1.9 })
-  signs.push(['drinks', wallEnd - dir * 0.6, cb + 0.95])
-  // Napkins and hot sauce on a shelf on the other side wall.
-  const wallStart = dir > 0 ? room.a0 : room.a1
-  const napB = Math.max(1.6, cb - 2.6)
-  boxes.push({ kind: 'napkins', a: wallStart + dir * 0.25, b: napB, ha: 0.2, hb: 0.45, h: 1.0 })
-  signs.push(['napkins', wallStart + dir * 0.8, napB])
-  // Window seats: a counter along the glass either side of the door, chairs
-  // facing out at the courtyard.
+  signs.push(['start', start + span * 0.1, cb - 0.9])
+  signs.push(['fillings', start + span * 0.6, cb - 0.9])
+  signs.push(['toppings', legA + dir * 0.9, legB0 + 0.3])
+  signs.push(['salsa', legA + dir * 0.9, (legB0 + legB1) / 2 + 0.6])
+  signs.push(['pay', legA + dir * 0.95, regB])
+  // The glass-door drinks fridge on the staff side, against the side wall.
+  boxes.push({ kind: 'fridge', a: wallStart + dir * 0.35, b: Math.min(D - 1.6, cb + 2.2), ha: 0.3, hb: 0.4, h: 1.9 })
+  signs.push(['drinks', wallStart + dir * 0.9, Math.min(D - 1.6, cb + 2.2)])
+  // Napkins and hot sauce on a shelf on the seats' side wall.
+  const napB = Math.min(D - 1.5, cb + 1.8)
+  boxes.push({ kind: 'napkins', a: wallEnd - dir * 0.25, b: napB, ha: 0.2, hb: 0.45, h: 1.0 })
+  signs.push(['napkins', wallEnd - dir * 0.8, napB])
   const seats: FrijolesPlan['seats'] = []
-  // Two seats at the counter past the register.
-  if (barB1 - barB0 >= 1.1) for (const k of [0.3, 0.7]) seats.push({ kind: 'bar', at: [legA - dir * 0.75, barB0 + (barB1 - barB0) * k], to: [legA, barB0 + (barB1 - barB0) * k] })
-  // Window seats only on the seats' side of the door; the counter and the
-  // staff are on the other.
-  const runs: [number, number][] = dir > 0 ? [[room.a0 + 0.3, door.a0 - 0.7]] : [[door.a1 + 0.7, room.a1 - 0.3]]
-  for (const [w0, w1] of runs) {
-    if (w1 - w0 < 1.4) continue
+  // Two seats at the counter past the register, on the customers' side.
+  if (barB1 - barB0 >= 1.1) for (const k of [0.3, 0.7]) seats.push({ kind: 'bar', at: [legA + dir * 0.75, barB0 + (barB1 - barB0) * k], to: [legA, barB0 + (barB1 - barB0) * k] })
+  // A wooden counter along the glass on the seats' side of the door; the
+  // queue has the glass on the other side.
+  const w0 = dir > 0 ? door.a1 + 0.7 : room.a0 + 0.3
+  const w1 = dir > 0 ? room.a1 - 0.3 : door.a0 - 0.7
+  if (w1 - w0 >= 1.4) {
     boxes.push({ kind: 'window', a: (w0 + w1) / 2, b: 0.38, ha: (w1 - w0) / 2, hb: 0.24, h: 0.72 })
     for (let a = w0 + 0.45; a <= w1 - 0.35; a += 0.75) seats.push({ kind: 'window', at: [a, 0.98], to: [a, 0] })
   }
-  // Small round tables for two between the window seats and the queue
-  // lane, if there's room.
-  const tb = (1.55 + cb - 1.3) / 2
-  if (cb - 1.3 - 1.55 >= 1.2) {
-    const a0 = room.a0 + 1.4
-    const a1 = room.a1 - 1.4
-    for (let a = a0; a <= a1 + 1e-6; a += 2.0) {
-      if (Math.abs(a) < 1.2 || dir * (a - legA) > -1.25) continue
-      boxes.push({ kind: 'table', a, b: tb, ha: 0.32, hb: 0.32, h: 0.72 })
-      for (const k of [-1, 1]) seats.push({ kind: 'table', at: [a + k * 0.75, tb], to: [a, tb] })
+  // Small round tables for two on the seats' side, clear of the leg's queue.
+  const ta = legA + dir * 3.0
+  if (dir * (wallEnd - ta) >= 1.4)
+    for (let b = 2.6; b + 0.32 < Math.min(barB0, D - 1.2); b += 1.75) {
+      boxes.push({ kind: 'table', a: ta, b, ha: 0.32, hb: 0.32, h: 0.72 })
+      for (const k of [-1, 1]) seats.push({ kind: 'table', at: [ta + k * 0.75, b], to: [ta, b] })
     }
-  }
-  signs.push(['seats', -dir * 1.6, 1.5])
+  signs.push(['seats', legA + dir * 2.6, 1.55])
   signs.push(['exit', 0, 0.25])
   signs.push(['terrace', 0, -2.6])
   return {
@@ -140,7 +140,8 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     boxes,
     signs,
     line: { start, end: turn, b: cb },
-    leg: { a: legA, top: legB, reg: regB, bar: [barB0, barB1] },
+    leg: { a: legA, top: legB0, end: legB1, reg: regB, bar: [barB0, barB1] },
+    R,
     dir,
     seats,
     door,

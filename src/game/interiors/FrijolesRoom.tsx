@@ -201,6 +201,41 @@ function fridgeTex() {
   })
 }
 
+type LineMats = { steel: THREE.Material; counterFront: THREE.Material; pans: THREE.Material; guard: THREE.Material }
+
+/** A stretch of the food line: steel counter, pans, and the glass guard,
+ *  its front facing local -z. */
+function GlassLine({ a, b, ry, s, mats }: { a: number; b: number; ry: number; s: { ha: number; hb: number; h: number }; mats: LineMats }) {
+  return (
+    <group position={[a, 0, b]} rotation-y={ry}>
+      <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
+        <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+      </mesh>
+      {/* The pans, set into the top. */}
+      <mesh position={[0, s.h + 0.005, 0.05]} rotation-x={-Math.PI / 2} material={mats.pans}>
+        <planeGeometry args={[s.ha * 2 - 0.1, s.hb * 1.4]} />
+      </mesh>
+      {/* The guard: a flat glass shelf on steel posts over the pans,
+                    a glass front leaning down toward you. */}
+      <mesh position={[0, s.h + 0.5, -0.05]} rotation-x={-Math.PI / 2} material={mats.guard}>
+        <planeGeometry args={[s.ha * 2, 0.6]} />
+      </mesh>
+      <mesh position={[0, s.h + 0.32, -0.38]} rotation-x={-0.35} material={mats.guard}>
+        <planeGeometry args={[s.ha * 2, 0.36]} />
+      </mesh>
+      {Array.from({ length: Math.max(2, Math.round(s.ha / 0.8) + 1) }, (_, k) => k).map((k, _, arr) => (
+        <mesh key={k} position={[-s.ha + (2 * s.ha * k) / (arr.length - 1), s.h + 0.25, -0.2]} material={mats.steel}>
+          <cylinderGeometry args={[0.015, 0.015, 0.5, 6]} />
+        </mesh>
+      ))}
+      {/* Tray rail along the front. */}
+      <mesh position={[0, s.h - 0.05, -s.hb - 0.12]} material={mats.steel}>
+        <boxGeometry args={[s.ha * 2, 0.03, 0.25]} />
+      </mesh>
+    </group>
+  )
+}
+
 export function FrijolesRoom({ it }: { it: Interior }) {
   const plan = useMemo(() => frijolesPlan(it.place), [it.place])
   const { room } = plan
@@ -295,25 +330,23 @@ export function FrijolesRoom({ it }: { it: Interior }) {
     return out
   }, [room, plan])
   // The curve between the line and the leg: a quarter ring of counter
-  // round the turn (shape drawn in a, -b, extruded up).
+  // from the line's end (heading +dir along a) round to the leg (heading
+  // back into the room), drawn in (a, -b) and extruded up.
   const corner = useMemo(() => {
     const { end: turn, b: cb } = plan.line
     const cx = turn
-    const cy = -(cb - 0.8)
-    const r0 = 0.4
-    const r1 = 1.2
-    const t0 = plan.dir > 0 ? 0 : Math.PI / 2
+    const cy = -(cb + plan.R)
+    const r0 = plan.R - 0.4
+    const r1 = plan.R + 0.4
     const sh = new THREE.Shape()
-    // From the line's end (straight up toward +b) round to the leg (toward +dir a).
     const pts = 16
     const ang = (k: number) => (plan.dir > 0 ? Math.PI / 2 - (k / pts) * (Math.PI / 2) : Math.PI / 2 + (k / pts) * (Math.PI / 2))
-    void t0
     for (let k = 0; k <= pts; k++) {
-      const p = [cx + Math.cos(ang(k)) * r1, cy - Math.sin(ang(k)) * r1]
+      const p = [cx + Math.cos(ang(k)) * r1, cy + Math.sin(ang(k)) * r1]
       if (k === 0) sh.moveTo(p[0], p[1])
       else sh.lineTo(p[0], p[1])
     }
-    for (let k = pts; k >= 0; k--) sh.lineTo(cx + Math.cos(ang(k)) * r0, cy - Math.sin(ang(k)) * r0)
+    for (let k = pts; k >= 0; k--) sh.lineTo(cx + Math.cos(ang(k)) * r0, cy + Math.sin(ang(k)) * r0)
     sh.closePath()
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.95, bevelEnabled: false, curveSegments: 4 })
     g.rotateX(-Math.PI / 2)
@@ -335,39 +368,15 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       {plan.boxes.map((s, i) => {
         switch (s.kind) {
           case 'line':
-            // Box faces: +x, -x, +y, -y, +z, -z; the front faces -z (the door).
-            return (
-              <group key={i} position={[s.a, 0, s.b]}>
-                <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
-                  <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
-                </mesh>
-                {/* The pans, set into the top. */}
-                <mesh position={[0, s.h + 0.005, 0.05]} rotation-x={-Math.PI / 2} material={mats.pans}>
-                  <planeGeometry args={[s.ha * 2 - 0.1, s.hb * 1.4]} />
-                </mesh>
-                {/* The guard: a flat glass shelf on steel posts over the pans,
-                    a glass front leaning down toward you. */}
-                <mesh position={[0, s.h + 0.5, -0.05]} rotation-x={-Math.PI / 2} material={mats.guard}>
-                  <planeGeometry args={[s.ha * 2, 0.6]} />
-                </mesh>
-                <mesh position={[0, s.h + 0.32, -0.38]} rotation-x={-0.35} material={mats.guard}>
-                  <planeGeometry args={[s.ha * 2, 0.36]} />
-                </mesh>
-                {Array.from({ length: Math.max(2, Math.round(s.ha / 0.8) + 1) }, (_, k) => k).map((k, _, arr) => (
-                  <mesh key={k} position={[-s.ha + (2 * s.ha * k) / (arr.length - 1), s.h + 0.25, -0.2]} material={mats.steel}>
-                    <cylinderGeometry args={[0.015, 0.015, 0.5, 6]} />
-                  </mesh>
-                ))}
-                {/* Tray rail along the front. */}
-                <mesh position={[0, s.h - 0.05, -s.hb - 0.12]} material={mats.steel}>
-                  <boxGeometry args={[s.ha * 2, 0.03, 0.25]} />
-                </mesh>
-              </group>
-            )
+            // The front faces -z (the door).
+            return <GlassLine key={i} a={s.a} b={s.b} ry={0} s={s} mats={mats} />
+          case 'leg':
+            // Runs back into the room; its front faces the customers (+dir a).
+            return <GlassLine key={i} a={s.a} b={s.b} ry={(-plan.dir * Math.PI) / 2} s={{ ha: s.hb, hb: s.ha, h: s.h }} mats={mats} />
           case 'register':
-            // On the leg after the curve: its front faces the room (-dir).
+            // At the end of the leg: its front faces the customers (+dir).
             return (
-              <group key={i} position={[s.a, 0, s.b]} rotation-y={(plan.dir * Math.PI) / 2}>
+              <group key={i} position={[s.a, 0, s.b]} rotation-y={(-plan.dir * Math.PI) / 2}>
                 <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
                   <boxGeometry args={[s.hb * 2, s.h, s.ha * 2]} />
                 </mesh>
@@ -556,7 +565,7 @@ export function FrijolesRoom({ it }: { it: Interior }) {
         <planeGeometry args={[plan.door.a1 - plan.door.a0 + 0.2, 0.9]} />
       </mesh>
       {/* PICK UP over the register (Henry's photos). */}
-      <mesh position={[plan.leg.a, 2.25, plan.leg.reg]} rotation={[0, (-plan.dir * Math.PI) / 2, 0]} material={mats.pickup}>
+      <mesh position={[plan.leg.a + plan.dir * 0.1, 2.25, plan.leg.reg]} rotation={[0, (plan.dir * Math.PI) / 2, 0]} material={mats.pickup}>
         <planeGeometry args={[0.9, 0.3]} />
       </mesh>
       {/* Pendant lights over the line and the window seats. */}
