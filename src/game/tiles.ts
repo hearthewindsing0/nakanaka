@@ -22,9 +22,9 @@ export const BLOCKED = new Set<number>([T.VOID, T.BUILDING, T.WATER, T.TREE])
 // The diorama palette (see /looks/, option 2): warm, soft, a little pastel,
 // like painted clay on a model board.
 export const COLORS = {
-  ground: '#e6d8c2',
-  road: '#7b7c88',
-  sidewalk: '#efe2cf',
+  ground: '#e2d9cb',
+  road: '#767883',
+  sidewalk: '#e6d9cf',
   footway: '#ead8bb',
   crossing: '#f7efe2',
   laneLine: '#f7efe2',
