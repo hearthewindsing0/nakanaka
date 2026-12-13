@@ -206,11 +206,14 @@ function teacherJob(c: SchoolClass, now: Date) {
 /** The hostesses at Kamasutra: always the same women, from all over (as
  *  in Roppongi's foreigner clubs), in cocktail dresses, on the tallest
  *  grown-up builds. */
+/** Nothing from the street look: no bag, glasses or hat at work. */
+const OFF_DUTY = { backpack: false, glasses: 'none', hat: 'none' } as const
+
 const HOSTESSES: Record<string, { who: NonNullable<Figure['who']>; dress: Figure['dress'] }> = {
-  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414' } },
-  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f' } },
-  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#3b2a20' } },
-  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#6b3a22' } },
+  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414', ...OFF_DUTY } },
+  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f', ...OFF_DUTY } },
+  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#3b2a20', ...OFF_DUTY } },
+  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#6b3a22', ...OFF_DUTY } },
 }
 
 /** Kamasutra (4F): open 8 pm to 5 am. A black-suited man at the register,
