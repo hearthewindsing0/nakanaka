@@ -125,12 +125,16 @@ function trunkGeometry() {
   return mergeGeometries(parts)
 }
 
-export function Trees({ tile, clip, month }: { tile: MapTile; clip: THREE.Plane[]; month: number }) {
+export function Trees({ tile, clip, month, byRiver }: { tile: MapTile; clip: THREE.Plane[]; month: number; byRiver?: (x: number, y: number) => boolean }) {
   const groups = useMemo(() => {
     const by: Record<TreeKind, number[]> = { zelkova: [], ginkgo: [], cherry: [], evergreen: [] }
-    for (let i = 0; i < tile.trees.length; i += 3) by[treeKind(tile.trees[i], tile.trees[i + 1])].push(i)
+    for (let i = 0; i < tile.trees.length; i += 3) {
+      const x = tile.trees[i]
+      const y = tile.trees[i + 1]
+      by[byRiver?.(x, y) ? 'cherry' : treeKind(x, y)].push(i)
+    }
     return by
-  }, [tile])
+  }, [tile, byRiver])
   const count = tile.trees.length / 3
 
   const trunkGeo = useMemo(() => trunkGeometry(), [])
@@ -191,7 +195,7 @@ function Crowns({
   const geo = useMemo(() => CROWNS[kind](), [kind])
   useEffect(() => () => geo.dispose(), [geo])
   const look = useMemo(() => treeLook(kind, month), [kind, month])
-  const litterMat = useMemo(() => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), [])
+  const litterMat = useMemo(() => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), [])
   useLayoutEffect(() => {
     litterMat.clippingPlanes = clip
   }, [litterMat, clip])
@@ -226,7 +230,7 @@ function Crowns({
       cm?.setMatrixAt(n, m)
       cm?.setColorAt(n, look.colors ? c.set(look.colors[Math.floor(h * 97) % look.colors.length]) : bare)
       if (lm && look.litter) {
-        const r = k * (kind === 'cherry' ? 2.4 : 2.0) * (0.85 + h * 0.3)
+        const r = k * (kind === 'cherry' ? 2.0 : 1.7) * (0.85 + h * 0.3)
         m.compose(new THREE.Vector3(x, g + 0.095, z), q, new THREE.Vector3(r, 1, r))
         lm.setMatrixAt(n, m)
       }

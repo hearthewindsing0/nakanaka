@@ -83,6 +83,9 @@ const PARTS: Record<PropKind, Part[]> = {
     { geo: () => new THREE.CylinderGeometry(0.24, 0.24, 0.36, 12), color: '#2c2c2e', at: [0, 1.26, 0] },
     { geo: () => new THREE.CylinderGeometry(0.245, 0.245, 0.36, 12), color: '#f2c230', at: [0, 0.9, 0] },
     { geo: () => new THREE.CylinderGeometry(0.25, 0.25, 0.36, 12), color: '#2c2c2e', at: [0, 0.54, 0] },
+    // Most back-street poles carry the street's LED lamp on a short arm.
+    { geo: box(1.0, 0.07, 0.07), color: '#8e9399', at: [0.5, 6.15, 0] },
+    { geo: box(0.42, 0.1, 0.18), color: '#fff3d6', at: [0.95, 6.08, 0], basic: true },
   ],
   // Lights the map doesn't know the timing of (the working ones are in
   // Signals.tsx): shown unlit.
@@ -175,7 +178,7 @@ function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapT
 
 /** Pools of warm light under street lights, fading in after dark. */
 function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
-  const lamps = useMemo(() => tile.props.filter((p) => p.k === 'streetlight'), [tile])
+  const lamps = useMemo(() => tile.props.filter((p) => p.k === 'streetlight' || p.k === 'pole'), [tile])
   const on = night >= 0.05
   const mesh = useRef<THREE.InstancedMesh>(null)
   const geo = useMemo(() => new THREE.CircleGeometry(4.5, 24).rotateX(-Math.PI / 2), [])
@@ -205,16 +208,17 @@ function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
   useLayoutEffect(() => {
     const m = new THREE.Matrix4()
     lamps.forEach((it, i) => {
-      // The lamp head hangs 1.5 m out from the pole, toward the road.
-      const x = it.x + Math.cos(it.r) * 1.5
-      const y = it.y + Math.sin(it.r) * 1.5
+      // The lamp head hangs out from the pole, toward the road.
+      const out = it.k === 'pole' ? 0.95 : 1.5
+      const x = it.x + Math.cos(it.r) * out
+      const y = it.y + Math.sin(it.r) * out
       m.makeTranslation(x, tileGroundAt(tile, x, y) + 0.12, y)
       mesh.current?.setMatrixAt(i, m)
     })
     if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
   }, [tile, lamps, on])
   useLayoutEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
-  mat.uniforms.uAlpha.value = night * 0.85
+  mat.uniforms.uAlpha.value = night * 0.6
   if (!on) return null
   return <instancedMesh ref={mesh} args={[geo, mat, lamps.length]} frustumCulled={false} />
 }

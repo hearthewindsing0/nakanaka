@@ -31,10 +31,37 @@ const PATTERNS: Record<Pattern, string> = {
     shade = (hash2(floor(p * 6.0)) - 0.5) * 0.12;`,
 }
 
+/** A tile's water as a texture (1 = water), for cutting the ground open
+ *  over sunken rivers and ponds (Water.tsx). */
+export interface GroundHole {
+  tex: THREE.Texture
+  /** World x, z of the texture's corner, and its size in meters. */
+  x0: number
+  z0: number
+  w: number
+  h: number
+}
+
 /** A Lambert material with a procedural world-space ground pattern. */
-export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[]) {
+export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[], hole?: GroundHole | null) {
   const m = new THREE.MeshLambertMaterial({ color, clippingPlanes: clip ?? null })
   m.onBeforeCompile = (shader) => {
+    if (hole) {
+      shader.uniforms.uHole = { value: hole.tex }
+      shader.uniforms.uHoleRect = { value: new THREE.Vector4(hole.x0, hole.z0, hole.w, hole.h) }
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uHole; uniform vec4 uHoleRect;')
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          {
+            vec2 hu = (vGroundPos - uHoleRect.xy) / uHoleRect.zw;
+            // Well inside the water only: the ground keeps a lip over the
+            // channel's top edge.
+            if (hu.x > 0.0 && hu.y > 0.0 && hu.x < 1.0 && hu.y < 1.0 && texture2D(uHole, hu).r > 0.8) discard;
+          }`,
+        )
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vGroundPos;')
       .replace(
@@ -60,6 +87,6 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
         }`,
       )
   }
-  m.customProgramCacheKey = () => `pattern-${pattern}`
+  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}`
   return m
 }

@@ -29,6 +29,7 @@ import { LANDMARK_SIGNS } from './Almond'
 import { Facades } from './Facades'
 import { Streetscape } from './Streetscape'
 import { Trees } from './Trees'
+import { groundHole, riverEdgeTest, Water, waterBodies } from './Water'
 import { Landmarks } from './Landmarks'
 import { Toy } from './Toy'
 import { SEE_THROUGH_UNIFORMS, seeThroughGlsl, seeThroughUniforms, type SeeThroughUniforms } from './seeThrough'
@@ -181,9 +182,12 @@ function useDisposable<T extends { dispose(): void }>(make: () => T, deps: unkno
 }
 
 function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; night: number }) {
+  const hole = useMemo(() => groundHole(tile), [tile])
+  useEffect(() => () => hole?.tex.dispose(), [hole])
   const areaLayers = useMemo(() => {
     const byType = new Map<number, MapTile['areas']>()
-    for (const a of tile.areas) byType.set(a.t, [...(byType.get(a.t) ?? []), a])
+    // Water is drawn sunk below the street, by Water.tsx.
+    for (const a of tile.areas) if (a.t !== T.WATER) byType.set(a.t, [...(byType.get(a.t) ?? []), a])
     // Footway plazas sit with the paths, above the other areas.
     return [...byType.entries()].map(([t, list]) => ({
       t,
@@ -218,19 +222,19 @@ function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; nig
       Object.entries(AREA_COLOR).map(([t, color]) => {
         const pattern = AREA_PATTERN[Number(t)]
         const m = pattern
-          ? patternedMaterial(color, pattern, clip)
+          ? patternedMaterial(color, pattern, clip, hole)
           : new THREE.MeshLambertMaterial({ color, clippingPlanes: clip })
         return [t, m]
       }),
     )
     return {
       areas,
-      ground: patternedMaterial(COLORS.ground, 'slabs', clip),
+      ground: patternedMaterial(COLORS.ground, 'slabs', clip, hole),
       sidewalk: patternedMaterial(COLORS.sidewalk, 'bricks', clip),
       road: patternedMaterial(COLORS.road, 'asphalt', clip),
       footway: patternedMaterial(COLORS.footway, 'pavers', clip),
     }
-  }, [clip])
+  }, [clip, hole])
   useEffect(
     () => () => {
       Object.values(mats.areas).forEach((m) => m.dispose())
@@ -446,7 +450,13 @@ function buildingMaterial(uniforms: SeeThroughUniforms & { uNight: { value: numb
           // Soft shade at the foot of the wall, as if from the ground.
           diffuseColor.rgb *= mix(0.82, 1.0, smoothstep(0.0, 1.6, y));
         } else if (vWorld.y - vBase < vTop + 0.05) {
-          // Roofs: big soft panels.
+          // Roofs: Tokyo's flat roofs seen from above are mostly grey
+          // concrete, green or grey waterproofing and pale tiles, not the
+          // walls' color. One per building (its height picks it).
+          float rh = fract(sin(vTop * 91.7 + vBase * 13.1) * 43758.5453);
+          vec3 roof = rh < 0.38 ? vec3(0.74, 0.74, 0.72) : rh < 0.58 ? vec3(0.6, 0.7, 0.62) : rh < 0.78 ? vec3(0.62, 0.63, 0.66) : vec3(0.86, 0.85, 0.81);
+          diffuseColor.rgb = mix(diffuseColor.rgb, roof, 0.55);
+          // Big soft panels.
           vec2 q = vWorld.xz / 3.0;
           vec2 g = abs(fract(q) - 0.5);
           float n = fract(sin(dot(floor(q), vec2(127.1, 311.7))) * 43758.5453);
@@ -557,6 +567,24 @@ function Sun({ map, focus, sky }: { map: GameMap; focus: React.RefObject<Focus>;
 function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; tile: MapTile; focus: React.RefObject<Focus>; sky: SkyState; when: StreetTime; day: number; minute: number }) {
   const clip = useClipPlanes(tile)
   const height = useMemo(() => heightFn(tile), [tile])
+  // Cherry trees line the rivers; railings stop where a road bridges them.
+  const byRiver = useMemo(() => riverEdgeTest(waterBodies(tile), 7), [tile])
+  const onBridge = useMemo(() => {
+    const segs: number[] = []
+    for (const r of tile.roads) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push(r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w / 2 + (r.s || 0) + 0.5)
+    for (const p of tile.paths) for (let i = 0; i + 3 < p.p.length; i += 2) segs.push(p.p[i], p.p[i + 1], p.p[i + 2], p.p[i + 3], Math.max(p.w, 1.5) / 2 + 0.3)
+    return (x: number, y: number) => {
+      for (let i = 0; i < segs.length; i += 5) {
+        const ax = segs[i]
+        const ay = segs[i + 1]
+        const dx = segs[i + 2] - ax
+        const dy = segs[i + 3] - ay
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-9)))
+        if (Math.hypot(ax + t * dx - x, ay + t * dy - y) < segs[i + 4]) return true
+      }
+      return false
+    }
+  }, [tile])
   // Landmarks bring their own signs.
   const signTile = useMemo(() => (tile.signs.some((s) => LANDMARK_SIGNS.has(s.t)) ? { ...tile, signs: tile.signs.filter((s) => !LANDMARK_SIGNS.has(s.t)) } : tile), [tile])
   return (
@@ -565,7 +593,8 @@ function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; 
       <Streetscape tile={tile} clip={clip} height={height} cell={cellOf(tile)} night={sky.night} />
       <Buildings map={map} tile={tile} clip={clip} focus={focus} night={sky.night} />
       <Facades map={map} tile={tile} clip={clip} height={height} focus={focus} night={sky.night} />
-      <Trees tile={tile} clip={clip} month={when.month} />
+      <Water tile={tile} clip={clip} cell={cellOf(tile)} onBridge={onBridge} />
+      <Trees tile={tile} clip={clip} month={when.month} byRiver={byRiver} />
       <Props tile={tile} slopes={map.slopes} clip={clip} night={sky.night} />
       <Signs tile={signTile} clip={clip} height={height} day={day} minute={minute} night={sky.night} />
       <Crowd tile={tile} clip={clip} flow={map.peopleFlow} when={when} rain={sky.rain} />
