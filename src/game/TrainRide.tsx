@@ -8,7 +8,7 @@
 // tunnel and the next stations go by outside the windows (the map only has
 // Roppongi). Coming back, it's moved behind you onto Roppongi's other track
 // just before it pulls in, so it stops at the real platform.
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { crowdAttributes, crowdGeometry, crowdMaterial, packColor, randomLook, type Look } from './character'
@@ -90,7 +90,6 @@ interface Props {
 /** Drives the ride and draws the trains you can get on. */
 export function TrainRide({ ug, focus, clock, under }: Props) {
   const hib = useHibiya(ug)
-  const camera = useThree((st) => st.camera)
   // The trains to draw: the one you're on (or just got off), and any
   // standing at a Roppongi platform. Re-rendered when the set changes.
   const [shown, setShown] = useState<RideTrain[]>([])
@@ -274,8 +273,6 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
         }
       })
     ug.cars = spaces
-    if (import.meta.env.DEV)
-      rideLive.dbg = { cam: camera.position.toArray().map((v) => +v.toFixed(2)), trS: +trS.toFixed(1), home: rideLive.now?.home, under, fUnder: f.under, x: +f.x.toFixed(2), y: +f.y.toFixed(2), z: f.z, cars: spaces.map((c) => c.key), sec: Math.round(sec), mine: spaces.map((c) => inCar(c, f.x, f.y, f.z ?? 0)) }
 
     // Off: you walked out onto the platform.
     if (rideLive.on && tr && rideLive.seat == null) {
