@@ -409,9 +409,11 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
     }
     if (lasers.current) {
       lasers.current.visible = mode === 'club'
+      // Tilted down over the floor, then swept side to side.
       lasers.current.children.forEach((l, i) => {
+        l.rotation.order = 'YXZ'
         l.rotation.y = Math.sin(t * (0.6 + i * 0.17) + i) * 0.9
-        l.rotation.x = -1.2 + Math.sin(t * (0.9 + i * 0.11) + i * 2) * 0.25
+        l.rotation.x = -2.0 + Math.sin(t * (0.9 + i * 0.11) + i * 2) * 0.2
       })
     }
     if (heads.current) {
@@ -742,9 +744,11 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       {/* Lasers from the booth. */}
       <group ref={lasers} position={[djA, 3.0, D - 1.0]}>
         {[0, 1, 2, 3, 4, 5].map((k) => (
-          <mesh key={k} material={k % 2 ? mats.laser2 : mats.laser}>
-            <cylinderGeometry args={[0.012, 0.012, 22, 4, 1, true]} />
-          </mesh>
+          <group key={k}>
+            <mesh position={[0, 11, 0]} material={k % 2 ? mats.laser2 : mats.laser}>
+              <cylinderGeometry args={[0.012, 0.012, 22, 4, 1, true]} />
+            </mesh>
+          </group>
         ))}
       </group>
       {mode === 'club' ? (

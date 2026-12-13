@@ -145,7 +145,7 @@ export function colorPlan(p: InteriorPlace): ColorPlan {
   boxes.push({ kind: 'riser', a: djA, b: D - 1.3, ha: 2.6, hb: 1.3, h: riser.h })
   boxes.push({ kind: 'dj', a: djA, b: D - 2.05, ha: 1.7, hb: 0.38, h: 1.05, y0: riser.h })
   for (const k of [-1, 1]) boxes.push({ kind: 'platform', a: djA + k * 5.3, b: D - 1.1, ha: 1.8, hb: 0.8, h: 0.5 })
-  signs.push(['dj', djA, D - 3.1])
+  signs.push(['dj', djA + 3.0, D - 2.9])
   // The restrooms: tiled walls, the men's with three urinals on the end
   // wall, a stall and a sink; the women's with two stalls along the back
   // and a vanity with a big mirror.
