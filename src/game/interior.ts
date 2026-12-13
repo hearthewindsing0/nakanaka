@@ -12,6 +12,7 @@ import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
+import { colorLayout, COLOR } from './interiors/color'
 import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
@@ -93,6 +94,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   starbucks: { layout: starbucksLayout, info: STARBUCKS },
   ujs: { layout: ujsLayout, info: UJS },
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
+  color: { layout: colorLayout, info: COLOR },
   frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 

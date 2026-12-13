@@ -16,6 +16,8 @@ import { KamasutraRoom } from './interiors/KamasutraRoom'
 import { UjsRoom } from './interiors/UjsRoom'
 import { FrijolesRoom } from './interiors/FrijolesRoom'
 import { frijolesOpen, frijolesRush } from './interiors/frijoles'
+import { ColorRoom } from './interiors/ColorRoom'
+import { colorCrowdStep, colorMode } from './interiors/color'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
@@ -615,7 +617,7 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  there can depend on the time (the school's classes), so the cast is
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
-  const bucket = it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'frijoles' ? `${frijolesOpen(now)}${frijolesRush(now)}` : ''
+  const bucket = it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'frijoles' ? `${frijolesOpen(now)}${frijolesRush(now)}` : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => castOf(it, now), [it, bucket])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} />
@@ -706,6 +708,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><KamasutraRoom it={it} now={now} focus={focus} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'color')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><ColorRoom it={it} now={now} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
