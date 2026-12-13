@@ -93,7 +93,7 @@
       "inside": "Dark club with a round stage and pole, round black leather booths, a bar, two VIP rooms and a small restroom; floor staff, a bartender, hostesses angling for lady drinks, customers, a dancer on the stage; open 20:00-5:00.",
       "code": "src/game/landmarks/Kamasutra.tsx + src/game/interiors/kamasutra.ts + src/game/elevator.ts",
       "status": "pr",
-      "pr": 0
+      "pr": 121
     }
   ]
 }
