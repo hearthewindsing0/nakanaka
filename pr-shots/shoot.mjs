@@ -1,13 +1,15 @@
-// One-off: first look at the Ebisu map (pr-shots workflow). Removed before review.
+// One-off: Frijoles walk-in screenshots (pr-shots workflow). Removed before review.
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { chromium } from 'playwright'
-const OUT = 'pr-shots/out/desktop'
+import { chromium, devices } from 'playwright'
+const SET = process.argv[2] ?? 'desktop'
+const OUT = `pr-shots/out/${SET}`
 mkdirSync(OUT, { recursive: true })
 const t0 = Date.now()
 const say = (...a) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s]`, ...a)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'en-US', timezoneId: 'Asia/Tokyo' })
+const view = SET === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }
+const ctx = await browser.newContext({ ...view, locale: 'en-US', timezoneId: 'Asia/Tokyo' })
 await ctx.addInitScript(() => {
   for (const k of ['japango.talkHint', 'japango.wordHint', 'nakanaka.turnHint', 'nakanaka.readHint']) localStorage.setItem(k, 'done')
 })
@@ -15,25 +17,57 @@ const page = await ctx.newPage()
 page.setDefaultTimeout(300000)
 page.on('pageerror', (e) => say('pageerror', e.message.slice(0, 300)))
 page.on('console', (m) => m.type() === 'error' && say('console', m.text().slice(0, 200)))
-const spots = [
-  ['spawn', ''],
-  ['spawn-wide', '&dist=90'],
-  ['ebisu-statue', '&at=1328.9,1554.6&dist=22'],
-  ['garden-place', '&at=1302.9,2191.3&dist=40'],
-  ['daikanyama-tsite', '&at=832.5,758.7&dist=40'],
-  ['unit', '&at=854.4,1105.2&dist=25'],
-  ['naka-meguro', '&at=368.0,1129.5&dist=40'],
-  ['roastery', '&at=346.6,350.7&dist=40'],
-  ['good-honest-grub', '&at=1674.6,1005.3&dist=25'],
-]
-let i = 0
-for (const [name, q] of spots) {
-  i += 1
-  await page.goto(`http://localhost:5173/?area=ebisu&play&time=13:00&weather=clear${q}`, { waitUntil: 'domcontentloaded' })
+const man = await (await fetch('http://localhost:5173/tiles/roppongi/manifest.json')).json()
+const pl = man.places.find((p) => p.id === 'frijoles')
+say('place', JSON.stringify(pl))
+const go = async (q, wait = 45000) => {
+  await page.goto(`http://localhost:5173/?play&weather=clear${q}`, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => !!window.japango?.focus, null, { timeout: 300000 }).catch((e) => say('no focus', e.message))
-  await sleep(45000)
-  writeFileSync(`${OUT}/${String(i).padStart(2, '0')}-${name}.png`, await page.screenshot())
-  const info = await page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) })).catch(() => ({}))
+  await sleep(wait)
+}
+let n = 0
+const shot = async (name) => {
+  n += 1
+  writeFileSync(`${OUT}/${String(n).padStart(2, '0')}-${name}.png`, await page.screenshot())
+  const info = await page.evaluate(() => ({ f: window.japango?.focus?.current, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 200) })).catch(() => ({}))
   say('shot', name, JSON.stringify(info))
+}
+await go(`&at=${pl.x},${pl.y}&time=12:30&dist=30`)
+const door = await page.evaluate(() => window.japango?.ug?.interiors?.find((i) => i.id === 'frijoles')?.place ?? null)
+say('door', JSON.stringify(door))
+if (!door) {
+  await shot('no-door')
+  await browser.close()
+  process.exit(0)
+}
+const len = Math.hypot(door.ux, door.uy)
+const ux = door.ux / len
+const uy = door.uy / len
+// Into the building is (-uy, ux); out is (uy, -ux).
+const out = (d) => [door.x + uy * d, door.y - ux * d].map((v) => v.toFixed(1)).join(',')
+const inn = (a, b) => [door.x + a * ux - b * uy, door.y + a * uy + b * ux].map((v) => v.toFixed(1)).join(',')
+// Camera yaw that looks into the building from outside: try each quarter
+// once from outside and keep going (cheap enough).
+const yaws = [0, 90, 180, 270]
+if (SET === 'desktop') {
+  for (const y of yaws) {
+    await go(`&at=${out(4)}&time=12:30&dist=16&yaw=${y}`, 40000)
+    await shot(`front-yaw${y}`)
+  }
+  for (const y of yaws) {
+    await go(`&at=${inn(0, 2.5)},${door.z}&time=12:30&dist=11&yaw=${y}`, 40000)
+    await shot(`inside-lunch-yaw${y}`)
+  }
+  await go(`&at=${inn(0, 2.5)},${door.z}&time=15:30&dist=9&yaw=0`, 40000)
+  await shot('inside-afternoon')
+  await go(`&at=${out(4)}&time=20:00&dist=18&yaw=0`, 40000)
+  await shot('front-evening')
+} else {
+  for (const y of [0, 180]) {
+    await go(`&at=${out(4)}&time=12:30&dist=14&yaw=${y}`, 45000)
+    await shot(`front-yaw${y}`)
+    await go(`&at=${inn(0, 2.5)},${door.z}&time=12:30&dist=9&yaw=${y}`, 45000)
+    await shot(`inside-yaw${y}`)
+  }
 }
 await browser.close()
