@@ -81,6 +81,11 @@ if (typeof window !== 'undefined') {
  *  down, length up to 1; pushed all the way out, you run. */
 export const stick = { on: false, x: 0, y: 0, run: false }
 
+/** A jump the camera should make along with the player (meters, map x and
+ *  y): the train you're on moving you suddenly (TrainRide.tsx). Player.tsx
+ *  adds it to the camera and clears it. */
+export const cameraNudge = { x: 0, y: 0 }
+
 /** While on: the player stands still (talking to someone, picking a reply). */
 export const inputLock = { on: false }
 

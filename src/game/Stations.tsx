@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { doorOpenings, gateBoxes, platformFrames, type Station, type StationFloor, type StationRamp, type StationSign, type Underground } from './station'
+import { carCount, doorOpenings, gateBoxes, platformFrames, type Station, type StationFloor, type StationRamp, type StationSign, type Underground } from './station'
 import type { Focus } from './World'
 import { platformView, view } from './input'
 import { Riders } from './PlatformRiders'
@@ -12,6 +12,7 @@ import type { Figure } from './interiors/people'
 import type { RiderSource } from './riders'
 import { patternedMaterial } from './patterns'
 import { clockText, departures, nextDepartures, tokyoNow, type Timetable } from './trains'
+import { rideLive } from './ride'
 
 // The stations, drawn as a cutaway: floors, low walls, stairs and
 // escalators, ticket gates, platform doors, tracks with trains coming and
@@ -423,7 +424,9 @@ function Trains({ station, show, focus, clock }: { station: Station; show: boole
         else if (sec <= d.dep) s = 0
         else s = ((sec - d.dep) / LEAVE) ** 2 * (len + 40)
       }
-      g.visible = show && s != null && t.z <= (focus.current.z ?? 0) + 1.2
+      // The ride draws its own trains (with their insides) while they stand
+      // here and while you're on one (TrainRide.tsx).
+      g.visible = show && s != null && t.z <= (focus.current.z ?? 0) + 1.2 && !rideLive.drawn.has(`${station.id}:${i}`)
       if (s == null) return
       const mx = (t.ax + t.bx) / 2
       const my = (t.ay + t.by) / 2
@@ -462,7 +465,7 @@ function Trains({ station, show, focus, clock }: { station: Station; show: boole
   return (
     <>
       {station.tracks.map((t, i) => {
-        const cars = Math.max(1, Math.round((t.half * 2) / 16))
+        const cars = carCount(station, t.half)
         const carLen = (t.half * 2) / cars
         return (
           <group key={i} ref={(el) => void (groups.current[i] = el)} visible={false}>
@@ -663,7 +666,7 @@ function inkOn(hex: string) {
 /** A station name board (駅名標): the station number, the name in kanji,
  *  kana and English, and a band in the line's color with the previous
  *  and next stations, the next one on the side its trains go. */
-function nameBoardTexture(s: StationSign) {
+export function nameBoardTexture(s: StationSign) {
   const W = 1024
   const H = 320
   const c = document.createElement('canvas')
@@ -1130,8 +1133,11 @@ export function Stations({ ug, focus, under, clock, riders }: { ug: Underground;
   )
   const meshes = useRef<(THREE.Mesh | null)[]>([])
   const signRoot = useRef<THREE.Group>(null)
+  const all = useRef<THREE.Group>(null)
   // Show what's at or below the player, so the floor above never hides them.
   useFrame(() => {
+    // Riding to another station: Roppongi's not out there.
+    if (all.current) all.current.visible = !rideLive.away
     const z = focus.current.z ?? 0
     const hall = platformView.amount > 0.05
     pieces.forEach((p, i) => {
@@ -1144,6 +1150,7 @@ export function Stations({ ug, focus, under, clock, riders }: { ug: Underground;
   })
   return (
     <>
+      <group ref={all}>
       {pieces.map((p, i) => (
         <mesh key={i} ref={(el) => void (meshes.current[i] = el)} geometry={p.geo} material={p.mat} visible={false} />
       ))}
@@ -1165,6 +1172,7 @@ export function Stations({ ug, focus, under, clock, riders }: { ug: Underground;
       {riders &&
         ug.stations.map((s) => <Riders key={s.id} station={s} src={riders} timetable={clock.timetable} offset={clock.offset} focus={focus} show={under} />)}
       {!under && <ExitHoods stations={ug.stations} />}
+      </group>
       {under && <ambientLight intensity={0.6} color="#f4f6ff" />}
     </>
   )

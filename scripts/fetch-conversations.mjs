@@ -140,9 +140,10 @@ const SCHEMA = {
 
 function brief(scene) {
   const spot = SPOTS.find((s) => s.id === scene.spot)
+  // On a train, the places around the station above don't matter.
+  const around = spot.ride ? '' : `Places within about 120 m: ${near(spot.x, spot.y, 120).slice(0, 40).join('; ')}.\n`
   return `Spot: ${spot.about}
-Places within about 120 m: ${near(spot.x, spot.y, 120).slice(0, 40).join('; ')}.
-Time of day: ${scene.when.join(' or ')}. Weather: ${scene.weather === 'rain' ? 'raining' : 'whatever is usual for the season, mention it only lightly'}.
+${around}Time of day: ${scene.when.join(' or ')}. Weather: ${scene.weather === 'rain' ? 'raining' : 'whatever is usual for the season, mention it only lightly'}.
 
 Voices:
 ${Object.entries(VOICES)

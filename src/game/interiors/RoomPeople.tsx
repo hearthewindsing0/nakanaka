@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Look } from '../character'
 import type { Avatar } from '../avatar'
 import { Person as StreetPerson, type PersonState } from '../Talkers'
+import type { Dance } from '../people3d/Person3D'
 import { lifeLive, streetLive, type LifePerson } from '../life'
 import { hashId, roomPerson } from '../passersby'
 import type { Figure } from './people'
@@ -17,7 +18,7 @@ import type { Focus } from '../World'
 /** One person standing still, drawn like everyone else: modeled up close,
  *  the simple chibi build farther off (Talkers.tsx Person). `id` is who
  *  they are (lifeLive), so they talk and make faces in a chat. */
-export function Person({ look, position, face, refCb, id, female, sit, dress, glam }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean }) {
+export function Person({ look, position, face, refCb, id, female, sit, dress, glam, flirt, dance }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean; flirt?: boolean; dance?: Dance }) {
   const state = (): PersonState => {
     if (id && classLive.speaker === id) return 'speak'
     if (!id || !lifeLive.paused.has(id)) return null
@@ -26,7 +27,7 @@ export function Person({ look, position, face, refCb, id, female, sit, dress, gl
   }
   return (
     <group position={position} rotation-y={face} ref={refCb}>
-      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} dress={dress} glam={glam} />
+      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} dress={dress} glam={glam} flirt={flirt} dance={dance && (() => (id && lifeLive.paused.has(id) ? null : dance))} />
     </group>
   )
 }
@@ -48,6 +49,8 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
     }
   }, [src, figures])
   const refs = useRef<(THREE.Group | null)[]>([])
+  // How each dancer moves: their own style, a little off the beat.
+  const moves = useMemo(() => figures.map((f, i): Dance | undefined => (f.dance ? { style: typeof f.dance === 'number' ? f.dance : hashId(`${src}:${f.key}`) % 3, ph: i * 1.7 } : undefined)), [figures, src])
   useFrame(({ clock }) => {
     const p = focus.current
     const t = clock.elapsedTime
@@ -61,7 +64,7 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
       const groove = f.dance && !talking
       const ph = i * 1.7
       g.position.y = f.z + (groove ? Math.abs(Math.sin(t * Math.PI * 2.13 + ph * 0.3)) * 0.07 : 0)
-      const want = (talking ? yaw(p.x - f.x, p.y - f.y) : yaw(f.fx, f.fy)) + (groove ? Math.sin(t * 1.1 + ph) * 0.6 : 0)
+      const want = (talking ? yaw(p.x - f.x, p.y - f.y) : yaw(f.fx, f.fy)) + (groove ? Math.sin(t * 1.1 + ph) * 0.35 : 0)
       const d = want - g.rotation.y
       g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * 0.08
     })
@@ -69,7 +72,7 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
   return (
     <>
       {figures.map((f, i) => (
-        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} dress={f.dress} glam={f.glam} look={f.look} position={[f.x, f.z, f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
+        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} dress={f.dress} glam={f.glam} flirt={f.flirt} dance={moves[i]} look={f.look} position={[f.x, f.z, f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
       ))}
     </>
   )

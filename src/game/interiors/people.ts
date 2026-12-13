@@ -31,8 +31,11 @@ export interface Figure {
   dress?: Partial<Avatar>
   /** Dressed up for a night's work: lipstick, heels, jewelry. */
   glam?: boolean
-  /** Dancing (a club's floor): bobs to the beat and sways. */
-  dance?: boolean
+  /** Flirting with whoever she's with (a hostess at work). */
+  flirt?: boolean
+  /** Dancing (a club's floor): bobs to the beat and sways; a number picks
+   *  the moves (Person3D Dance style: 3 is the DJ). */
+  dance?: boolean | number
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */

@@ -57,9 +57,9 @@ export interface NeighborStation {
  *  on the platforms, by line letter. In line order. */
 const LINES: Record<string, NeighborStation[]> = {
   H: [
-    { ref: 'H03', ja: '神谷町', kana: 'かみやちょう', en: 'Kamiyachō' },
+    { ref: 'H03', ja: '広尾', kana: 'ひろお', en: 'Hiro-o' },
     { ref: 'H04', ja: '六本木', kana: 'ろっぽんぎ', en: 'Roppongi' },
-    { ref: 'H05', ja: '広尾', kana: 'ひろお', en: 'Hiro-o' },
+    { ref: 'H05', ja: '神谷町', kana: 'かみやちょう', en: 'Kamiyachō' },
   ],
   E: [
     { ref: 'E22', ja: '麻布十番', kana: 'あざぶじゅうばん', en: 'Azabu-jūban' },
@@ -192,6 +192,11 @@ export interface PlatformFrame {
 }
 
 export const EDGE = 1.75
+/** How many cars a line's trains have along a platform: the Hibiya Line
+ *  runs 20 m cars (7 a train), the Ōedo Line 16.5 m ones. */
+export function carCount(s: Station, half: number) {
+  return Math.max(1, Math.round((half * 2) / (s.line.ref[0] === 'H' ? 20 : 16)))
+}
 /** Screen doors: 2.6 m panels every 4 m, the openings between them. */
 export function doorOpenings(half: number) {
   const out: number[] = []
@@ -305,9 +310,67 @@ function addNameBoards(s: Station, ug: Underground) {
   }
 }
 
+/** A train standing at a platform (or the one you're riding), as a place
+ *  to walk: each car's aisle, and its doorways on one side while the doors
+ *  are open. In the car's own terms: `along` the way the train goes from
+ *  its middle, `across` to its right (local +z in the drawing). The cars
+ *  aren't joined (their end doors stay shut). */
+export interface CarSpace {
+  key: string
+  /** The train's middle, its heading and floor height. */
+  mx: number
+  my: number
+  dx: number
+  dy: number
+  z: number
+  half: number
+  cars: number
+  carLen: number
+  /** Doorway middles, along the train. */
+  doors: number[]
+  /** Which side's doors are open (+1 right, -1 left), 0 shut. */
+  open: number
+}
+
+/** Half the aisle you can walk in (meters from the middle), half a
+ *  doorway, and how far out a doorway reaches (onto the platform edge). */
+export const AISLE = 0.82
+export const DOOR_HALF = 0.62
+export const DOOR_REACH = 1.85
+
+/** Where a point is in a car space: along and across the train, and which
+ *  car. */
+export function carLocal(c: CarSpace, x: number, y: number) {
+  const ox = x - c.mx
+  const oy = y - c.my
+  const along = ox * c.dx + oy * c.dy
+  const across = ox * -c.dy + oy * c.dx
+  const car = Math.floor((along + c.half) / c.carLen)
+  return { along, across, car }
+}
+/** Back to map meters. */
+export function carPoint(c: CarSpace, along: number, across: number): [number, number] {
+  return [c.mx + c.dx * along - c.dy * across, c.my + c.dy * along + c.dx * across]
+}
+
+/** On the floor of a car (inside, or in an open doorway). */
+export function inCar(c: CarSpace, x: number, y: number, z: number) {
+  if (Math.abs(z - c.z) > 0.6) return null
+  const l = carLocal(c, x, y)
+  if (l.car < 0 || l.car >= c.cars) return null
+  const x0 = -c.half + l.car * c.carLen
+  if (l.along < x0 + 0.45 || l.along > x0 + c.carLen - 0.45) return null
+  if (Math.abs(l.across) <= AISLE) return l
+  if (c.open && l.across * c.open > 0 && Math.abs(l.across) <= DOOR_REACH && c.doors.some((d) => Math.abs(d - l.along) <= DOOR_HALF)) return l
+  return null
+}
+
 /** One map's stations and walk-in places (a basement bar), flattened for
  *  quick walking checks. */
 export class Underground {
+  /** Trains you can step into right now (set every frame by the ride,
+   *  TrainRide.tsx). */
+  cars: CarSpace[] = []
   /** The street, as one more surface: its height where you can walk, null
    *  inside buildings. Lets you step off the top of exit stairs. */
   street: (x: number, y: number) => number | null = () => null
@@ -366,6 +429,7 @@ export class Underground {
     const g = this.street(x, y)
     if (g != null) out.push([g, 'street'])
     for (const f of this.floors) if (inPoly(f.p, x, y)) out.push([f.z, null])
+    for (const c of this.cars) if (inCar(c, x, y, c.z)) out.push([c.z, null])
     for (const r of this.ramps) {
       const z = rampZ(r, x, y)
       if (z != null) out.push([z, r])
@@ -490,6 +554,15 @@ export class Underground {
         if (Math.abs(((x - t.ax) * dy - (y - t.ay) * dx) / len) < 1.9) return true
       }
     return false
+  }
+
+  /** The train car you're in (or in the doorway of), if any. */
+  carAt(x: number, y: number, z: number) {
+    for (const c of this.cars) {
+      const l = inCar(c, x, y, z)
+      if (l) return { space: c, ...l }
+    }
+    return null
   }
 
   /** The platform you're standing on, if any: for the low camera. */
