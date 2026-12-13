@@ -153,14 +153,31 @@ if (existsSync(landmarksFile)) {
   const byOsm = new Map(osm.elements.map((e) => [`${e.type[0]}${e.id}`, e]))
   for (const lm of landmarks) {
     const ref = lm.osm ? `${(lm.osmType ?? 'node')[0]}${lm.osm}` : null
-    const el = ref ? byOsm.get(ref) : null
+    let el = ref ? byOsm.get(ref) : null
+    // `find`: OSM names to snap to within 150 m of a rough lat/lon.
+    if (!el && lm.find && lm.lat != null) {
+      const norm = (s) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+      const want = [lm.find].flat().map(norm).filter(Boolean)
+      const [fx, fy] = latLonToFrame(AREA, lm.lat, lm.lon)
+      let best = Infinity
+      for (const e of osm.elements) {
+        if (!e.tags || ![e.tags.name, e.tags['name:en'], e.tags['name:ja']].map(norm).some((n) => n && want.includes(n))) continue
+        const at = where(e)
+        if (!at) continue
+        const [ex, ey] = latLonToFrame(AREA, at[0], at[1])
+        const d = Math.hypot(ex - fx, ey - fy)
+        if (d < 150 && d < best) [best, el] = [d, e]
+      }
+      if (!el) console.warn(`Landmark ${lm.id}: no OSM match for find, using lat/lon`)
+    }
     const ll = (el && where(el)) ?? (lm.lat != null ? [lm.lat, lm.lon] : null)
     if (!ll) {
       console.warn(`Landmark ${lm.id}: no position`)
       continue
     }
     const tag = { landmark: lm.id, name: lm.ja, nameEn: lm.en, kind: lm.life, ...(lm.meet ? { meet: true } : {}) }
-    const old = ref ? places.find((p) => p.id.endsWith(`-${ref}`)) : null
+    const key = el ? `${el.type[0]}${el.id}` : ref
+    const old = key ? places.find((p) => p.id.endsWith(`-${key}`)) : null
     if (old) {
       Object.assign(old, tag)
       continue
