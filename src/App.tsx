@@ -470,7 +470,8 @@ export default function App() {
       else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
     })
   }, [])
-  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  // Street scenes go quiet in the character creator too (as ambience below).
+  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting || phase === 'create' })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
