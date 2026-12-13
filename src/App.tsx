@@ -16,6 +16,9 @@ import { Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
+import { TaxiCab } from './game/taxi/TaxiCab'
+import { TaxiPanel } from './game/taxi/TaxiPanel'
+import { useTaxi } from './game/taxi/ride'
 import { Toy } from './game/Toy'
 import { World, type Focus } from './game/World'
 import { loadAround, useTileStream } from './game/stream'
@@ -471,16 +474,19 @@ export default function App() {
   const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
+  // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
+  // street muffled by the car.
+  const riding = useTaxi((s) => s.phase === 'aboard')
   // In a seat in class: nobody to walk up to (raise your hand instead).
   const nearby = useApproachable(life, focus, chatting || seated)
-  const approachable = seated ? null : nearby
+  const approachable = seated || riding ? null : nearby
   useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
   const lifeCaption = useLifeTalk(life, focus, !spotCaption && !chatting)
   // Overheard talk shows once you stop to listen.
   const still = useStill(focus, 1200, true)
-  const caption = chatting || !still ? null : (spotCaption ?? lifeCaption)
+  const caption = chatting || riding || !still ? null : (spotCaption ?? lifeCaption)
   // The character creator is a quiet studio: no street sound behind it. The
   // city stays on the title (its turning view of Roppongi) and fades back in
   // on the walk up the station stairs (arrive). In a conversation, or while
@@ -488,7 +494,7 @@ export default function App() {
   useAmbience({
     map, focus, under, when, night: sky.night, rain: sky.rain,
     muted: muted || phase === 'create',
-    duck: chatting || (!!caption && caption.clear > 0),
+    duck: chatting || riding || (!!caption && caption.clear > 0),
     credits: soundCredits,
   })
   // Each spot's people look like the voices of their latest conversation.
@@ -570,16 +576,18 @@ export default function App() {
   const barAt = inside?.id === 'antnbee' ? toLocal(inside.place, pos.x, pos.y) : null
   const atCounter = !!barAt && barAt[0] < ORDER_SPOT.a && barAt[1] > ORDER_SPOT.b0 && barAt[1] < ORDER_SPOT.b1
   // On the street, right by a walk-in place's door.
-  const door = !under && ug ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
+  const door = !under && ug && !riding ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
   const sign = under && ug ? ug.signNear(pos.x, pos.y, z) : null
-  shopRef.current = !!phoneShop && !door && !sign && !here
+  shopRef.current = !!phoneShop && !door && !sign && !here && !riding
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
   const bg = under ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = here
+  const readable = riding
+      ? null
+      : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
       : sign
         ? { key: `s:${sign.s.t}`, icon: '🚉', ja: sign.s.t, en: sign.s.en }
@@ -683,7 +691,7 @@ export default function App() {
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         <color attach="background" args={[bg]} />
-        <fog attach="fog" args={[bg, under ? distance * 2 : distance * LENS * 2.2 * sky.fogScale, under ? distance * 4 : distance * LENS * 5 * sky.fogScale]} />
+        <fog attach="fog" args={[bg, under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under} distance={distance} />
@@ -699,6 +707,8 @@ export default function App() {
           <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
         )}
         {onboarding && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
+        {/* The taxi you hail and ride in. */}
+        {!onboarding && <TaxiCab focus={focus} />}
         {!onboarding && (
           <Player
             avatar={player}
@@ -718,7 +728,7 @@ export default function App() {
         <LabelLayerSync layer={labelLayer} />
       </Canvas>
 
-      {!under && phase === 'play' && !chatting && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
+      {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
 
       {phase === 'title' && (
         <Title
@@ -793,6 +803,26 @@ export default function App() {
               'bottom-4 left-1/2 w-[min(46rem,calc(100%-24px))] -translate-x-1/2 items-center',
             )}
           >
+            {!inside && !station && map.id === 'roppongi' && (
+              <TaxiPanel
+                map={map}
+                focus={focus}
+                x={pos.x}
+                y={pos.y}
+                under={under}
+                still={still}
+                hour={hour}
+                month={month}
+                rain={sky.rain > 0.2}
+                dict={dict}
+                furigana={furigana}
+                english={english}
+                muted={muted}
+                coarse={coarse}
+                onWord={showWord}
+                onCharge={() => setCardOpen(true)}
+              />
+            )}
             {!(barOpen && inside) && (approachable || chatting) && (
               <Approach
                 near={approachable}
@@ -800,7 +830,7 @@ export default function App() {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: riding ? `the back seat of a taxi (かえる交通) driving through Roppongi${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -971,9 +1001,9 @@ export default function App() {
               <PlaceTitle id={banner.id} kind={banner.kind} line={'line' in banner ? banner.line : undefined} title={ja(banner.title)} subtitle={banner.subtitle} />
             </div>
           )}
-          {!chatting && (
+          {!chatting && !riding && (
             <div className="pointer-events-none absolute inset-x-0 top-7 flex flex-col items-center gap-2 px-16">
-              <Compass focus={focus} marks={(map.discoveries ?? []).filter((d) => !found.has(d.id))} visible={!still && !under && !bigMap} />
+              <Compass focus={focus} marks={(map.discoveries ?? []).filter((d) => !found.has(d.id))} visible={!still && !under && !bigMap && !riding} />
               <FadeTip
                 id={tipId}
                 onDone={(id) => {
@@ -1078,7 +1108,7 @@ export default function App() {
           <Toaster />
         </UiRoot>
       )}
-      {phase === 'play' && <Thumbstick enabled={coarse && !chatting && !phoneOpen} />}
+      {phase === 'play' && <Thumbstick enabled={coarse && !chatting && !phoneOpen && !riding} />}
     </div>
   )
 }
@@ -1248,6 +1278,8 @@ const HELP: [string, string][] = [
   ['N', 'Sound on/off'],
   ['T', 'English under talk'],
   ['Space', 'Talk to someone nearby'],
+  ['X', 'Hail a taxi (stand still at the curb), get in'],
+  ['1-9', 'Tell the taxi driver where to'],
   ['Space (hold)', 'Speak Japanese while talking; let go to say it'],
   ['[ / ]', 'Smaller / bigger'],
   ['H', 'This list'],

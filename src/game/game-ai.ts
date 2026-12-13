@@ -45,6 +45,7 @@ export class GameAiError extends Error {
 
 interface Answer {
   reply: Reply
+  heard?: string
   voiced?: string
   audio?: string
   timing?: Record<string, number>
@@ -60,7 +61,7 @@ const URL_REPLY = '/api/ai/reply'
  * the reply after. A server without streaming answers plain JSON, which
  * works the same, only all at once.
  */
-async function streamed(body: object, line: (ja: string, audio?: string) => void): Promise<Answer> {
+async function streamed(body: object, line: (ja: string, audio?: string) => void, heard?: (text: string) => void): Promise<Answer> {
   const res = await fetch(URL_REPLY, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, stream: true }) }).catch(() => {
     throw new HttpError(0, URL_REPLY)
   })
@@ -79,9 +80,10 @@ async function streamed(body: object, line: (ja: string, audio?: string) => void
     if (value) buf += value
     let nl
     while ((nl = buf.indexOf('\n')) >= 0) {
-      const ev = JSON.parse(buf.slice(0, nl)) as { type: string; ja?: string; audio?: string; status?: number; error?: string } & Partial<Answer>
+      const ev = JSON.parse(buf.slice(0, nl)) as { type: string; ja?: string; text?: string; audio?: string; status?: number; error?: string } & Partial<Answer>
       buf = buf.slice(nl + 1)
-      if (ev.type === 'line' && ev.ja) line(ev.ja, ev.audio)
+      if (ev.type === 'heard' && ev.text) heard?.(ev.text)
+      else if (ev.type === 'line' && ev.ja) line(ev.ja, ev.audio)
       else if (ev.type === 'done') return ev as Answer
       else if (ev.type === 'error') throw new HttpError(ev.status ?? 502, URL_REPLY, ev)
     }
@@ -89,10 +91,31 @@ async function streamed(body: object, line: (ja: string, audio?: string) => void
   }
 }
 
-/** What this person says next, from the game's AI. `said` hears their line
- *  as soon as it's ready (its voice is ready too), before the rest. */
-export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean, said?: (ja: string) => void): Promise<Reply> {
-  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }) }
+/** Extras for a reply: `said` hears their line as soon as it's ready (its
+ *  voice is ready too), before the rest; `clip`, the player's turn as they
+ *  said it into the mic, is written down on the way (the last turn holds
+ *  the browser's words, or NOTHING), and `heard` gets what was heard. */
+export interface ReplyExtras {
+  said?: (ja: string) => void
+  clip?: Blob
+  heard?: (text: string) => void
+}
+
+/** The last turn when only the recording knows what they said. */
+export const NOTHING = '…'
+
+async function base64Of(blob: Blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+/** What this person says next, from the game's AI. */
+export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean, extras: ReplyExtras = {}): Promise<Reply> {
+  const { said, clip, heard } = extras
+  const tape = clip ? { audio: await base64Of(clip), audioType: clip.type || 'audio/webm' } : {}
+  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape }
   const how = ctx.simple ? { huh: true, slow: true } : {}
   /** Their voice came with the answer: ready before speak() asks for it. */
   const prime = (ja: string, audio?: string) => {
@@ -109,7 +132,7 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     prime(ja, audio)
     said?.(ja)
   }
-  const send = (turnstile?: string) => streamed({ ...body, ...(turnstile && { turnstile }) }, line)
+  const send = (turnstile?: string) => streamed({ ...body, ...(turnstile && { turnstile }) }, line, heard)
   /** A Turnstile token, when free replies need the human check. */
   const check = async (a: AiAllowance | null | undefined) => {
     if (!a?.turnstile || a.human || a.left <= 0) return undefined
@@ -134,6 +157,7 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     voiceNote(`server voice: ${got.voiced ?? 'n/a'}`)
     if (got.timing) voiceNote(`${first ? `first line in ${Math.round(first - began)} ms, ` : ''}reply took ${Math.round(performance.now() - began)} ms; server ${Object.entries(got.timing).map(([k, v]) => `${k} ${v}`).join(', ')}`)
     prime(got.reply.ja, got.audio)
+    if (got.heard) heard?.(got.heard)
     // The card's balance changed.
     if (got.paid) void queryClient.invalidateQueries({ queryKey: ['card'] })
     return got.reply
@@ -152,6 +176,6 @@ export const gameReplyMutation = mutationOptions({
   mutationKey: ['ai', 'game-reply'],
   networkMode: 'always',
   retry: 0,
-  mutationFn: (v: { person: LifePerson; group: LifePerson[]; turns: Turn[]; ctx: ReplyCtx; pay: boolean; said?: (ja: string) => void }) =>
-    gameReply(v.person, v.group, v.turns, v.ctx, v.pay, v.said),
+  mutationFn: (v: { person: LifePerson; group: LifePerson[]; turns: Turn[]; ctx: ReplyCtx; pay: boolean } & ReplyExtras) =>
+    gameReply(v.person, v.group, v.turns, v.ctx, v.pay, v),
 })
