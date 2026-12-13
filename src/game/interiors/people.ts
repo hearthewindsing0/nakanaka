@@ -31,6 +31,8 @@ export interface Figure {
   dress?: Partial<Avatar>
   /** Dressed up for a night's work: lipstick, heels, jewelry. */
   glam?: boolean
+  /** Flirting with whoever she's with (a hostess at work). */
+  flirt?: boolean
   /** Dancing (a club's floor): bobs to the beat and sways. */
   dance?: boolean
 }
