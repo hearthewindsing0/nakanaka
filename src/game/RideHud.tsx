@@ -47,7 +47,7 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
   useEffect(() => {
     let closed = false
     const played = new Set<string>()
-    const queue: Announcement[] = []
+    const queue: { a: Announcement; t: number }[] = []
     let announcing = false
     let lastOpen = 0
     let convOn = false
@@ -64,7 +64,9 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
       if (announcing) return
       announcing = true
       while (queue.length && !closed) {
-        const a = queue.shift()!
+        const { a, t } = queue.shift()!
+        // Too late to matter (the train's moved on): skip it.
+        if (Date.now() - t > 12000) continue
         useRide.setState({ say: a })
         announceChime()
         await sleep(1100)
@@ -81,7 +83,8 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
       if (played.has(key)) return
       played.add(key)
       if (played.size > 200) played.clear()
-      queue.push(...list)
+      const t = Date.now()
+      queue.push(...list.map((a) => ({ a, t })))
       void announce()
     }
 

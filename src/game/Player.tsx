@@ -12,7 +12,7 @@ import type { Focus } from './World'
 import { useChat } from '../state/chat'
 import { streetLive } from './life'
 import { rideLive, seatsOf } from './ride'
-import { carLocal } from './station'
+import { carLocal, carPoint } from './station'
 import { standUp } from './ride-seat'
 
 const WALK_SPEED = 4.5 // m/s
@@ -387,7 +387,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     // Close in, a little higher, to see over the player's head.
     let rise = Math.sin(pitch) * dist * (1 - k) + (PLATFORM_EYE + Math.max(0, 4 - low) * 0.2) * k
     // Under the car's ceiling.
-    if (car) rise = Math.min(rise, 2.1)
+    if (car) rise = Math.min(rise, 1.95)
     // Look at the player's chest from above; on a platform, ahead along it
     // at about head height, so the boards and signs are in view.
     const lookY = 0.8 * (1 - k) + 1.5 * k
@@ -429,6 +429,16 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       camera.position.x = damp(camera.position.x, cx, rate, dt)
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
+    }
+    // In a car the camera never leaves it, even while easing in from the
+    // view above (it'd see the roof, or the tunnel through it).
+    if (car && !shot) {
+      const l = carLocal(car, camera.position.x, camera.position.z)
+      const across = Math.max(-1.1, Math.min(1.1, l.across))
+      if (across !== l.across || camera.position.y > st.ground + 2.05) {
+        const [x, y] = carPoint(car, l.along, across)
+        camera.position.set(x, Math.min(camera.position.y, st.ground + 2.05), y)
+      }
     }
     lookAt.copy(camera.position).add(look)
     camera.lookAt(lookAt)
