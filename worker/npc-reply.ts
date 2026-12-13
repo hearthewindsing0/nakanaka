@@ -78,9 +78,16 @@ import { count, giveBack, minute, prune, take, takeMany, tokyoDay, tokyoHour, to
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak } from './elevenlabs'
 import { signLine } from './say'
+import { MAX_BYTES, transcribe } from './hear'
 import { SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
 
 const EVER = 'ever'
+
+/** The last turn when the browser heard nothing and the recording is all
+ *  there is (src/game/game-ai.ts sends the same). */
+export const NOTHING = '…'
+
+const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer as ArrayBuffer
 
 /** Small, quick and cheap is right for one or two spoken sentences. */
 export const MODEL = 'claude-haiku-5-5'
@@ -523,6 +530,11 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   const r = cleanRequest(body)
   if (!r) return json({ error: 'bad request' }, 400)
   const later = (p: Promise<unknown>) => (ctx ? ctx.waitUntil(p) : void p.catch(() => {}))
+  // Their turn as a recording (said into the mic): Scribe writes it down
+  // while the checks below run, instead of in a trip of its own before.
+  const tape = typeof body?.audio === 'string' && typeof body?.audioType === 'string' ? { b64: body.audio, type: body.audioType.split(';')[0].trim() } : null
+  if (tape && tape.b64.length > (MAX_BYTES * 4) / 3 + 4) return json({ error: 'too long' }, 413)
+  const hearing = tape ? transcribe(env, a.net.narrow, fromBase64(tape.b64), tape.type).catch(() => ({ error: 'hearing failed', status: 502 })) : null
   if (Math.random() < 0.005) later(prune(env.DB))
 
   // Both at once: one wait for the database instead of two.
@@ -548,6 +560,21 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   const withPass = (res: Response) => {
     if (setCookie) res.headers.append('set-cookie', setCookie)
     return res
+  }
+
+  // What they said, from the recording; the browser's words (sent as the
+  // last turn) stand if Scribe can't say. "…": the browser heard nothing.
+  let heard: string | undefined
+  if (hearing) {
+    const h = await hearing
+    clock.lap('hear')
+    if ('text' in h && h.text) {
+      heard = h.text.slice(0, 300)
+      r.turns[r.turns.length - 1] = { who: 'player', ja: heard }
+    } else if (r.turns.at(-1)!.ja === NOTHING) {
+      later(giveBack(env.DB, [rpm]))
+      return withPass(json({ error: 'Didn’t hear anything. Try again a little closer to the mic.', heard: '' }, 422))
+    }
   }
 
   // Free first; then the card, if they've said they'll pay.
@@ -641,7 +668,7 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     clock.lap('voice')
     const now = await after
     clock.lap('rest')
-    return { status: 200, body: { reply, voiced: voiced.note, audio: !line && voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now } }
+    return { status: 200, body: { reply, heard, voiced: voiced.note, audio: !line && voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now } }
   }
 
   // Streamed (the game asks for it): one JSON object a line, as they come.
@@ -653,6 +680,8 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     const w = writable.getWriter()
     const enc = new TextEncoder()
     const emit = (o: unknown) => w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {})
+    //   { type: 'heard', text }  what Scribe heard them say (first, when sent a recording)
+    if (heard) void emit({ type: 'heard', text: heard })
     const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }))
       .then(({ status, body }) => emit(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body }))
       .catch((e) => {

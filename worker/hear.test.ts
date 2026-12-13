@@ -1,25 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { cleanHeard, hear, MAX_BYTES, PER_NETWORK, STT_MODEL } from './hear'
 import type { AiEnv } from './npc-reply'
-
-/** A D1 stand-in for usage counters: counts per (day, who). */
-function fakeDb() {
-  const rows = new Map<string, number>()
-  return {
-    prepare: () => ({
-      bind: (day: string, who: string, limit: number) => ({
-        first: async () => {
-          const k = `${day}|${who}`
-          const n = rows.get(k) ?? 0
-          if (n >= limit) return null
-          rows.set(k, n + 1)
-          return { calls: n + 1 }
-        },
-      }),
-    }),
-    rows,
-  }
-}
+import { fakeDb } from './test-db'
 
 const env = (key = 'xi-test') => ({ ELEVENLABS_API_KEY: key, DB: fakeDb() }) as unknown as AiEnv & { DB: ReturnType<typeof fakeDb> }
 const post = (body: BodyInit, type = 'audio/webm') =>
