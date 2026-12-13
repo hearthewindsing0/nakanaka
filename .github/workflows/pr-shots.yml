@@ -38,7 +38,7 @@ jobs:
           cd app && nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 2; done
       - name: Shoot
-        run: SPOTS="$(tr '\n' ';' < tool/pr-shots/spots.txt)" node /tmp/pw/shoot.mjs $GITHUB_WORKSPACE/out/${{ matrix.side }}
+        run: INFO=${{ matrix.side == 'after' && '1' || '' }} SPOTS="$(tr '\n' ';' < tool/pr-shots/spots.txt)" node /tmp/pw/shoot.mjs $GITHUB_WORKSPACE/out/${{ matrix.side }}
       - run: tail -30 /tmp/vite.log
         if: always()
       - uses: actions/upload-artifact@v4
