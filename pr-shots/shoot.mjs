@@ -50,7 +50,7 @@ async function shot(name) {
   try {
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
     writeFileSync(`${OUT}/${String(n).padStart(2, '0')}-${name}.png`, Buffer.from(data, 'base64'))
-    say('shot', name)
+    say('shot', name, JSON.stringify((await state().catch(() => null))?.dbg ?? null).slice(0, 700))
   } catch (e) {
     say('screenshot failed', name, e.message)
   }
@@ -119,21 +119,19 @@ const door = await J((key) => {
   const c = window.japango.ug.cars.find((c) => c.key.startsWith(key))
   return c ? c.doors.reduce((b, d) => (Math.abs(d - 6) < Math.abs(b - 6) ? d : b), c.doors[0]) : 6
 }, `${tk.id}:${tk.i}:`)
-;[x, y] = pt(tk, door, tk.side * 2.8)
+// Quick look from the platform, then straight in (the doors stay open ~25 s).
+;[x, y] = pt(tk, door + 3, tk.side * 2.2)
 await go(x, y, tk.z)
 await look(-tk.side * -tk.dy, -tk.side * tk.dx)
-await sleep(9000)
+await sleep(2500)
 await shot('platform-train-in')
-// Step in through the door.
-;[x, y] = pt(tk, door, tk.side * 1.4)
-await go(x, y, tk.z)
-await sleep(1000)
 ;[x, y] = pt(tk, door, 0)
 await go(x, y, tk.z)
 for (let k = 0; k < 8; k++) {
   await sleep(1000)
-  say('boarding', k, JSON.stringify(await state()))
-  if ((await state()).on) break
+  const st = await state()
+  say('boarding', k, JSON.stringify(st))
+  if (st.on) break
 }
 say('boarded', JSON.stringify(await state()))
 await look(tk.dx, tk.dy)
@@ -155,6 +153,14 @@ await page.clock.fastForward(25000)
 await sleep(6000)
 say('tunnel', JSON.stringify(await state()))
 await shot('tunnel-standing')
+if (process.env.QUICK) {
+  await look(-tk.dx, -tk.dy)
+  await sleep(4000)
+  say('tunnel back', JSON.stringify(await state()))
+  await shot('tunnel-looking-back')
+  await browser.close()
+  process.exit(0)
+}
 // Sit down (J), look across the car.
 await J(() => window.japango.ride && 0)
 ;[x, y] = pt(tk, door + 1.2, 0.3)

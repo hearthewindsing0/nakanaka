@@ -8,7 +8,7 @@
 // tunnel and the next stations go by outside the windows (the map only has
 // Roppongi). Coming back, it's moved behind you onto Roppongi's other track
 // just before it pulls in, so it stops at the real platform.
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { crowdAttributes, crowdGeometry, crowdMaterial, packColor, randomLook, type Look } from './character'
@@ -89,6 +89,7 @@ interface Props {
 /** Drives the ride and draws the trains you can get on. */
 export function TrainRide({ ug, focus, clock, under }: Props) {
   const hib = useHibiya(ug)
+  const camera = useThree((st) => st.camera)
   // The trains to draw: the one you're on (or just got off), and any
   // standing at a Roppongi platform. Re-rendered when the set changes.
   const [shown, setShown] = useState<RideTrain[]>([])
@@ -263,7 +264,7 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
       })
     ug.cars = spaces
     if (import.meta.env.DEV)
-      rideLive.dbg = { under, fUnder: f.under, x: +f.x.toFixed(2), y: +f.y.toFixed(2), z: f.z, cars: spaces.map((c) => c.key), sec: Math.round(sec), mine: spaces.map((c) => inCar(c, f.x, f.y, f.z ?? 0)) }
+      rideLive.dbg = { ...rideLive.dbg, cam: camera.position.toArray().map((v) => +v.toFixed(2)), trS: +trS.toFixed(1), home: rideLive.now?.home, under, fUnder: f.under, x: +f.x.toFixed(2), y: +f.y.toFixed(2), z: f.z, cars: spaces.map((c) => c.key), sec: Math.round(sec), mine: spaces.map((c) => inCar(c, f.x, f.y, f.z ?? 0)) }
 
     // Off: you walked out onto the platform.
     if (rideLive.on && tr && rideLive.seat == null) {
@@ -633,6 +634,7 @@ function TrainView({ tr, focus, clock, ride }: { tr: RideTrain; focus: React.Ref
     g.position.set((t.ax + t.bx) / 2 + t.dx * s, t.z, (t.ay + t.by) / 2 + t.dy * s)
     g.rotation.y = -Math.atan2(t.dy, t.dx)
     g.visible = (focus.current.under ?? false) && t.z <= (focus.current.z ?? 0) + 1.2
+    if (import.meta.env.DEV) rideLive.dbg[`tv:${tr.id}`] = { vis: g.visible, ride, x: +g.position.x.toFixed(1), z: +g.position.z.toFixed(1), y: g.position.y, car: tr.car }
     // Doors: which side opens here (the platform at Roppongi; elsewhere
     // the side the announcements say).
     const open = now.seg.kind === 'dwell' ? now.doors : 0
