@@ -118,7 +118,7 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     }
   }
   signs.push(['seats', door.a0 - dir * 1.4, 1.5])
-  signs.push(['exit', 0, 0.9])
+  signs.push(['exit', 0, 0.25])
   signs.push(['terrace', 0, -2.6])
   return {
     room,

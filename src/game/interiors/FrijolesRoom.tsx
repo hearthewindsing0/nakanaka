@@ -223,6 +223,8 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       floor: new THREE.MeshLambertMaterial({ map: tex.floor }),
       wall: new THREE.MeshLambertMaterial({ map: tex.wall }),
       glass: new THREE.MeshLambertMaterial({ color: '#b9d3d6', transparent: true, opacity: 0.3, side: THREE.DoubleSide }),
+      doorGlass: new THREE.MeshLambertMaterial({ color: '#cfe3e6', transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+      mat: new THREE.MeshLambertMaterial({ color: '#2f2a26' }),
       guard: new THREE.MeshLambertMaterial({ color: '#e6f2f4', transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
       board: new THREE.MeshBasicMaterial({ map: tex.board, side: THREE.DoubleSide }),
       pans: new THREE.MeshLambertMaterial({ map: tex.pans, emissive: '#ffffff', emissiveMap: tex.pans, emissiveIntensity: 0.2 }),
@@ -471,6 +473,30 @@ export function FrijolesRoom({ it }: { it: Interior }) {
           </mesh>
         ),
       )}
+      {/* The front door: a black frame in the glass, the glass door swung
+          open inward, and a mat inside it. */}
+      {[plan.door.a0, plan.door.a1].map((a) => (
+        <mesh key={a} position={[a, 1.2, 0]} material={mats.dark}>
+          <boxGeometry args={[0.08, 2.4, 0.12]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.4, 0]} material={mats.dark}>
+        <boxGeometry args={[plan.door.a1 - plan.door.a0 + 0.08, 0.1, 0.12]} />
+      </mesh>
+      <group position={[plan.door.a1 - 0.04, 0, 0.02]} rotation-y={1.2}>
+        <mesh position={[-(plan.door.a1 - plan.door.a0) / 2, 1.15, 0]} material={mats.doorGlass}>
+          <boxGeometry args={[plan.door.a1 - plan.door.a0 - 0.08, 2.25, 0.03]} />
+        </mesh>
+        <mesh position={[-(plan.door.a1 - plan.door.a0) + 0.08, 1.15, 0]} material={mats.dark}>
+          <boxGeometry args={[0.06, 2.25, 0.05]} />
+        </mesh>
+        <mesh position={[-0.1, 1.05, 0.06]} material={mats.steel}>
+          <boxGeometry args={[0.03, 0.5, 0.03]} />
+        </mesh>
+      </group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0.55]} material={mats.mat}>
+        <planeGeometry args={[plan.door.a1 - plan.door.a0 + 0.2, 0.9]} />
+      </mesh>
       {/* Pendant lights over the line and the window seats. */}
       {lamps.map(([a, b], i) => (
         <mesh key={i} position={[a, 2.3, b]} material={mats.lamp}>
