@@ -6,7 +6,8 @@ import { groundAt, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { seeThroughUniforms } from '../seeThrough'
 import type { Focus } from '../World'
 import { band, roofGeometry } from './MoriTower'
-import { Bin, canvas, inside, openWalls, ringOf, seeThrough, segDist, texture, type OpenWall, type Ring } from './common'
+import type { InteriorPlace } from '../interior'
+import { Bin, canvas, fitRoom, inside, openWalls, ringOf, seeThrough, segDist, texture, type OpenWall, type Ring } from './common'
 
 // 代官山 T-SITE, the Tsutaya bookstore campus on Kyu-Yamate-dori by Klein
 // Dytham Architecture (2011): three low white pavilions set among old
@@ -249,6 +250,21 @@ function find(tiles: MapTile[]) {
       }
     }
   return { pav, bridges }
+}
+
+/** Building 2's front door (the middle of its longest open wall, under
+ *  the name), for walking in (see interior.ts, interiors/tsite.ts). */
+export function tsiteDoor(map: GameMap | null, tiles: MapTile[]): InteriorPlace | null {
+  const found = map && find(tiles)
+  const p2 = found?.pav.find((p) => p.n === 2)
+  if (!map || !p2) return null
+  const ring = ringOf(p2.b.p)
+  const front = openWalls(map, p2.tile, p2.b, 6).sort((p, q) => q.len - p.len)[0]
+  if (!front) return null
+  const at: [number, number] = [(front.l[0] + front.r[0]) / 2, (front.l[1] + front.r[1]) / 2]
+  const room = fitRoom(ring, front, at, 13, 20)
+  const z = tileGroundAt(p2.tile, at[0] + front.n[0] * 1.2, at[1] + front.n[1] * 1.2)
+  return { id: 'tsite', x: at[0], y: at[1], z, ux: room.ux, uy: room.uy, front: front.len, room: { a0: room.a0, a1: room.a1, depth: room.depth } }
 }
 
 /** A flat panel standing just outside a wall, facing out. */

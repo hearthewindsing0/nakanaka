@@ -4,7 +4,7 @@ name: PR shots
 on:
   push:
     branches: [claude/tsite-179718386917136]
-    paths: [pr-shots/shoot.mjs, .github/workflows/pr-shots.yml, src/game/landmarks/TSite.tsx]
+    paths: [pr-shots/shoot.mjs, .github/workflows/pr-shots.yml, src/game/landmarks/TSite.tsx, src/game/interiors/TSiteRoom.tsx, src/game/interiors/tsite.ts]
 permissions:
   contents: write
 jobs:
@@ -27,7 +27,7 @@ jobs:
       - name: Shoot
         working-directory: ${{ github.workspace }}
         env:
-          SPOTS: 'street-side|&at=786,772&time=13:00&dist=30&yaw=240;street-side-2|&at=786,772&time=13:00&dist=30&yaw=200;close-door|&at=790,770&time=13:00&dist=16&yaw=240;terrace|&at=835,800&time=15:00&dist=24&yaw=150;night|&at=786,772&time=19:30&dist=30&yaw=240'
+          SPOTS: 'inside-a|&at=795,772&time=15:00&dist=16&yaw=0;inside-b|&at=795,772&time=15:00&dist=16&yaw=90;inside-c|&at=797,776&time=15:00&dist=14&yaw=180;inside-d|&at=797,770&time=15:00&dist=14&yaw=270;inside-night|&at=795,772&time=22:30&dist=16&yaw=90'
         run: node /tmp/pw/shoot.mjs
       - run: tail -40 /tmp/vite.log
         if: always()

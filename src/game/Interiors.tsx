@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Look } from './character'
 import type { Interior } from './interior'
 import { DonkiRoom } from './interiors/DonkiRoom'
+import { TSiteRoom } from './interiors/TSiteRoom'
 import { castOf } from './interiors/casts'
 import { NactRoom } from './interiors/NactRoom'
 import { Person, RoomPeople } from './interiors/RoomPeople'
@@ -706,6 +707,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><ColorRoom it={it} now={now} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'tsite')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><TSiteRoom it={it} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>

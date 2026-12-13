@@ -1,0 +1,472 @@
+import { useEffect, useMemo } from 'react'
+import * as THREE from 'three'
+import type { Interior } from '../interior'
+import { TSITE, tsitePlan, type Box } from './tsite'
+
+// Inside Tsutaya Books, Building 2: a cutaway of the ground floor like the
+// other walk-in places, low walls so the camera sees in from above. Dark
+// wood floor and bookcases, books in every colour, magazine racks with
+// their covers facing out down the Magazine Street, tables of new books
+// laid face up, cream genre signs, leather armchairs and warm light.
+
+const WALL_H = 3.0
+const GOTHIC = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "M PLUS 1 Variable", "Yu Gothic", sans-serif'
+const FUTURA = '"Futura", "Avenir Next", "Helvetica Neue", Arial, sans-serif'
+
+function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
+  const cv = document.createElement('canvas')
+  cv.width = w
+  cv.height = h
+  draw(cv.getContext('2d')!)
+  const t = new THREE.CanvasTexture(cv)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping
+  return t
+}
+
+const rand = (n: number) => Math.abs(Math.sin(n * 12.9898 + 78.233) * 43758.5453) % 1
+
+/** Book colours, by genre: art books bright, architecture pale and grey,
+ *  fashion glossy, foreign books mixed. */
+const PALETTE: Record<string, string[]> = {
+  art: ['#c0392b', '#e1b12c', '#273c75', '#f5f0e6', '#2d3436', '#e17055', '#6c5ce7'],
+  design: ['#f5f5f0', '#111111', '#e84118', '#fbc531', '#0097e6', '#dcdde1'],
+  architecture: ['#dfe4ea', '#a4b0be', '#57606f', '#f1f2f6', '#2f3542', '#ced6e0'],
+  photo: ['#111', '#f5f6fa', '#353b48', '#7f8fa6', '#c23616', '#dcdde1'],
+  fashion: ['#e84393', '#fd79a8', '#111', '#f8efe6', '#d63031', '#b2bec3'],
+  foreign: ['#0a3d62', '#b71540', '#f6b93b', '#78e08f', '#eae6dc', '#3c6382', '#6a0572'],
+  magazines: ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#f1f2f6', '#2f3542', '#ff6b81'],
+  new: ['#f6e58d', '#ffbe76', '#ff7979', '#badc58', '#dff9fb', '#7ed6df', '#e056fd', '#686de0'],
+}
+
+/** A bookcase face 2 m wide: dark wood frame, five shelves of spines. */
+function spinesTex(seed: number, genre: string, rows = 5) {
+  const pal = PALETTE[genre] ?? PALETTE.foreign
+  return canvasTexture(
+    256,
+    320,
+    (c) => {
+      c.fillStyle = '#2e2118'
+      c.fillRect(0, 0, 256, 320)
+      const rowH = 320 / rows
+      for (let r = 0; r < rows; r++) {
+        const y0 = r * rowH + 6
+        // The back of the shelf, a little lit.
+        c.fillStyle = '#3d2c20'
+        c.fillRect(6, y0, 244, rowH - 12)
+        let x = 8
+        let k = 0
+        while (x < 246) {
+          const n = seed * 131 + r * 17 + k++
+          // Now and then a book faces out, its cover showing.
+          if (rand(n) > 0.93 && x < 200) {
+            c.fillStyle = pal[Math.floor(rand(n + 4) * pal.length)]
+            c.fillRect(x, y0 + 4, 40, rowH - 16)
+            c.fillStyle = 'rgba(0,0,0,0.25)'
+            c.fillRect(x + 6, y0 + 12, 28, 4)
+            c.fillRect(x + 6, y0 + 20, 20, 3)
+            x += 44
+            continue
+          }
+          const bw = 4 + rand(n + 1) * 9
+          const bh = (rowH - 14) * (0.62 + rand(n + 2) * 0.38)
+          c.fillStyle = pal[Math.floor(rand(n + 3) * pal.length)]
+          c.fillRect(x, y0 + rowH - 12 - bh, bw, bh)
+          c.fillStyle = 'rgba(255,255,255,0.18)'
+          c.fillRect(x + 1, y0 + rowH - 12 - bh + 4, Math.max(1, bw - 2), 2)
+          x += bw + (rand(n + 5) > 0.85 ? 3 : 0.6)
+        }
+        // The shelf board.
+        c.fillStyle = '#5a3f2b'
+        c.fillRect(0, y0 + rowH - 12, 256, 7)
+      }
+      c.fillStyle = '#4a3324'
+      c.fillRect(0, 0, 6, 320)
+      c.fillRect(250, 0, 6, 320)
+    },
+    true,
+  )
+}
+
+/** Magazines facing out on a sloped rack: rows of covers. */
+function magsTex(seed: number) {
+  const pal = PALETTE.magazines
+  return canvasTexture(
+    512,
+    256,
+    (c) => {
+      c.fillStyle = '#3a2a1f'
+      c.fillRect(0, 0, 512, 256)
+      const rows = 3
+      for (let r = 0; r < rows; r++) {
+        let x = 6
+        let k = 0
+        while (x < 500) {
+          const n = seed * 71 + r * 13 + k++
+          const w = 54 + rand(n) * 10
+          const y = r * 85 + 8
+          const bg = pal[Math.floor(rand(n + 1) * pal.length)]
+          c.fillStyle = bg
+          c.fillRect(x, y, w, 72)
+          // A cover photo block and the masthead.
+          c.fillStyle = `hsl(${Math.floor(rand(n + 2) * 360)},30%,${45 + rand(n + 3) * 30}%)`
+          c.fillRect(x + 4, y + 18, w - 8, 46)
+          c.fillStyle = rand(n + 4) > 0.5 ? '#fff' : '#111'
+          c.font = `800 ${13 + Math.floor(rand(n + 5) * 4)}px ${FUTURA}`
+          c.fillText(['BRUTUS', 'POPEYE', 'casa', 'VOGUE', 'GINZA', 'Pen', 'AXIS', 'MONOCLE', 'Kinfolk', 'an・an', 'Hanako', 'ELLE'][Math.floor(rand(n + 6) * 12)], x + 4, y + 15)
+          c.fillStyle = '#5a3f2b'
+          c.fillRect(x - 3, y + 72, w + 6, 5)
+          x += w + 6
+        }
+      }
+    },
+    true,
+  )
+}
+
+/** A table of books laid face up, in neat rows and a few piles. */
+function tableTopTex(seed: number, genre: string) {
+  const pal = PALETTE[genre] ?? PALETTE.new
+  return canvasTexture(256, 140, (c) => {
+    c.fillStyle = '#2c1f16'
+    c.fillRect(0, 0, 256, 140)
+    for (let r = 0; r < 2; r++)
+      for (let k = 0; k < 6; k++) {
+        const n = seed * 37 + r * 11 + k
+        const x = 8 + k * 41 + rand(n) * 4
+        const y = 10 + r * 64 + rand(n + 1) * 4
+        c.fillStyle = 'rgba(0,0,0,0.35)'
+        c.fillRect(x + 3, y + 3, 34, 52)
+        c.fillStyle = pal[Math.floor(rand(n + 2) * pal.length)]
+        c.fillRect(x, y, 34, 52)
+        c.fillStyle = 'rgba(0,0,0,0.4)'
+        c.fillRect(x + 5, y + 8, 22, 4)
+        c.fillStyle = `hsl(${Math.floor(rand(n + 3) * 360)},35%,60%)`
+        c.fillRect(x + 5, y + 18, 24, 24)
+        // A small handwritten POP card on some.
+        if (rand(n + 7) > 0.8) {
+          c.fillStyle = '#fbf6ea'
+          c.fillRect(x + 18, y + 34, 18, 22)
+        }
+      }
+  })
+}
+
+/** Dark oiled oak planks. */
+function floorTex() {
+  return canvasTexture(
+    256,
+    256,
+    (c) => {
+      c.fillStyle = '#4a3324'
+      c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 8; i++) {
+        const y = i * 32
+        c.fillStyle = `hsl(25,${30 + rand(i) * 10}%,${18 + rand(i + 9) * 8}%)`
+        c.fillRect(0, y, 256, 31)
+        c.fillStyle = 'rgba(0,0,0,0.35)'
+        c.fillRect(0, y + 31, 256, 1)
+        const cut = Math.floor(rand(i + 3) * 200)
+        c.fillRect(cut, y, 1, 31)
+        c.fillStyle = 'rgba(255,220,170,0.05)'
+        for (let k = 0; k < 6; k++) c.fillRect(rand(i * 7 + k) * 256, y + 4 + rand(i + k) * 20, 40, 1)
+      }
+    },
+    true,
+  )
+}
+
+/** Hanging genre sign: cream card, black gothic, the English in small caps. */
+function signTex(t: string, en: string) {
+  return canvasTexture(512, 176, (c) => {
+    c.fillStyle = '#efe8d8'
+    c.fillRect(0, 0, 512, 176)
+    c.strokeStyle = '#3a2a1f'
+    c.lineWidth = 4
+    c.strokeRect(8, 8, 496, 160)
+    c.fillStyle = '#1e1a16'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = `700 ${t.length > 7 ? 46 : 64}px ${GOTHIC}`
+    c.fillText(t, 256, 72)
+    c.font = `500 28px ${FUTURA}`
+    c.fillText(en.toUpperCase().split('').join(' '), 256, 138)
+  })
+}
+
+/** The cream wall over the bookcases, the T logo pressed into it (as in
+ *  Anjin upstairs). */
+function wallTex() {
+  return canvasTexture(
+    256,
+    256,
+    (c) => {
+      c.fillStyle = '#ece7dc'
+      c.fillRect(0, 0, 256, 256)
+      c.fillStyle = 'rgba(0,0,0,0.06)'
+      for (let k = 0; k < 2; k++) {
+        const x = 64 + k * 128
+        c.fillRect(x - 40, 40 + k * 100, 80, 14)
+        c.fillRect(x - 7, 54 + k * 100, 14, 50)
+      }
+    },
+    true,
+  )
+}
+
+export function TSiteRoom({ it }: { it: Interior }) {
+  const plan = useMemo(() => tsitePlan(it.place), [it.place])
+  const { room } = plan
+  const tex = useMemo(() => {
+    const genres = ['art', 'design', 'architecture', 'photo', 'fashion', 'foreign', 'new']
+    return {
+      floor: floorTex(),
+      wall: wallTex(),
+      spines: Object.fromEntries(genres.map((g, i) => [g, spinesTex(i + 3, g)])) as Record<string, THREE.Texture>,
+      mags: [magsTex(1), magsTex(2)],
+      tops: plan.boxes.map((b, i) => (b.kind === 'table' ? tableTopTex(i + 1, b.genre ?? 'new') : null)),
+      signs: plan.signs.map(([k]) => signTex(TSITE.signs[k].t, TSITE.signs[k].en)),
+    }
+  }, [plan])
+  useEffect(
+    () => () => {
+      for (const t of [tex.floor, tex.wall, ...Object.values(tex.spines), ...tex.mags, ...tex.signs, ...tex.tops]) t?.dispose()
+    },
+    [tex],
+  )
+  const mats = useMemo(() => {
+    tex.floor.repeat.set((room.a1 - room.a0) / 3, (room.b1 - room.b0) / 3)
+    const lit = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, emissive: '#ffe2b8', emissiveMap: map, emissiveIntensity: 0.18 })
+    return {
+      floor: new THREE.MeshLambertMaterial({ map: tex.floor }),
+      wall: new THREE.MeshLambertMaterial({ map: tex.wall }),
+      glass: new THREE.MeshLambertMaterial({ color: '#9fb4bf', transparent: true, opacity: 0.25, depthWrite: false }),
+      mullion: new THREE.MeshLambertMaterial({ color: '#cfd3d6' }),
+      wood: new THREE.MeshLambertMaterial({ color: '#4a3324' }),
+      darkWood: new THREE.MeshLambertMaterial({ color: '#2c1f16' }),
+      cream: new THREE.MeshLambertMaterial({ color: '#efe8d8' }),
+      leather: new THREE.MeshLambertMaterial({ color: '#7a4a2a' }),
+      steel: new THREE.MeshLambertMaterial({ color: '#8d9399' }),
+      shade: new THREE.MeshLambertMaterial({ color: '#8a5a32', emissive: '#ffb066', emissiveIntensity: 0.5 }),
+      bulb: new THREE.MeshBasicMaterial({ color: '#fff1d6' }),
+      spines: Object.fromEntries(Object.entries(tex.spines).map(([k, t]) => [k, lit(t)])) as Record<string, THREE.MeshLambertMaterial>,
+      mags: tex.mags.map(lit),
+      tops: tex.tops.map((t) => (t ? lit(t) : null)),
+      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
+    }
+  }, [tex, room])
+  useEffect(
+    () => () => {
+      for (const m of Object.values(mats)) for (const x of Array.isArray(m) ? m : m instanceof THREE.Material ? [m] : Object.values(m)) x?.dispose()
+    },
+    [mats],
+  )
+  // A material per box, its texture repeated to the box's length.
+  const boxMats = useMemo(
+    () =>
+      plan.boxes.map((s) => {
+        if (s.kind !== 'wall' && s.kind !== 'shelf' && s.kind !== 'mags') return null
+        const base = s.kind === 'mags' ? mats.mags[Math.round(s.a) & 1] : mats.spines[s.genre ?? 'foreign'] ?? mats.spines.foreign
+        const m = base.clone()
+        m.map = base.map!.clone()
+        const len = Math.max(s.ha, s.hb) * 2
+        m.map.repeat.set(len / (s.kind === 'mags' ? 4 : 2), 1)
+        m.map.needsUpdate = true
+        m.emissiveMap = m.map
+        return m
+      }),
+    [plan, mats],
+  )
+  useEffect(() => () => boxMats.forEach((m) => (m?.map?.dispose(), m?.dispose())), [boxMats])
+
+  // Walls: glass along the front (with the door gap), cream elsewhere.
+  const walls = useMemo(() => {
+    const runs: [number, number, number, number, boolean][] = [
+      [room.a0, room.b0, plan.door.a0, room.b0, true],
+      [plan.door.a1, room.b0, room.a1, room.b0, true],
+      [room.a0, room.b1, room.a1, room.b1, false],
+      [room.a0, room.b0, room.a0, room.b1, false],
+      [room.a1, room.b0, room.a1, room.b1, false],
+    ]
+    return runs.map(([a0, b0, a1, b1, glass]) => ({ a: (a0 + a1) / 2, b: (b0 + b1) / 2, a0, a1, len: Math.hypot(a1 - a0, b1 - b0) + 0.2, ry: -Math.atan2(b1 - b0, a1 - a0), glass }))
+  }, [room, plan])
+
+  // Downlights over the street and the tables.
+  const lights = useMemo(() => {
+    const out: [number, number][] = []
+    const sb = (plan.street.b0 + plan.street.b1) / 2
+    for (let a = room.a0 + 3; a < room.a1 - 2; a += 6) out.push([a, sb])
+    out.push([0, 2.2])
+    return out
+  }, [room, plan])
+
+  const box = (s: Box, i: number) => {
+    if (s.kind === 'wall' || s.kind === 'shelf') {
+      const m = boxMats[i]!
+      // Faces: +x, -x, +y, -y, +z, -z. Books face the room.
+      const alongA = s.ha >= s.hb
+      const faces = alongA ? [mats.wood, mats.wood, mats.darkWood, mats.wood, m, m] : [m, m, mats.darkWood, mats.wood, mats.wood, mats.wood]
+      return (
+        <mesh key={i} position={[s.a, s.h / 2, s.b]} material={faces} castShadow receiveShadow>
+          <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+        </mesh>
+      )
+    }
+    if (s.kind === 'mags') {
+      const m = boxMats[i]!
+      // A low A-frame: two sloped faces of covers.
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[0, s.h / 2, side * s.hb * 0.45]} rotation-x={side * 0.28} material={[mats.wood, mats.wood, mats.wood, mats.wood, side > 0 ? m : mats.wood, side < 0 ? m : mats.wood]} castShadow>
+              <boxGeometry args={[s.ha * 2, s.h, 0.12]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.06, 0]} material={mats.darkWood}>
+            <boxGeometry args={[s.ha * 2, 0.12, s.hb * 2]} />
+          </mesh>
+        </group>
+      )
+    }
+    if (s.kind === 'table') {
+      const top = mats.tops[i] ?? mats.darkWood
+      const rnd = (k: number) => rand(i * 19 + k)
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          <mesh position={[0, s.h - 0.03, 0]} material={[mats.darkWood, mats.darkWood, top, mats.darkWood, mats.darkWood, mats.darkWood]} castShadow receiveShadow>
+            <boxGeometry args={[s.ha * 2, 0.06, s.hb * 2]} />
+          </mesh>
+          {[-1, 1].flatMap((x) =>
+            [-1, 1].map((z) => (
+              <mesh key={`${x}${z}`} position={[x * (s.ha - 0.08), (s.h - 0.06) / 2, z * (s.hb - 0.08)]} material={mats.darkWood}>
+                <boxGeometry args={[0.06, s.h - 0.06, 0.06]} />
+              </mesh>
+            )),
+          )}
+          {/* A few piles of the same book, stacked. */}
+          {[0, 1, 2].map((k) => (
+            <mesh key={k} position={[(rnd(k) - 0.5) * s.ha * 1.4, s.h + 0.06 + rnd(k + 5) * 0.05, (rnd(k + 2) - 0.5) * s.hb]} material={mats.spines[(['art', 'design', 'photo', 'fashion'] as const)[k % 4]]}>
+              <boxGeometry args={[0.24, 0.12 + rnd(k + 5) * 0.1, 0.32]} />
+            </mesh>
+          ))}
+        </group>
+      )
+    }
+    if (s.kind === 'counter')
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          <mesh position={[0, s.h / 2, 0]} material={mats.wood} castShadow>
+            <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+          </mesh>
+          <mesh position={[0, s.h + 0.02, 0]} material={mats.cream}>
+            <boxGeometry args={[s.ha * 2 + 0.06, 0.04, s.hb * 2 + 0.06]} />
+          </mesh>
+          {/* Two registers and a stack of paper bags. */}
+          {[-0.7, 0.7].map((x) => (
+            <mesh key={x} position={[x, s.h + 0.16, -0.05]} material={mats.steel}>
+              <boxGeometry args={[0.36, 0.24, 0.3]} />
+            </mesh>
+          ))}
+          <mesh position={[0, s.h + 0.1, 0.1]} material={mats.cream}>
+            <boxGeometry args={[0.3, 0.16, 0.2]} />
+          </mesh>
+        </group>
+      )
+    if (s.kind === 'stairs') {
+      const n = 10
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          {Array.from({ length: n }, (_, k) => (
+            <mesh key={k} position={[0, ((k + 1) * s.h) / n / 2, -s.hb + ((k + 0.5) * s.hb * 2) / n]} material={mats.wood} castShadow>
+              <boxGeometry args={[s.ha * 2, ((k + 1) * s.h) / n, (s.hb * 2) / n]} />
+            </mesh>
+          ))}
+          <mesh position={[s.ha + 0.03, s.h / 2 + 0.5, 0]} rotation-x={-Math.atan2(s.h, s.hb * 2)} material={mats.steel}>
+            <boxGeometry args={[0.04, 0.04, Math.hypot(s.h, s.hb * 2)]} />
+          </mesh>
+        </group>
+      )
+    }
+    if (s.kind === 'armchair') {
+      const f = s.face ?? 1
+      return (
+        <group key={i} position={[s.a, 0, s.b]} rotation-y={f > 0 ? Math.PI / 2 : -Math.PI / 2}>
+          <mesh position={[0, 0.22, 0]} material={mats.leather} castShadow>
+            <boxGeometry args={[0.8, 0.44, 0.78]} />
+          </mesh>
+          <mesh position={[0, 0.62, -0.32]} material={mats.leather} castShadow>
+            <boxGeometry args={[0.8, 0.5, 0.16]} />
+          </mesh>
+          {[-1, 1].map((x) => (
+            <mesh key={x} position={[x * 0.36, 0.55, 0]} material={mats.leather}>
+              <boxGeometry args={[0.1, 0.22, 0.72]} />
+            </mesh>
+          ))}
+        </group>
+      )
+    }
+    if (s.kind === 'lowtable')
+      return (
+        <mesh key={i} position={[s.a, s.h / 2, s.b]} material={mats.darkWood} castShadow>
+          <cylinderGeometry args={[s.ha, s.ha, s.h, 20]} />
+        </mesh>
+      )
+    if (s.kind === 'lamp')
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          <mesh position={[0, s.h / 2, 0]} material={mats.steel}>
+            <cylinderGeometry args={[0.02, 0.02, s.h, 6]} />
+          </mesh>
+          <mesh position={[0, s.h, 0]} material={mats.shade}>
+            <cylinderGeometry args={[0.18, 0.24, 0.3, 16, 1, true]} />
+          </mesh>
+          <pointLight position={[0, s.h - 0.1, 0]} intensity={1.5} distance={4} decay={1.5} color="#ffb066" />
+        </group>
+      )
+    return null
+  }
+
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.01, (room.b0 + room.b1) / 2]} material={mats.floor} receiveShadow>
+        <planeGeometry args={[room.a1 - room.a0, room.b1 - room.b0]} />
+      </mesh>
+      {walls.map((w, i) =>
+        w.glass ? (
+          <group key={i}>
+            <mesh position={[w.a, WALL_H / 2, w.b]} rotation-y={w.ry} material={mats.glass}>
+              <boxGeometry args={[w.len, WALL_H, 0.04]} />
+            </mesh>
+            {Array.from({ length: Math.max(1, Math.floor(w.len / 1.8)) + 1 }, (_, k) => (
+              <mesh key={k} position={[Math.min(w.a0, w.a1) + k * 1.8, WALL_H / 2, w.b]} material={mats.mullion}>
+                <boxGeometry args={[0.05, WALL_H, 0.08]} />
+              </mesh>
+            ))}
+          </group>
+        ) : (
+          <mesh key={i} position={[w.a, WALL_H / 2, w.b]} rotation-y={w.ry} material={mats.wall}>
+            <boxGeometry args={[w.len, WALL_H, 0.2]} />
+          </mesh>
+        ),
+      )}
+      {plan.boxes.map(box)}
+      {/* Genre signs hung over the shelves, tilted up to read from above. */}
+      {plan.signs.map(([, a, b], i) => (
+        <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
+          <planeGeometry args={[1.5, 0.52]} />
+        </mesh>
+      ))}
+      {/* Downlights: small warm discs, and the light they give. */}
+      {lights.map(([a, b], i) => (
+        <group key={i}>
+          <mesh position={[a, WALL_H - 0.05, b]} rotation-x={Math.PI / 2} material={mats.bulb}>
+            <circleGeometry args={[0.12, 12]} />
+          </mesh>
+          <pointLight position={[a, WALL_H - 0.3, b]} intensity={5} distance={10} decay={1.3} color="#ffd9a8" />
+        </group>
+      ))}
+      <ambientLight intensity={0.3} color="#ffe9cc" />
+    </group>
+  )
+}

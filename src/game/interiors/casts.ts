@@ -7,6 +7,7 @@ import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
+import { shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
@@ -445,6 +446,53 @@ function brewdog(it: Interior, now: Date): Figure[] {
   return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
+/** Tsutaya Books: booksellers at the register and shelving, readers along
+ *  the Magazine Street and at the book tables, two in the armchairs.
+ *  Nobody between 2:00 and 7:00; more people afternoons and evenings. */
+function tsite(it: Interior, now: Date): Figure[] {
+  const t = shopTime(now)
+  if (t === 'closed') return []
+  const plan = tsitePlan(it.place)
+  const reg = plan.boxes.find((b) => b.kind === 'counter')
+  const navy = (id: string, female: boolean) => uniform(id, '#2b2f3a', female, '#6b4a31')
+  const spots: Spot[] = []
+  if (reg) {
+    spots.push({ key: 'bookseller-register', at: [reg.a - 0.6, reg.b - 0.75], to: [reg.a - 0.6, reg.b + 2], role: 'bookseller', female: true, look: navy })
+    if (t === 'busy') {
+      spots.push({ key: 'bookseller-register-2', at: [reg.a + 0.7, reg.b - 0.75], to: [reg.a + 0.7, reg.b + 2], role: 'bookseller', female: false, look: navy })
+      spots.push({ key: 'paying', at: [reg.a + 0.7, reg.b + 0.85], to: [reg.a + 0.7, reg.b], role: 'reader', female: true })
+    }
+  }
+  const sb = (plan.street.b0 + plan.street.b1) / 2
+  const rows = plan.boxes.filter((b) => b.kind === 'shelf')
+  const rowA = rows.length ? Math.min(...rows.map((r) => r.b)) : sb - 2
+  const rowB = rows.length ? Math.max(...rows.map((r) => r.b)) : sb + 2
+  // A bookseller shelving new stock along the street.
+  const s0 = rows.find((r) => r.b === rowB && r.a > 0) ?? rows[0]
+  if (s0) spots.push({ key: 'bookseller-shelving', at: [s0.a, rowB - 0.75], to: [s0.a, rowB], role: 'bookseller', female: true, look: navy })
+  // Readers: along the street, facing the shelves or the magazine racks.
+  const along = rows.filter((r) => r.b === rowA).map((r) => r.a)
+  const mags = plan.boxes.filter((b) => b.kind === 'mags')
+  const readers: [number, number, number, number, boolean][] = []
+  if (along[0] !== undefined) readers.push([along[0], rowA + 0.75, along[0], rowA, true])
+  if (mags[0]) readers.push([mags[0].a - mags[0].ha / 2, sb - 0.85, mags[0].a - mags[0].ha / 2, sb, false])
+  if (mags[1]) readers.push([mags[1].a + mags[1].ha / 3, sb + 0.85, mags[1].a + mags[1].ha / 3, sb, true])
+  if (t === 'busy' && along[along.length - 1] !== undefined) readers.push([along[along.length - 1], rowA + 0.75, along[along.length - 1], rowA, false])
+  readers.forEach(([a, b, ta, tb, female], k) => spots.push({ key: `reader-${k}`, at: [a, b], to: [ta, tb], role: 'reader', female }))
+  // A couple at the new-books table by the door.
+  const table = plan.boxes.find((b) => b.kind === 'table')
+  if (table) {
+    spots.push({ key: 'couple-1', at: [table.a - 0.4, table.b + table.hb + 0.45], to: [table.a, table.b], role: 'reader', female: true, group: 'couple' })
+    if (t === 'busy') spots.push({ key: 'couple-2', at: [table.a + 0.35, table.b + table.hb + 0.5], to: [table.a, table.b], role: 'reader', female: false, group: 'couple' })
+  }
+  // Someone reading in an armchair (two when it's busy).
+  const chairs = plan.boxes.filter((b) => b.kind === 'armchair')
+  const sitters = chairs.slice(0, t === 'busy' ? 2 : 1).map((c, k) => ({ key: `armchair-${k}`, at: [c.a, c.b] as [number, number], to: [c.a + (c.face ?? 1), c.b] as [number, number], role: 'reader' as Role, female: k === 0 ? false : true }))
+  spots.push(...sitters)
+  const toMap = placeFrame(it.place)
+  return place(it, spots, toMap).map((f) => (f.key.startsWith('armchair') ? { ...f, sit: true } : f))
+}
+
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
@@ -453,6 +501,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)
+  if (it.id === 'tsite') return tsite(it, now)
   if (it.id === 'nact') return nact(it)
   return []
 }

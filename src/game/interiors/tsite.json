@@ -1,0 +1,38 @@
+{
+  "id": "tsite",
+  "name": "代官山 蔦屋書店 2号館",
+  "nameEn": "Daikanyama Tsutaya Books, Building 2",
+  "kind": "書店",
+  "kindEn": "bookstore",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都渋谷区猿楽町17-5 代官山T-SITE",
+  "hours": "7:00〜26:00",
+  "hoursEn": "7 am to 2 am (26:00 is how Japan writes 2 am of the next morning)",
+  "door": {
+    "t": "蔦屋書店",
+    "en": "Tsutaya Books",
+    "n": "蔦屋 (つたや) is the founder's grandfather's old shop name; 蔦 (つた) means ivy, and 書店 (しょてん) is a bookstore (本屋, ほんや, in everyday speech). Building 2 (2号館, にごうかん) holds art, design, architecture, photography, fashion and the long magazine wall."
+  },
+  "enter": "Walk in through the glass doors under the white lattice.",
+  "signs": {
+    "art": { "t": "アート", "en": "Art", "n": "アート is art in katakana; 美術 (びじゅつ) is the formal word. 画集 (がしゅう) is a book of paintings." },
+    "design": { "t": "デザイン", "en": "Design", "n": "デザイン is design. グラフィック (graphic) and プロダクト (product) design books sit side by side." },
+    "architecture": { "t": "建築", "en": "Architecture", "n": "建築 (けんちく): architecture. 建てる (たてる) is to build. The T-Site itself was designed by Klein Dytham architecture." },
+    "photo": { "t": "写真", "en": "Photography", "n": "写真 (しゃしん): a photo, and photography. 写真集 (しゃしんしゅう) is a photo book." },
+    "fashion": { "t": "ファッション", "en": "Fashion", "n": "ファッション is fashion. 雑誌 (ざっし) is a magazine: fashion magazines fill the long wall here." },
+    "magazines": { "t": "マガジンストリート", "en": "Magazine Street", "n": "The long aisle of magazines that runs through the three buildings: Japanese and foreign, new issues and old ones. 最新号 (さいしんごう) is the latest issue, バックナンバー a back issue." },
+    "foreign": { "t": "洋書", "en": "Foreign books", "n": "洋書 (ようしょ): books from abroad, mostly in English. 和書 (わしょ) are Japanese books." },
+    "new": { "t": "新刊", "en": "New arrivals", "n": "新刊 (しんかん): newly published books. 話題の本 (わだいのほん) are books everyone is talking about." },
+    "register": { "t": "レジ", "en": "Checkout", "n": "レジ is the checkout. カバーおかけしますか？ (cover okake shimasu ka): shall I put a paper cover on it? Japanese bookstores wrap paperbacks for free." },
+    "anjin": { "t": "2F Anjin", "en": "Upstairs: Anjin lounge", "n": "Anjin (アンジン) is the lounge upstairs: leather armchairs, coffee, drinks and old magazines from the 1960s and 70s. 2階 (にかい) is the second floor; 階段 (かいだん) the stairs." },
+    "starbucks": { "t": "スターバックス →3号館", "en": "Starbucks in Building 3", "n": "Starbucks is in Building 3 (3号館). You can take unbought books to the café to read: 購入前の本 (こうにゅうまえのほん), books before buying." }
+  },
+  "sources": [
+    "https://store.tsite.jp/daikanyama/",
+    "https://www.dezeen.com/2012/01/10/daikanyama-t-site-by-klein-dytham-architecture/",
+    "https://aumo.jp (floor guide)",
+    "https://ja.wikipedia.org/wiki/代官山T-SITE"
+  ]
+}
