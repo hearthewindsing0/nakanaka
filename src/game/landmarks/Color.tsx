@@ -202,11 +202,13 @@ function paintFront(A0: number, A1: number, win: { a0: number; a1: number }, doo
   e.fillStyle = '#fff'
   e.font = c.font
   e.fillText('ENTRANCE', X(0), Y(2.6))
-  // A small lit window of the lobby beside the door.
-  c.fillStyle = '#4b3a55'
-  c.fillRect(X(door.a0 - 0.4), Y(2.3), 1.6 * PX, 1.5 * PX)
-  e.fillStyle = 'rgba(200,120,255,0.6)'
-  e.fillRect(X(door.a0 - 0.4), Y(2.3), 1.6 * PX, 1.5 * PX)
+  // A thin lit frame round the door.
+  c.strokeStyle = '#9a9aa2'
+  c.lineWidth = 4
+  c.strokeRect(X(door.a1) - 2, Y(2.45), (door.a1 - door.a0) * PX + 4, 2.45 * PX)
+  e.strokeStyle = 'rgba(255,255,255,0.7)'
+  e.lineWidth = 4
+  e.strokeRect(X(door.a1) - 2, Y(2.45), (door.a1 - door.a0) * PX + 4, 2.45 * PX)
   return { tc: texture(cv), tg: texture(gv) }
 }
 
@@ -307,7 +309,7 @@ function build(p: FrontPlan, uniforms: ReturnType<typeof seeThroughUniforms>, ba
   // The third storey on the corner end, set over the long block.
   const cw = Math.min(17, A1 - A0)
   const cd = Math.min(13, depth)
-  const dark = bin.add(new THREE.MeshLambertMaterial({ color: '#1a191c' }))
+  const dark = bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#1a191c' }), uniforms, base))
   add(new THREE.BoxGeometry(cw, TOP - H, cd), dark, A0 + cw / 2, dz + H + (TOP - H) / 2, cd / 2)
   const upFront = facade(paintBand(cw, TOP - H, [[0.3, TOP - H - 0.3]], 21))
   add(new THREE.PlaneGeometry(cw, TOP - H), upFront, A0 + cw / 2, dz + H + (TOP - H) / 2, -OUT, Math.PI)
@@ -315,14 +317,14 @@ function build(p: FrontPlan, uniforms: ReturnType<typeof seeThroughUniforms>, ba
   add(new THREE.PlaneGeometry(cd, TOP - H), upSide, A0 - OUT, dz + H + (TOP - H) / 2, cd / 2, -Math.PI / 2)
   // The lightbox on top, wrapping the corner.
   const boxTex = bin.add(paintLightbox(cw))
-  const boxMat = bin.add(new THREE.MeshLambertMaterial({ map: boxTex, emissive: '#ffffff', emissiveMap: boxTex, emissiveIntensity: 0 }))
+  const boxMat = bin.add(seeThrough(new THREE.MeshLambertMaterial({ map: boxTex, emissive: '#ffffff', emissiveMap: boxTex, emissiveIntensity: 0 }), uniforms, base))
   lit.push(boxMat)
-  const white = bin.add(new THREE.MeshLambertMaterial({ color: '#efeff2', emissive: '#ffffff', emissiveIntensity: 0 }))
+  const white = bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#efeff2', emissive: '#ffffff', emissiveIntensity: 0 }), uniforms, base))
   lit.push(white)
   // Box faces: +x, -x, +y, -y, +z, -z; the front faces -z (the street).
   add(new THREE.BoxGeometry(cw, SIGN, cd * 0.55), [white, white, white, white, white, boxMat] as unknown as THREE.Material, A0 + cw / 2, dz + TOP + SIGN / 2, cd * 0.275)
   // The canopy over the terrace, in front of the café window.
-  const black = bin.add(new THREE.MeshLambertMaterial({ color: '#141416' }))
+  const black = bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#141416' }), uniforms, base))
   const ca0 = plan.window.a0 - 0.5
   const ca1 = A1
   add(new THREE.BoxGeometry(ca1 - ca0, 0.22, 3.3), black, (ca0 + ca1) / 2, G1 - 0.45, -1.65)

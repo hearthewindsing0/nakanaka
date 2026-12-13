@@ -110,9 +110,9 @@ export function colorPlan(p: InteriorPlace): ColorPlan {
   boxes.push({ kind: 'shelves', a: room.a1 - 0.25, b: split / 2, ha: 0.2, hb: Math.min(2.2, split / 2 - 0.9), h: 2.2 })
   const seats: ColorPlan['seats'] = []
   for (let a = lobby.a1 + 2.5; a <= room.a1 - 3.6; a += 4) {
-    boxes.push({ kind: 'sofa', a, b: 1.2, ha: 0.95, hb: 0.42, h: 0.75 })
+    boxes.push({ kind: 'sofa', a, b: 1.2, ha: 0.95, hb: 0.38, h: 0.75 })
     boxes.push({ kind: 'low', a, b: 2.45, ha: 0.5, hb: 0.4, h: 0.4 })
-    for (const k of [-0.45, 0.45]) seats.push({ at: [a + k, 1.8], to: [a + k, 2.45], zone: 'cafe' })
+    for (const k of [-0.45, 0.45]) seats.push({ at: [a + k, 1.75], to: [a + k, 2.45], zone: 'cafe' })
     if (a + 2 <= room.a1 - 3) boxes.push({ kind: 'high', a: a + 2, b: split - 1.6, ha: 0.32, hb: 0.32, h: 1.05 })
   }
   signs.push(['cafe', (lobby.a1 + room.a1) / 2, split - 0.6], ['terrace', (window.a0 + window.a1) / 2, -1.6])

@@ -55,9 +55,9 @@ const blackTex = () =>
     128,
     128,
     (c) => {
-      c.fillStyle = '#0c0c10'
+      c.fillStyle = '#26262f'
       c.fillRect(0, 0, 128, 128)
-      c.fillStyle = 'rgba(255,255,255,0.04)'
+      c.fillStyle = 'rgba(255,255,255,0.07)'
       for (let i = 0; i < 128; i += 32) {
         c.fillRect(0, i, 128, 1)
         c.fillRect(i, 0, 1, 128)
@@ -229,6 +229,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       zebra: zebraTex(),
       dots: dotsTex(),
       wallDots: dotsTex(),
+      floorDots: dotsTex(),
       bottles: bottlesTex(),
       lockers: lockerTex(),
       cover: coverTex(),
@@ -237,7 +238,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
     }),
     [plan],
   )
-  useEffect(() => () => [tex.plank, tex.black, tex.zebra, tex.dots, tex.wallDots, tex.bottles, tex.lockers, tex.cover, tex.toilet, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.plank, tex.black, tex.zebra, tex.dots, tex.wallDots, tex.floorDots, tex.bottles, tex.lockers, tex.cover, tex.toilet, ...tex.signs].forEach((t) => t.dispose()), [tex])
   const W = room.a1 - room.a0
   const D = room.b1
   const mats = useMemo(() => {
@@ -247,6 +248,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
     tex.zebra.repeat.set(cafeW / 6, split / 6)
     tex.dots.repeat.set(W / 1.2, D / 1.2)
     tex.wallDots.repeat.set(10 / 1.0, 2.6 / 1.0)
+    tex.floorDots.repeat.set((plan.dance.a1 - plan.dance.a0) / 1.0, (plan.dance.b1 - plan.dance.b0) / 1.0)
     return {
       plank: new THREE.MeshLambertMaterial({ map: tex.plank }),
       black: new THREE.MeshLambertMaterial({ map: tex.black }),
@@ -254,7 +256,8 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       zebraWall: new THREE.MeshLambertMaterial({ map: tex.zebra }),
       dots: new THREE.MeshBasicMaterial({ map: tex.dots, side: THREE.BackSide, toneMapped: false }),
       wallDots: new THREE.MeshBasicMaterial({ map: tex.wallDots, toneMapped: false }),
-      wall: new THREE.MeshLambertMaterial({ color: '#16151a' }),
+      wall: new THREE.MeshLambertMaterial({ color: '#2a2830' }),
+      floorGlow: new THREE.MeshBasicMaterial({ map: tex.floorDots, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false }),
       glass: new THREE.MeshLambertMaterial({ color: '#a8b8c8', transparent: true, opacity: 0.3, side: THREE.DoubleSide }),
       white: new THREE.MeshLambertMaterial({ color: '#f4f2ee' }),
       glowWhite: new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#f0f4ff', emissiveIntensity: 0.9 }),
@@ -275,7 +278,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       laser2: new THREE.MeshBasicMaterial({ color: '#ff2a8a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
       signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
-  }, [tex, room, lobby, split, W, D])
+  }, [tex, room, lobby, split, W, D, plan])
   useEffect(
     () => () => {
       for (const m of Object.values(mats)) for (const x of Array.isArray(m) ? m : [m]) x.dispose()
@@ -314,9 +317,14 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       tex.wallDots.offset.set(t * 0.35, Math.sin(t * 0.7) * 0.3)
       const pulse = 0.75 + 0.25 * Math.abs(Math.sin(t * Math.PI * 2.13))
       mats.dots.color.multiplyScalar(pulse)
+      // The floor catches the ceiling's color, on the beat.
+      mats.floorGlow.color.copy(mats.dots.color)
+      mats.floorGlow.opacity = 0.35 + 0.3 * Math.abs(Math.sin(t * Math.PI * 2.13))
     } else {
       mats.dots.color.set(mode === 'cafe' ? '#c8c8c8' : '#303030')
       mats.wallDots.color.set(mode === 'cafe' ? '#606060' : '#202020')
+      mats.floorGlow.color.set('#000000')
+      mats.floorGlow.opacity = 0
     }
     if (lasers.current) {
       lasers.current.visible = mode === 'club'
@@ -434,6 +442,17 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.005, D / 2]} material={mats.black} receiveShadow>
         <planeGeometry args={[W, D]} />
       </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[(plan.dance.a0 + plan.dance.a1) / 2, 0.015, (plan.dance.b0 + plan.dance.b1) / 2]} material={mats.floorGlow}>
+        <planeGeometry args={[plan.dance.a1 - plan.dance.a0, plan.dance.b1 - plan.dance.b0]} />
+      </mesh>
+      {/* LED strips along the tops of the club's walls. */}
+      {walls
+        .filter((w) => !w.glass)
+        .map((w, i) => (
+          <mesh key={`strip${i}`} position={[w.a, WALL_H + 0.02, w.b]} rotation-y={w.ry} material={mats.strip}>
+            <boxGeometry args={[w.len, 0.04, 0.22]} />
+          </mesh>
+        ))}
       <mesh rotation-x={-Math.PI / 2} position={[(lobby.a1 + room.a1) / 2, 0.012, split / 2]} material={mats.plank} receiveShadow>
         <planeGeometry args={[room.a1 - lobby.a1, split]} />
       </mesh>
@@ -454,6 +473,9 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
           <group key={i} position={[s.a, 2.45, s.b - 0.4]}>
             <mesh material={mats.gold}>
               <sphereGeometry args={[0.12, 10, 8]} />
+            </mesh>
+            <mesh position={[0, 0.4, 0]} material={mats.top}>
+              <cylinderGeometry args={[0.01, 0.01, 0.8, 4]} />
             </mesh>
             {[0, 1, 2, 3, 4, 5].map((k) => (
               <mesh key={k} position={[Math.cos(k) * 0.28, 0.08, Math.sin(k) * 0.28]} rotation={[Math.sin(k) * 0.8, 0, Math.cos(k) * 0.8]} material={mats.gold}>
@@ -509,11 +531,13 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       </group>
       {mode === 'club' ? (
         <>
-          <pointLight ref={spotA} intensity={14} distance={10} decay={1.4} color="#ff3aa0" />
-          <pointLight ref={spotB} intensity={14} distance={10} decay={1.4} color="#3a8bff" />
-          <pointLight position={[room.a0 + 2, 2.6, D / 2]} intensity={6} distance={12} decay={1.3} color="#cfe4ff" />
-          <pointLight position={[(lobby.a1 + room.a1) / 2, 2.8, split / 2]} intensity={4} distance={14} decay={1.3} color="#ffb070" />
-          <ambientLight intensity={0.18} />
+          <pointLight ref={spotA} intensity={22} distance={12} decay={1.2} color="#ff3aa0" />
+          <pointLight ref={spotB} intensity={22} distance={12} decay={1.2} color="#3a8bff" />
+          <pointLight position={[room.a0 + 2, 2.6, D / 2]} intensity={10} distance={14} decay={1.2} color="#cfe4ff" />
+          <pointLight position={[room.a1 - 2, 2.6, (split + D) / 2]} intensity={8} distance={12} decay={1.2} color="#ff5a6a" />
+          <pointLight position={[(lobby.a1 + room.a1) / 2, 2.8, split / 2]} intensity={6} distance={14} decay={1.3} color="#ffb070" />
+          <pointLight position={[0, 2.6, 2.4]} intensity={6} distance={8} decay={1.3} color="#f0f0ff" />
+          <ambientLight intensity={0.45} />
         </>
       ) : (
         <>
