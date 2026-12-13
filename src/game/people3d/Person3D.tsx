@@ -708,10 +708,11 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
 
   // Jewelry: hung on the head and neck bones once the person is in the
   // scene, placed from the head's size in its rest pose.
-  const jewels = useRef<{ done: boolean; made: THREE.Object3D[] }>({ done: false, made: [] })
+  const jewels = useRef<{ done: boolean; wait: number; made: THREE.Object3D[] }>({ done: false, wait: 0, made: [] })
   useEffect(() => {
     const j = jewels.current
     j.done = false
+    j.wait = 0
     return () => {
       for (const o of j.made) {
         o.parent?.remove(o)
@@ -725,6 +726,9 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   useFrame(() => {
     const j = jewels.current
     if (!jewelry || j.done || !root.parent) return
+    // The head's skinned bounds are only right once the skeleton has been
+    // drawn in its pose, so wait a few frames.
+    if (++j.wait < 3) return
     j.done = true
     const head = boneMap.get('Head')
     const neck = boneMap.get('Neck') ?? head
@@ -734,7 +738,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const box = new THREE.Box3().setFromObject(headMesh)
     const size = box.getSize(new THREE.Vector3())
     const c = box.getCenter(new THREE.Vector3())
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))
+    const rootQ = root.getWorldQuaternion(new THREE.Quaternion())
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rootQ)
     const gold = new THREE.MeshStandardMaterial({ color: jewelry, roughness: 0.2, metalness: 1 })
     const hang = (bone: THREE.Object3D, mesh: THREE.Mesh, at: THREE.Vector3, worldQ = new THREE.Quaternion()) => {
       bone.updateWorldMatrix(true, false)
@@ -751,8 +756,8 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       const ear = c.clone().addScaledVector(right, (s * size.x) / 2 * 0.93).add(new THREE.Vector3(0, -size.y * 0.18, 0))
       hang(head, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), gold), ear)
     }
-    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.06, c.z)
-    hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 - 0.35))
+    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.26, c.z)
+    hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, rootQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(SIDE, Math.PI / 2 - 0.35)))
   })
 
   // Longer or shorter legs move the feet; the person is lifted back onto
