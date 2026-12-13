@@ -4,7 +4,7 @@ import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
 import { fakeDb } from './test-db'
-import type { ReplyRequest } from '../src/game/npc-prompt'
+import { chatMessages, EARLIER, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
 
 /** An R2 stand-in. */
 function fakeR2(files: Record<string, string> = {}) {
@@ -70,7 +70,27 @@ describe('the request to the model', () => {
       cache_control: { type: 'ephemeral' },
     })
     // Earlier lines stay plain, exactly as the last turn sent them.
-    expect(a.messages[0]).toEqual({ role: 'user', content: 'こんにちは！' })
+    // They spoke first: their greeting is kept, after a stand-in for the
+    // player walking up (it used to be dropped, so the model never knew
+    // what the player's first words answered).
+    expect(a.messages[0]).toEqual({ role: 'user', content: WALKED_UP })
+    expect(a.messages[1]).toEqual({ role: 'assistant', content: 'こんにちは。' })
+    expect(a.messages[2]).toEqual({ role: 'user', content: 'こんにちは！' })
+  })
+
+  it('keeps their side of a long talk when the older part is cut', () => {
+    const turns = Array.from({ length: 22 }, (_, i) => ({ who: i % 2 ? ('player' as const) : ('npc' as const), ja: `line ${i}` }))
+    const msgs = chatMessages(turns)
+    expect(msgs[0]).toEqual({ role: 'user', content: EARLIER })
+    expect(msgs[1]).toEqual({ role: 'assistant', content: 'line 6' })
+    expect(msgs.at(-1)).toEqual({ role: 'user', content: 'line 21' })
+  })
+
+  it('asks for replies right after their line, as the player’s words', () => {
+    const a = modelRequest(request())
+    const props = Object.keys(a.output_config.format.schema.properties)
+    expect(props.slice(0, 3)).toEqual(['ja', 'en', 'replies'])
+    expect(a.system[0].text).toContain('things the PLAYER')
   })
 })
 
