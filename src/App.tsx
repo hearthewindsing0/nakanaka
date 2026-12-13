@@ -37,6 +37,7 @@ import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
 import { ujsDoor } from './game/landmarks/Ujs'
 import { frijolesDoor } from './game/landmarks/Frijoles'
+import { brewdogDoor } from './game/landmarks/BrewDog'
 import { Interiors, type Glass } from './game/Interiors'
 import { BarMenu } from './game/BarMenu'
 import { ClassPanel } from './game/ClassPanel'
@@ -429,7 +430,7 @@ export default function App() {
   // as Don Quijote's ground floor. Kept as a string so the underground is
   // only rebuilt when one appears or changes.
   const landmarkDoors = useMemo(() => {
-    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
+    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), brewdogDoor(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
@@ -471,7 +472,8 @@ export default function App() {
       else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
     })
   }, [])
-  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  // Street scenes go quiet in the character creator too (as ambience below).
+  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting || phase === 'create' })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the

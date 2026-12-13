@@ -1,4 +1,5 @@
 import { Almond } from './Almond'
+import { BrewDog } from './landmarks/BrewDog'
 import { DonQuijote } from './landmarks/DonQuijote'
 import { Frijoles } from './landmarks/Frijoles'
 import { Maman } from './landmarks/Maman'
@@ -22,6 +23,7 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <Nact {...props} />
       <Midtown {...props} />
       <Ujs {...props} />
+      <BrewDog {...props} />
       <Frijoles {...props} />
     </>
   )

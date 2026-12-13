@@ -7,6 +7,7 @@ import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
+import { brewdogPlan, pubTime } from './brewdog'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
@@ -246,9 +247,62 @@ function teacherJob(c: SchoolClass, now: Date) {
   return `${c.teacher.occupation}. You teach in room ${c.room} on the ${c.floor}th floor. Today's lesson is 「${l.title}」 (${l.titleEn}): ${l.point}, ${l.pointEn}. When a student raises their hand to ask about it, answer at the level of the class (${c.level}, JLPT ${c.jlpt}) with a short example or two, and check they've understood`
 }
 
+/** BrewDog Roppongi: two bartenders behind the brick bar by the taps,
+ *  and an even mix of expats and Japanese out front (The City Lane). In the
+ *  first two hours a couple of people at the bar and two on the
+ *  Chesterfield; later the booths, the back room and the cinema seats fill
+ *  up and a third member of staff works the floor. Before opening, one
+ *  bartender getting ready. */
+function brewdog(it: Interior, now: Date): Figure[] {
+  const plan = brewdogPlan(it.place)
+  const when = pubTime(now)
+  const q = -plan.side
+  const { counter, taps, seats } = plan
+  const inBar = (d: number) => plan.wall - q * d
+  const olive = (id: string, female: boolean) => uniform(id, '#3b4433', female, '#3b4433')
+  const tapMid = (taps[0] + taps[taps.length - 1]) / 2
+  const front = counter.a - q * 0.75
+  const spots: (Spot & { sit?: boolean })[] = [{ key: 'bartender-taps', at: [inBar(1.0), tapMid], to: [counter.a, tapMid], role: 'pubStaff', female: false, look: olive }]
+  if (when === 'closed') return place(it, spots, placeFrame(it.place))
+  spots.push({ key: 'bartender-bar', at: [inBar(1.0), counter.b0 + 5.2], to: [counter.a, counter.b0 + 5.2], role: 'pubStaff', female: true, look: olive })
+  spots.push({ key: 'at-bar-1', at: [front, tapMid + 0.3], to: [counter.a, tapMid + 0.3], role: 'pubGuest', female: false, group: 'bar' })
+  spots.push({ key: 'at-bar-2', at: [front - q * 0.1, tapMid + 1.0], to: [counter.a, tapMid + 0.6], role: 'pubGuest', female: true, group: 'bar' })
+  const by = (where: string) => seats.filter((s) => s.where === where)
+  const sit = (key: string, s: (typeof seats)[number] | undefined, female: boolean, group: string): (Spot & { sit?: boolean }) | null => (s ? { key, at: s.at, to: s.to, role: 'pubGuest', female, group, sit: true } : null)
+  const sofa = by('chesterfield')
+  const booth = by('booth')
+  const bench = by('banquette')
+  const cinema = by('cinema')
+  const more: ((Spot & { sit?: boolean }) | null)[] = [sit('sofa-1', sofa[0], true, 'sofa'), sit('sofa-2', sofa[1], false, 'sofa')]
+  if (when === 'busy') {
+    more.push(
+      // Three after work in the first booth (two on one bench, one facing).
+      sit('booth-1', booth[0], false, 'booth-a'),
+      sit('booth-2', booth[1], false, 'booth-a'),
+      sit('booth-3', booth[2], true, 'booth-a'),
+      // A pair further down.
+      sit('booth-4', booth[8], true, 'booth-b'),
+      sit('booth-5', booth[10], false, 'booth-b'),
+      // Under the neon.
+      sit('banquette-1', bench[0], true, 'back'),
+      sit('banquette-2', bench[1], true, 'back'),
+      sit('cinema', cinema[1], false, 'cinema'),
+    )
+    const hb = plan.backB + 0.9
+    const ha = (plan.room.a0 + plan.room.a1) / 2 - plan.side * 0.4
+    more.push({ key: 'high-1', at: [ha - 0.85, hb], to: [ha, hb], role: 'pubGuest', female: false, group: 'high' })
+    more.push({ key: 'high-2', at: [ha + 0.85, hb + 0.1], to: [ha, hb], role: 'pubGuest', female: false, group: 'high' })
+    more.push({ key: 'floor-staff', at: [(plan.room.a0 + plan.room.a1) / 2 + plan.side * 0.3, counter.b1 - 1.0], to: [counter.a, counter.b1 - 0.4], role: 'pubStaff', female: true, look: olive })
+  }
+  spots.push(...more.filter((s): s is Spot & { sit?: boolean } => !!s))
+  const toMap = placeFrame(it.place)
+  return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
+}
+
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
+  if (it.id === 'brewdog') return brewdog(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'frijoles') return frijoles(it, now)
   if (it.id === 'donki') return donki(it)

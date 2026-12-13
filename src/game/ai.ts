@@ -164,7 +164,7 @@ export async function npcReply(
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true',
       },
-      body: JSON.stringify({ model: ai.model, max_tokens: 400, system, messages }),
+      body: JSON.stringify({ model: ai.model, max_tokens: 800, system, messages }),
     })
   } else {
     res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -175,7 +175,7 @@ export async function npcReply(
         'X-Title': 'Naka Naka',
         'HTTP-Referer': location.origin,
       },
-      body: JSON.stringify({ model: ai.model, max_tokens: 400, messages: [{ role: 'system', content: system }, ...messages] }),
+      body: JSON.stringify({ model: ai.model, max_tokens: 800, messages: [{ role: 'system', content: system }, ...messages] }),
     })
   }
   const body = (await res.json().catch(() => ({}))) as {
