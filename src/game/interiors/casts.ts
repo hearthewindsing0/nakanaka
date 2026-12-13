@@ -79,7 +79,7 @@ function starbucks(it: Interior): Figure[] {
 
 /** Frijoles: three on the counter (one starting orders at the tortillas,
  *  one on the toppings, one on the register), people moving along the line
- *  (more at lunch), someone eating at the window and two friends at the
+ *  (more at lunch), someone eating at the window and two friends at a
  *  table. Closed (nobody) outside 11:00 to 21:00. */
 function frijoles(it: Interior, now: Date): Figure[] {
   if (!frijolesOpen(now)) return []
@@ -89,7 +89,8 @@ function frijoles(it: Interior, now: Date): Figure[] {
   const at = (f: number) => start + (end - 1.2 * dir - start) * f
   const reg = end - dir * 0.6
   const behind = cb + 0.85
-  // Black tees (a guess: no photo of the uniform could be checked).
+  // Black tops (and black caps, which the figures can't wear yet), as in
+  // the photos.
   const tee = (id: string, female: boolean) => uniform(id, '#26282b', female, '#7a1f1f')
   const spots: (Spot & { sit?: boolean })[] = [
     { key: 'staff-start', at: [at(0.15), behind], to: [at(0.15), 0], role: 'burritoStaff', female: false, look: tee },
@@ -103,15 +104,15 @@ function frijoles(it: Interior, now: Date): Figure[] {
     spots.push({ key: 'line-3', at: [start - dir * 0.2, cb - 1.8], to: [start + dir * 1, cb], role: 'diner', female: false })
   }
   // Seated: one at the window, two friends at the table.
-  const win = plan.seats.filter((s) => s.at[1] < 1.5)
+  const win = plan.seats.filter((s) => s.at[1] < 1.2)
   if (win.length) {
     const s = win[Math.floor(win.length / 2)]
     spots.push({ key: 'window', at: s.at, to: s.to, role: 'diner', female: false, sit: true })
   }
-  const table = plan.seats.filter((s) => s.at[1] >= 1.5)
-  if (table.length >= 4) {
+  const table = plan.seats.filter((s) => s.at[1] >= 1.2)
+  if (table.length >= 2) {
     spots.push({ key: 'friend-1', at: table[0].at, to: table[0].to, role: 'diner', female: true, group: 'friends', sit: true })
-    spots.push({ key: 'friend-2', at: table[3].at, to: table[3].to, role: 'diner', female: true, group: 'friends', sit: true })
+    spots.push({ key: 'friend-2', at: table[1].at, to: table[1].to, role: 'diner', female: true, group: 'friends', sit: true })
   }
   return place(it, spots, placeFrame(it.place)).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }

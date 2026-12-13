@@ -4,10 +4,12 @@ import type { Interior } from '../interior'
 import { FRIJOLES, frijolesPlan } from './frijoles'
 
 // Inside Frijoles: a cutaway of the shop with low walls so the camera can
-// see in. Pale floor, white walls with a yellow band, the white counter
-// with its chrome sneeze guard over the pans of rice, beans, meats and
-// salsas, the steel kitchen behind under the menu board, a drinks fridge,
-// window seats along the glass and one table.
+// see in. As in the photos: grey concrete floor, white walls and ceiling,
+// the steel counter with a wooden edge and a flat glass guard over the pans
+// of rice, beans, meats and salsas, maroon menu boards hung over it from a
+// steel rack, the steel kitchen behind with wooden cupboards, a glass-door
+// drinks fridge, a wooden counter along the window and small round tables,
+// all with aluminium chairs.
 
 const WALL_H = 2.6
 const YELLOW = '#f4c430'
@@ -26,50 +28,47 @@ function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D)
   return t
 }
 
-/** Pale grey tiles. */
+/** Polished grey concrete. */
 function floorTex() {
   return canvasTexture(
     256,
     256,
     (c) => {
-      c.fillStyle = '#d9d6cf'
+      c.fillStyle = '#8e9193'
       c.fillRect(0, 0, 256, 256)
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 4; j++) {
-          const n = Math.abs(Math.sin((i * 4 + j) * 51.3) * 9137.1) % 1
-          c.fillStyle = `rgba(120,110,100,${0.04 + n * 0.06})`
-          c.fillRect(i * 64 + 2, j * 64 + 2, 60, 60)
-        }
-      c.fillStyle = 'rgba(90,85,80,0.35)'
-      for (let k = 0; k <= 256; k += 64) {
-        c.fillRect(k - 1, 0, 2, 256)
-        c.fillRect(0, k - 1, 256, 2)
+      for (let k = 0; k < 400; k++) {
+        const x = Math.abs(Math.sin(k * 12.9898) * 43758.5) % 256
+        const y = Math.abs(Math.sin(k * 78.233) * 12345.6) % 256
+        const n = Math.abs(Math.sin(k * 3.7)) % 1
+        c.fillStyle = n > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'
+        c.fillRect(x, y, 6 + n * 18, 3 + n * 8)
       }
+      c.fillStyle = 'rgba(60,60,60,0.25)'
+      c.fillRect(0, 0, 256, 1)
+      c.fillRect(0, 0, 1, 256)
     },
     true,
   )
 }
 
-/** Walls: white, a yellow band with a maroon line at chair-rail height. */
+/** Walls: white over a warm wood panel. */
 function wallTex() {
   return canvasTexture(
     512,
     256,
     (c) => {
-      c.fillStyle = '#f5f3ee'
+      c.fillStyle = '#f4f2ee'
       c.fillRect(0, 0, 512, 256)
-      c.fillStyle = YELLOW
+      c.fillStyle = '#b07a48'
       c.fillRect(0, 150, 512, 106)
-      c.fillStyle = MAROON
-      c.fillRect(0, 146, 512, 6)
-      // Small framed photos of Mexico.
-      const art = ['#c0533a', '#3f7f6e', '#e2a23b', '#5b6fa8']
-      for (let k = 0; k < 3; k++) {
-        const x = 50 + k * 160
-        c.fillStyle = '#2a2420'
-        c.fillRect(x, 50, 90, 70)
-        c.fillStyle = art[k % art.length]
-        c.fillRect(x + 5, 55, 80, 60)
+      c.fillStyle = 'rgba(70,40,20,0.25)'
+      for (let x = 0; x < 512; x += 64) c.fillRect(x, 150, 2, 106)
+      c.strokeStyle = 'rgba(90,55,25,0.18)'
+      for (let y = 158; y < 256; y += 9) {
+        c.beginPath()
+        c.moveTo(0, y)
+        c.bezierCurveTo(160, y + 3, 340, y - 3, 512, y + 1)
+        c.stroke()
       }
     },
     true,
@@ -166,25 +165,25 @@ function pansTex() {
   })
 }
 
-/** Counter front: white, with the name in maroon. */
+/** Counter front: brushed steel under a wooden edge. */
 function counterTex() {
-  return canvasTexture(1024, 128, (c) => {
-    c.fillStyle = '#fbfaf7'
-    c.fillRect(0, 0, 1024, 128)
-    c.fillStyle = YELLOW
-    c.fillRect(0, 108, 1024, 20)
-    c.fillStyle = MAROON
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `900 54px ${GOTHIC}`
-    c.fillText('FRIJOLES', 512, 54)
+  return canvasTexture(512, 128, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 128)
+    g.addColorStop(0, '#c9cdd0')
+    g.addColorStop(1, '#9fa4a8')
+    c.fillStyle = g
+    c.fillRect(0, 0, 512, 128)
+    c.fillStyle = 'rgba(255,255,255,0.12)'
+    for (let y = 18; y < 128; y += 3) c.fillRect(0, y, 512, 1)
+    c.fillStyle = '#b07a48'
+    c.fillRect(0, 0, 512, 16)
   })
 }
 
 /** Fridge front: glass over rows of bottles and cans. */
 function fridgeTex() {
   return canvasTexture(128, 256, (c) => {
-    c.fillStyle = '#1e2226'
+    c.fillStyle = '#f4f4f2'
     c.fillRect(0, 0, 128, 256)
     c.fillStyle = '#e8f1f4'
     c.fillRect(8, 8, 112, 240)
@@ -229,12 +228,13 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       pans: new THREE.MeshLambertMaterial({ map: tex.pans, emissive: '#ffffff', emissiveMap: tex.pans, emissiveIntensity: 0.2 }),
       counterFront: new THREE.MeshLambertMaterial({ map: tex.counter }),
       fridge: new THREE.MeshLambertMaterial({ map: tex.fridge, emissive: '#ffffff', emissiveMap: tex.fridge, emissiveIntensity: 0.3 }),
-      white: new THREE.MeshLambertMaterial({ color: '#fbfaf7' }),
+      white: new THREE.MeshLambertMaterial({ color: '#f4f4f2' }),
+      tile: new THREE.MeshLambertMaterial({ color: '#25272a' }),
       steel: new THREE.MeshLambertMaterial({ color: '#c3c7ca' }),
       dark: new THREE.MeshLambertMaterial({ color: '#2b2d2f' }),
       wood: new THREE.MeshLambertMaterial({ color: '#a8774f' }),
-      chair: new THREE.MeshLambertMaterial({ color: '#3a3d40' }),
-      seat: new THREE.MeshLambertMaterial({ color: MAROON }),
+      chair: new THREE.MeshLambertMaterial({ color: '#c3c8cc' }),
+      seat: new THREE.MeshLambertMaterial({ color: '#cfd3d6' }),
       foil: new THREE.MeshLambertMaterial({ color: '#dfe3e6' }),
       basket: new THREE.MeshLambertMaterial({ color: '#c0392b' }),
       lamp: new THREE.MeshBasicMaterial({ color: '#ffe3b0' }),
@@ -296,16 +296,20 @@ export function FrijolesRoom({ it }: { it: Interior }) {
             // Box faces: +x, -x, +y, -y, +z, -z; the front faces -z (the door).
             return (
               <group key={i} position={[s.a, 0, s.b]}>
-                <mesh position={[0, s.h / 2, 0]} material={[mats.white, mats.white, mats.steel, mats.white, mats.white, mats.counterFront]} castShadow>
+                <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
                   <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
                 </mesh>
                 {/* The pans, set into the top. */}
                 <mesh position={[0, s.h + 0.005, 0.05]} rotation-x={-Math.PI / 2} material={mats.pans}>
                   <planeGeometry args={[s.ha * 2 - 0.1, s.hb * 1.4]} />
                 </mesh>
-                {/* The sneeze guard: glass on chrome posts, leaning over the pans. */}
-                <mesh position={[0, s.h + 0.42, -0.12]} rotation-x={-0.45} material={mats.guard}>
-                  <planeGeometry args={[s.ha * 2, 0.45]} />
+                {/* The guard: a flat glass shelf on steel posts over the pans,
+                    a glass front leaning down toward you. */}
+                <mesh position={[0, s.h + 0.5, -0.05]} rotation-x={-Math.PI / 2} material={mats.guard}>
+                  <planeGeometry args={[s.ha * 2, 0.6]} />
+                </mesh>
+                <mesh position={[0, s.h + 0.32, -0.38]} rotation-x={-0.35} material={mats.guard}>
+                  <planeGeometry args={[s.ha * 2, 0.36]} />
                 </mesh>
                 {Array.from({ length: Math.max(2, Math.round(s.ha / 0.8) + 1) }, (_, k) => k).map((k, _, arr) => (
                   <mesh key={k} position={[-s.ha + (2 * s.ha * k) / (arr.length - 1), s.h + 0.25, -0.2]} material={mats.steel}>
@@ -321,9 +325,15 @@ export function FrijolesRoom({ it }: { it: Interior }) {
           case 'register':
             return (
               <group key={i} position={[s.a, 0, s.b]}>
-                <mesh position={[0, s.h / 2, 0]} material={mats.white} castShadow>
+                <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
                   <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
                 </mesh>
+                {/* Red baskets of chips by the register. */}
+                {[-0.35, -0.12].map((k) => (
+                  <mesh key={k} position={[k, s.h + 0.05, -0.15]} material={mats.basket}>
+                    <cylinderGeometry args={[0.09, 0.07, 0.1, 10]} />
+                  </mesh>
+                ))}
                 <mesh position={[0, s.h + 0.17, 0.05]} rotation-x={-0.35} material={mats.dark}>
                   <boxGeometry args={[0.38, 0.28, 0.03]} />
                 </mesh>
@@ -347,6 +357,13 @@ export function FrijolesRoom({ it }: { it: Interior }) {
                 </mesh>
                 <mesh position={[s.ha * 0.55, s.h + 0.1, 0]} material={mats.dark}>
                   <boxGeometry args={[0.4, 0.2, 0.4]} />
+                </mesh>
+                {/* Black tiles up the back wall, wooden cupboards above. */}
+                <mesh position={[0, 1.55, s.hb + 0.06]} material={mats.tile}>
+                  <boxGeometry args={[s.ha * 2, 1.25, 0.04]} />
+                </mesh>
+                <mesh position={[s.ha * 0.4, 2.35, s.hb - 0.1]} material={mats.wood}>
+                  <boxGeometry args={[s.ha * 1.1, 0.5, 0.35]} />
                 </mesh>
                 {/* Hood over the grill. */}
                 <mesh position={[-s.ha * 0.45, 2.1, 0.05]} material={mats.steel}>
@@ -389,18 +406,18 @@ export function FrijolesRoom({ it }: { it: Interior }) {
           case 'table':
             return (
               <group key={i} position={[s.a, 0, s.b]}>
-                <mesh position={[0, s.h, 0]} material={mats.wood} castShadow>
-                  <boxGeometry args={[s.ha * 2, 0.05, s.hb * 2]} />
+                <mesh position={[0, s.h, 0]} material={mats.steel} castShadow>
+                  <cylinderGeometry args={[s.ha, s.ha, 0.03, 18]} />
                 </mesh>
                 <mesh position={[0, s.h / 2, 0]} material={mats.steel}>
-                  <cylinderGeometry args={[0.05, 0.05, s.h, 8]} />
+                  <cylinderGeometry args={[0.03, 0.03, s.h, 6]} />
                 </mesh>
                 {/* A burrito in foil and a basket of chips. */}
-                <mesh position={[-0.15, s.h + 0.05, 0.1]} rotation-z={Math.PI / 2} material={mats.foil}>
+                <mesh position={[-0.1, s.h + 0.05, 0.08]} rotation-z={Math.PI / 2} material={mats.foil}>
                   <cylinderGeometry args={[0.045, 0.045, 0.2, 10]} />
                 </mesh>
-                <mesh position={[0.18, s.h + 0.04, -0.08]} material={mats.basket}>
-                  <cylinderGeometry args={[0.1, 0.08, 0.06, 12]} />
+                <mesh position={[0.12, s.h + 0.04, -0.08]} material={mats.basket}>
+                  <cylinderGeometry args={[0.09, 0.07, 0.06, 12]} />
                 </mesh>
               </group>
             )
@@ -411,19 +428,41 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       {chairs.map((c, i) => (
         <group key={i} position={[c.a, 0, c.b]} rotation-y={c.ry}>
           <mesh position={[0, 0.44, 0]} material={mats.seat}>
-            <boxGeometry args={[0.38, 0.05, 0.38]} />
+            <boxGeometry args={[0.38, 0.04, 0.38]} />
           </mesh>
-          <mesh position={[0, 0.7, -0.18]} material={mats.chair}>
-            <boxGeometry args={[0.38, 0.4, 0.04]} />
+          {/* The back: two uprights and three bars, like the aluminium chairs in the photos. */}
+          {[-0.17, 0.17].map((x) => (
+            <mesh key={x} position={[x, 0.66, -0.18]} material={mats.chair}>
+              <boxGeometry args={[0.03, 0.44, 0.03]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.82, -0.18]} material={mats.chair}>
+            <boxGeometry args={[0.36, 0.08, 0.03]} />
           </mesh>
-          <mesh position={[0, 0.22, 0]} material={mats.chair}>
-            <boxGeometry args={[0.05, 0.44, 0.05]} />
-          </mesh>
+          {[-0.08, 0, 0.08].map((x) => (
+            <mesh key={x} position={[x, 0.63, -0.18]} material={mats.chair}>
+              <boxGeometry args={[0.025, 0.32, 0.02]} />
+            </mesh>
+          ))}
+          {[
+            [-0.16, -0.16],
+            [0.16, -0.16],
+            [-0.16, 0.16],
+            [0.16, 0.16],
+          ].map(([x, z]) => (
+            <mesh key={`${x}${z}`} position={[x, 0.22, z]} material={mats.chair}>
+              <boxGeometry args={[0.03, 0.44, 0.03]} />
+            </mesh>
+          ))}
         </group>
       ))}
-      {/* The menu board above the kitchen, tilted to read from above. */}
-      <mesh position={[(room.a0 + room.a1) / 2, WALL_H + 0.55, room.b1 - 0.25]} rotation={[0.7, Math.PI, 0]} material={mats.board}>
-        <planeGeometry args={[Math.min(room.a1 - room.a0 - 1, 4.4), Math.min(room.a1 - room.a0 - 1, 4.4) * 0.375]} />
+      {/* The menu boards hang from a steel rack over the line, tilted to
+          read from the queue (and from above). */}
+      <mesh position={[(plan.line.start + plan.line.end) / 2, 2.55, plan.line.b + 0.15]} material={mats.steel}>
+        <boxGeometry args={[Math.abs(plan.line.end - plan.line.start), 0.05, 0.7]} />
+      </mesh>
+      <mesh position={[(plan.line.start + plan.line.end) / 2, WALL_H + 0.45, plan.line.b + 0.3]} rotation={[0.7, Math.PI, 0]} material={mats.board}>
+        <planeGeometry args={[Math.min(Math.abs(plan.line.end - plan.line.start), 4.4), Math.min(Math.abs(plan.line.end - plan.line.start), 4.4) * 0.375]} />
       </mesh>
       {plan.signs.map(([, a, b], i) =>
         b < 0 ? null : (

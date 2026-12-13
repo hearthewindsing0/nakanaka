@@ -3,9 +3,10 @@
 // Laid out the way the reviews and photos describe it: a cafeteria line
 // along white counters behind a chrome sneeze guard, where you order at one
 // end, pick fillings and toppings as you move along, and pay at the other;
-// the kitchen (grill, rice and beans) behind; window seats looking out at
-// the courtyard, one table, and the terrace tables outside (frijoles.json
-// for sources).
+// the kitchen (grill, rice and beans) behind, the drinks fridge on the
+// staff side; a wooden counter along the glass with aluminium chairs, small
+// round tables, and the terrace outside (frijoles.json for sources; Japan
+// Travel's 2011 photo gallery and the shop's 2024 Tabelog photos).
 //
 // The room is fitted to the building outline in the game (see
 // landmarks/Frijoles.tsx): `a` runs along the front, `b` into the building,
@@ -82,12 +83,11 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   signs.push(['toppings', start + span * 0.65, cb - 0.9])
   signs.push(['salsa', start + span * 0.88, cb - 0.9])
   signs.push(['pay', regMid, cb - 0.9])
-  // A drinks fridge against the side wall past the register, if the queue
-  // lane leaves room for it, else by the window.
+  // The glass-door drinks fridge stands behind the counter at the register
+  // end, against the side wall (photos).
   const wallEnd = dir > 0 ? room.a1 : room.a0
-  const fridgeB = Math.max(1.4, cb - 1.5)
-  boxes.push({ kind: 'fridge', a: wallEnd - dir * 0.35, b: fridgeB, ha: 0.3, hb: 0.45, h: 1.9 })
-  signs.push(['drinks', wallEnd - dir * 0.9, fridgeB])
+  if (D - cb > 2.2) boxes.push({ kind: 'fridge', a: wallEnd - dir * 0.35, b: cb + 0.95, ha: 0.3, hb: 0.4, h: 1.9 })
+  signs.push(['drinks', end - dir * 0.2, cb - 1.7])
   // Napkins and hot sauce on a shelf on the other side wall.
   const wallStart = dir > 0 ? room.a0 : room.a1
   const napB = Math.max(1.3, cb - 1.6)
@@ -105,13 +105,17 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     boxes.push({ kind: 'window', a: (w0 + w1) / 2, b: 0.38, ha: (w1 - w0) / 2, hb: 0.24, h: 0.72 })
     for (let a = w0 + 0.45; a <= w1 - 0.35; a += 0.75) seats.push({ at: [a, 0.98], to: [a, 0] })
   }
-  // One table for four in the middle of the seating, if there's room
-  // between the window seats and the queue lane.
+  // Small round tables for two between the window seats and the queue
+  // lane, if there's room.
   const tb = (1.55 + cb - 1.3) / 2
-  const ta = (dir > 0 ? (door.a1 + room.a1) / 2 : (room.a0 + door.a0) / 2) + dir * 0.3
-  if (cb - 1.3 - 1.55 >= 1.5 && Math.abs(ta - wallEnd) > 1.4) {
-    boxes.push({ kind: 'table', a: ta, b: tb, ha: 0.45, hb: 0.38, h: 0.72 })
-    for (const s of [-1, 1]) for (const k of [-1, 1]) seats.push({ at: [ta + k * 0.22, tb + s * 0.78], to: [ta + k * 0.22, tb] })
+  if (cb - 1.3 - 1.55 >= 1.2) {
+    const a0 = room.a0 + 1.4
+    const a1 = room.a1 - 1.4
+    for (let a = a0; a <= a1 + 1e-6; a += 2.0) {
+      if (Math.abs(a) < 1.2 || Math.abs(a - wallEnd) < 1.2) continue
+      boxes.push({ kind: 'table', a, b: tb, ha: 0.32, hb: 0.32, h: 0.72 })
+      for (const k of [-1, 1]) seats.push({ at: [a + k * 0.75, tb], to: [a, tb] })
+    }
   }
   signs.push(['seats', door.a0 - dir * 1.4, 1.5])
   signs.push(['exit', 0, 0.9])

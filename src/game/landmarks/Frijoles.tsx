@@ -11,14 +11,17 @@ import { Bin, canvas, fitRoom, openWalls, ringOf, segDist, seeThrough, texture, 
 // Frijoles (フリホーレス), the burrito and taco place on the ground floor of
 // the Piramide building, 6-6-9 Roppongi, one of Henry's old haunts (in
 // data/places/roppongi.json). The map build already put its sign on the
-// wall nearest its point; that wall is the shop front here: glass with a
-// yellow band and the name in maroon, a glass door, and terrace tables
-// with umbrellas outside. You can walk in (interiors/frijoles.ts).
+// wall nearest its point; that wall is the shop front here, as in the
+// shop's own 2024 photos on Tabelog: dark grey tiles, a big window in black
+// frames with a counter and silver chairs behind it, a glowing amber panel
+// under the glass, and a glass sign standing beside the door with FRIJOLES
+// in gold down it. The terrace is under the building's overhang: round
+// steel tables and aluminium chairs with wooden slats. You can walk in
+// (interiors/frijoles.ts).
 
 /** The sign text the map build gives it (data/places/roppongi.json). */
 export const FRIJOLES_SIGN = 'FRIJOLES'
-const YELLOW = '#f4c430'
-const MAROON = '#7a1f1f'
+const GOLD = '#e0a83c'
 const GOTHIC = '"M PLUS 1 Variable", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'
 const FRONT_H = 3.0
 const OUT = 0.06
@@ -72,7 +75,8 @@ export function frijolesDoor(map: GameMap | null, tiles: MapTile[]): InteriorPla
   return (map && findShop(map, tiles)?.door) ?? null
 }
 
-/** The front: a yellow band with the name over glass onto the shop. */
+/** The front: dark tiles over a big window onto the shop, black frames,
+ *  a glowing amber panel along the bottom. */
 function paintFront(width: number) {
   const PX = 64
   const w = Math.max(64, Math.round(width * PX))
@@ -81,60 +85,95 @@ function paintFront(width: number) {
   const [glow, e] = canvas(w, h)
   e.fillStyle = '#000'
   e.fillRect(0, 0, w, h)
-  const band = 0.62 * PX
-  // Inside: white walls, warm light.
-  const g = c.createLinearGradient(0, band, 0, h)
-  g.addColorStop(0, '#f6efe0')
-  g.addColorStop(1, '#d9cdb6')
+  const top = 0.45 * PX
+  const base = h - 0.55 * PX
+  // Dark grey tiles above the glass.
+  c.fillStyle = '#3b3e42'
+  c.fillRect(0, 0, w, top)
+  c.fillStyle = 'rgba(0,0,0,0.35)'
+  for (let y = 0; y < top; y += 10) c.fillRect(0, y, w, 1)
+  for (let y = 0, r = 0; y < top; y += 10, r++) for (let x = (r % 2) * 22; x < w; x += 44) c.fillRect(x, y, 1, 10)
+  // Inside: white walls under warm light, the line's steel, chairs.
+  const g = c.createLinearGradient(0, top, 0, base)
+  g.addColorStop(0, '#f3ece0')
+  g.addColorStop(1, '#bdb4a6')
   c.fillStyle = g
-  c.fillRect(0, band, w, h - band)
+  c.fillRect(0, top, w, base - top)
   e.fillStyle = 'rgba(255,236,200,0.6)'
-  e.fillRect(0, band + 6, w, h - band - 6)
-  // The yellow band low on the far wall, seen through the glass.
-  c.fillStyle = 'rgba(244,196,48,0.55)'
-  c.fillRect(0, band + (h - band) * 0.45, w, (h - band) * 0.25)
-  c.fillStyle = 'rgba(190,215,225,0.22)'
-  c.fillRect(0, band, w, h - band)
-  c.fillStyle = 'rgba(255,255,255,0.14)'
+  e.fillRect(0, top + 6, w, base - top - 6)
+  c.fillStyle = 'rgba(40,40,44,0.55)'
+  for (let x = 30; x < w - 30; x += 90) c.fillRect(x, top + 20, 50, 30)
+  c.fillStyle = 'rgba(150,110,70,0.8)'
+  c.fillRect(0, base - 0.35 * PX, w, 8)
+  c.fillStyle = 'rgba(205,210,215,0.9)'
+  for (let x = 24; x < w; x += 0.75 * PX) {
+    c.fillRect(x, base - 0.62 * PX, 26, 4)
+    c.fillRect(x, base - 0.62 * PX, 4, 0.62 * PX)
+    c.fillRect(x + 22, base - 0.62 * PX, 4, 0.62 * PX)
+  }
+  // Glass, catching the sky.
+  c.fillStyle = 'rgba(190,215,225,0.2)'
+  c.fillRect(0, top, w, base - top)
+  c.fillStyle = 'rgba(255,255,255,0.13)'
   for (let x = 0; x < w; x += 240) {
     c.beginPath()
-    c.moveTo(x, h)
-    c.lineTo(x + 100, band)
-    c.lineTo(x + 140, band)
-    c.lineTo(x + 40, h)
+    c.moveTo(x, base)
+    c.lineTo(x + 100, top)
+    c.lineTo(x + 140, top)
+    c.lineTo(x + 40, base)
     c.fill()
   }
-  // Black frames every 1.5 m, a sill.
-  c.fillStyle = '#26282b'
-  for (let x = 0; x <= w; x += 1.5 * PX) c.fillRect(x - 3, band, 6, h - band)
-  c.fillRect(0, h - 10, w, 10)
+  // The amber panel along the bottom, lit from inside.
+  const amber = c.createLinearGradient(0, base, 0, h)
+  amber.addColorStop(0, '#f4b860')
+  amber.addColorStop(1, '#c97a2a')
+  c.fillStyle = amber
+  c.fillRect(0, base, w, h - base)
+  c.fillStyle = 'rgba(255,255,255,0.12)'
+  for (let x = 0; x < w; x += 37) c.fillRect(x, base + ((x * 7) % 20), 18, 3)
+  e.fillStyle = 'rgba(255,190,110,0.95)'
+  e.fillRect(0, base, w, h - base)
+  // Black frames every 2.4 m and round the glass.
+  c.fillStyle = '#1d1f21'
+  for (let x = 0; x <= w; x += 2.4 * PX) c.fillRect(x - 4, top, 8, base - top)
+  c.fillRect(0, top, w, 6)
+  c.fillRect(0, base - 6, w, 6)
   e.fillStyle = '#000'
-  for (let x = 0; x <= w; x += 1.5 * PX) e.fillRect(x - 3, band, 6, h - band)
-  // The band: yellow, FRIJOLES in maroon, BURRITOS & TACOS beside it.
-  c.fillStyle = YELLOW
-  c.fillRect(0, 0, w, band)
-  c.fillStyle = MAROON
-  c.fillRect(0, band - 5, w, 5)
-  c.textBaseline = 'middle'
-  c.textAlign = 'center'
-  c.font = `900 ${Math.round(band * 0.6)}px ${GOTHIC}`
-  c.fillText('FRIJOLES', w / 2, band / 2 - 4)
-  c.font = `700 ${Math.round(band * 0.22)}px ${GOTHIC}`
-  c.fillText('BURRITOS & TACOS  ·  フリホーレス', w / 2, band - 13)
-  e.fillStyle = 'rgba(255,220,120,0.6)'
-  e.fillRect(0, 0, w, band)
+  for (let x = 0; x <= w; x += 2.4 * PX) e.fillRect(x - 4, top, 8, base - top)
   return { tc: texture(color), tg: texture(glow) }
+}
+
+/** The glass sign beside the door: FRIJOLES in gold, down it, and
+ *  BURRITOS & TACOS beside. */
+function paintSign() {
+  const [color, c] = canvas(160, 448)
+  c.fillStyle = 'rgba(70,74,70,0.92)'
+  c.fillRect(0, 0, 160, 448)
+  c.fillStyle = 'rgba(255,255,255,0.08)'
+  c.fillRect(0, 0, 160, 448)
+  c.save()
+  c.translate(80, 224)
+  c.rotate(Math.PI / 2)
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillStyle = GOLD
+  c.font = `800 74px ${GOTHIC}`
+  c.fillText('FRIJOLES', 0, -22)
+  c.font = `700 30px ${GOTHIC}`
+  c.fillText('BURRITOS & TACOS', 0, 42)
+  c.restore()
+  return texture(color)
 }
 
 function paintDoor() {
   const [color, c] = canvas(128, 256)
-  c.fillStyle = '#26282b'
+  c.fillStyle = '#1d1f21'
   c.fillRect(0, 0, 128, 256)
   c.fillStyle = 'rgba(220,230,232,0.4)'
   c.fillRect(10, 10, 108, 236)
   c.fillStyle = '#c9ced2'
   c.fillRect(96, 100, 6, 60)
-  c.fillStyle = MAROON
+  c.fillStyle = GOLD
   c.font = `800 16px ${GOTHIC}`
   c.textAlign = 'center'
   c.fillText('OPEN', 64, 70)
@@ -153,7 +192,7 @@ function paintBoard() {
   c.strokeRect(5, 5, 246, 374)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  c.fillStyle = YELLOW
+  c.fillStyle = GOLD
   c.font = `900 40px ${GOTHIC}`
   c.fillText('FRIJOLES', 128, 46)
   c.fillStyle = '#ffffff'
@@ -197,7 +236,7 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
     group.add(mesh)
     return mesh
   }
-  // The glass and name band, a hair off the wall, turned to face out (-b).
+  // The window and tiles, a hair off the wall, turned to face out (-b).
   const front = paintFront(a1 - a0)
   bin.add(front.tc)
   bin.add(front.tg)
@@ -207,33 +246,34 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   const doorTex = bin.add(paintDoor())
   const doorMat = bin.add(new THREE.MeshLambertMaterial({ map: doorTex }))
   put(new THREE.PlaneGeometry(plan.door.a1 - plan.door.a0, 2.2), doorMat, 0, -OUT * 2, 1.1, Math.PI)
-  // A maroon awning over the front.
-  const awning = bin.add(new THREE.MeshLambertMaterial({ color: MAROON, side: THREE.DoubleSide }))
-  const aw = put(new THREE.PlaneGeometry(a1 - a0, 1.1), awning, (a0 + a1) / 2, -0.5, FRONT_H - 0.75)
-  aw.rotation.x = -Math.PI / 2 + 0.35
-  aw.rotation.order = 'YXZ'
+  // The glass sign, standing out from the wall beside the door.
+  const signTex = bin.add(paintSign())
+  const signMat = bin.add(new THREE.MeshLambertMaterial({ map: signTex, transparent: true, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0, side: THREE.DoubleSide }))
+  glow.push(signMat)
+  const sa = plan.dir * 1.25
+  put(new THREE.PlaneGeometry(0.8, 2.25), signMat, sa, -0.18, 1.35, Math.PI)
   // The A-board by the door.
   const boardTex = bin.add(paintBoard())
   const boardMat = bin.add(new THREE.MeshLambertMaterial({ map: boardTex }))
   const legMat = bin.add(new THREE.MeshLambertMaterial({ color: '#3a3f44' }))
-  const bs = -plan.dir * 1.4
+  const bs = -plan.dir * 1.5
   for (const s of [-1, 1]) {
     const m = put(new THREE.PlaneGeometry(0.5, 0.75), boardMat, bs, -0.55 + s * 0.12, 0.62, s < 0 ? Math.PI : 0)
     m.rotation.x = s * 0.17
   }
   put(new THREE.BoxGeometry(0.04, 1.0, 0.04), legMat, bs - 0.24, -0.55, 0.5)
   put(new THREE.BoxGeometry(0.04, 1.0, 0.04), legMat, bs + 0.24, -0.55, 0.5)
-  // Terrace: round tables, two chairs each, a yellow umbrella.
-  const top = bin.add(new THREE.MeshLambertMaterial({ color: '#e9e6df' }))
-  const steel = bin.add(new THREE.MeshLambertMaterial({ color: '#8d9297' }))
-  const chair = bin.add(new THREE.MeshLambertMaterial({ color: '#2f3336' }))
-  const umb = bin.add(new THREE.MeshLambertMaterial({ color: YELLOW, side: THREE.DoubleSide }))
-  const tableGeo = bin.add(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 18))
-  const legGeo = bin.add(new THREE.CylinderGeometry(0.03, 0.05, 0.72, 6))
-  const seatGeo = bin.add(new THREE.BoxGeometry(0.4, 0.05, 0.4))
-  const backGeo = bin.add(new THREE.BoxGeometry(0.4, 0.4, 0.04))
-  const poleGeo = bin.add(new THREE.CylinderGeometry(0.025, 0.025, 2.3, 6))
-  const umbGeo = bin.add(new THREE.ConeGeometry(1.1, 0.45, 8, 1, true))
+  // Terrace (under the overhang): round steel tables, aluminium chairs
+  // with wooden slats.
+  const top = bin.add(new THREE.MeshLambertMaterial({ color: '#c7cbce' }))
+  const steel = bin.add(new THREE.MeshLambertMaterial({ color: '#9aa0a5' }))
+  const slat = bin.add(new THREE.MeshLambertMaterial({ color: '#a8743f' }))
+  const tableGeo = bin.add(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 18))
+  const legGeo = bin.add(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6))
+  const footGeo = bin.add(new THREE.BoxGeometry(0.55, 0.03, 0.06))
+  const seatGeo = bin.add(new THREE.BoxGeometry(0.42, 0.04, 0.42))
+  const backGeo = bin.add(new THREE.BoxGeometry(0.42, 0.3, 0.03))
+  const chairLeg = bin.add(new THREE.BoxGeometry(0.03, 0.45, 0.03))
   const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, a: number, b: number, y: number, rot = 0) => {
     const [x, z] = toMap(a, b)
     const o = new THREE.Mesh(geo, m)
@@ -244,14 +284,21 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
     return o
   }
   for (const [a, b] of p.terrace) {
-    mesh(tableGeo, top, a, b, 0.74)
+    mesh(tableGeo, top, a, b, 0.73)
     mesh(legGeo, steel, a, b, 0.36)
+    mesh(footGeo, steel, a, b, 0.02)
+    mesh(footGeo, steel, a, b, 0.02, Math.PI / 2)
     for (const k of [-1, 1]) {
-      mesh(seatGeo, chair, a + k * 0.62, b, 0.45)
-      mesh(backGeo, chair, a + k * 0.82, b, 0.68, Math.PI / 2)
+      mesh(seatGeo, slat, a + k * 0.62, b, 0.45)
+      mesh(backGeo, slat, a + k * 0.83, b, 0.72, Math.PI / 2)
+      for (const [da, db] of [
+        [-0.18, -0.18],
+        [0.18, -0.18],
+        [-0.18, 0.18],
+        [0.18, 0.18],
+      ])
+        mesh(chairLeg, steel, a + k * 0.62 + da, b + db, 0.225)
     }
-    mesh(poleGeo, steel, a, b, 1.15)
-    mesh(umbGeo, umb, a, b, 2.3)
   }
   return { group, glow, dispose: () => bin.dispose() }
 }
