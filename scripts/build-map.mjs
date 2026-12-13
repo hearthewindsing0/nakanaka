@@ -769,7 +769,20 @@ if (existsSync(placesFile)) {
       skipped.push(`${pl.en} (no location)`)
       continue
     }
-    const [x, y] = proj(ll)
+    let [x, y] = proj(ll)
+    // `find`: names of the OSM place to snap to, searched within 150 m of
+    // lat/lon (a rough position is enough). Exact name match only.
+    if (!node && pl.find) {
+      const want = [pl.find].flat().map(norm).filter(Boolean)
+      let hit = null
+      for (const p of pois) {
+        const d = Math.hypot(p.x - x, p.y - y)
+        if (d > 150 || (hit && d >= hit.d)) continue
+        if ([p.name, p.nameEn].map(norm).some((n) => n && want.includes(n))) hit = { p, d }
+      }
+      if (hit) [x, y] = [hit.p.x, hit.p.y]
+      else skipped.push(`${pl.en} (no OSM match for find; using lat/lon)`)
+    }
     if (x < 1 || y < 1 || x > FW - 1 || y > FH - 1) {
       skipped.push(`${pl.en} (outside the map)`)
       continue
