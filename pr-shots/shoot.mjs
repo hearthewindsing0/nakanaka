@@ -89,18 +89,22 @@ const yaw = (Math.atan2(door.uy, -door.ux) * 180) / Math.PI
 let p = at(door, S * 2.0, 2.4)
 await load([door.place.x, door.place.y], yaw, 9)
 door = await doorOf()
-for (const [name, a, b] of [
-  ['booth-miki', 3.3, 2.9],
-  ['booth-elena', 6.2, 2.9],
-  ['bar-maria', 2.0, 6.6],
-  ['dancer', 4.2, 2.6],
-]) {
-  p = at(door, S * a, b)
-  await goUnder(p.x, p.y, z4)
+const people = await figs('room:kamasutra')
+say('people', JSON.stringify(people.map((f) => f.id)))
+for (const key of ['camila', 'miki', 'maria', 'elena']) {
+  const f = people.find((x) => x.id.endsWith(`:${key}`))
+  if (!f) continue
+  const from = at(door, S * 4.6, 3.2)
+  const d = Math.hypot(from.x - f.x, from.y - f.y) || 1
+  await goUnder(f.x + ((from.x - f.x) / d) * 1.3, f.y + ((from.y - f.y) / d) * 1.3, f.z)
   await sleep(9000)
-  for (let i = 0; i < 3; i++) {
-    await shot(`${name}-${i + 1}`)
-    await sleep(4500)
+  await page.keyboard.press('Space')
+  await sleep(14000)
+  for (let i = 0; i < 4; i++) {
+    await shot(`${key}-${i + 1}`)
+    await sleep(3500)
   }
+  await page.keyboard.press('Escape')
+  await sleep(8000)
 }
 await browser.close()
