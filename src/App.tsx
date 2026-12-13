@@ -77,6 +77,11 @@ import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
+import { TrainRide } from './game/TrainRide'
+import { RideFade, RideHud, useRideDirector } from './game/RideHud'
+import { useRide } from './game/ride'
+import { useShallow } from 'zustand/react/shallow'
+import { HIBIYA, HIBIYA_COLOUR, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
 const MIN_DIST = 10
@@ -126,7 +131,7 @@ export default function App() {
   // In development, expose where you are for testing (screenshots, scripts).
   if (import.meta.env.DEV) (window as unknown as { __focus: typeof focus }).__focus = focus
   // For poking at the player from the console while developing.
-  if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive })
+  if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view })
   const [bigMap, setBigMap] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
@@ -491,7 +496,11 @@ export default function App() {
   const lifeCaption = useLifeTalk(life, focus, !spotCaption && !chatting)
   // Overheard talk shows once you stop to listen.
   const still = useStill(focus, 1200, true)
-  const caption = chatting || riding || !still ? null : (spotCaption ?? lifeCaption)
+  // On the train: the announcements, the people around you, small moments.
+  const ride = useRideDirector({ focus, talk, muted, chatting, offset: clockOffset })
+  const onTrain = useRide((s) => s.on)
+  const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
+  const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
   // The character creator is a quiet studio: no street sound behind it. The
   // city stays on the title (its turning view of Roppongi) and fades back in
   // on the walk up the station stairs (arrive). In a conversation, or while
@@ -499,7 +508,7 @@ export default function App() {
   useAmbience({
     map, focus, under, when, night: sky.night, rain: sky.rain,
     muted: muted || phase === 'create',
-    duck: chatting || riding || (!!caption && caption.clear > 0),
+    duck: chatting || riding || onTrain || (!!caption && caption.clear > 0),
     credits: soundCredits,
   })
   // Each spot's people look like the voices of their latest conversation.
@@ -590,7 +599,7 @@ export default function App() {
   const bg = under ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = riding
+  const readable = riding || onTrain
       ? null
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
@@ -623,7 +632,12 @@ export default function App() {
             : null
 
   // Clean screen: the banner says where you are as you get somewhere new.
-  const banner = inside
+  const rideTo = HIBIYA[terminus(rideUi.dir)]
+  const banner = onTrain
+    ? rideUi.standing
+      ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
+      : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
+    : inside
       ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${inside.floorEn}` }
       : station
         ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
@@ -703,6 +717,7 @@ export default function App() {
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
           {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
+          {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under} />}
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
         </Toy>
@@ -733,6 +748,7 @@ export default function App() {
         <LabelLayerSync layer={labelLayer} />
         {phase !== 'create' && <PostFx night={under ? 0.4 : sky.night} />}
       </Canvas>
+      <RideFade />
 
       {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
 
@@ -836,7 +852,7 @@ export default function App() {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: riding ? `the back seat of a taxi (かえる交通) driving through Roppongi${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through Roppongi${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -849,6 +865,7 @@ export default function App() {
                 compact
               />
             )}
+            <RideHud focus={focus} moment={ride.moment} onChoose={ride.choose} dict={dict} furigana={furigana} english={english} onWord={showWord} coarse={coarse} chatting={chatting} />
             {inside?.id === 'ujs' && (seated || !chatting) && (
               <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
             )}

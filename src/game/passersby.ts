@@ -873,7 +873,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -965,6 +965,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   },
   loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
   clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
+  passenger: { where: 'riding the Hibiya Line', about: 'train' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -1016,7 +1017,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
     }
   return {
     ...p,
-    occupation: `${p.occupation}, ${g.where}`,
+    occupation: `${p.occupation}, ${job ?? g.where}`,
     approach: { ...a, openness: a.openness === 'busy' && role !== 'rider' ? 'polite-brief' : a.openness, lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite } },
   }
 }

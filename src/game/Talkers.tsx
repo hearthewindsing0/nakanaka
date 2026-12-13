@@ -15,11 +15,11 @@ import { talkLive, type Talk } from './talk'
 // the voices of the conversation going on (or the last one).
 
 // VOICEVOX voices (scripts/voices.mjs).
-const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
+export const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
 const OLDER = /東北イタコ|麒ヶ島宗麟/
 
 /** A look that fits a voice: same voice, same person. */
-function lookFor(voice: string): Look {
+export function lookFor(voice: string): Look {
   let seed = 7
   for (const c of voice) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0
   const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
