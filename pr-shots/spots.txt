@@ -1,0 +1,8 @@
+roppongi-crossing|&time=13:00
+roppongi-poles|&at=1375,575&time=13:00&dist=30
+roppongi-backstreet|&at=1112,1100&yaw=200&time=13:00&dist=40
+roppongi-night|&time=21:00
+ebisu-statue|&area=ebisu&at=1328.9,1554.6&time=13:00&dist=30
+ebisu-wide|&area=ebisu&time=13:00&dist=90
+daikanyama|&area=ebisu&at=832.5,758.7&time=13:00&dist=40
+naka-meguro|&area=ebisu&at=368.0,1129.5&time=13:00&dist=40

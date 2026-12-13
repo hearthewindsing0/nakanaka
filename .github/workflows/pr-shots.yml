@@ -1,11 +1,11 @@
-# One-off: first look at the Ebisu map (pr-shots/shoot.mjs), committed
-# to this branch. Removed before review.
+# Temporary: before (main) / after (this branch) screenshots for the area
+# makeover PR, committed to this branch. Removed before review.
 name: PR shots
 
 on:
   push:
-    branches: [claude/project-thread-vpm0kg]
-    paths: [pr-shots/shoot.mjs, .github/workflows/pr-shots.yml]
+    branches: [claude/project-thread-udgr0t]
+    paths: [pr-shots/shoot.mjs, pr-shots/spots.txt, .github/workflows/pr-shots.yml]
 
 permissions:
   contents: write
@@ -17,30 +17,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [desktop]
+        side: [before, after]
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: tool
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          ref: ${{ matrix.side == 'before' && 'main' || github.sha }}
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
+      - run: cd app && bun install --frozen-lockfile
       - name: Playwright
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
           npx playwright install --with-deps chromium
-          cp $GITHUB_WORKSPACE/pr-shots/shoot.mjs /tmp/pw/shoot.mjs
+          cp $GITHUB_WORKSPACE/tool/pr-shots/shoot.mjs /tmp/pw/shoot.mjs
       - name: Dev server
         run: |
-          nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          cd app && nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 2; done
-          curl -sf http://localhost:5173/tiles/ebisu/manifest.json | head -c 200
       - name: Shoot
-        run: node /tmp/pw/shoot.mjs ${{ matrix.set }}
-      - run: tail -50 /tmp/vite.log
+        run: SPOTS="$(tr '\n' ';' < tool/pr-shots/spots.txt)" node /tmp/pw/shoot.mjs $GITHUB_WORKSPACE/out/${{ matrix.side }}
+      - run: tail -30 /tmp/vite.log
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.set }}
-          path: pr-shots/out/${{ matrix.set }}
+          name: shots-${{ matrix.side }}
+          path: out/${{ matrix.side }}
 
   commit:
     needs: shoot
