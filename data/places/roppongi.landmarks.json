@@ -124,6 +124,21 @@
         "https://www.nisshinkyo.org/search/college.php?id=94",
         "https://metropolisjapan.com/learn-japanese-at-ujs-language-institute/"
       ]
+    },
+    {
+      "id": "frijoles",
+      "ja": "フリホーレス",
+      "en": "Frijoles",
+      "life": "restaurant",
+      "lat": 35.661867,
+      "lon": 139.731351,
+      "model": "src/game/landmarks/Frijoles.tsx",
+      "interior": "src/game/interiors/frijoles.ts",
+      "note": "Burritos and tacos on the ground floor of the Piramide building (6-6-9 Roppongi), since 2011, open 11:00-21:00 daily, terrace tables in the courtyard. Henry's old haunt (also in roppongi.json). You can walk in.",
+      "sources": [
+        "https://en.jal.japantravel.com/tokyo/frijoles-in-roppongi/1118",
+        "https://tabelog.com/en/tokyo/A1307/A130701/13123514/"
+      ]
     }
   ]
 }

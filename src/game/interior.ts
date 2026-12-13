@@ -9,6 +9,7 @@ import { donkiLayout, DONKI } from './interiors/donki'
 import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
+import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -85,6 +86,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   nact: { layout: nactLayout, info: NACT },
   starbucks: { layout: starbucksLayout, info: STARBUCKS },
   ujs: { layout: ujsLayout, info: UJS },
+  frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {

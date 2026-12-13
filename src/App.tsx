@@ -33,6 +33,7 @@ import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
 import { ujsDoor } from './game/landmarks/Ujs'
+import { frijolesDoor } from './game/landmarks/Frijoles'
 import { Interiors, type Glass } from './game/Interiors'
 import { BarMenu } from './game/BarMenu'
 import { ClassPanel } from './game/ClassPanel'
@@ -425,7 +426,7 @@ export default function App() {
   // as Don Quijote's ground floor. Kept as a string so the underground is
   // only rebuilt when one appears or changes.
   const landmarkDoors = useMemo(() => {
-    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles)].filter(Boolean))
+    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])

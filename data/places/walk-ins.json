@@ -81,6 +81,18 @@
       "code": "src/game/landmarks/Ujs.tsx + src/game/interiors/ujs.ts",
       "start": "1400.0,1167.2&yaw=270",
       "status": "live"
+    },
+    {
+      "id": "frijoles",
+      "area": "roppongi",
+      "ja": "フリホーレス",
+      "en": "Frijoles",
+      "kind": "food",
+      "place": "frijoles",
+      "floors": "1F of the Piramide building, door on the courtyard",
+      "inside": "Burrito line (order, fillings, toppings, pay) with three staff, the kitchen and menu board, window seats, one table; terrace tables outside. Open 11:00–21:00, nobody inside after hours.",
+      "code": "src/game/landmarks/Frijoles.tsx + src/game/interiors/frijoles.ts",
+      "status": "pr"
     }
   ]
 }

@@ -1,0 +1,61 @@
+{
+  "id": "frijoles",
+  "name": "フリホーレス 六本木本店",
+  "nameEn": "Frijoles Roppongi",
+  "kind": "ブリトー・タコス",
+  "kindEn": "burritos and tacos",
+  "floor": "ピラミデビル 1階",
+  "floorEn": "Piramide building, ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木6-6-9 ピラミデビル 1F",
+  "hours": "11:00〜21:00",
+  "open": [11, 21],
+  "door": {
+    "t": "フリホーレス",
+    "en": "Frijoles",
+    "n": "Frijoles is Spanish for beans; in katakana it's フリホーレス. A burrito and taco counter in the Piramide building's courtyard since 2011, open 11:00 to 21:00 every day. You order along the counter, like a Chipotle, and the staff speak English too."
+  },
+  "enter": "Walk in through the glass door.",
+  "signs": {
+    "start": { "t": "ご注文はこちら", "en": "Order here", "n": "ご注文 (ごちゅうもん) is an order, and こちら means this way. Start here: say what you want, like ブリトーをください (a burrito, please), then the fillings as the staff ask." },
+    "fillings": { "t": "具材", "en": "Fillings", "n": "具材 (ぐざい) is what goes inside. チキン (chicken), カルニタス (braised pork), ステーキ (steak) or ベジ (vegetables). The staff ask 何にしますか？ (what will you have?)." },
+    "toppings": { "t": "トッピング", "en": "Toppings", "n": "Point and say これ (this one) or 全部 (ぜんぶ, everything). 少なめ (すくなめ) is a little, 多め (おおめ) is a lot, and 抜きで (ぬきで) is without: 玉ねぎ抜きで (no onions)." },
+    "salsa": { "t": "サルサ・辛さ", "en": "Salsa and heat", "n": "辛さ (からさ) is how hot. マイルド (mild), 中辛 (ちゅうから, medium), 辛口 (からくち, hot). 辛いのは苦手です (からいのはにがてです) means I can't do spicy." },
+    "pay": { "t": "お会計", "en": "Pay here", "n": "お会計 (おかいけい) is the bill. You'll hear 店内でお召し上がりですか？ (for here?) or お持ち帰りですか？ (to go?). The stamp card is ポイントカード, and they'll ask ポイントカードはお持ちですか？" },
+    "drinks": { "t": "ドリンク", "en": "Drinks", "n": "コロナ and テカテ are Mexican beers. 瓶 (びん) is a bottle and 缶 (かん) a can. ルートビア (root beer) is rare in Japan." },
+    "napkins": { "t": "ナプキン・ホットソース", "en": "Napkins and hot sauce", "n": "Help yourself: ナプキン (napkins), ホットソース (hot sauce). セルフサービス means self-service." },
+    "seats": { "t": "お席", "en": "Seats", "n": "席 (せき) is a seat. ここ、空いてますか？ (あいてますか, is this free?). カウンター席 are counter seats, テーブル席 a table." },
+    "terrace": { "t": "テラス席", "en": "Terrace", "n": "テラス席 are the tables outside in the courtyard. 外で食べます (そとでたべます) means I'll eat outside." },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is exit and 入口 (いりぐち) is entrance." }
+  },
+  "menu": [
+    ["ブリトー", "Burrito", "¥1,220"],
+    ["ファヒータ・ブリトー", "Fajita burrito", "¥1,220"],
+    ["タコス（3個）", "Tacos (3)", "¥1,220"],
+    ["ブリトーボウル", "Burrito bowl", "¥1,220"],
+    ["サラダ", "Salad", "¥1,220"],
+    ["ワカモレ", "Guacamole", "+¥250"],
+    ["チップス", "Chips", "¥200"]
+  ],
+  "fillings": [
+    ["チキン", "Chicken"],
+    ["カルニタス", "Carnitas (pork)"],
+    ["ステーキ", "Steak"],
+    ["ベジ", "Veg"]
+  ],
+  "drinks": [
+    ["コロナ", "Corona", "¥680"],
+    ["テカテ", "Tecate", "¥680"],
+    ["ルートビア", "Root beer", "¥280"],
+    ["コーラ", "Cola", "¥260"]
+  ],
+  "pops": ["ポイントカード 10個でワカモレ無料", "雨の日はポイント2倍"],
+  "sources": [
+    "https://en.jal.japantravel.com/tokyo/frijoles-in-roppongi/1118",
+    "https://tabelog.com/en/tokyo/A1307/A130701/13123514/",
+    "https://retty.me/restaurant/100000028721/",
+    "https://www.timeout.com/tokyo/restaurants/frijoles-roppongi",
+    "https://www.bento.com/rev/3661.html"
+  ],
+  "notes": "Cafeteria line (order, fillings, toppings, pay) along white counters with a chrome sneeze guard, the kitchen behind; counter seats, one table and window seats looking out at the courtyard; 36 seats of which 24 on the terrace (Tabelog). Prices: Retty (classic burrito ¥1,220, Corona/Tecate ¥680, soft drinks ¥260-280), Japan Travel (guacamole +¥250, stamp card: free guac at 10, a free meal at 20, double stamps on rainy days), Wanderlog review (chips ¥200). Mains at one price is from a 2019 Retty review (regular size ¥1,000 each then). Staff colours and the exact floor plan are guesses."
+}

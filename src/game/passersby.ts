@@ -401,6 +401,32 @@ export const STATION_STAFF: Bank = {
 
 /** The teacher at the language school: slow, clear です/ます Japanese, the
  *  way teachers talk to learners, and happy to help you study. */
+export const BURRITO_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！ブリトーですか、タコスですか？', 'Welcome! Burrito or tacos?'),
+    L('こんにちは！ご注文はこちらからどうぞ。', 'Hi! Start your order here.'),
+    L('いらっしゃいませ。英語のメニューもありますよ。', 'Welcome. We have an English menu too.'),
+  ],
+  recommend: [
+    L('初めてなら、カルニタスのブリトーがおすすめです。', 'If it’s your first time, I’d recommend the carnitas burrito.'),
+    L('ワカモレを追加すると、もっとおいしいですよ。', 'Add guacamole and it’s even better.'),
+    L('辛いのがお好きなら、赤いサルサをどうぞ。', 'If you like it spicy, go for the red salsa.'),
+  ],
+  directions: [
+    L('お会計は、カウンターの奥でお願いします。', 'Please pay at the far end of the counter.'),
+    L('テラス席もご利用いただけますよ。', 'You’re welcome to use the terrace seats too.'),
+    L('六本木ヒルズなら、出てすぐ右手です。', 'Roppongi Hills is just to the right as you go out.'),
+  ],
+  topic: [
+    L('お昼はいつも行列なんですよ。', 'There’s always a line at lunch.'),
+    L('元気です！雨の日はポイント二倍なんですよ。', 'I’m good! Stamps are doubled on rainy days.'),
+  ],
+  bye: [
+    L('ありがとうございました！ごゆっくりどうぞ。', 'Thank you! Enjoy your meal.'),
+    L('ありがとうございます。また来てくださいね！', 'Thanks. Come again!'),
+  ],
+}
+
 export const TEACHER: Bank = {
   greet: [
     L('こんにちは。見学ですか？どうぞ、入ってください。', 'Hello. Are you here to look around? Please, come in.'),
@@ -483,7 +509,17 @@ export const STUDENT: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'cafe' | 'shop' | 'museum' | 'train' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  burrito: {
+    polite: [
+      L('私はいつもチキンのブリトーボウルなんです。', 'I always get the chicken burrito bowl.'),
+      L('ワカモレは追加料金ですけど、おすすめですよ。', 'Guacamole costs extra, but I recommend it.'),
+    ],
+    casual: [
+      L('ここのブリトー、でかいよ。お腹すいてる時にいい。', 'The burritos here are huge. Good when you’re hungry.'),
+      L('ポイントカード作った方がいいよ。十個でワカモレ無料。', 'Get the stamp card. Ten stamps and guac is free.'),
+    ],
+  },
   bar: {
     polite: [
       L('ここのIPA、おいしいですよ。ぜひ飲んでみてください。', 'The IPA here is great. You should try it.'),
@@ -664,11 +700,24 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student'
+export type Role = 'bartender' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'diner'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  burritoStaff: {
+    job: 'staff on the counter at Frijoles (フリホーレス), a burrito and taco place on the ground floor of the Piramide building in Roppongi, next to Roppongi Hills; you build each order along the counter like a Chipotle, and you speak English as well as Japanese',
+    bank: BURRITO_STAFF,
+    topics: ['the burritos', 'the lunch rush'],
+    knows: [
+      'the menu (burrito, fajita burrito, three tacos, burrito bowl or salad, ¥1,220; fillings chicken, carnitas, steak or veg; guacamole +¥250; chips ¥200; Corona or Tecate ¥680; soft drinks ¥260–280)',
+      'the four salsas, from mild to hot',
+      'the stamp card (free guacamole at 10 stamps, a free meal at 20, double stamps on rainy days)',
+      'opening hours (11:00–21:00 every day)',
+      'the terrace seats in the courtyard',
+      'Roppongi Hills next door',
+    ],
+  },
   clerk: { job: 'clerk at Don Quijote Roppongi (a discount store open 24 hours)', bank: CLERK, topics: ['what sells well', 'souvenirs'], knows: ['where things are in the store', 'tax-free shopping'] },
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
   guard: { job: 'security guard at the National Art Center, Tokyo', bank: GUARD, topics: [], knows: ['the exits', 'the restrooms'] },
@@ -696,6 +745,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
+  diner: { where: 'getting a burrito at Frijoles, a burrito place in Roppongi', about: 'burrito' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
 }
@@ -773,6 +823,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: STATION_STAFF, voices: () => true },
   { bank: TEACHER, voices: () => true },
   { bank: SCHOOL_OFFICE, voices: () => true },
+  { bank: BURRITO_STAFF, voices: (v) => !v.older },
   { bank: STUDENT, voices: (v) => !v.older },
   ...Object.values(KIND_TOPICS).flatMap((parts) =>
     Object.values(parts).flatMap((t) => [
