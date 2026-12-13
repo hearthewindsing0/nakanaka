@@ -2,7 +2,11 @@
 # (run here as a service container, nothing to sign up for) and, once the
 # ELEVENLABS_API_KEY repository secret is set, with ElevenLabs (the voices
 # the game prefers), and uploads the clips to the server (R2, the `voice` set in scripts/data.mjs; nothing
-# is committed). Only lines without a clip yet are voiced. Runs by hand from
+# is committed). Only lines without a clip yet are voiced: the server's list
+# of clips says which exist, so nothing is downloaded first. VOICEVOX runs on
+# 4 runners at once (2 engines each), ElevenLabs alongside them (several
+# requests at a time), and one last job uploads all the new clips together.
+# Runs by hand from
 # the Actions tab, when the stock lines or the voices change on main, and
 # after the Life workflow writes new people.
 name: Voice lines
@@ -29,11 +33,13 @@ on:
       - src/game/passersby.ts
       - src/game/intent.ts
       - src/game/voices.ts
+      - src/game/taxi/lines.ts
       - worker/elevenlabs.ts
       - scripts/street-lines.mjs
       - scripts/voice-lines-elevenlabs.mjs
       - scripts/voice-lines.mjs
       - scripts/voicevox.mjs
+      - scripts/voice-jobs.mjs
       - .github/workflows/voice-lines.yml
   workflow_run:
     workflows: [Life]
@@ -48,20 +54,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  voice:
+  voicevox:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each runner voices every 4th line; change both together.
+        shard: [0, 1, 2, 3]
     env:
-      VOICEVOX_URL: http://localhost:50021
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      WRANGLER_SEND_METRICS: 'false'
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      SHARDS: 4
+      # One engine says one line at a time; two keep a 4-core runner busy
+      # (more didn't go faster).
+      VOICEVOX_URL: http://localhost:50021,http://localhost:50022
     services:
-      voicevox:
+      voicevox1:
         image: voicevox/voicevox_engine:cpu-latest
         ports:
           - 50021:50021
+      voicevox2:
+        image: voicevox/voicevox_engine:cpu-latest
+        ports:
+          - 50022:50021
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -71,16 +85,72 @@ jobs:
         run: |
           bun install --frozen-lockfile
           command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
-      - name: The people and the clips so far, from the server
-        run: bun scripts/data.mjs pull life voice
+      - name: The people, from the server
+        run: bun scripts/data.mjs pull life
       - name: Voice new lines with VOICEVOX
-        run: bun scripts/voice-lines.mjs ${{ inputs.redo && '--redo' || '' }}
-      - name: Upload the VOICEVOX clips
-        # Before ElevenLabs, so a problem there doesn't lose this work.
-        run: bun scripts/data.mjs push voice
+        run: bun scripts/voice-lines.mjs --server --shard=${{ matrix.shard }}/${{ env.SHARDS }} ${{ inputs.redo && '--redo' || '' }}
+      - name: Keep the clips for the upload job
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-voicevox-${{ matrix.shard }}
+          path: public/voice/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  elevenlabs:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.ELEVENLABS_API_KEY != ''
+      - uses: oven-sh/setup-bun@v2
+        if: env.ELEVENLABS_API_KEY != ''
+        with:
+          bun-version: 1.4.x
+      - name: Install
+        if: env.ELEVENLABS_API_KEY != ''
+        run: bun install --frozen-lockfile
+      - name: The people, from the server
+        if: env.ELEVENLABS_API_KEY != ''
+        run: bun scripts/data.mjs pull life
       - name: Voice new lines with ElevenLabs
-        if: ${{ env.ELEVENLABS_API_KEY != '' }}
-        run: bun scripts/voice-lines-elevenlabs.mjs ${{ inputs.redo && '--redo' || '' }} ${{ inputs.recast && '--recast' || '' }} --model=${{ inputs.model || 'eleven_flash_v2_5' }}
-      - name: Upload the ElevenLabs clips
-        if: ${{ env.ELEVENLABS_API_KEY != '' }}
-        run: bun scripts/data.mjs push voice
+        if: env.ELEVENLABS_API_KEY != ''
+        run: bun scripts/voice-lines-elevenlabs.mjs --server ${{ inputs.redo && '--redo' || '' }} ${{ inputs.recast && '--recast' || '' }} --model=${{ inputs.model || 'eleven_flash_v2_5' }}
+      - name: Keep the clips for the upload job
+        if: env.ELEVENLABS_API_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-elevenlabs
+          path: public/voice/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  upload:
+    # Uploads whatever got voiced, even if one of the jobs above failed, so
+    # that work isn't lost (the next run only voices what's still missing).
+    needs: [voicevox, elevenlabs]
+    if: ${{ !cancelled() && (needs.voicevox.result != 'skipped' || needs.elevenlabs.result != 'skipped') }}
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: The new clips
+        uses: actions/download-artifact@v4
+        # Nothing to download when every line was already voiced.
+        continue-on-error: true
+        with:
+          pattern: voice-*
+          path: public/voice/
+          merge-multiple: true
+      - name: Upload them (added to the server's list of clips)
+        run: bun scripts/data.mjs push voice --merge

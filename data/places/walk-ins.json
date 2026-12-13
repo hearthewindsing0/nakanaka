@@ -83,6 +83,20 @@
       "status": "live"
     },
     {
+      "id": "brewdog",
+      "area": "roppongi",
+      "ja": "ブリュードッグ 六本木",
+      "en": "BrewDog Roppongi",
+      "kind": "bar",
+      "landmark": "brewdog",
+      "floors": "1F (glass front with a wooden deck)",
+      "inside": "As it was in the mid-2010s (closed 28 Dec 2025): long brick bar with 20 taps and the June 2014 plank beer list, booths, red Chesterfield, cinema seats, back room under the LOVE HOPS neon; bartenders and customers to talk to, busier later in the evening.",
+      "code": "src/game/landmarks/BrewDog.tsx + src/game/interiors/brewdog.ts",
+      "start": "1118.3,1106.6&yaw=90",
+      "status": "pr",
+      "pr": 124
+    },
+    {
       "id": "color",
       "area": "roppongi",
       "ja": "カラー（ColoR. TOKYO NIGHT CAFE）",
@@ -93,7 +107,8 @@
       "inside": "Doorman ID check, reception and lockers; café with zebra ceiling and white sofas (12:00–22:00); club behind it (22:00–5:00) with the LED dot ceiling, long glowing bar, DJ booth and LED wall, platforms, red VIP booths and ladies' seats, lasers. Crowd grows through the night, peaks around 3:00, fuller Fri/Sat. Nobody 5:00–12:00.",
       "code": "src/game/restored.ts + src/game/landmarks/Color.tsx + src/game/interiors/color.ts",
       "start": "880.4,1329.2",
-      "status": "pr"
+      "status": "pr",
+      "pr": 125
     }
   ]
 }

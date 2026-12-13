@@ -52,6 +52,40 @@ const REPLIES: { step: Step; ja: string; en: string; romaji: string }[] = [
   { step: 'bye', ja: 'ありがとうございました！', en: 'Thank you! (say goodbye)', romaji: 'Arigatō gozaimashita!' },
 ]
 
+type Fit = { ja: string; en: string; romaji?: string; step?: Step }
+
+/** A first reply to their greeting, when it asks or says something you'd
+ *  answer before anything else (a compliment, "sightseeing?"). */
+const GREET_ANSWERS: [RegExp, Fit][] = [
+  [/上手|じょうず|すごい|話せる|はなせる/, { ja: 'ありがとうございます！まだ勉強中です。', en: 'Thank you! I’m still learning.', romaji: 'Arigatō gozaimasu! Mada benkyō-chū desu.' }],
+  [/観光|かんこう/, { ja: 'はい、観光です！', en: 'Yes, I’m sightseeing!', romaji: 'Hai, kankō desu!' }],
+  [/困|こま|どうし|何か|なにか|探し|さがし|どうした/, { ja: 'ちょっと聞いてもいいですか？', en: 'Can I ask you something?', romaji: 'Chotto kiite mo ii desu ka?' }],
+]
+
+/** Live chats, before their AI has written replies that fit (the greeting
+ *  is scripted): an answer to the greeting when it needs one, then a couple
+ *  of ways to start. Small talk with a stranger isn't "how have you been"
+ *  (that's for people you know). */
+function liveOpeners(c: Chat): Fit[] {
+  const answer = GREET_ANSWERS.find(([re]) => re.test(c.line.ja))?.[1]
+  const known = (bondOf(c.person.id)?.met ?? 0) > 0
+  const chat: Fit = known ? REPLIES[2] : { ja: '今日は何をしているんですか？', en: 'What are you up to today?', romaji: 'Kyō wa nani o shite iru n desu ka?' }
+  return [...(answer ? [answer] : []), REPLIES[0], chat, ...(answer ? [] : [REPLIES[1]])]
+}
+
+/** After swapping numbers (or not): what you'd say to that. */
+function numberReplies(yes: boolean): Fit[] {
+  return yes
+    ? [
+        { ja: 'ありがとうございます！また連絡します。', en: 'Thank you! I’ll be in touch.', romaji: 'Arigatō gozaimasu! Mata renraku shimasu.' },
+        { ja: 'じゃあ、またね！', en: 'See you, then!', romaji: 'Jā, mata ne!' },
+      ]
+    : [
+        { ja: 'そうですか。大丈夫です。', en: 'I see. That’s OK.', romaji: 'Sō desu ka. Daijōbu desu.' },
+        { ja: 'ありがとうございました！', en: 'Thank you! (say goodbye)', romaji: 'Arigatō gozaimashita!' },
+      ]
+}
+
 /** Asking to swap numbers: offered once you have a Japanese phone (bought at
  *  a carrier shop, PhoneShop.tsx) and they're not a contact yet. */
 const NUMBER_ASK = { step: 'number' as const, ja: '番号交換しませんか？', en: 'Shall we swap numbers?', romaji: 'Bangō kōkan shimasen ka?' }
@@ -135,7 +169,7 @@ export interface Chat {
    *  simple, say everything slowly, and the replies show romaji and English. */
   slow?: boolean
   /** Things the player could say next, from the latest live reply. */
-  replies?: { ja: string; en: string; romaji: string }[]
+  replies?: { ja: string; en: string; romaji?: string }[]
   /** A story beat being played (story/engine.ts): which, and where in its
    *  talk you are, with the sum of your choices' tone so far. */
   story?: { arc: string; beat: string; node: string; tone: number }
@@ -455,7 +489,7 @@ export function Approach({
     // Swapping numbers is the game's call, not the AI's (numberAnswer).
     if (stock === 'number') {
       const { yes, line } = numberAnswer(c)
-      setChat({ ...c, step: 'number', line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja }, thinking: false, error: null, suggest: '', contact: c.contact || yes })
+      setChat({ ...c, step: 'number', line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja }, thinking: false, error: null, suggest: '', replies: numberReplies(yes), contact: c.contact || yes })
       return
     }
     // Scripted: the nearest stock reply gets their line for it.
@@ -498,7 +532,7 @@ export function Approach({
               said: (line) =>
                 setChat((now) =>
                   now && now.person.id === c.person.id && now.thinking
-                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', easy: undefined, live: true }
+                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', replies: undefined, easy: undefined, live: true }
                     : now,
                 ),
             })
@@ -545,7 +579,7 @@ export function Approach({
         // Left in, the screen showed it under their previous answer (as if
         // that answered it), and the next reply answered it instead of the
         // newest line: the talk ran one step behind.
-        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, thinking: false, partial: false, error: msg, retry: ja === NOTHING ? undefined : ja } : now))
+        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, replies: c.replies, thinking: false, partial: false, error: msg, retry: ja === NOTHING ? undefined : ja } : now))
       }
       return
     }
@@ -733,10 +767,17 @@ export function Approach({
   // The mic is open, or what was said is still being written down.
   const ear = mic.listening || mic.hearing
   // Compact: ask for a tip, ask how they are, or say goodbye; "more" for the rest.
-  const story = chat.story ? storyChoices(chat) : null
+  // In a live story beat the beat's ideas start it off; after that the
+  // AI's replies (it knows the beat) fit what was just said, the ideas don't.
+  const story = chat.story && !(live && chat.replies?.length) ? storyChoices(chat) : null
   // Live replies come with a few fitting things to say (plus swapping
   // numbers, when that's on offer); scripted chats use the stock list.
-  const fitting: { ja: string; en: string; romaji?: string }[] | null = live && chat.replies?.length ? [...chat.replies, ...(replies.length > REPLIES.length ? [NUMBER_ASK] : [])] : null
+  // Until their first answer (the greeting is scripted), a few openers
+  // that fit it. Never the last line's replies under a new line: while the
+  // rest of a streamed reply comes in, they wait (pending).
+  const swap = replies.length > REPLIES.length ? [NUMBER_ASK] : []
+  const pending = live && !!chat.partial
+  const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
   const shown = compact && !more ? [0, 2, 4, ...(replies.length > REPLIES.length ? [REPLIES.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
@@ -941,6 +982,11 @@ export function Approach({
               items={story.choices.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
               onChoose={(i) => (live ? void sayChoice(i) : storyChoose(i))}
             />
+          ) : pending ? (
+            // Their line is out; what you could say back is still coming.
+            <p className="px-2 py-1 text-[0.8em] text-white/45" aria-live="polite">
+              …
+            </p>
           ) : fitting ? (
             // Live: a few things to say that fit what they just said.
             <ChoiceList
@@ -949,7 +995,7 @@ export function Approach({
               numbered
               subtle={compact}
               items={fitting.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
-              onChoose={(i) => void say(fitting[i].ja, 'step' in fitting[i] ? (fitting[i] as typeof NUMBER_ASK).step : undefined)}
+              onChoose={(i) => void say(fitting[i].ja, fitting[i].step === 'number' ? 'number' : undefined)}
             />
           ) : (
             <ChoiceList

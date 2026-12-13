@@ -126,6 +126,22 @@
       ]
     },
     {
+      "id": "brewdog",
+      "ja": "ブリュードッグ 六本木",
+      "en": "BrewDog Roppongi",
+      "life": "bar",
+      "osm": 4164174389,
+      "osmType": "node",
+      "model": "src/game/landmarks/BrewDog.tsx",
+      "interior": "src/game/interiors/brewdog.ts",
+      "note": "The Scottish brewery BrewDog's first bar in Asia, Saito Building 1F, 5-3-2 Roppongi (March 2014 to 28 December 2025; in the game as it was in the mid-2010s, Henry's old local). Glass front with a wooden deck, a long brick bar with 20 taps, booths, a red Chesterfield and old cinema seats, and a back room under the LOVE HOPS LIVE THE DREAM neon. You can walk in.",
+      "sources": [
+        "https://www.phileweb.com/news/hobby/201403/03/1365.html",
+        "https://thecitylane.com/brewdog-roppongi/",
+        "https://metropolisjapan.com/brewdog/"
+      ]
+    },
+    {
       "id": "color",
       "ja": "カラー（ColoR. TOKYO NIGHT CAFE）",
       "en": "ColoR. Tokyo Night Cafe",

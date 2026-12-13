@@ -6,6 +6,8 @@ import { buildNetwork, Traffic as Sim, type Network } from './traffic'
 import { KINDS, vehicleGeometries, type VehicleKind } from './vehicles'
 import { groundAt, type GameMap, type MapTile } from './map'
 import type { Focus } from './World'
+import { rideView } from './input'
+import { taxiLive } from './taxi/ride'
 
 // Cars, taxis, vans, trucks and buses driving the streets around the player
 // (see traffic.ts). Each kind is three instanced meshes sharing one set of
@@ -38,6 +40,9 @@ export function Cars({
   distance: number
 }) {
   const sim = useMemo(() => new Sim(), [])
+  // The taxi rides use the same traffic (taxi/ride.ts).
+  taxiLive.sim = sim
+  taxiLive.map = map
   if (import.meta.env.DEV)
     Object.assign(window, {
       traffic: sim,
@@ -110,7 +115,8 @@ export function Cars({
     const f = focus.current
     // Simulate a bit past the fog, and further when zoomed out.
     const radius = Math.min(420, Math.max(200, distance * 3.2))
-    sim.step(dt, map, f.x, f.y, !f.under, hour, radius)
+    // Riding in a taxi, the player isn't someone in the road to stop for.
+    sim.step(dt, map, f.x, f.y, !f.under && !rideView.on, hour, radius)
     const seen = new Map<VehicleKind, number>()
     for (const k of KINDS) {
       const m = meshes[k]
@@ -125,6 +131,12 @@ export function Cars({
     const vz = camera.position.z - f.y
     for (const c of sim.cars) {
       const m = meshes[c.kind]
+      // The player's taxi is drawn by TaxiCab, inside and out.
+      if (c.ours) {
+        m.body.setMatrixAt(c.slot, hidden)
+        seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
+        continue
+      }
       if (c.z - ground > 4 && (c.x - f.x) * vx + (c.y - f.y) * vz > 0) {
         m.body.setMatrixAt(c.slot, hidden)
         seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))

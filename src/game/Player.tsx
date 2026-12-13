@@ -4,13 +4,14 @@ import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
-import { autopilot, chatView, input, platformView, view } from './input'
+import { autopilot, chatView, input, platformView, rideView, view } from './input'
 import { circleBlocked, groundAt, isBlocked, type GameMap } from './map'
 import { chatCut, seeThroughCone } from './seeThrough'
 import type { Underground } from './station'
 import type { Focus } from './World'
 import { useChat } from '../state/chat'
 import { streetLive } from './life'
+import { carToMap, taxiLive, useTaxi } from './taxi/ride'
 import { classSeat } from './lessons/classroom'
 
 const WALK_SPEED = 4.5 // m/s
@@ -31,6 +32,11 @@ const CHAT_BACK = 2.5
 const CHAT_HEIGHT = 2.05
 /** Their face: a toy person's eyes are about this high. */
 const CHAT_FACE = 1.5
+/** In a taxi's back seat: where your eyes are (car space: x to the door
+ *  side, z forward, meters) and the lens, wide enough for the windscreen,
+ *  the driver and the meter. */
+const RIDE_EYE = { x: 0.3, y: 1.33, z: -0.8 }
+const RIDE_FOV = 66
 /** The narrowest the chat lens gets (vertical, degrees), and the widest. */
 const CHAT_FOV = 38
 const CHAT_FOV_MAX = 72
@@ -61,6 +67,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const rig = useRef<AvatarRig>(emptyRig())
   const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, stuck: 0 })
   const camera = useThree((st) => st.camera)
+  // Raising a hand for a taxi.
+  const wave = useTaxi((t) => t.wave)
   const placed = useRef(false)
   const onPlatform = useRef<string | null>(null)
   const look = useRef(new THREE.Vector3()).current
@@ -262,7 +270,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
 
     // Talking to someone: turn to face them (the middle of their group).
     const people = chatView.people
-    const chatOn = chatView.on && people.length > 0
+    // (Not in a taxi: the back seat holds the view while you talk.)
+    const chatOn = chatView.on && people.length > 0 && !rideView.on
     chatView.amount = placed.current ? damp(chatView.amount, chatOn ? 1 : 0, 3.2, dt) : chatOn ? 1 : 0
     if (chatView.amount < 0.002 && !chatOn) chatView.amount = 0
     let gx = 0
@@ -294,7 +303,15 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     if (root.current) {
       root.current.position.set(f.x, st.ground, f.y)
       root.current.rotation.y = st.heading
+      // In the taxi you're the camera.
+      root.current.visible = !(rideView.on && rideView.amount > 0.3)
     }
+    // Getting into a taxi: the camera swoops down into the back seat.
+    const cab = taxiLive.car
+    rideView.amount = placed.current ? damp(rideView.amount, rideView.on && cab ? 1 : 0, 2.4, dt) : rideView.on && cab ? 1 : 0
+    if (rideView.amount < 0.002 && !rideView.on) rideView.amount = 0
+    const ra = rideView.amount
+    const re = ra * ra * (3 - 2 * ra)
 
     // On a station platform, the camera comes down to eye level and, when
     // you step onto the platform, turns to look along it.
@@ -340,8 +357,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       sm.across = damp(sm.across, raw.across, 4, dt)
     }
     const shot = raw && { ...raw, look: sm.look, fov: sm.fov, yaw: sm.yaw, across: sm.across }
-    const fov = (FOV + (PLATFORM_FOV - FOV) * k) * (1 - e) + (shot?.fov ?? FOV) * e
-    const near = 0.5 - 0.3 * Math.max(k, e)
+    const fov = ((FOV + (PLATFORM_FOV - FOV) * k) * (1 - e) + (shot?.fov ?? FOV) * e) * (1 - re) + RIDE_FOV * re
+    const near = (0.5 - 0.3 * Math.max(k, e)) * (1 - re) + 0.05 * re
     if (Math.abs(cam.fov - fov) > 0.05 || Math.abs(cam.near - near) > 0.01) {
       cam.fov = fov
       cam.near = near
@@ -349,7 +366,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
     // The see-through hole shrinks: this close, a big one would eat the
     // walls beside you.
-    seeThroughCone.value = 1 - 0.85 * e
+    seeThroughCone.value = (1 - 0.85 * e) * (1 - 0.95 * re)
     chatCut.uCut.value = e
     chatCut.uCam.value.copy(camera.position)
 
@@ -403,6 +420,18 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
     }
+    if (re > 0 && cab) {
+      // The back seat on the door side, looking ahead (turn the view to
+      // look round the cab and out of the side windows).
+      const side = cab.curbSide ?? 1
+      const eye = carToMap(cab, RIDE_EYE.x * side, RIDE_EYE.z)
+      const turn = Math.max(-2.6, Math.min(2.6, Math.atan2(Math.sin(view.yaw - rideView.base), Math.cos(view.yaw - rideView.base))))
+      // A little toward the middle, where the road ahead is.
+      const yaw2 = cab.heading - turn - side * 0.06
+      const pitch2 = -0.07
+      camera.position.lerp(new THREE.Vector3(eye.x, cab.z + RIDE_EYE.y, eye.y), re)
+      look.normalize().multiplyScalar(1 - re).addScaledVector(new THREE.Vector3(Math.sin(yaw2) * Math.cos(pitch2), Math.sin(pitch2), Math.cos(yaw2) * Math.cos(pitch2)), re)
+    }
     lookAt.copy(camera.position).add(look)
     camera.lookAt(lookAt)
 
@@ -423,7 +452,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       </mesh>
       {/* The modeled person made in the creator. */}
       <Suspense fallback={null}>
-        <Person3D avatar={avatar} drive={() => ({ speed: s.current.speed, sit: !!classSeat.now })} />
+        <Person3D avatar={avatar} gesture={wave ? 'Wave' : null} gestureKey={wave} drive={() => ({ speed: s.current.speed, sit: !!classSeat.now })} />
       </Suspense>
     </group>
   )
