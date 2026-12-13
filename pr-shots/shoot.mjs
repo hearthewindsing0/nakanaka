@@ -96,11 +96,11 @@ const pt = (t, along, across) => [t.mx + t.dx * along - t.dy * across, t.my + t.
 
 async function waitTrain(tk) {
   // Until a train stands at this track with its doors open.
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 150; k++) {
     const ok = await J((key) => window.japango.ug.cars.some((c) => c.key.startsWith(key) && c.open && Number(c.key.split(':')[2]) - Date.now() > 16000), `${tk.id}:${tk.i}:`)
     if (ok) return true
-    await page.clock.fastForward(15000)
-    await sleep(1500)
+    await page.clock.fastForward(5000)
+    await sleep(800)
   }
   return false
 }
@@ -211,6 +211,8 @@ if (st.seg?.kind !== 'dwell') {
 }
 await J(() => window.japango.ride.back())
 await sleep(5000)
+await page.clock.runFor(3000)
+await sleep(8000)
 say('back', JSON.stringify(await state()))
 await shot('changed-trains')
 st = await state()
