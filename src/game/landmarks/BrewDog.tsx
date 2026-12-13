@@ -312,7 +312,7 @@ function build(p: BarPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bui
   const deckTex = bin.add(paintDeck())
   deckTex.repeat.set((a1 - a0) / 2, 1)
   const deckMat = bin.add(new THREE.MeshLambertMaterial({ map: deckTex }))
-  const deck = put(new THREE.BoxGeometry(a1 - a0 + 0.3, 0.08, 1.6), deckMat, (a0 + a1) / 2, -0.85, 0.04)
+  const deck = put(new THREE.BoxGeometry(a1 - a0 + 0.3, 0.18, 1.6), deckMat, (a0 + a1) / 2, -0.85, 0.06)
   deck.castShadow = false
   deck.receiveShadow = true
   // The round lightbox over the pavement at the door end, on a bracket.

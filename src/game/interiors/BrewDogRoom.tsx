@@ -500,15 +500,15 @@ export function BrewDogRoom({ it }: { it: Interior }) {
           handles each. */}
       {plan.taps.map((b, i) => (
         <group key={i} position={[plan.counter.a, 1.11, b]}>
-          <mesh position={[0, 0.3, 0]} material={mats.black}>
-            <cylinderGeometry args={[0.06, 0.07, 0.6, 10]} />
+          <mesh position={[0, 0.22, 0]} material={mats.black}>
+            <cylinderGeometry args={[0.035, 0.045, 0.44, 10]} />
           </mesh>
-          <mesh position={[-q * 0.072, 0.38, 0]} rotation-y={(-q * Math.PI) / 2} material={mats.shield}>
-            <planeGeometry args={[0.1, 0.1]} />
+          <mesh position={[-q * 0.047, 0.3, 0]} rotation-y={(-q * Math.PI) / 2} material={mats.shield}>
+            <planeGeometry args={[0.07, 0.07]} />
           </mesh>
           {[-1, 1].map((k) => (
-            <mesh key={k} position={[q * 0.06, 0.62, k * 0.06]} material={mats.handle}>
-              <cylinderGeometry args={[0.015, 0.02, 0.26, 6]} />
+            <mesh key={k} position={[q * 0.05, 0.47, k * 0.04]} material={mats.handle}>
+              <cylinderGeometry args={[0.01, 0.014, 0.18, 6]} />
             </mesh>
           ))}
         </group>
@@ -547,7 +547,7 @@ export function BrewDogRoom({ it }: { it: Interior }) {
       {/* Steel trays and bulbs. */}
       {trays.map((a) => (
         <mesh key={a} position={[a, 2.6, room.b1 / 2]} rotation-x={Math.PI / 2} material={mats.tray}>
-          <planeGeometry args={[0.3, room.b1 - 0.4]} />
+          <planeGeometry args={[0.16, room.b1 - 0.4]} />
         </mesh>
       ))}
       {bulbs.map(([a, b, y], i) => (
