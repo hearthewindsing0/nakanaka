@@ -1,0 +1,15 @@
+name: tmp ebisu lookup
+on:
+  push:
+    branches: [claude/project-thread-vpm0kg]
+    paths: [pr-shots/**, .github/workflows/tmp-ebisu-lookup.yml]
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: AREA=ebisu bun scripts/data.mjs pull sources
+      - run: ls data | grep ebisu
+      - run: bun pr-shots/lookup.mjs
