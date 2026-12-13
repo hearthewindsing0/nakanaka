@@ -133,8 +133,8 @@ export function colorPlan(p: InteriorPlace): ColorPlan {
   for (let b = split + 2; b <= D - 1.6; b += 3.2) booths.push(b)
   booths.forEach((b, i) => {
     boxes.push({ kind: 'booth', a: room.a1 - 0.6, b, ha: 0.45, hb: 1.3, h: 0.8 })
-    boxes.push({ kind: 'vipTable', a: room.a1 - 1.7, b, ha: 0.35, hb: 0.5, h: 0.45 })
-    for (const k of [-0.6, 0.6]) seats.push({ at: [room.a1 - 1.2, b + k], to: [room.a1 - 1.7, b + k * 0.5], zone: i === booths.length - 1 ? 'ladies' : 'vip' })
+    boxes.push({ kind: 'vipTable', a: room.a1 - 1.9, b, ha: 0.35, hb: 0.5, h: 0.45 })
+    for (const k of [-0.6, 0.6]) seats.push({ at: [room.a1 - 1.25, b + k], to: [room.a1 - 1.9, b + k * 0.5], zone: i === booths.length - 1 ? 'ladies' : 'vip' })
   })
   if (booths.length) {
     signs.push(['vip', room.a1 - 2.6, booths[0]])
