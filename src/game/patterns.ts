@@ -56,9 +56,8 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
           `#include <clipping_planes_fragment>
           {
             vec2 hu = (vGroundPos - uHoleRect.xy) / uHoleRect.zw;
-            // Well inside the water only: the ground keeps a lip over the
-            // channel's top edge.
-            if (hu.x > 0.0 && hu.y > 0.0 && hu.x < 1.0 && hu.y < 1.0 && texture2D(uHole, hu).r > 0.8) discard;
+            // The coping stones (Water.tsx) cover the cut's rough edge.
+            if (hu.x > 0.0 && hu.y > 0.0 && hu.x < 1.0 && hu.y < 1.0 && texture2D(uHole, hu).r > 0.5) discard;
           }`,
         )
     }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { drape, polygonsGeometry, type HeightFn } from './geometry'
+import { drape, polygonsGeometry, ribbonsGeometry, type HeightFn } from './geometry'
 import { tileGroundAt, type Flat, type MapTile } from './map'
 import type { GroundHole } from './patterns'
 import { T } from './tiles'
@@ -44,8 +44,13 @@ export function waterBodies(tile: MapTile): WaterBody[] {
     .map((a) => {
       const area = ringArea(a.p)
       const per = ringLength(a.p)
-      // Long and thin: a river channel. 4πA/P² is 1 for a circle.
-      const river = per > 80 && (4 * Math.PI * area) / (per * per) < 0.22
+      // Long and thin: a river channel (often cut into pieces at tile
+      // edges, but each piece is still hundreds of meters round). 4πA/P² is 1
+      // for a circle, about 0.2 for a 20 x 250 m strip; garden ponds are
+      // smaller or rounder;
+      // 2A/P is roughly the width of a strip.
+      const width = (2 * area) / per
+      const river = per > 220 && (4 * Math.PI * area) / (per * per) < 0.35 && width > 4 && width < 45
       return { p: a.p, h: a.h ?? [], river, depth: river ? 3.2 : 0.45 }
     })
 }
@@ -194,15 +199,26 @@ export function Water({ tile, clip, cell, onBridge }: { tile: MapTile; clip: THR
       pond: ponds.length ? drape(polygonsGeometry(ponds, 0), sunk(ponds[0].depth), cell, tile) : null,
       walls,
       rail,
+      // Coping stones along the top edge: concrete on a river, stone round
+      // a pond. They also cover the ground cut's rough edge.
+      coping: drape(
+        ribbonsGeometry(
+          bodies.flatMap((b) => [b.p, ...b.h].map((ring) => ({ p: [...ring, ring[0], ring[1]], w: b.river ? 1.1 : 0.8 }))),
+          0.1,
+        ),
+        (x, z) => tileGroundAt(tile, x, z),
+        cell,
+        tile,
+      ),
     }
   }, [tile, bodies, rivers, ponds, cell, onBridge])
-  useEffect(() => () => (geos.river?.dispose(), geos.pond?.dispose(), geos.walls.dispose()), [geos])
+  useEffect(() => () => (geos.river?.dispose(), geos.pond?.dispose(), geos.walls.dispose(), geos.coping.dispose()), [geos])
 
-  const mats = useMemo(() => ({ wall: wallMaterial(), river: waterMaterial(true), pond: waterMaterial(false) }), [])
+  const mats = useMemo(() => ({ wall: wallMaterial(), river: waterMaterial(true), pond: waterMaterial(false), coping: new THREE.MeshLambertMaterial({ color: '#cfcbc1' }) }), [])
   useLayoutEffect(() => {
-    for (const m of [mats.wall, mats.river.m, mats.pond.m]) m.clippingPlanes = clip
+    for (const m of [mats.wall, mats.river.m, mats.pond.m, mats.coping]) m.clippingPlanes = clip
   }, [mats, clip])
-  useEffect(() => () => (mats.wall.dispose(), mats.river.m.dispose(), mats.pond.m.dispose()), [mats])
+  useEffect(() => () => (mats.wall.dispose(), mats.river.m.dispose(), mats.pond.m.dispose(), mats.coping.dispose()), [mats])
   useEffect(() => {
     let raf = 0
     const tick = (t: number) => {
@@ -220,6 +236,7 @@ export function Water({ tile, clip, cell, onBridge }: { tile: MapTile; clip: THR
       {geos.river && <mesh geometry={geos.river} material={mats.river.m} receiveShadow />}
       {geos.pond && <mesh geometry={geos.pond} material={mats.pond.m} receiveShadow />}
       <mesh geometry={geos.walls} material={mats.wall} receiveShadow />
+      <mesh geometry={geos.coping} material={mats.coping} receiveShadow />
       <Railing tile={tile} segs={geos.rail} clip={clip} />
     </group>
   )
