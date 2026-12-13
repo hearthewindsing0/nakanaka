@@ -54,6 +54,9 @@ export interface Spot {
   nameEn: string
   x: number
   y: number
+  /** Heard on the train, not at a place on the map (TrainRide.tsx plays
+   *  these). */
+  ride?: boolean
 }
 
 export interface Talk {
@@ -361,6 +364,7 @@ export function useTalk(inputs: Inputs): Caption | null {
       // A spot with no room nearby is tried again only every few seconds
       // (more tiles may have loaded), not every frame.
       for (const s of talk.spots) {
+        if (s.ride) continue
         if (talkLive.places.has(s.id) || Math.hypot(s.x - f.x, s.y - f.y) > 120) continue
         if ((retryAt.get(s.id) ?? 0) > now) continue
         const p = placeAt(map, s)
@@ -475,7 +479,7 @@ function streetEcho(ctx: BaseAudioContext) {
   return buf
 }
 
-function loadHeard() {
+export function loadHeard() {
   try {
     return new Set<string>(JSON.parse(localStorage.getItem('japango.heard') ?? '[]'))
   } catch {
@@ -483,7 +487,7 @@ function loadHeard() {
   }
 }
 
-function saveHeard(set: Set<string>) {
+export function saveHeard(set: Set<string>) {
   try {
     localStorage.setItem('japango.heard', JSON.stringify([...set]))
   } catch {
