@@ -1,0 +1,25 @@
+# One-off: data excerpt + screenshots for the T-Site landmark. Removed before review.
+name: PR shots
+on:
+  push:
+    branches: [claude/tsite-179718386917136]
+    paths: [pr-shots/excerpt.mjs, .github/workflows/pr-shots.yml]
+permissions:
+  contents: write
+jobs:
+  excerpt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: AREA=ebisu bun scripts/data.mjs pull tiles
+      - run: bun pr-shots/excerpt.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add pr-shots/tsite.json
+          git commit -m "T-Site data excerpt (run ${{ github.run_id }})" || exit 0
+          git pull --rebase origin ${{ github.ref_name }} || true
+          git push origin HEAD:${{ github.ref_name }}
