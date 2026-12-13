@@ -703,7 +703,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
 /** Someone in a place you can walk into, or at the station: staff, who use
  *  shop keigo and know the place, or a customer, who keeps their own
  *  manner but talks about where they are. */
-export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string }, job?: string): LifePerson {
+export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }, job?: string): LifePerson {
   let p = passerby(id, seed, look, female)
   if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation, ...(who.voice ? { voice: who.voice } : {}) }
   const a = p.approach!
@@ -726,6 +726,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
         topics: staff.topics,
         knows: staff.knows,
         lines: staff.bank,
+        ...(who?.slow ? { slow: true } : {}),
       },
     }
   if (role === 'student')

@@ -128,7 +128,7 @@ export interface Chat {
   contact?: boolean
   /** "Huh?" on their latest line (`of`, its Japanese): asked once, they
    *  say it again slowly (or more simply); twice, its English shows. */
-  huh?: { of: string; n: number }
+  huh?: { of: string; n: number; pre?: boolean }
   /** An easier way to say their latest line (`of`), from a live reply. */
   easy?: { of: string; ja: string; en: string; romaji?: string; sig?: string }
   /** The player has said "Huh?" in this chat: from then on they keep it
@@ -185,7 +185,7 @@ export function startChat(near: Approachable | null) {
     return
   }
   const line = againLine(near.person, turn) ?? lineFor(near.person, 'greet', turn)
-  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false })
+  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...(near.person.approach?.slow ? { slow: true } : {}) })
 }
 
 /** The reply choices in a story beat, right now. */
@@ -249,10 +249,13 @@ export const huhCount = (c: Chat) => (c.huh?.of === c.line.ja ? c.huh.n : 0)
 export function shownLine(c: Chat, dict: Dict | null): { ja: string; en: string; romaji: string | null; again: boolean } {
   const romaji = (l: { ja: string; romaji?: string }) => l.romaji || toRomaji(l.ja, dict)
   if (!huhCount(c)) return { ...c.line, romaji: romaji(c.line), again: false }
-  const pre = prefaceFor(c.person)
   const easy = c.easy?.of === c.line.ja ? c.easy : null
   const r = romaji(easy ?? c.line)
-  return { ja: `${pre.ja}\n${easy?.ja ?? c.line.ja}`, en: `${pre.en} ${easy?.en || c.line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
+  const line = { ja: easy?.ja ?? c.line.ja, en: easy?.en || c.line.en, romaji: r, again: true }
+  // "I'll say it slowly" only the first time in a chat; after that they just do.
+  if (!c.huh?.pre) return line
+  const pre = prefaceFor(c.person)
+  return { ja: `${pre.ja}\n${line.ja}`, en: `${pre.en} ${line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
 }
 
 const casualOf = (p: LifePerson) => {
@@ -300,14 +303,16 @@ export function huh(muted = false) {
     setChat({ ...c, huh: { of: c.line.ja, n: 2 } })
     return
   }
-  const pre = prefaceFor(c.person)
+  // Said "I'll say it slowly" once already (or always slow, like a
+  // beginners' teacher): now they just say it slowly, no preface.
+  const pre = c.slow ? null : prefaceFor(c.person)
   const easy = c.easy?.of === c.line.ja ? c.easy : null
   const again = easy?.ja ?? c.line.ja
   setChat({
     ...c,
     slow: true,
-    huh: { of: c.line.ja, n: 1 },
-    log: [...c.log, { who: 'player', ja: HUH_ASK.ja }, { who: 'npc', ja: `${pre.ja}${again}` }],
+    huh: { of: c.line.ja, n: 1, pre: !!pre },
+    log: [...c.log, { who: 'player', ja: HUH_ASK.ja }, { who: 'npc', ja: `${pre?.ja ?? ''}${again}` }],
     heard: { ja: HUH_ASK.ja, en: HUH_ASK.en },
     error: null,
   })
@@ -318,9 +323,10 @@ export function huh(muted = false) {
     const now = useChat.getState().chat
     return now?.person.id === p.id && now.line.ja === c.line.ja
   }
-  void sayAsPlayer(HUH_ASK.ja).then(() => {
-    if (still()) void speak(pre.ja, p, () => still() && void speak(again, p, undefined, { huh: true, slow: true, sig: easy?.sig }), { huh: true })
-  })
+  // The player's "once more, please" shows on screen but isn't voiced.
+  const slowly = () => still() && void speak(again, p, undefined, { huh: true, slow: true, sig: easy?.sig })
+  if (pre) void speak(pre.ja, p, slowly, { huh: true })
+  else slowly()
 }
 
 /** The player's line being said, so their answer waits for it. */

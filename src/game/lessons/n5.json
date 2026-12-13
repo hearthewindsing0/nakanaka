@@ -15,12 +15,12 @@
             "Nice to meet you."
           ],
           [
-            "わたしはエミリーです。",
-            "I'm Emily."
+            "佐藤です。",
+            "I'm Sato."
           ],
           [
-            "アメリカから来ました。",
-            "I'm from America."
+            "東京から来ました。",
+            "I came from Tokyo."
           ],
           [
             "どうぞよろしくお願いします。",
@@ -37,8 +37,8 @@
             "きました"
           ],
           [
-            "国",
-            "くに"
+            "上手",
+            "じょうず"
           ]
         ]
       },
@@ -175,15 +175,19 @@
         "lines": [
           [
             "いっしょに映画を見ませんか。",
-            "Would you like to see a film together?"
+            "Won't you watch a movie with me?"
           ],
           [
             "いいですね。見ましょう。",
-            "Sounds good. Let's."
+            "Sounds good. Let's watch it."
           ],
           [
-            "すみません、土曜日はちょっと…。",
-            "Sorry, Saturday's a bit... (no)."
+            "すみません、今日はちょっと…。",
+            "Sorry, today is a bit…"
+          ],
+          [
+            "〜ませんか → 〜ましょう",
+            "Won't you…? → Let's…"
           ]
         ],
         "words": [
@@ -192,16 +196,12 @@
             "えいが"
           ],
           [
-            "いっしょに",
-            "together"
+            "日曜日",
+            "にちようび"
           ],
           [
-            "土曜日",
-            "どようび"
-          ],
-          [
-            "ちょっと",
-            "a little / not really"
+            "今晩",
+            "こんばん"
           ]
         ]
       },
@@ -356,12 +356,12 @@
             "There are students in the classroom."
           ],
           [
-            "コンビニはどこにありますか。",
-            "Where is the convenience store?"
+            "駅の前にドン・キホーテがあります。",
+            "There's a Don Quijote in front of the station."
           ],
           [
-            "駅の前にあります。",
-            "It's in front of the station."
+            "もの → あります　人・動物 → います",
+            "Things: arimasu. People/animals: imasu."
           ]
         ],
         "words": [
@@ -370,16 +370,12 @@
             "うえ"
           ],
           [
-            "下",
-            "した"
-          ],
-          [
             "前",
             "まえ"
           ],
           [
-            "となり",
-            "next to"
+            "近く",
+            "ちかく"
           ]
         ]
       },

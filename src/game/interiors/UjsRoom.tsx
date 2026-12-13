@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Interior } from '../interior'
 import { FLOOR_H, LEVELS, UJS, guideText, ujsPlan, type PlanSign } from './ujs'
 import { CLASSES, lessonOf, type SchoolClass } from '../lessons'
+import { useClassroom } from '../lessons/classroom'
 import type { Focus } from '../World'
 
 // Inside UJS日本語学校: a cutaway of each floor with no ceiling so the
@@ -78,8 +79,8 @@ function boardDate(now: Date) {
 /** Today's lesson on the whiteboard, in marker pen: the date, the
  *  lesson's title and example sentences, new words down the right, and the
  *  room and level in the corner. */
-function whiteboardTex(now: Date, cls: SchoolClass) {
-  const l = lessonOf(cls, now)
+function whiteboardTex(now: Date, cls: SchoolClass, playing?: string) {
+  const l = cls.lessons.find((x) => x.id === playing) ?? lessonOf(cls, now)
   const b = l.board
   return canvasTexture(1024, 400, (c) => {
     c.fillStyle = '#fbfcfc'
@@ -311,14 +312,18 @@ const HANGING: PlanSign['key'][] = ['office', 'exit', 'stairs', 'room']
  *  looks down into the room you're in. */
 export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: React.RefObject<Focus> }) {
   const plan = useMemo(() => ujsPlan(it.place), [it.place])
-  const { room, main, lanes, flight, side } = plan
+  const { room, main, cr, lanes, flight, side } = plan
   const D = room.b1
   const re = side > 0 ? room.a1 : room.a0
+  /** The back wall of a classroom (deeper than the lobby, see ujs.ts). */
+  const CB = cr.b1
   const minute = Math.floor(now.getTime() / 60000)
-  // The whiteboards change with the lesson (twice a day) and the date.
-  const boardKey = `${boardDate(now)}:${CLASSES.map((c) => lessonOf(c, now).id).join()}`
+  // The whiteboards change with the lesson (twice a day, or the one you're
+  // sitting through) and the date.
+  const playing = useClassroom((s) => s.playing)
+  const boardKey = `${boardDate(now)}:${CLASSES.map((c) => playing[c.id] ?? lessonOf(c, now).id).join()}`
   const boards = useMemo(
-    () => Object.fromEntries(CLASSES.map((c) => [c.id, whiteboardTex(now, c)])) as Record<string, THREE.Texture>,
+    () => Object.fromEntries(CLASSES.map((c) => [c.id, whiteboardTex(now, c, playing[c.id])])) as Record<string, THREE.Texture>,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [boardKey],
   )
@@ -387,18 +392,35 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
     const out: { level: number; a: number; b: number; len: number; h: number; ry: number; mat: THREE.Material; kind: string; thick: number }[] = []
     for (let k = 0; k < LEVELS; k++) {
       type Run = [number, number, number, number, 'glass' | 'wall' | 'rail']
+      const se = plan.stair > 0 ? room.a1 : room.a0
+      // Upstairs the classroom reaches out past the lobby's side and back.
+      const a0 = k ? Math.min(room.a0, cr.a0) : room.a0
+      const a1 = k ? Math.max(room.a1, cr.a1) : room.a1
       const front: Run[] =
         k === 0
           ? [
               [room.a0, room.b0, plan.door.a0, room.b0, 'glass'],
               [plan.door.a1, room.b0, room.a1, room.b0, 'glass'],
             ]
-          : [[room.a0, room.b0, room.a1, room.b0, 'glass']]
+          : [[a0, room.b0, a1, room.b0, 'glass']]
+      const back: Run[] =
+        k === 0
+          ? [
+              [room.a0, room.b1, room.a1, room.b1, 'wall'],
+              [room.a0, room.b0, room.a0, room.b1, 'wall'],
+              [room.a1, room.b0, room.a1, room.b1, 'wall'],
+            ]
+          : [
+              // Behind the stairs, the stairs' side, then round the classroom.
+              [se, room.b1, inner, room.b1, 'wall'],
+              [se, room.b0, se, room.b1, 'wall'],
+              [inner, room.b1, inner, CB, 'wall'],
+              [cr.a0, CB, cr.a1, CB, 'wall'],
+              [cr.re, room.b0, cr.re, CB, 'wall'],
+            ]
       const runs: Run[] = [
         ...front,
-        [room.a0, room.b1, room.a1, room.b1, 'wall'],
-        [room.a0, room.b0, room.a0, room.b1, 'wall'],
-        [room.a1, room.b0, room.a1, room.b1, 'wall'],
+        ...back,
         [inner, flight.b0, inner, flight.b1, 'rail'],
         [laneSplit, flight.b0, laneSplit, flight.b1, 'rail'],
       ]
@@ -417,13 +439,17 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       }
     }
     return out
-  }, [room, plan, mats, inner, laneSplit, flight])
+  }, [room, plan, mats, inner, laneSplit, flight, cr, CB])
   useEffect(() => () => walls.forEach((w) => w.kind === 'wall' && ((w.mat as THREE.MeshLambertMaterial).map?.dispose(), w.mat.dispose())), [walls])
+  // Ceiling panels: the lobby's, and a classroom's (bigger) upstairs.
   const lights = useMemo(() => {
-    const out: [number, number][] = []
-    for (let a = main.a0 + 1.2; a < main.a1 - 0.6; a += 2.4) for (let b = 1.4; b < D - 0.6; b += 2.4) out.push([a, b])
-    return out
-  }, [main, D])
+    const grid = (a0: number, a1: number, b1: number) => {
+      const out: [number, number][] = []
+      for (let a = a0 + 1.2; a < a1 - 0.6; a += 2.4) for (let b = 1.4; b < b1 - 0.6; b += 2.4) out.push([a, b])
+      return out
+    }
+    return { lobby: grid(main.a0, main.a1, D), cls: grid(cr.a0, cr.a1, CB) }
+  }, [main, D, cr, CB])
   // Each flight of stairs: steps on a sloping slab, from one floor to the next.
   const steps = useMemo(() => {
     const n = 15
@@ -468,9 +494,15 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       {plan.levels.map((lv) => (
         <group key={lv.level} position-y={lv.z} ref={(g) => void (levelRefs.current[lv.level] = g)}>
           {/* The floor: the rooms, and the landings either end of the stairs. */}
-          <mesh rotation-x={-Math.PI / 2} position={[(main.a0 + main.a1) / 2, 0.01, D / 2]} material={mats.floor} receiveShadow>
-            <planeGeometry args={[main.a1 - main.a0, D]} />
-          </mesh>
+          {lv.level ? (
+            <mesh rotation-x={-Math.PI / 2} position={[cr.mid, 0.01, CB / 2]} material={mats.floor} receiveShadow>
+              <planeGeometry args={[cr.a1 - cr.a0, CB]} />
+            </mesh>
+          ) : (
+            <mesh rotation-x={-Math.PI / 2} position={[(main.a0 + main.a1) / 2, 0.01, D / 2]} material={mats.floor} receiveShadow>
+              <planeGeometry args={[main.a1 - main.a0, D]} />
+            </mesh>
+          )}
           {[
             [0, flight.b0],
             [flight.b1, D],
@@ -551,25 +583,25 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
               <>
                 {/* The whiteboard on the back wall, on its frame and tray,
                     the projector screen rolled up over it, and the clock. */}
-                <mesh position={[wb.a, 1.45, D - 0.12]} rotation-y={Math.PI} material={boardMats[lv.cls.id]}>
+                <mesh position={[wb.a, 1.45, CB - 0.12]} rotation-y={Math.PI} material={boardMats[lv.cls.id]}>
                   <planeGeometry args={[wb.w, wb.w * 0.39]} />
                 </mesh>
-                <mesh position={[wb.a, 1.45 - wb.w * 0.195 - 0.03, D - 0.17]} material={mats.frame}>
+                <mesh position={[wb.a, 1.45 - wb.w * 0.195 - 0.03, CB - 0.17]} material={mats.frame}>
                   <boxGeometry args={[wb.w, 0.04, 0.1]} />
                 </mesh>
-                <mesh position={[wb.a, WALL_H - 0.12, D - 0.2]} rotation-z={Math.PI / 2} material={mats.white}>
+                <mesh position={[wb.a, WALL_H - 0.12, CB - 0.2]} rotation-z={Math.PI / 2} material={mats.white}>
                   <cylinderGeometry args={[0.07, 0.07, wb.w * 0.8, 10]} />
                 </mesh>
-                <mesh position={[wb.a + side * Math.min(1.6, wb.w / 2 + 0.4), WALL_H - 0.35, D - 0.13]} rotation-y={Math.PI} material={clockMat}>
+                <mesh position={[wb.a + side * Math.min(2.0, wb.w / 2 + 0.4), WALL_H - 0.35, CB - 0.13]} rotation-y={Math.PI} material={clockMat}>
                   <circleGeometry args={[0.18, 24]} />
                 </mesh>
                 {lv.cls.id === 'n5' && (
-                  <mesh position={[re - side * 0.12, 1.5, D * 0.45]} rotation-y={-wallSide} material={mats.kana}>
+                  <mesh position={[cr.re - side * 0.12, 1.5, CB * 0.45]} rotation-y={-wallSide} material={mats.kana}>
                     <planeGeometry args={[1.5, 0.88]} />
                   </mesh>
                 )}
                 {lv.cls.id !== 'n5' && (
-                  <mesh position={[re - side * 0.12, 1.45, D * 0.45]} rotation-y={-wallSide} material={mats.notices}>
+                  <mesh position={[cr.re - side * 0.12, 1.45, CB * 0.45]} rotation-y={-wallSide} material={mats.notices}>
                     <planeGeometry args={[1.2, 0.8]} />
                   </mesh>
                 )}
@@ -637,10 +669,21 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
           )}
           {/* The ceiling: seen only from below (from your seat), so the
               camera above still looks in. */}
-          <mesh rotation-x={Math.PI / 2} position={[(room.a0 + room.a1) / 2, WALL_H, D / 2]} material={mats.ceiling}>
-            <planeGeometry args={[room.a1 - room.a0, D]} />
-          </mesh>
-          {lights.map(([a, b], i) => (
+          {lv.level ? (
+            <>
+              <mesh rotation-x={Math.PI / 2} position={[cr.mid, WALL_H, CB / 2]} material={mats.ceiling}>
+                <planeGeometry args={[cr.a1 - cr.a0, CB]} />
+              </mesh>
+              <mesh rotation-x={Math.PI / 2} position={[(sa0 + sa1) / 2, WALL_H, D / 2]} material={mats.ceiling}>
+                <planeGeometry args={[sa1 - sa0, D]} />
+              </mesh>
+            </>
+          ) : (
+            <mesh rotation-x={Math.PI / 2} position={[(room.a0 + room.a1) / 2, WALL_H, D / 2]} material={mats.ceiling}>
+              <planeGeometry args={[room.a1 - room.a0, D]} />
+            </mesh>
+          )}
+          {(lv.level ? lights.cls : lights.lobby).map(([a, b], i) => (
             <mesh key={i} position={[a, WALL_H - 0.03, b]} rotation-x={Math.PI / 2} material={mats.panel}>
               <planeGeometry args={[0.6, 0.6]} />
             </mesh>
@@ -649,8 +692,8 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       ))}
       {/* The lights of the floor you're on. */}
       <group ref={lightRef}>
-        <pointLight position={[main.mid, 3.0, D * 0.55]} intensity={9} distance={20} decay={1.2} color="#f4f8ff" />
-        <pointLight position={[wb.a, 2.4, D - 2]} intensity={4} distance={9} decay={1.2} color="#ffffff" />
+        <pointLight position={[cr.mid, 3.0, CB * 0.5]} intensity={10} distance={22} decay={1.2} color="#f4f8ff" />
+        <pointLight position={[wb.a, 2.4, CB - 2]} intensity={4} distance={9} decay={1.2} color="#ffffff" />
         <pointLight position={[(sa0 + sa1) / 2, 2.6, D / 2]} intensity={3} distance={8} decay={1.2} color="#fff6e8" />
       </group>
       <ambientLight intensity={0.35} />

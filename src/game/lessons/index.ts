@@ -82,6 +82,10 @@ export const STUDENTS: SchoolPerson[] = [
   { key: 'song', family: '宋', name: '佳琪', nameEn: 'Song Jiaqi', female: true, age: 28, voice: '冥鳴ひまり', occupation: at('advanced (N2–N1)', 'from Shenyang, China, who works at a Japanese trading company and still mixes up keigo on the phone') },
 ]
 
+/** Beginner and intermediate teachers (N5 to N3) speak slowly, in class
+ *  and when you talk to them; the advanced class hears natural speed. */
+export const slowFor = (c: Pick<SchoolClass, 'id'>) => c.id !== 'n2n1'
+
 export interface SchoolClass {
   id: 'n5' | 'n4' | 'n3' | 'n2n1'
   /** The school's level name, the JLPT level, and in English. */

@@ -18,9 +18,20 @@ export interface Seated {
 
 interface ClassState {
   seated: Seated | null
+  /** The lesson you're sitting through, by class (so the whiteboard shows
+   *  what's being taught, "Next lesson" included). */
+  playing: Record<string, string>
 }
 
-export const useClassroom = create<ClassState>(() => ({ seated: null }))
+export const useClassroom = create<ClassState>(() => ({ seated: null, playing: {} }))
+
+export const setPlaying = (cls: string, lesson: string | null) =>
+  useClassroom.setState((s) => {
+    const playing = { ...s.playing }
+    if (lesson) playing[cls] = lesson
+    else delete playing[cls]
+    return { playing }
+  })
 
 /** Read every frame by Player.tsx (no re-render). */
 export const classSeat: { now: Seated | null } = { now: null }

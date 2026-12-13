@@ -11,7 +11,7 @@ import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
 import { FLOOR_H, FREE_SEAT, schoolTime, ujsPlan } from './ujs'
-import { lessonOf, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
+import { lessonOf, slowFor, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
 import type { Role } from '../passersby'
 
 function seeded(seed: number) {
@@ -171,16 +171,16 @@ function ujs(it: Interior, now: Date): Figure[] {
     if (!cls) continue
     const t = cls.teacher
     const desk = lv.boxes.find((b) => b.kind === 'teacher')!
-    const teacher = (at: [number, number]): Spot => ({ key: `teacher-${cls.id}`, at, to: [desk.a, 0], role: 'teacher', female: t.female, look: smart, who: { ...person(t), occupation: teacherJob(cls, now) } })
+    const teacher = (at: [number, number]): Spot => ({ key: `teacher-${cls.id}`, at, to: [desk.a, 0], role: 'teacher', female: t.female, look: smart, who: { ...person(t), occupation: teacherJob(cls, now), slow: slowFor(cls) } })
     if (when === 'class') {
       const seats = lv.seats.filter((_, i) => i !== FREE_SEAT)
       add(lv.level, [
         // Beside the whiteboard, so you can read it.
-        teacher([desk.a + plan.side * 1.7, D - 0.7]),
+        teacher([desk.a + plan.side * 1.7, plan.cr.b1 - 0.7]),
         ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true })),
       ])
     } else if (when === 'break') {
-      const a = plan.main.mid
+      const a = plan.cr.mid
       add(lv.level, [
         teacher([desk.a, desk.b + 0.6]),
         student(cls.students[0], [a - 0.4, 0.8], [a + 0.4, 0.8], { group: `break-${cls.id}` }),

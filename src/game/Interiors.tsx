@@ -15,6 +15,7 @@ import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
 import { FONT } from './Stations'
 import type { Focus } from './World'
+import { cutRoom } from './seeThrough'
 
 // The walk-in places, drawn like the stations: a cutaway room with low
 // walls while you're down there, and the front door (a stairwell with a
@@ -625,6 +626,19 @@ function useNow(offset: number) {
   return now
 }
 
+/** Gives a room's walls and furniture the chat cut (cutRoom), now and
+ *  then, as its materials are made. */
+function CutWalls({ children }: { children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null)
+  const next = useRef(0)
+  useFrame(({ clock }) => {
+    if (!ref.current || clock.elapsedTime < next.current) return
+    next.current = clock.elapsedTime + 1
+    cutRoom(ref.current)
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 /** The walk-in places. `under`: the player is below the street. */
 export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }: { interiors: Interior[]; focus: React.RefObject<Focus>; under: boolean; night: boolean; glasses: Glass[]; clock?: number }) {
   const now = useNow(clock)
@@ -636,7 +650,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
         if (it.id === 'nact')
           return under ? (
             <group key={it.id}>
-              <NactRoom it={it} />
+              <CutWalls><NactRoom it={it} /></CutWalls>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
           ) : null
@@ -644,7 +658,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <StarbucksRoom it={it} />
+                <CutWalls><StarbucksRoom it={it} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
@@ -653,7 +667,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <UjsRoom it={it} now={now} focus={focus} />
+                <CutWalls><UjsRoom it={it} now={now} focus={focus} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
@@ -662,7 +676,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <DonkiRoom it={it} />
+                <CutWalls><DonkiRoom it={it} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
@@ -670,7 +684,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
         if (it.id !== 'antnbee') return null
         return (
           <group key={it.id} position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-            {under ? <AntNBeeRoom it={it} focus={focus} glasses={glasses} /> : <AntNBeeFront glow={night} />}
+            {under ? <CutWalls><AntNBeeRoom it={it} focus={focus} glasses={glasses} /></CutWalls> : <AntNBeeFront glow={night} />}
           </group>
         )
       })}

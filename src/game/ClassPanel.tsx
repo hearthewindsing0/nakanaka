@@ -5,8 +5,8 @@ import type { Dict } from './dict'
 import type { Interior } from './interior'
 import { toMap } from './interiors/antnbee'
 import { FREE_SEAT, classAt, schoolTime } from './interiors/ujs'
-import { CLASSES, chorusOf, lessonOf, spokenOf, studentOf, withName, type LessonStep, type SchoolClass, type SchoolPerson } from './lessons'
-import { classLive, sitDown, standUp, useClassroom } from './lessons/classroom'
+import { CLASSES, chorusOf, lessonOf, slowFor, spokenOf, studentOf, withName, type LessonStep, type SchoolClass, type SchoolPerson } from './lessons'
+import { classLive, setPlaying, sitDown, standUp, useClassroom } from './lessons/classroom'
 import { streetLive, type Approachable, type LifePerson } from './life'
 import { hush, speak } from './speech'
 import { loadAvatar } from './avatar'
@@ -58,6 +58,11 @@ type Phase = 'line' | 'ask' | 'reply' | 'qa' | 'asking' | 'end'
 function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: SchoolClass; now: Date; dict: Dict | null; furigana: boolean; english: boolean; muted: boolean; onWord: (w: WordPick) => void }) {
   const [lessonIdx, setLessonIdx] = useState(() => cls.lessons.indexOf(lessonOf(cls, now)))
   const lesson = cls.lessons[Math.max(0, lessonIdx)]
+  // The whiteboard follows the lesson being taught.
+  useEffect(() => {
+    setPlaying(cls.id, lesson.id)
+    return () => setPlaying(cls.id, null)
+  }, [cls.id, lesson.id])
   const [i, setI] = useState(0)
   const [phase, setPhase] = useState<Phase>('line')
   const [reply, setReply] = useState<{ mine: string; ok: boolean } | null>(null)
@@ -79,7 +84,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
     let off = false
     const start = Date.now()
     // Long enough to read, even when the voice is quick (or missing).
-    const least = readMs(ja) * 0.7
+    const least = readMs(ja) * (who.key.startsWith('teacher-') && slowFor(cls) ? 1 : 0.7)
     const finish = () => {
       if (off) return
       off = true
@@ -91,7 +96,9 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
     classLive.speaker = how.me || !words ? null : figureId(who.key)
     if (muted || !words) window.setTimeout(finish, readMs(ja))
     else {
-      void speak(words, who.person, finish, how.me ? { huh: true, me: true } : {})
+      // Beginner and intermediate teachers speak slowly.
+      const slow = who.key.startsWith('teacher-') && slowFor(cls)
+      void speak(words, who.person, finish, how.me ? { huh: true, me: true } : slow ? { huh: true, slow: true } : {})
       // Never stuck on a line that didn't play.
       window.setTimeout(finish, readMs(ja) + 6000)
     }

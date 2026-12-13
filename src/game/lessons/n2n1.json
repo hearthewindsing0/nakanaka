@@ -12,15 +12,19 @@
         "lines": [
           [
             "雨にもかかわらず、たくさんの人が集まった。",
-            "Despite the rain, a lot of people gathered."
+            "Despite the rain, many people gathered."
           ],
           [
-            "彼は熱があるにもかかわらず、会社に来た。",
-            "Even though he had a fever, he came to the office."
+            "平日にもかかわらず、展望台は観光客でいっぱいだった。",
+            "Even on a weekday, the observatory was full of tourists."
           ],
           [
-            "忙しいところ、お越しいただき、ありがとうございます。",
-            "(compare) Thank you for coming despite being busy."
+            "一生懸命勉強したにもかかわらず、試験に落ちてしまった。",
+            "Despite studying hard, I failed the exam."
+          ],
+          [
+            "後ろに命令・依頼は×",
+            "No commands or requests after it"
           ]
         ],
         "words": [
@@ -29,16 +33,12 @@
             "あつまる"
           ],
           [
-            "努力",
-            "どりょく"
+            "平日",
+            "へいじつ"
           ],
           [
-            "結果",
-            "けっか"
-          ],
-          [
-            "予想",
-            "よそう"
+            "観光客",
+            "かんこうきゃく"
           ]
         ]
       },
@@ -155,15 +155,19 @@
         "lines": [
           [
             "部長は何時にいらっしゃいますか。",
-            "What time will the department head come? (raising him)"
+            "What time will the manager come?"
           ],
           [
             "明日、私が御社に参ります。",
-            "I will come to your company tomorrow. (lowering myself)"
+            "I will visit your company tomorrow."
           ],
           [
-            "どうぞ召し上がってください。／いただきます。",
-            "Please help yourself. / I'll gratefully have some."
+            "山田はおりません。",
+            "Yamada is not in."
+          ],
+          [
+            "尊敬語＝相手↑　謙譲語＝自分↓",
+            "Honorific: them up. Humble: me down."
           ]
         ],
         "words": [
@@ -174,10 +178,6 @@
           [
             "謙譲語",
             "けんじょうご"
-          ],
-          [
-            "召し上がる",
-            "めしあがる"
           ],
           [
             "御社",
@@ -312,16 +312,20 @@
         "title": "N1文法①　〜ざるを得ない",
         "lines": [
           [
+            "行かない → 行かざるを得ない",
+            "ikanai → ikazaru o enai"
+          ],
+          [
+            "する → せざるを得ない",
+            "suru → sezaru o enai"
+          ],
+          [
             "台風で、旅行を中止せざるを得なかった。",
-            "Because of the typhoon, we had no choice but to cancel the trip."
+            "Because of the typhoon, we had to cancel the trip."
           ],
           [
-            "上司に頼まれたら、行かざるを得ない。",
-            "If my boss asks, I have no choice but to go."
-          ],
-          [
-            "この結果を見ると、失敗と言わざるを得ない。",
-            "Looking at these results, I have to call it a failure."
+            "タクシーで帰らざるを得ませんでした。",
+            "I had no choice but to go home by taxi."
           ]
         ],
         "words": [
@@ -330,16 +334,12 @@
             "ちゅうし"
           ],
           [
+            "終電",
+            "しゅうでん"
+          ],
+          [
             "台風",
             "たいふう"
-          ],
-          [
-            "上司",
-            "じょうし"
-          ],
-          [
-            "認める",
-            "みとめる"
           ]
         ]
       },

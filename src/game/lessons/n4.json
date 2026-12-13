@@ -179,30 +179,30 @@
             "May I take a photo?"
           ],
           [
-            "ええ、どうぞ。",
-            "Yes, go ahead."
-          ],
-          [
             "ここでたばこを吸ってはいけません。",
             "You must not smoke here."
+          ],
+          [
+            "電車の中で電話してはいけません。",
+            "You must not phone on the train."
+          ],
+          [
+            "て形＋もいいです／はいけません",
+            "te-form + mo ii desu / wa ikemasen"
           ]
         ],
         "words": [
           [
-            "吸う",
-            "すう"
-          ],
-          [
-            "電話",
-            "でんわ"
+            "許可",
+            "きょか"
           ],
           [
             "禁止",
             "きんし"
           ],
           [
-            "許可",
-            "きょか"
+            "吸う",
+            "すう"
           ]
         ]
       },
@@ -318,34 +318,34 @@
         "title": "第27課　可能形",
         "lines": [
           [
-            "漢字が読めます。",
-            "I can read kanji."
+            "読む → 読める",
+            "yomu → can read"
           ],
           [
-            "さしみが食べられますか。",
-            "Can you eat sashimi?"
+            "食べる → 食べられる",
+            "taberu → can eat"
           ],
           [
-            "日本語が少し話せます。",
-            "I can speak a little Japanese."
+            "来る → 来られる　する → できる",
+            "kuru → korareru, suru → dekiru"
+          ],
+          [
+            "漢字を読む → 漢字が読める",
+            "を becomes が"
           ]
         ],
         "words": [
           [
-            "読める",
-            "よめる"
+            "可能形",
+            "かのうけい"
           ],
           [
-            "話せる",
-            "はなせる"
+            "作れる",
+            "つくれる"
           ],
           [
-            "食べられる",
-            "たべられる"
-          ],
-          [
-            "できる",
-            "can do"
+            "歌える",
+            "うたえる"
           ]
         ]
       },

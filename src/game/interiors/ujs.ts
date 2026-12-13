@@ -62,6 +62,11 @@ export interface UjsPlan {
   room: { a0: number; a1: number; b0: number; b1: number }
   /** The rooms (everything but the stairs), along a, and their middle. */
   main: { a0: number; a1: number; mid: number }
+  /** A classroom (2F up): wider and deeper than the lobby, out past the
+   *  side away from the stairs and the back (`re`: its outer side wall,
+   *  `b1`: its back wall). Inside you don't see the building from outside,
+   *  and a class needs the room. */
+  cr: { a0: number; a1: number; mid: number; re: number; b1: number }
   /** The stairs: two 1.2 m lanes up the side with more room (`stair`: +1 =
    *  toward a1), the outer one first, the flights running between b0
    *  and b1 (landings in front and behind). */
@@ -84,6 +89,10 @@ export const LEVELS = 5
 const DESK_HA = 0.6
 const DESK_HB = 0.25
 const ROW = 1.6
+/** How much bigger a classroom is than the lobby: wider (away from the
+ *  stairs) and deeper. */
+const CLASS_WIDER = 3.2
+const CLASS_DEEPER = 3.0
 
 /** The seat left free in each class for the player (front row). */
 export const FREE_SEAT = 1
@@ -129,22 +138,26 @@ export function ujsPlan(p: InteriorPlace): UjsPlan {
   const levels: UjsLevel[] = [{ level: 0, z: 0, cls: null, boxes: lobby, desks: [], seats: [] }]
   // 2F to 5F, one class each: the whiteboard on the back wall, the
   // teacher's desk in front of it, two-person desks in rows facing it.
-  const wbW = Math.min(3.6, mw - 1.0)
-  const half = Math.min(1.0, mw / 2 - 0.9)
-  const cols = half >= 0.65 ? [main.mid - half, main.mid + half] : [main.mid]
-  const teacherB = D - 1.3
+  const cre = re + side * CLASS_WIDER
+  const cr = { a0: Math.min(inner, cre), a1: Math.max(inner, cre), mid: (inner + cre) / 2, re: cre, b1: D + CLASS_DEEPER }
+  const cw = cr.a1 - cr.a0
+  const wbW = Math.min(4.4, cw - 1.6)
+  // As many columns of desks as fit, 2.2 m apart (an aisle between).
+  const nCols = Math.max(1, Math.min(4, Math.floor((cw - 0.6) / 2.2)))
+  const cols = Array.from({ length: nCols }, (_, i) => cr.mid + (i - (nCols - 1) / 2) * 2.2)
+  const teacherB = cr.b1 - 1.3
   for (const cls of CLASSES) {
     const level = levelOfClass(cls)
-    const boxes: Box[] = [{ kind: 'teacher', a: main.mid, b: teacherB, ha: 0.6, hb: 0.3, h: 0.9 }]
+    const boxes: Box[] = [{ kind: 'teacher', a: cr.mid, b: teacherB, ha: 0.6, hb: 0.3, h: 0.9 }]
     const desks: [number, number][] = []
     for (let b = teacherB - 1.3; b - DESK_HB - 0.9 >= 0.3; b -= ROW) for (const a of cols) desks.push([a, b])
     for (const [a, b] of desks) boxes.push({ kind: 'desk', a, b, ha: DESK_HA, hb: DESK_HB, h: 0.72 })
     const seats: Seat[] = desks.flatMap(([a, b]) => [[a - 0.3, b - 0.5] as Seat, [a + 0.3, b - 0.5] as Seat])
     levels.push({ level, z: level * FLOOR_H, cls, boxes, desks, seats })
     signs.push({ key: 'room', a: laneMid - stair * sw, b: flight.b0 + 0.2, level, t: `${cls.room}　${cls.level}（${cls.jlpt}）`, en: `Room ${cls.room}: ${cls.en} (JLPT ${cls.jlpt})`, n: roomNote(cls) })
-    signs.push({ key: 'board', a: main.mid, b: teacherB - 0.8, level })
+    signs.push({ key: 'board', a: cr.mid, b: teacherB - 0.8, level })
   }
-  return { room, main, stair, lanes, flight, side, levels, signs, door, whiteboard: { a: main.mid, w: wbW }, ramp: { b0: -0.7, b1: 0.3, w: door.a1 - door.a0 } }
+  return { room, main, cr, stair, lanes, flight, side, levels, signs, door, whiteboard: { a: cr.mid, w: wbW }, ramp: { b0: -0.7, b1: 0.3, w: door.a1 - door.a0 } }
 }
 
 function roomNote(c: SchoolClass) {
@@ -165,7 +178,7 @@ export function ujsLayout(p: InteriorPlace): InteriorLayout {
   const ux = p.ux / len
   const uy = p.uy / len
   const z = p.z
-  const { room, ramp, main, lanes, flight } = plan
+  const { room, ramp, main, cr, lanes, flight } = plan
   const rect = (a0: number, b0: number, a1: number, b1: number) => [toMap(p, a0, b0), toMap(p, a1, b0), toMap(p, a1, b1), toMap(p, a0, b1)].flat()
   const [ax, ay] = toMap(p, 0, ramp.b0)
   const [bx, by] = toMap(p, 0, ramp.b1)
@@ -177,7 +190,8 @@ export function ujsLayout(p: InteriorPlace): InteriorLayout {
     const zk = z + k * FLOOR_H
     // The rooms, and the landings at either end of the stairs (the
     // stairwell between them is open).
-    floors.push({ kind: 'concourse', z: zk, p: rect(main.a0 - 0.05, room.b0 + 0.05, main.a1 + 0.05, room.b1) })
+    const m = k ? cr : { ...main, b1: room.b1 }
+    floors.push({ kind: 'concourse', z: zk, p: rect(m.a0 - 0.05, room.b0 + 0.05, m.a1 + 0.05, m.b1) })
     floors.push({ kind: 'corridor', z: zk, p: rect(sa0, room.b0 + 0.05, sa1, flight.b0 + 0.02) })
     floors.push({ kind: 'corridor', z: zk, p: rect(sa0, flight.b1 - 0.02, sa1, room.b1) })
     if (k === LEVELS - 1) continue
@@ -224,7 +238,7 @@ export function classAt(it: { place: InteriorPlace; z: number }, x: number, y: n
   const lv = plan.levels.find((l) => l.level === k)
   if (!lv?.cls) return null
   const [a, b] = toLocal(it.place, x, y)
-  if (a < plan.main.a0 - 0.1 || a > plan.main.a1 + 0.1 || b < 0 || b > plan.room.b1) return null
+  if (a < plan.cr.a0 - 0.1 || a > plan.cr.a1 + 0.1 || b < 0 || b > plan.cr.b1) return null
   return { level: lv, plan }
 }
 
