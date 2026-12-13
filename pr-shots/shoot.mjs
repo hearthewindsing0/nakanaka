@@ -89,6 +89,9 @@ const yaw = (Math.atan2(door.uy, -door.ux) * 180) / Math.PI
 let p = at(door, S * 2.0, 2.4)
 await load([door.place.x, door.place.y], yaw, 9)
 door = await doorOf()
+p = at(door, S * 2.0, 2.4)
+await goUnder(p.x, p.y, z4)
+await sleep(12000)
 const people = await figs('room:kamasutra')
 say('people', JSON.stringify(people.map((f) => f.id)))
 for (const key of ['camila', 'miki', 'maria', 'elena']) {
