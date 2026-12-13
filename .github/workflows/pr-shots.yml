@@ -1,25 +1,42 @@
-# One-off: data excerpt + screenshots for the T-Site landmark. Removed before review.
+# One-off: screenshots of the T-Site landmark (pr-shots/shoot.mjs), committed
+# to this branch. Removed before review.
 name: PR shots
 on:
   push:
     branches: [claude/tsite-179718386917136]
-    paths: [pr-shots/excerpt.mjs, .github/workflows/pr-shots.yml]
+    paths: [pr-shots/shoot.mjs, .github/workflows/pr-shots.yml, src/game/landmarks/TSite.tsx]
 permissions:
   contents: write
 jobs:
-  excerpt:
+  shoot:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: AREA=ebisu bun scripts/data.mjs pull tiles
-      - run: bun pr-shots/excerpt.mjs
-      - name: Commit
+      - name: Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium
+          cp $GITHUB_WORKSPACE/pr-shots/shoot.mjs /tmp/pw/shoot.mjs
+      - name: Dev server
+        run: |
+          nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 2; done
+      - name: Shoot
+        working-directory: ${{ github.workspace }}
+        env:
+          SPOTS: 'day-wide|&at=772,770&time=13:00&dist=55&yaw=60;day-front|&at=778,775&time=13:00&dist=22&yaw=80;terrace|&at=842,795&time=15:00&dist=20&yaw=250;night|&at=772,770&time=19:30&dist=45&yaw=60'
+        run: node /tmp/pw/shoot.mjs
+      - run: tail -40 /tmp/vite.log
+        if: always()
+      - name: Commit shots
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add pr-shots/tsite.json
-          git commit -m "T-Site data excerpt (run ${{ github.run_id }})" || exit 0
+          git add pr-shots/out
+          git commit -m "PR screenshots (run ${{ github.run_id }})" || exit 0
           git pull --rebase origin ${{ github.ref_name }} || true
           git push origin HEAD:${{ github.ref_name }}

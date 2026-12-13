@@ -154,7 +154,8 @@
         "Daikanyama T-Site",
         "蔦屋書店"
       ],
-      "note": "Bookstore campus of three linked buildings on Kyu-Yamate-dori."
+      "note": "Bookstore campus of three linked buildings on Kyu-Yamate-dori.",
+      "model": "src/game/landmarks/TSite.tsx"
     },
     {
       "id": "hillside-terrace",
