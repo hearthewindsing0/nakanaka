@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naka Naka reference map</title>
+<meta name="claude:search" content="A reference map for a Tokyo exploration game: each playable area's bounds drawn over real streets, with every place you can walk inside marked by a door, plus favourite spots as stars and hand-made landmarks as diamonds. Pan, zoom, switch between north-up and the in-game orientation, and tap a marker for floors and details. Lists and update steps sit below the map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12151f);--ink:light-dark(#1b2033,#e9ebf2);--mute:light-dark(#5d6478,#a3a9bb);--line:light-dark(#e3e5ec,#2a3042);
+--band:light-dark(#1d2440,#0b0e18);--bandInk:#f4f5fa;--accent:#e8442e;--gold:#d99a00;--lm:light-dark(#2f4fa8,#8fa8ff);
+--land:light-dark(#f5f3ef,#1a1e2b);--bld:light-dark(#dedad2,#2b3142);--road:light-dark(#ffffff,#3a4257);--roadEdge:light-dark(#cfcbc2,#0f121b);--foot:light-dark(#c9c3b8,#3b4256);
+--park:light-dark(#d8ead0,#1f3326);--water:light-dark(#b9d7ef,#1d3550);--outside:light-dark(rgba(40,44,60,.28),rgba(0,0,0,.5));--panel:light-dark(#f6f7fa,#1a1e2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS 1",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}
+header{background:var(--band);color:var(--bandInk);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(30px,5vw,48px)/1.05 "DotGothic16",monospace;margin:0 0 8px}
+header p{margin:0;color:#c4c9dc;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bar .sp{flex:1}
+button{font:600 15px "M PLUS 1",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+#mapbox{position:relative;height:min(74vh,820px);min-height:380px;background:var(--land);touch-action:none;overflow:hidden}
+#map{width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;padding:0;font-size:20px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.key{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;max-width:calc(100% - 24px)}
+.key span{display:inline-flex;align-items:center;gap:5px}
+aside{border-left:1px solid var(--line);padding:16px;background:var(--panel)}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:22px;line-height:1.2;margin:0 0 4px}
+aside .ja{color:var(--mute);margin:0 0 10px}
+aside dl{margin:0;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 10px;font-size:15px}
+aside dt{color:var(--mute)}aside dd{margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:1px 9px;margin:0 4px 6px 0}
+.t-walk{background:var(--accent);color:#fff}.t-fav{background:var(--gold);color:#1b1300}.t-lm{background:var(--lm);color:var(--bg)}.t-pr{background:var(--line);color:var(--ink)}
+main{padding:8px 16px 48px}
+section{margin-top:36px}
+h3{font-size:26px;line-height:1.15;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 14px;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:start;font-weight:600;color:var(--mute);border-bottom:2px solid var(--line);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td .ja{display:block;color:var(--mute);font-size:14px}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--panel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--bg)}
+.card:hover{border-color:var(--ink)}
+.card b{display:block}.card small{color:var(--mute)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;position:relative;padding-left:40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:14px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 0;font-size:14px}
+.copy{min-height:36px;font-size:13px;margin-top:6px}
+.warn{border-left:4px solid var(--accent);padding:8px 12px;background:var(--panel);margin:6px 0}
+.mk{cursor:pointer}
+.lbl{font:700 13px "M PLUS 1",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;fill:var(--ink)}
+.lbl.small{font-weight:600;font-size:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1 id="title">Where you can walk in</h1>
+<p id="sub">Every map area's bounds, every place you can enter, Henry's places and the landmarks.</p>
+</div></header>
+<div class="bar wrap" role="toolbar" aria-label="Map controls">
+<span id="tabs" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+<span class="sp"></span>
+<button id="vNorth" aria-pressed="true">North up</button>
+<button id="vGame" aria-pressed="false">As in the game</button>
+</div>
+<div class="stage wrap">
+<div id="mapbox">
+<svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of the area">
+<defs>
+<symbol id="door" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="#e8442e" stroke="#fff" stroke-width="2"/><path d="M-4.5 7V-6.5h9V7M-6.5 7h13" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="2" cy="1" r="1.3" fill="#fff"/></symbol>
+<symbol id="star" viewBox="-12 -12 24 24"><path d="M0-10.5 3 -3.5 10.5-3.2 4.6 1.6 6.6 9.2 0 5 -6.6 9.2 -4.6 1.6 -10.5-3.2 -3-3.5Z" fill="#d99a00" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="starOff" viewBox="-12 -12 24 24"><path d="M0-10.5 3 -3.5 10.5-3.2 4.6 1.6 6.6 9.2 0 5 -6.6 9.2 -4.6 1.6 -10.5-3.2 -3-3.5Z" fill="#fff" stroke="#d99a00" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="diamond" viewBox="-12 -12 24 24"><path d="M0-9 9 0 0 9-9 0Z" fill="#fff" stroke="#2f4fa8" stroke-width="3" stroke-linejoin="round"/></symbol>
+</defs>
+<g id="geo"></g>
+<g id="marks"></g>
+</svg>
+<div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Fit area" style="font-size:13px">Fit</button></div>
+<div class="key" aria-hidden="true">
+<span><svg width="18" height="18"><use href="#door" width="18" height="18"/></svg>Walk in</span>
+<span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#f2c230" stroke="#1b2033" stroke-width="1.5"/></svg>Station exit</span>
+<span><svg width="17" height="17"><use href="#star" width="17" height="17"/></svg>Henry's place</span>
+<span><svg width="17" height="17"><use href="#starOff" width="17" height="17"/></svg>closed</span>
+<span><svg width="15" height="15"><use href="#diamond" width="15" height="15"/></svg>Landmark</span>
+<span><svg width="30" height="10"><path d="M1 5h28" stroke="#e8442e" stroke-width="2.5" stroke-dasharray="6 4"/></svg>Map edge</span>
+</div>
+</div>
+<aside id="detail" aria-live="polite"></aside>
+</div>
+<main class="wrap">
+<section id="walkSec"><h3>Places you can walk into</h3><p class="lead" id="walkLead"></p><div class="scroll"><table class="stack" id="walkTable"></table></div></section>
+<section><h3>Henry's places</h3><p class="lead">Hand-picked places from data/places. They get a sign, a map label and a star in the game; you can't go inside unless they're also in the list above.</p><div class="grid" id="favGrid"></div></section>
+<section><h3>Landmarks</h3><p class="lead">Buildings modelled by hand (src/game/landmarks). Each is also a place in people's day plans.</p><div class="grid" id="lmGrid"></div></section>
+<section><h3>Map bounds</h3><p class="lead">The playable rectangle of each area, from areas/&lt;id&gt;.json.</p><div class="scroll"><table class="stack" id="areaTable"></table></div></section>
+<section id="howto"><h3>How to update this map</h3>
+<p class="lead">The page is generated from the repository, so it follows the game. Run it after a new area, a new walk-in or new places land, then ask Claude to republish this page.</p>
+<ol class="steps">
+<li><b>New walk-in place:</b> add an entry to <code>data/places/walk-ins.json</code> (id, area, names, kind, and a <code>landmark</code>, <code>place</code> or <code>lat</code>/<code>lon</code>; stations also take <code>station</code> and <code>exits</code>). The script warns about any walk-in the game builds that's missing there.</li>
+<li><b>New area:</b> nothing to add here. Every <code>areas/*.json</code> gets a tab, with its <code>data/places/&lt;id&gt;.json</code> and <code>&lt;id&gt;.landmarks.json</code>.</li>
+<li><b>Streets:</b> they come from the OpenStreetMap snapshot the Map data workflow uploads. Download it first, or an area is drawn without streets:<pre>bun run data:pull sources</pre><button class="copy" data-copy="bun run data:pull sources">Copy</button></li>
+<li><b>Build the page</b> (writes <code>reference-map/index.html</code>, not committed):<pre>bun run reference-map</pre><button class="copy" data-copy="bun run reference-map">Copy</button></li>
+<li><b>Publish:</b> ask Claude in the project to "regenerate and republish the reference map". It republishes to this same page, so the link stays the same.</li>
+</ol>
+<div id="warns"></div>
+</section>
+<p class="lead" id="foot" style="margin-top:36px;font-size:13px"></p>
+</main>
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent)
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const KIND = { station: 'Station', bar: 'Bar', shop: 'Shop', museum: 'Museum', cafe: 'Café', school: 'School', food: 'Food', konbini: 'Konbini', amenity: 'Amenity', sight: 'Sight', office: 'Office' }
+const svg = $('map'), geo = $('geo'), marks = $('marks')
+let A = null, mode = 'north', view = { cx: 0, cy: 0, w: 2000 }, sel = null
+
+const rot = (p) => {
+  if (mode === 'north' || !A.rotationDeg) return p
+  const t = (A.rotationDeg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t)
+  return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]
+}
+const mpp = () => view.w / Math.max(1, svg.clientWidth)
+
+function drawGeo() {
+  const L = A.layers
+  const f = A.frame.map((p) => p.join(' ')).join('L')
+  const R = 20000
+  geo.setAttribute('transform', mode === 'game' ? `rotate(${A.rotationDeg})` : '')
+  geo.innerHTML = `
+    <path d="${L.park}" fill="var(--park)"/>
+    <path d="${L.water}" fill="var(--water)"/>
+    <path d="${L.river}" fill="none" stroke="var(--water)" stroke-width="14" stroke-linecap="round"/>
+    <path d="${L.building}" fill="var(--bld)"/>
+    <path d="${L.foot}" fill="none" stroke="var(--foot)" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <g fill="none" stroke="var(--roadEdge)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${L.road4}" stroke-width="6"/><path d="${L.road3}" stroke-width="9"/><path d="${L.road2}" stroke-width="13"/><path d="${L.road1}" stroke-width="19"/>
+    </g>
+    <g fill="none" stroke="var(--road)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${L.road4}" stroke-width="4"/><path d="${L.road3}" stroke-width="7"/><path d="${L.road2}" stroke-width="11"/><path d="${L.road1}" stroke-width="16"/>
+    </g>
+    <path d="M${-R} ${-R}H${R}V${R}H${-R}ZM${f}Z" fill="var(--outside)" fill-rule="evenodd"/>
+    <path d="M${f}Z" fill="none" stroke="#e8442e" stroke-width="3" stroke-dasharray="9 6" vector-effect="non-scaling-stroke"/>
+    ${A.streets ? '' : `<text x="${A.frame[0][0] + 40}" y="${A.frame[0][1] + 90}" font-size="56" fill="var(--mute)" font-family="M PLUS 1">Streets appear once the Map data run for this area is done</text>`}`
+}
+
+function marker(kind, item, p, extra = '') {
+  return `<g class="mk" data-k="${kind}" data-id="${esc(item.id)}" data-x="${p[0]}" data-y="${p[1]}" tabindex="0" role="button" aria-label="${esc(item.en)}">${extra}</g>`
+}
+function drawMarks() {
+  const out = []
+  for (const l of A.landmarks) if (l.at) out.push(marker('lm', l, rot(l.at), `<use href="#diamond" x="-8" y="-8" width="16" height="16"/><text class="lbl small zl" x="11" y="4">${esc(l.en)}</text>`))
+  for (const f of A.favs) if (f.at) out.push(marker('fav', f, rot(f.at), `<use href="#${f.status === 'closed' ? 'starOff' : 'star'}" x="-9" y="-9" width="18" height="18"/><text class="lbl small zl" x="12" y="4">${esc(f.en)}</text>`))
+  for (const w of A.walks) for (const x of w.exits) out.push(marker('exit', { id: w.id, en: `${w.en}, exit ${x.ref}` }, rot(x.at), `<circle r="8" fill="#f2c230" stroke="#1b2033" stroke-width="1.5"/><text x="0" y="3.6" text-anchor="middle" font-size="${x.ref.length > 1 ? 8 : 10}" font-weight="800" fill="#1b2033" font-family="M PLUS 1">${esc(x.ref)}</text>`))
+  if (A.spawn) out.push(`<g class="sp" data-x="${rot(A.spawn)[0]}" data-y="${rot(A.spawn)[1]}"><circle r="7" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle r="2.5" fill="var(--ink)"/><text class="lbl small" x="10" y="-6">Start</text></g>`)
+  for (const w of A.walks) if (w.at) out.push(marker('walk', w, rot(w.at), `<use href="#door" x="-13" y="-13" width="26" height="26"/><text class="lbl" x="16" y="5">${esc(w.en.replace(/ \(.*\)$/, ''))}</text>`))
+  marks.innerHTML = out.join('')
+  place()
+}
+
+function place() {
+  const h = view.w * (svg.clientHeight / Math.max(1, svg.clientWidth))
+  svg.setAttribute('viewBox', `${view.cx - view.w / 2} ${view.cy - h / 2} ${view.w} ${h}`)
+  const k = mpp()
+  const showSmall = k < 1.1 || A.favs.length + A.landmarks.length <= 8
+  for (const g of marks.children) {
+    g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`)
+    const t = g.querySelector('.zl')
+    if (t) t.style.display = showSmall || (sel && g.dataset.id === sel.id) ? '' : 'none'
+  }
+  layout()
+}
+
+// Labels: walk-ins first, then landmarks and places; each tries right, left,
+// above and below its marker and hides if all four overlap something.
+function layout() {
+  const taken = [...marks.querySelectorAll('.mk > use, .mk > circle')].map((e) => e.getBoundingClientRect())
+  const hit = (r) => taken.some((q) => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top)
+  const labels = [...marks.querySelectorAll('.mk text.lbl, .sp text.lbl')].filter((t) => t.style.display !== 'none').reverse()
+  labels.sort((a, b) => (b.classList.contains('small') ? 0 : 1) - (a.classList.contains('small') ? 0 : 1))
+  for (const t of labels) {
+    t.style.visibility = ''
+    const big = !t.classList.contains('small')
+    const gap = big ? 16 : 12
+    t.removeAttribute('text-anchor')
+    t.setAttribute('x', gap); t.setAttribute('y', 4)
+    const tries = [[gap, 4, 'start'], [-gap, 4, 'end'], [0, -gap - 2, 'middle'], [0, gap + 10, 'middle'], [gap - 4, gap + 8, 'start'], [-gap + 4, gap + 8, 'end'], [gap - 4, -gap, 'start'], [-gap + 4, -gap, 'end']]
+    let ok = false
+    for (const [x, y, a] of tries) {
+      t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', a)
+      const r = t.getBoundingClientRect()
+      if (!hit(r)) { taken.push(r); ok = true; break }
+    }
+    if (!ok) {
+      const g = t.closest('.mk')
+      if (big || (sel && g && g.dataset.id === sel.id)) { t.setAttribute('x', gap); t.setAttribute('y', 4); t.setAttribute('text-anchor', 'start'); taken.push(t.getBoundingClientRect()) }
+      else t.style.visibility = 'hidden'
+    }
+  }
+}
+
+function fit() {
+  const pts = A.frame.map(rot)
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
+  const ar = svg.clientHeight / Math.max(1, svg.clientWidth)
+  view = { cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2, w: Math.max(w, h / ar) * 1.06 }
+  place()
+}
+
+function zoomAt(f, sx, sy) {
+  const r = svg.getBoundingClientRect()
+  const k = mpp()
+  const px = view.cx + (sx - r.width / 2) * k, py = view.cy + (sy - r.height / 2) * k
+  const w = Math.min(12000, Math.max(120, view.w * f))
+  const k2 = w / r.width
+  view = { cx: px - (sx - r.width / 2) * k2, cy: py - (sy - r.height / 2) * k2, w }
+  place()
+}
+
+// Pan, pinch and wheel.
+const ptrs = new Map()
+let moved = 0, pinch = null
+svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; svg.classList.add('drag'); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) } })
+svg.addEventListener('pointermove', (e) => {
+  const prev = ptrs.get(e.pointerId)
+  if (!prev) return
+  const cur = [e.clientX, e.clientY]
+  if (ptrs.size === 1) {
+    const k = mpp()
+    view.cx -= (cur[0] - prev[0]) * k; view.cy -= (cur[1] - prev[1]) * k
+    moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1])
+    ptrs.set(e.pointerId, cur); place()
+  } else {
+    ptrs.set(e.pointerId, cur)
+    const [a, b] = [...ptrs.values()]
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = svg.getBoundingClientRect()
+    if (pinch) zoomAt(pinch / d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top)
+    pinch = d; moved = 99
+  }
+})
+const up = (e) => {
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null
+  if (!ptrs.size) svg.classList.remove('drag')
+  if (e.type === 'pointerup' && moved < 5) { const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.mk'); if (g) pick(g.dataset.k, g.dataset.id) }
+}
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up)
+svg.addEventListener('wheel', (e) => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top) }, { passive: false })
+svg.addEventListener('keydown', (e) => { const g = e.target.closest?.('.mk'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.k, g.dataset.id) } })
+$('zIn').onclick = () => zoomAt(0.6, svg.clientWidth / 2, svg.clientHeight / 2)
+$('zOut').onclick = () => zoomAt(1 / 0.6, svg.clientWidth / 2, svg.clientHeight / 2)
+$('zFit').onclick = fit
+new ResizeObserver(() => A && place()).observe(svg)
+
+function setMode(m) {
+  mode = m
+  $('vNorth').setAttribute('aria-pressed', m === 'north'); $('vGame').setAttribute('aria-pressed', m === 'game')
+  drawGeo(); drawMarks(); fit()
+}
+$('vNorth').onclick = () => setMode('north')
+$('vGame').onclick = () => setMode('game')
+
+const ll = (p) => (p ? `${p[0].toFixed(5)}, ${p[1].toFixed(5)}` : '')
+function pick(kind, id, center) {
+  if (kind === 'exit') kind = 'walk'
+  const list = kind === 'walk' ? A.walks : kind === 'fav' ? A.favs : A.landmarks
+  const it = list.find((x) => x.id === id)
+  if (!it) return
+  sel = it
+  const tag = kind === 'walk' ? '<span class="tag t-walk">Walk in</span>' : kind === 'fav' ? '<span class="tag t-fav">Henry\'s place</span>' : '<span class="tag t-lm">Landmark</span>'
+  const rows = []
+  const row = (k, v) => v && rows.push(`<dt>${k}</dt><dd>${v}</dd>`)
+  row('Kind', esc(KIND[it.kind] ?? it.kind))
+  if (kind === 'walk') {
+    if (it.status === 'pr') rows.push(`<dt>Status</dt><dd>In PR ${esc(it.pr)}</dd>`)
+    if (it.lines) row('Lines', it.lines.map((l) => `<span class="tag" style="background:${esc(l.colour)};color:#fff">${esc(l.ref)} ${esc(l.en)}</span>`).join(''))
+    row('Floors', esc(it.floors)); row('Inside', esc(it.inside))
+    if (it.exits?.length) row('Exits', esc(it.exits.map((x) => x.ref).join(', ')) + (it.missingExits?.length ? ` <span style="color:var(--mute)">(not in OSM: ${esc(it.missingExits.join(', '))})</span>` : ''))
+    row('Code', `<code>${esc(it.code)}</code>`)
+    if (it.start) row('Start', `<code>?at=${esc(it.start)}</code>`)
+  } else {
+    row('Status', esc(it.status && it.status !== 'unknown' ? it.status : ''))
+    row('Years', esc(it.years)); row('Address', esc(it.address)); row('Note', esc(it.note))
+    if (it.precision) row('Placed', esc({ building: 'exact building', street: 'right stretch of street', block: 'centre of the address block', estimate: 'estimate from the address' }[it.precision] ?? it.precision))
+    if (kind === 'lm' && it.interior) row('Walk in', 'Yes, see the list above')
+  }
+  row('Lat, lon', esc(ll(it.door ?? it.ll ?? null)))
+  $('detail').innerHTML = `${tag}<h2>${esc(it.en)}</h2><p class="ja">${esc(it.ja)}</p><dl>${rows.join('')}</dl>`
+  if (center && it.at) { const p = rot(it.at); view = { cx: p[0], cy: p[1], w: Math.min(view.w, 700) } }
+  place()
+}
+
+function intro() {
+  const n = A.walks.length
+  $('detail').innerHTML = `<span class="tag t-walk">${n} walk-in${n === 1 ? '' : 's'}</span><h2>${esc(A.nameEn)}</h2><p class="ja">${esc(A.name)}</p>
+  <dl><dt>Size</dt><dd>${A.width} × ${A.height} m</dd><dt>Turned</dt><dd>${A.rotationDeg}° in the game (use “As in the game” to see it the way the player does)</dd>
+  <dt>Start</dt><dd>${esc(A.spawnNote)}</dd><dt>Note</dt><dd>${esc(A.note)}</dd>
+  ${A.streets ? `<dt>Streets</dt><dd>OpenStreetMap snapshot${A.osmDate ? ' ' + esc(String(A.osmDate).slice(0, 10)) : ''}</dd>` : '<dt>Streets</dt><dd>Not yet: the Map data run for this area hasn\'t happened</dd>'}</dl>
+  <p style="color:var(--mute);font-size:14px;margin-top:12px">Tap any marker for details. Drag to move, scroll or pinch to zoom.</p>`
+}
+
+function tables() {
+  $('walkLead').textContent = `${A.nameEn}: ${A.walks.length ? A.walks.length + ' place' + (A.walks.length === 1 ? '' : 's') + ' you can go inside.' : 'nothing you can go inside yet.'} Tap a row to find it on the map.`
+  $('walkTable').innerHTML = A.walks.length ? `<thead><tr><th>Place</th><th>Kind</th><th>Floors</th><th>Inside</th><th>Code</th></tr></thead><tbody>${A.walks.map((w) => `<tr class="pick" data-k="walk" data-id="${esc(w.id)}"><td><b>${esc(w.en)}</b><span class="ja">${esc(w.ja)}</span>${w.status === 'pr' ? `<span class="tag t-pr">PR ${esc(w.pr)}</span>` : ''}</td><td>${esc(KIND[w.kind] ?? w.kind)}</td><td>${esc(w.floors)}</td><td>${esc(w.inside)}</td><td><code>${esc(w.code)}</code>${w.start ? `<br><code>?at=${esc(w.start)}</code>` : ''}</td></tr>`).join('')}</tbody>` : ''
+  $('favGrid').innerHTML = A.favs.length ? A.favs.map((f) => `<div class="card" data-k="fav" data-id="${esc(f.id)}" tabindex="0" role="button"><b>${f.status === 'closed' ? '☆' : '★'} ${esc(f.en)}</b><small>${esc(f.ja)} · ${esc(KIND[f.kind] ?? f.kind)}${f.status === 'closed' ? ' · closed' : ''}${f.at ? '' : ' · no position'}</small></div>`).join('') : '<p class="lead">None for this area yet.</p>'
+  $('lmGrid').innerHTML = A.landmarks.length ? A.landmarks.map((l) => `<div class="card" data-k="lm" data-id="${esc(l.id)}" tabindex="0" role="button"><b>◇ ${esc(l.en)}</b><small>${esc(l.ja)}${l.interior ? ' · walk in' : ''}</small></div>`).join('') : '<p class="lead">None for this area yet.</p>'
+}
+for (const id of ['walkTable', 'favGrid', 'lmGrid']) {
+  const go = (e) => { const t = e.target.closest('[data-k]'); if (t) { pick(t.dataset.k, t.dataset.id, true); $('mapbox').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }
+  $(id).addEventListener('click', go)
+  $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e) })
+}
+
+$('areaTable').innerHTML = `<thead><tr><th>Area</th><th>Size</th><th>Turned</th><th>Corners (lat, lon), top-left clockwise in the game</th><th>Walk-ins</th></tr></thead><tbody>${D.areas.map((a) => `<tr><td><b>${esc(a.nameEn)}</b><span class="ja">${esc(a.name)} · ${esc(a.id)}</span></td><td>${a.width} × ${a.height} m</td><td>${a.rotationDeg}°</td><td>${a.corners.map((c) => esc(c.join(', '))).join('<br>')}</td><td>${a.walks.length}</td></tr>`).join('')}</tbody>`
+
+function show(id) {
+  A = D.areas.find((a) => a.id === id) ?? D.areas[0]
+  sel = null
+  $('tabs').innerHTML = D.areas.map((a) => `<button data-a="${esc(a.id)}" aria-pressed="${a === A}">${esc(a.nameEn)} <span style="opacity:.7">${a.walks.length}</span></button>`).join('')
+  drawGeo(); drawMarks(); fit(); intro(); tables()
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) location.hash = b.dataset.a })
+addEventListener('hashchange', () => show(location.hash.slice(1)))
+
+const total = D.areas.reduce((s, a) => s + a.walks.length, 0)
+$('title').textContent = `${total} places you can walk into`
+$('sub').textContent = `Naka Naka reference map: ${D.areas.length} area${D.areas.length === 1 ? '' : 's'} (${D.areas.map((a) => a.nameEn).join(', ')}), their bounds, every walk-in place, Henry's places and the landmarks.`
+$('foot').textContent = `Generated ${D.built} by scripts/reference-map.mjs. Streets © OpenStreetMap contributors (ODbL).`
+$('warns').innerHTML = D.warnings.length ? `<h3 style="font-size:20px;margin-top:22px">Out of date when built</h3>${D.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join('')}` : ''
+document.addEventListener('click', async (e) => { const b = e.target.closest('.copy'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied' } catch { b.textContent = 'Select and copy above' } })
+show(location.hash.slice(1))
+}
+</script>
+</body>
+</html>

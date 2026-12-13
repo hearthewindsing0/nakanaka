@@ -43,3 +43,6 @@ dist-ssr
 data/gtfs/
 /data/signphotos/
 .dev.vars
+
+# The reference map page (bun run reference-map), published as an artifact
+reference-map/

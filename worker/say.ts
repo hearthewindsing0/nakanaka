@@ -14,7 +14,7 @@
 // minute and PLAYER_PER_NETWORK a day per network, PLAYER_PER_DAY for
 // everyone, so it can never use up the street's voices.
 
-import { HUH_PREFACES, SLOW_SPEED, slowClipPath } from '../src/game/huh'
+import { HUH_PREFACES, SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
 import { FILLER_LINES } from '../src/game/fillers'
 import { VOICES, clipPath, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak, MAX_CHARS } from './elevenlabs'
@@ -85,7 +85,7 @@ export async function say(req: Request, env: AiEnv, url: URL): Promise<Response>
     if (!(await take(env.DB, day, 'ai:voice:me', PLAYER_PER_DAY))) return notFound('daily cap')
   } else if (!(await take(env.DB, day, 'ai:voice', VOICED_PER_DAY))) return notFound('daily cap')
   try {
-    const mp3 = await elevenSpeak(env.ELEVENLABS_API_KEY, id, text, undefined, slow ? SLOW_SPEED : undefined)
+    const mp3 = await elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined)
     await env.DATA.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } })
     return audio(mp3)
   } catch (e) {

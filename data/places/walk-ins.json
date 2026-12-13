@@ -1,0 +1,86 @@
+{
+  "about": "Every place in the game you can walk inside, for the reference map (bun run reference-map, scripts/reference-map.mjs). Add an entry when a new walk-in lands. Position: `landmark` (an id in data/places/<area>.landmarks.json), `place` (an id in data/places/<area>.json), or `lat`/`lon`, best at the front door. `station` (stations only): the OSM station name; its exits come from data/<area>.osm.json, filtered to `exits`. `status`: 'live' once merged to main, 'pr' while it waits in a pull request (`pr`). `start`: a tested ?at= start spot, if there is one. The script warns when a landmark has an `interior` or scripts/stations.mjs / scripts/interiors.mjs build a place that isn't listed here.",
+  "walkIns": [
+    {
+      "id": "roppongi-station",
+      "area": "roppongi",
+      "ja": "六本木駅",
+      "en": "Roppongi Station (Hibiya Line H04 + Ōedo Line E23)",
+      "kind": "station",
+      "station": "六本木",
+      "lines": [
+        { "ref": "H04", "ja": "日比谷線", "en": "Hibiya Line", "colour": "#9ca3a8" },
+        { "ref": "E23", "ja": "大江戸線", "en": "Ōedo Line", "colour": "#b6007a" }
+      ],
+      "lat": 35.6631,
+      "lon": 139.7317,
+      "floors": "B1 gates and passages, Hibiya platforms on B2, Ōedo passage B4, platforms B5 (for Daimon) and B7 (for Tochōmae)",
+      "inside": "Ticket gates, exits, station staff, platforms with timetabled trains and riders you can talk to.",
+      "exits": ["1a", "1b", "1c", "2", "3", "4a", "4b", "5", "6", "7", "8"],
+      "code": "scripts/stations.mjs (built with the map)",
+      "status": "live"
+    },
+    {
+      "id": "antnbee",
+      "area": "roppongi",
+      "ja": "アントンビー",
+      "en": "Ant 'n Bee",
+      "kind": "bar",
+      "place": "ant-n-bee",
+      "floors": "B1 (stairs down from Gaien-Higashi-dōri)",
+      "inside": "L-shaped craft beer bar, 20 taps (13 Feb 2015 list), bartender and four regulars to talk to.",
+      "code": "scripts/interiors.mjs + src/game/interiors/antnbee.ts",
+      "start": "1118.6,1035.1,14.33",
+      "status": "live"
+    },
+    {
+      "id": "don-quijote",
+      "area": "roppongi",
+      "ja": "ドン・キホーテ六本木店",
+      "en": "Don Quijote Roppongi",
+      "kind": "shop",
+      "landmark": "don-quijote",
+      "floors": "1F only (upper floors closed in the game)",
+      "inside": "Packed shelves, fish tanks by the entrance, clerks to talk to.",
+      "code": "src/game/landmarks/DonQuijote.tsx + src/game/interiors/donki.ts",
+      "status": "live"
+    },
+    {
+      "id": "nact",
+      "area": "roppongi",
+      "ja": "国立新美術館",
+      "en": "The National Art Center, Tokyo",
+      "kind": "museum",
+      "landmark": "national-art-center",
+      "floors": "1F atrium behind the glass wave",
+      "inside": "The tall atrium with the two concrete cones, café tables, museum staff.",
+      "code": "src/game/landmarks/Nact.tsx + src/game/interiors/nact.ts",
+      "status": "live"
+    },
+    {
+      "id": "starbucks-midtown",
+      "area": "roppongi",
+      "ja": "スターバックス 東京ミッドタウン店",
+      "en": "Starbucks Coffee Tokyo Midtown",
+      "kind": "cafe",
+      "landmark": "starbucks-midtown",
+      "floors": "Plaza 1F",
+      "inside": "Counter, baristas, seating; terrace on the plaza outside.",
+      "code": "src/game/landmarks/Midtown.tsx + src/game/interiors/starbucks.ts",
+      "status": "live"
+    },
+    {
+      "id": "ujs",
+      "area": "roppongi",
+      "ja": "UJS日本語学校",
+      "en": "UJS Language Institute",
+      "kind": "school",
+      "landmark": "ujs",
+      "floors": "1F lobby and classroom; 2F–5F classrooms where you sit in on lessons come with PR 111",
+      "inside": "Reception, notices, a classroom with teacher and students on weekday class hours.",
+      "code": "src/game/landmarks/Ujs.tsx + src/game/interiors/ujs.ts",
+      "start": "1400.0,1167.2&yaw=270",
+      "status": "live"
+    }
+  ]
+}

@@ -79,7 +79,7 @@ import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak } from './elevenlabs'
 import { signLine } from './say'
 import { MAX_BYTES, transcribe } from './hear'
-import { SLOW_SPEED, slowClipPath } from '../src/game/huh'
+import { SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
 
 const EVER = 'ever'
 
@@ -167,7 +167,7 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
     }
     if (!room) return { note: 'daily cap' }
     const mp3 = await Promise.race([
-      elevenSpeak(env.ELEVENLABS_API_KEY, id, text, undefined, slow ? SLOW_SPEED : undefined),
+      elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
     later(data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))
