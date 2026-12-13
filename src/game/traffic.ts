@@ -200,7 +200,7 @@ export function cutAtZebras(lines: Flat[], zebras: { p: Flat; w: number }[]) {
   return out
 }
 
-function offsetLine(p: Flat, off: number) {
+export function offsetLine(p: Flat, off: number) {
   if (!off) return p
   const out: number[] = []
   const n = p.length / 2

@@ -1,6 +1,7 @@
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
+import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
@@ -417,7 +418,8 @@ export default function App() {
   const live = useLiveTrains(map?.id, clockOffset === 0)
   const timetable = useTimetable(map?.id, live)
   const trainClock = useMemo(() => ({ timetable, offset: clockOffset }), [timetable, clockOffset])
-  const month = tokyoMonth(now)
+  // ?month=4 shows another season (trees), for testing.
+  const month = Number(new URLSearchParams(location.search).get('month')) || tokyoMonth(now)
   const holiday = isHoliday(now)
   const weekday = week.day
   const when = useMemo(() => ({ month, holiday, hour, weekday }), [month, holiday, hour, weekday])
@@ -715,6 +717,7 @@ export default function App() {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
+        {phase !== 'create' && <PostFx night={under ? 0.4 : sky.night} />}
       </Canvas>
 
       {!under && phase === 'play' && !chatting && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}

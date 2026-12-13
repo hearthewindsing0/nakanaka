@@ -1,7 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Props } from './Props'
 import { Signs } from './Signs'
 import { patternedMaterial, type Pattern } from './patterns'
@@ -28,9 +27,11 @@ import type { SkyState } from './sky'
 import { Weather as WeatherFx } from './Weather'
 import { LANDMARK_SIGNS } from './Almond'
 import { Facades } from './Facades'
+import { Streetscape } from './Streetscape'
+import { Trees } from './Trees'
 import { Landmarks } from './Landmarks'
 import { Toy } from './Toy'
-import { SEE_THROUGH_UNIFORMS, seeThroughGlsl, seeThroughUniforms, withChatCut, type SeeThroughUniforms } from './seeThrough'
+import { SEE_THROUGH_UNIFORMS, seeThroughGlsl, seeThroughUniforms, type SeeThroughUniforms } from './seeThrough'
 
 /** Shared state the world reads every frame: where the player is. */
 export interface Focus {
@@ -515,65 +516,6 @@ function Buildings({
   )
 }
 
-function Trees({ tile, clip }: { tile: MapTile; clip: THREE.Plane[] }) {
-  const trunks = useRef<THREE.InstancedMesh>(null)
-  const crowns = useRef<THREE.InstancedMesh>(null)
-  const count = tile.trees.length / 3
-  const trunkGeo = useDisposable(() => new THREE.CylinderGeometry(0.14, 0.18, 1.8, 8).translate(0, 0.9, 0), [])
-  // Diorama trees: a cluster of faceted gems, like the model-railway kind.
-  const crownGeo = useDisposable(
-    () =>
-      mergeGeometries([
-        new THREE.IcosahedronGeometry(1.2, 0).translate(0, 2.9, 0),
-        new THREE.IcosahedronGeometry(0.85, 0).rotateY(0.6).translate(0.6, 2.5, 0.35),
-        new THREE.IcosahedronGeometry(0.8, 0).rotateY(1.3).translate(-0.55, 2.55, -0.25),
-      ]),
-    [],
-  )
-
-  // Both open up between the camera and a face while you talk (seeThrough.ts).
-  const trunkMat = useDisposable(() => withChatCut(new THREE.MeshLambertMaterial({ color: COLORS.trunk })), [])
-  const crownMat = useDisposable(() => withChatCut(new THREE.MeshLambertMaterial({ flatShading: true })), [])
-  useLayoutEffect(() => {
-    trunkMat.clippingPlanes = clip
-    crownMat.clippingPlanes = clip
-  }, [trunkMat, crownMat, clip])
-
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const s = new THREE.Vector3()
-    const p = new THREE.Vector3()
-    const c = new THREE.Color()
-    for (let i = 0; i < count; i++) {
-      const x = tile.trees[i * 3]
-      const z = tile.trees[i * 3 + 1]
-      const k = tile.trees[i * 3 + 2]
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (i * 2.39996) % (Math.PI * 2))
-      p.set(x, tileGroundAt(tile, x, z), z)
-      s.set(k, k, k)
-      m.compose(p, q, s)
-      trunks.current?.setMatrixAt(i, m)
-      crowns.current?.setMatrixAt(i, m)
-      crowns.current?.setColorAt(i, c.set(COLORS.leaves[i % COLORS.leaves.length]))
-    }
-    if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true
-    if (crowns.current) {
-      crowns.current.instanceMatrix.needsUpdate = true
-      if (crowns.current.instanceColor) crowns.current.instanceColor.needsUpdate = true
-      crowns.current.computeBoundingSphere()
-    }
-    trunks.current?.computeBoundingSphere()
-  }, [tile, count])
-
-  return (
-    <group>
-      <instancedMesh ref={trunks} args={[trunkGeo, trunkMat, count]} castShadow />
-      <instancedMesh ref={crowns} args={[crownGeo, crownMat, count]} castShadow receiveShadow />
-    </group>
-  )
-}
-
 /** Sun (or moon) with a shadow box that follows the player. */
 function Sun({ map, focus, sky }: { map: GameMap; focus: React.RefObject<Focus>; sky: SkyState }) {
   const light = useRef<THREE.DirectionalLight>(null)
@@ -620,9 +562,10 @@ function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; 
   return (
     <>
       <Ground tile={tile} clip={clip} night={sky.night} />
+      <Streetscape tile={tile} clip={clip} height={height} cell={cellOf(tile)} night={sky.night} />
       <Buildings map={map} tile={tile} clip={clip} focus={focus} night={sky.night} />
       <Facades map={map} tile={tile} clip={clip} height={height} focus={focus} night={sky.night} />
-      <Trees tile={tile} clip={clip} />
+      <Trees tile={tile} clip={clip} month={when.month} />
       <Props tile={tile} slopes={map.slopes} clip={clip} night={sky.night} />
       <Signs tile={signTile} clip={clip} height={height} day={day} minute={minute} night={sky.night} />
       <Crowd tile={tile} clip={clip} flow={map.peopleFlow} when={when} rain={sky.rain} />
