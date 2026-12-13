@@ -1,4 +1,4 @@
-// One-off: Frijoles, door on the plaza side, counter beside the door (pr-shots workflow). Removed before review.
+// Frijoles shots (south door, photo layout, after merge)
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 const OUT = 'pr-shots/out/desktop'
