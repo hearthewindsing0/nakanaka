@@ -1,4 +1,0 @@
-meguro-river|&area=ebisu&at=482,1507&time=13:00&dist=30
-meguro-river-2|&area=ebisu&at=461,2005&time=13:00&dist=30
-hinokicho-pond|&at=1326,655&time=13:00&dist=30
-ebisu-night|&area=ebisu&at=640,880&time=21:00&dist=30
