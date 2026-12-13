@@ -150,7 +150,7 @@ export function TaxiPanel({
     [phase, under, still, Math.round(x), Math.round(y)],
   )
   const car = taxiLive.car
-  const nearDoor = phase === 'waiting' && !!car && Math.hypot(car.x - x, car.y - y) < 9
+  const nearDoor = phase === 'waiting' && !!car && Math.hypot(car.x - x, car.y - y) < 30
   // X: hail, or get in.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

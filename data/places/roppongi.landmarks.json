@@ -140,6 +140,22 @@
         "https://thecitylane.com/brewdog-roppongi/",
         "https://metropolisjapan.com/brewdog/"
       ]
+    },
+    {
+      "id": "color",
+      "ja": "カラー（ColoR. TOKYO NIGHT CAFE）",
+      "en": "ColoR. Tokyo Night Cafe",
+      "life": "club",
+      "lat": 35.659339,
+      "lon": 139.732473,
+      "model": "src/game/landmarks/Color.tsx",
+      "interior": "src/game/interiors/color.ts",
+      "note": "Club and café on the ground floor of The Terrace (5-10-25 Roppongi), 2012–2016: café 12:00–22:00, club 22:00–5:00 with an LED ceiling, EDM, a long bar, VIP booths. Gone now (the building too: src/game/restored.ts puts it back). Henry's old haunt (also in roppongi.json). You can walk in.",
+      "sources": [
+        "https://japan-nightclub.com/en/tokyo/color.html",
+        "https://clubmap-tokyo.net/tokyo/roppongi/color/",
+        "https://www.partylabel.net/close/color-tokyo/"
+      ]
     }
   ]
 }
