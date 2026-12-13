@@ -78,38 +78,41 @@ function starbucks(it: Interior): Figure[] {
 }
 
 /** Frijoles: three on the counter (one starting orders at the tortillas,
- *  one on the toppings, one on the register), people moving along the line
- *  (more at lunch), someone eating at the window and two friends at a
- *  table. Closed (nobody) outside 11:00 to 21:00. */
+ *  one on the toppings, one on the register round the curve), people moving
+ *  along the line (more at lunch), someone eating at the window, one at the
+ *  counter past the register and two friends at a table. Closed (nobody) outside 11:00 to 21:00. */
 function frijoles(it: Interior, now: Date): Figure[] {
   if (!frijolesOpen(now)) return []
   const plan = frijolesPlan(it.place)
   const { start, end, b: cb } = plan.line
+  const { a: legA, reg } = plan.leg
   const dir = plan.dir
-  const at = (f: number) => start + (end - 1.2 * dir - start) * f
-  const reg = end - dir * 0.6
+  const at = (f: number) => start + (end - start) * f
   const behind = cb + 0.85
   // Black tops (and black caps, which the figures can't wear yet), as in
   // the photos.
   const tee = (id: string, female: boolean) => uniform(id, '#26282b', female, '#7a1f1f')
   const spots: (Spot & { sit?: boolean })[] = [
     { key: 'staff-start', at: [at(0.15), behind], to: [at(0.15), 0], role: 'burritoStaff', female: false, look: tee },
-    { key: 'staff-toppings', at: [at(0.65), behind], to: [at(0.65), 0], role: 'burritoStaff', female: true, look: tee },
-    { key: 'staff-register', at: [reg, behind], to: [reg, 0], role: 'burritoStaff', female: true, look: tee },
+    { key: 'staff-toppings', at: [at(0.7), behind], to: [at(0.7), 0], role: 'burritoStaff', female: true, look: tee },
+    { key: 'staff-register', at: [legA + dir * 0.8, reg], to: [legA - dir * 2, reg], role: 'burritoStaff', female: true, look: tee },
     { key: 'line-1', at: [at(0.15), cb - 0.95], to: [at(0.15), cb], role: 'diner', female: true },
-    { key: 'pay', at: [reg, cb - 0.95], to: [reg, cb], role: 'diner', female: false },
+    { key: 'pay', at: [legA - dir * 0.95, reg], to: [legA, reg], role: 'diner', female: false },
   ]
   if (frijolesRush(now)) {
-    spots.push({ key: 'line-2', at: [at(0.65), cb - 0.95], to: [at(0.65), cb], role: 'diner', female: false })
+    spots.push({ key: 'line-2', at: [at(0.7), cb - 0.95], to: [at(0.7), cb], role: 'diner', female: false })
     spots.push({ key: 'line-3', at: [start - dir * 0.2, cb - 1.8], to: [start + dir * 1, cb], role: 'diner', female: false })
   }
-  // Seated: one at the window, two friends at the table.
-  const win = plan.seats.filter((s) => s.at[1] < 1.2)
+  // Seated: one at the window, one at the counter past the register, two
+  // friends at a table.
+  const win = plan.seats.filter((s) => s.kind === 'window')
   if (win.length) {
     const s = win[Math.floor(win.length / 2)]
     spots.push({ key: 'window', at: s.at, to: s.to, role: 'diner', female: false, sit: true })
   }
-  const table = plan.seats.filter((s) => s.at[1] >= 1.2)
+  const bar = plan.seats.find((s) => s.kind === 'bar')
+  if (bar) spots.push({ key: 'bar', at: bar.at, to: bar.to, role: 'diner', female: true, sit: true })
+  const table = plan.seats.filter((s) => s.kind === 'table')
   if (table.length >= 2) {
     spots.push({ key: 'friend-1', at: table[0].at, to: table[0].to, role: 'diner', female: true, group: 'friends', sit: true })
     spots.push({ key: 'friend-2', at: table[1].at, to: table[1].to, role: 'diner', female: true, group: 'friends', sit: true })

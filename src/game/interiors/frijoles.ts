@@ -26,7 +26,7 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'line' | 'register' | 'kitchen' | 'fridge' | 'napkins' | 'window' | 'table'
+  kind: 'line' | 'corner' | 'register' | 'bar' | 'kitchen' | 'fridge' | 'napkins' | 'window' | 'table'
 }
 
 export interface FrijolesPlan {
@@ -34,12 +34,16 @@ export interface FrijolesPlan {
   boxes: Box[]
   /** Signs: [key, a, b]. */
   signs: [SignKey, number, number][]
-  /** Where the line starts (order) and ends (pay), along a; the counter's b. */
+  /** The food line along the back: where it starts (order) and where it
+   *  turns, along a; its b. */
   line: { start: number; end: number; b: number }
+  /** The part that runs toward the window after the curve: its a, where it
+   *  starts (b), the register's middle, and the two-seat counter (b0, b1). */
+  leg: { a: number; top: number; reg: number; bar: [number, number] }
   /** +1 when the line runs toward +a (start at -a, pay at +a). */
   dir: 1 | -1
   /** Seats: where someone sits, and the table they face. */
-  seats: { at: [number, number]; to: [number, number] }[]
+  seats: { kind: 'window' | 'table' | 'bar'; at: [number, number]; to: [number, number] }[]
   door: { a0: number; a1: number }
   ramp: { b0: number; b1: number; w: number }
 }
@@ -65,29 +69,36 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   const door = { a0: -0.6, a1: 0.6 }
   // The line runs toward the roomier side, so you pay near the seats there.
   const dir: 1 | -1 = room.a1 >= -room.a0 ? 1 : -1
-  // The counter across the room, the kitchen behind it against the back wall.
-  const cb = Math.max(2.8, Math.min(D - 1.9, 4.6 + (D - 7.5) * 0.3))
-  const lo = room.a0 + 0.7
-  const hi = room.a1 - 0.7
-  const start = dir > 0 ? lo : hi
-  const end = dir > 0 ? hi : lo
-  // The register is the last 1.2 m; the food line before it.
-  const regMid = end - dir * 0.6
-  const lineEnd = end - dir * 1.2
-  boxes.push({ kind: 'line', a: (start + lineEnd) / 2, b: cb, ha: Math.abs(lineEnd - start) / 2, hb: 0.4, h: 0.95 })
-  boxes.push({ kind: 'register', a: regMid, b: cb, ha: 0.6, hb: 0.4, h: 1.0 })
-  if (D - cb > 1.5) boxes.push({ kind: 'kitchen', a: (room.a0 + room.a1) / 2, b: D - 0.4, ha: (room.a1 - room.a0) / 2 - 0.3, hb: 0.35, h: 0.92 })
-  const span = lineEnd - start
-  signs.push(['start', start + span * 0.12, cb - 0.9])
-  signs.push(['fillings', start + span * 0.38, cb - 0.9])
-  signs.push(['toppings', start + span * 0.65, cb - 0.9])
-  signs.push(['salsa', start + span * 0.88, cb - 0.9])
-  signs.push(['pay', regMid, cb - 0.9])
-  // The glass-door drinks fridge stands behind the counter at the register
-  // end, against the side wall (photos).
   const wallEnd = dir > 0 ? room.a1 : room.a0
+  // The counter: along the back from near the door's side wall, then
+  // curving round toward the window to the register, and past the register
+  // a bit more counter where two people can sit (as Henry remembers it).
+  // The kitchen is behind it against the back wall; the staff work inside
+  // the curve.
+  const cb = Math.max(3.4, Math.min(D - 1.9, 4.6 + (D - 7.5) * 0.3))
+  const R = 0.8
+  const start = dir > 0 ? room.a0 + 0.7 : room.a1 - 0.7
+  const legA = wallEnd - dir * 1.45
+  const turn = legA - dir * R
+  const legB = cb - R
+  const regB = legB - 0.6
+  const barB1 = legB - 1.2
+  const barB0 = Math.max(1.5, barB1 - 1.5)
+  boxes.push({ kind: 'line', a: (start + turn) / 2, b: cb, ha: Math.abs(turn - start) / 2, hb: 0.4, h: 0.95 })
+  boxes.push({ kind: 'corner', a: turn + (dir * R) / 2, b: legB + R / 2, ha: R / 2 + 0.2, hb: R / 2 + 0.2, h: 0.95 })
+  boxes.push({ kind: 'register', a: legA, b: regB, ha: 0.4, hb: 0.6, h: 1.0 })
+  if (barB1 - barB0 >= 1.1) boxes.push({ kind: 'bar', a: legA, b: (barB0 + barB1) / 2, ha: 0.3, hb: (barB1 - barB0) / 2, h: 0.75 })
+  if (D - cb > 1.5) boxes.push({ kind: 'kitchen', a: (room.a0 + room.a1) / 2, b: D - 0.4, ha: (room.a1 - room.a0) / 2 - 0.3, hb: 0.35, h: 0.92 })
+  const span = turn - start
+  signs.push(['start', start + span * 0.12, cb - 0.9])
+  signs.push(['fillings', start + span * 0.4, cb - 0.9])
+  signs.push(['toppings', start + span * 0.7, cb - 0.9])
+  signs.push(['salsa', turn - dir * 0.3, legB - 0.2])
+  signs.push(['pay', legA - dir * 0.95, regB])
+  // The glass-door drinks fridge stands behind the counter, in the back
+  // corner by the side wall (photos).
   if (D - cb > 2.2) boxes.push({ kind: 'fridge', a: wallEnd - dir * 0.35, b: cb + 0.95, ha: 0.3, hb: 0.4, h: 1.9 })
-  signs.push(['drinks', end - dir * 0.2, cb - 1.7])
+  signs.push(['drinks', wallEnd - dir * 0.6, cb + 0.95])
   // Napkins and hot sauce on a shelf on the other side wall.
   const wallStart = dir > 0 ? room.a0 : room.a1
   const napB = Math.max(1.6, cb - 2.6)
@@ -96,6 +107,8 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   // Window seats: a counter along the glass either side of the door, chairs
   // facing out at the courtyard.
   const seats: FrijolesPlan['seats'] = []
+  // Two seats at the counter past the register.
+  if (barB1 - barB0 >= 1.1) for (const k of [0.3, 0.7]) seats.push({ kind: 'bar', at: [legA - dir * 0.75, barB0 + (barB1 - barB0) * k], to: [legA, barB0 + (barB1 - barB0) * k] })
   const runs: [number, number][] = [
     [room.a0 + 0.3, door.a0 - 0.7],
     [door.a1 + 0.7, room.a1 - 0.3],
@@ -103,7 +116,7 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   for (const [w0, w1] of runs) {
     if (w1 - w0 < 1.4) continue
     boxes.push({ kind: 'window', a: (w0 + w1) / 2, b: 0.38, ha: (w1 - w0) / 2, hb: 0.24, h: 0.72 })
-    for (let a = w0 + 0.45; a <= w1 - 0.35; a += 0.75) seats.push({ at: [a, 0.98], to: [a, 0] })
+    for (let a = w0 + 0.45; a <= w1 - 0.35; a += 0.75) seats.push({ kind: 'window', at: [a, 0.98], to: [a, 0] })
   }
   // Small round tables for two between the window seats and the queue
   // lane, if there's room.
@@ -112,9 +125,9 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     const a0 = room.a0 + 1.4
     const a1 = room.a1 - 1.4
     for (let a = a0; a <= a1 + 1e-6; a += 2.0) {
-      if (Math.abs(a) < 1.2 || Math.abs(a - wallEnd) < 1.2) continue
+      if (Math.abs(a) < 1.2 || dir * (a - legA) > -1.25) continue
       boxes.push({ kind: 'table', a, b: tb, ha: 0.32, hb: 0.32, h: 0.72 })
-      for (const k of [-1, 1]) seats.push({ at: [a + k * 0.75, tb], to: [a, tb] })
+      for (const k of [-1, 1]) seats.push({ kind: 'table', at: [a + k * 0.75, tb], to: [a, tb] })
     }
   }
   signs.push(['seats', door.a0 - dir * 1.4, 1.5])
@@ -124,7 +137,8 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     room,
     boxes,
     signs,
-    line: { start, end, b: cb },
+    line: { start, end: turn, b: cb },
+    leg: { a: legA, top: legB, reg: regB, bar: [barB0, barB1] },
     dir,
     seats,
     door,

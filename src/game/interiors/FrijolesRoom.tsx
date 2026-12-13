@@ -277,9 +277,36 @@ export function FrijolesRoom({ it }: { it: Interior }) {
     const { start, end, b } = plan.line
     const n = Math.max(2, Math.round(Math.abs(end - start) / 1.6))
     for (let i = 0; i < n; i++) out.push([start + ((end - start) * (i + 0.5)) / n, b])
+    out.push([plan.leg.a, plan.leg.reg], [plan.leg.a, (plan.leg.bar[0] + plan.leg.bar[1]) / 2])
     for (let a = room.a0 + 1.5; a < room.a1 - 1; a += 2.5) out.push([a, 1.4])
     return out
   }, [room, plan])
+  // The curve between the line and the leg: a quarter ring of counter
+  // round the turn (shape drawn in a, -b, extruded up).
+  const corner = useMemo(() => {
+    const { end: turn, b: cb } = plan.line
+    const cx = turn
+    const cy = -(cb - 0.8)
+    const r0 = 0.4
+    const r1 = 1.2
+    const t0 = plan.dir > 0 ? 0 : Math.PI / 2
+    const sh = new THREE.Shape()
+    // From the line's end (straight up toward +b) round to the leg (toward +dir a).
+    const pts = 16
+    const ang = (k: number) => (plan.dir > 0 ? Math.PI / 2 - (k / pts) * (Math.PI / 2) : Math.PI / 2 + (k / pts) * (Math.PI / 2))
+    void t0
+    for (let k = 0; k <= pts; k++) {
+      const p = [cx + Math.cos(ang(k)) * r1, cy - Math.sin(ang(k)) * r1]
+      if (k === 0) sh.moveTo(p[0], p[1])
+      else sh.lineTo(p[0], p[1])
+    }
+    for (let k = pts; k >= 0; k--) sh.lineTo(cx + Math.cos(ang(k)) * r0, cy - Math.sin(ang(k)) * r0)
+    sh.closePath()
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.95, bevelEnabled: false, curveSegments: 4 })
+    g.rotateX(-Math.PI / 2)
+    return g
+  }, [plan])
+  useEffect(() => () => corner.dispose(), [corner])
   // Chairs at every seat, facing the counter or table they're at.
   const chairs = plan.seats.map((s) => ({ a: s.at[0], b: s.at[1], ry: Math.atan2(s.to[0] - s.at[0], s.to[1] - s.at[1]) }))
   return (
@@ -325,25 +352,43 @@ export function FrijolesRoom({ it }: { it: Interior }) {
               </group>
             )
           case 'register':
+            // On the leg after the curve: its front faces the room (-dir).
             return (
-              <group key={i} position={[s.a, 0, s.b]}>
+              <group key={i} position={[s.a, 0, s.b]} rotation-y={(plan.dir * Math.PI) / 2}>
                 <mesh position={[0, s.h / 2, 0]} material={[mats.steel, mats.steel, mats.steel, mats.steel, mats.steel, mats.counterFront]} castShadow>
-                  <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+                  <boxGeometry args={[s.hb * 2, s.h, s.ha * 2]} />
                 </mesh>
                 {/* Red baskets of chips by the register. */}
-                {[-0.35, -0.12].map((k) => (
+                {[-0.4, -0.18].map((k) => (
                   <mesh key={k} position={[k, s.h + 0.05, -0.15]} material={mats.basket}>
                     <cylinderGeometry args={[0.09, 0.07, 0.1, 10]} />
                   </mesh>
                 ))}
-                <mesh position={[0, s.h + 0.17, 0.05]} rotation-x={-0.35} material={mats.dark}>
+                <mesh position={[0.1, s.h + 0.17, 0.05]} rotation-x={-0.35} material={mats.dark}>
                   <boxGeometry args={[0.38, 0.28, 0.03]} />
                 </mesh>
-                <mesh position={[0.35, s.h + 0.03, -0.1]} material={mats.foil}>
-                  <boxGeometry args={[0.28, 0.06, 0.2]} />
+                <mesh position={[0.42, s.h + 0.03, -0.1]} material={mats.foil}>
+                  <boxGeometry args={[0.24, 0.06, 0.2]} />
                 </mesh>
               </group>
             )
+          case 'bar':
+            // The bit of counter past the register where two people sit.
+            return (
+              <group key={i} position={[s.a, 0, s.b]}>
+                <mesh position={[0, s.h / 2, 0]} material={mats.steel} castShadow>
+                  <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+                </mesh>
+                <mesh position={[0, s.h + 0.015, 0]} material={mats.wood}>
+                  <boxGeometry args={[s.ha * 2 + 0.06, 0.03, s.hb * 2 + 0.06]} />
+                </mesh>
+                <mesh position={[-plan.dir * 0.05, s.h + 0.06, -s.hb * 0.4]} rotation-x={Math.PI / 2} material={mats.foil}>
+                  <cylinderGeometry args={[0.045, 0.045, 0.2, 10]} />
+                </mesh>
+              </group>
+            )
+          case 'corner':
+            return <mesh key={i} geometry={corner} material={[mats.steel, mats.steel]} castShadow />
           case 'kitchen':
             return (
               <group key={i} position={[s.a, 0, s.b]}>

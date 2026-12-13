@@ -1,4 +1,4 @@
-// One-off: Frijoles door screenshots (pr-shots workflow). Removed before review.
+// One-off: Frijoles door + curved counter screenshots (pr-shots workflow). Removed before review.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
 const SET = process.argv[2] ?? 'desktop'
@@ -21,6 +21,6 @@ const go = async (q) => {
 }
 await go(`&at=936.1,1046.9,${z}&time=12:30&dist=11&yaw=180`)
 writeFileSync(`${OUT}/01-inside-door.png`, await page.screenshot())
-await go(`&at=936.4,1045.6,${z}&time=12:30&dist=9&yaw=200`)
-writeFileSync(`${OUT}/02-inside-door-near.png`, await page.screenshot())
+await go(`&at=937.5,1046.5,${z}&time=12:30&dist=9&yaw=230`)
+writeFileSync(`${OUT}/02-inside-curve.png`, await page.screenshot())
 await browser.close()
