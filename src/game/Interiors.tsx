@@ -7,6 +7,8 @@ import { DonkiRoom } from './interiors/DonkiRoom'
 import { castOf } from './interiors/casts'
 import { NactRoom } from './interiors/NactRoom'
 import { Person, RoomPeople } from './interiors/RoomPeople'
+import { BrewDogRoom } from './interiors/BrewDogRoom'
+import { pubTime } from './interiors/brewdog'
 import { StarbucksRoom } from './interiors/StarbucksRoom'
 import { schoolTime } from './interiors/ujs'
 import { UjsRoom } from './interiors/UjsRoom'
@@ -609,7 +611,7 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  there can depend on the time (the school's classes), so the cast is
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
-  const bucket = it.id === 'ujs' ? schoolTime(now) : ''
+  const bucket = it.id === 'ujs' ? schoolTime(now) : it.id === 'brewdog' ? pubTime(now) : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => castOf(it, now), [it, bucket])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} />
@@ -664,6 +666,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><StarbucksRoom it={it} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'brewdog')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><BrewDogRoom it={it} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
