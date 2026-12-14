@@ -1,4 +1,6 @@
 import { Canvas } from '@react-three/fiber'
+import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
+import { LOW_POWER } from '../../game/quality'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChoiceList, Subtitle, UiRoot, cn } from '../../ui'
 import type { LifePerson } from '../../game/life'
@@ -6,7 +8,7 @@ import { hush, speak, unlockVoice } from '../../game/speech'
 import { usePrefs } from '../../state/prefs'
 import { PlaneScene } from './PlaneScene'
 import { TaxiScene } from './TaxiScene'
-import { newCue } from './cue'
+import { LOOK, dragLook, newCue } from './cue'
 import { LEVEL_OPTIONS, SCRIPTS, WHY_OPTIONS, spoken, stepsFor, type Level, type PrologueId, type Why } from './script'
 
 // The prologue a new game opens on (see script.ts): a 3D scene seen
@@ -56,6 +58,14 @@ function useHum(kind: PrologueId, muted: boolean) {
 export function Prologue({ kind, scale, width, height, onDone }: { kind: PrologueId; scale: number; width: number; height: number; onDone: (a: { why: Why | null; level: Level | null }) => void }) {
   const script = SCRIPTS[kind]
   const cue = useRef(newCue())
+  const drag = useRef<{ x: number; y: number; moved: number; id: number } | null>(null)
+  const [looked, setLooked] = useState(false)
+  const [hint, setHint] = useState(false)
+  useEffect(() => {
+    const a = setTimeout(() => setHint(true), 4500)
+    const b = setTimeout(() => setHint(false), 12000)
+    return () => (clearTimeout(a), clearTimeout(b))
+  }, [])
   // For screenshot scripts while developing.
   if (import.meta.env.DEV) (window as unknown as { __cue: unknown }).__cue = cue.current
   const [why, setWhy] = useState<Why | null>(null)
@@ -186,12 +196,55 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
     <div className="absolute inset-0 bg-black">
       <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
         {kind === 'plane' ? <PlaneScene cue={cue} /> : <TaxiScene cue={cue} />}
+        {/* A film look: lights bloom, the corners darken, a little grain. */}
+        {!/[?&]fx=0/.test(location.search) && <EffectComposer multisampling={LOW_POWER ? 0 : 4}>
+          <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={LOW_POWER ? 0.5 : 0.75} radius={0.55} />
+          <Vignette offset={0.28} darkness={0.62} />
+          <Noise opacity={0.035} premultiply />
+        </EffectComposer>}
       </Canvas>
       {/* Letterbox bars, for the film look. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[7%] bg-black" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[7%] bg-black" />
       <UiRoot scale={scale} className="absolute top-0 left-0" style={{ width, height }}>
-        <div className="absolute inset-0" onClick={() => step?.kind === 'line' && (hush(), (cue.current.talking = false), next())} />
+        <div
+          className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+          onPointerDown={(e) => {
+            drag.current = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current
+            if (d && d.id === e.pointerId) {
+              dragLook(cue.current, e.clientX - d.x, e.clientY - d.y, height, LOOK[kind])
+              d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y)
+              d.x = e.clientX
+              d.y = e.clientY
+              setLooked(true)
+            } else if (e.pointerType === 'mouse') {
+              // A little parallax as the mouse moves, without dragging.
+              const r = e.currentTarget.getBoundingClientRect()
+              cue.current.hover.x = ((e.clientX - r.left) / r.width) * 2 - 1
+              cue.current.hover.y = ((e.clientY - r.top) / r.height) * 2 - 1
+            }
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current
+            drag.current = null
+            // A tap (not a drag) skips to the next line.
+            if (d && d.moved < 8 && step?.kind === 'line') {
+              hush()
+              cue.current.talking = false
+              next()
+            }
+            e.currentTarget.releasePointerCapture(e.pointerId)
+          }}
+          onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && !drag.current && ((cue.current.hover.x = 0), (cue.current.hover.y = 0))}
+        />
+        <div className={cn('pointer-events-none absolute top-[9%] left-5 text-sm text-white/70 transition-opacity duration-1000', looked || !hint ? 'opacity-0' : 'opacity-100')}>
+          Drag to look around
+        </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-[9%] flex flex-col items-center gap-4 px-6">
           {line && !mine && (
             <Subtitle

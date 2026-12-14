@@ -93,6 +93,17 @@ export function blocksAlong(seed: number, z0: number, z1: number, xNear: number,
 
 /** A city's lights seen from above: warm dots on a dark ground, thinning
  *  out at the edges, with a dark bay cut out of it. */
+/** The big roads of a CityLights strip (same seed, same roads), so moving
+ *  traffic can be laid along them. */
+export function cityAvenues(seed: number, x0: number, x1: number, tile: number) {
+  const r = seeded(seed * 31 + 7)
+  const w = x1 - x0
+  return {
+    avenuesX: Array.from({ length: Math.round(w / 520) }, () => x0 + r() * w),
+    avenuesZ: Array.from({ length: Math.round(tile / 520) }, () => -tile / 2 + r() * tile),
+  }
+}
+
 /** Tokyo from the air at night, for a strip of land x0..x1 that repeats
  *  every `tile` metres along z (so a flight can loop it without a pop):
  *  a glowing street-grid ground texture for the far haze of light, and
@@ -102,8 +113,7 @@ export function CityLights({ seed = 7, count = 26000, x0 = -6000, x1 = 3000, til
     const r = seeded(seed)
     const w = x1 - x0
     // Street grid: a few avenues (bright, orange) and many small streets.
-    const avenuesX = Array.from({ length: Math.round(w / 520) }, () => x0 + r() * w)
-    const avenuesZ = Array.from({ length: Math.round(tile / 520) }, () => -tile / 2 + r() * tile)
+    const { avenuesX, avenuesZ } = cityAvenues(seed, x0, x1, tile)
     const pos: number[] = []
     const col: number[] = []
     const warm = new THREE.Color('#ffc46b')
