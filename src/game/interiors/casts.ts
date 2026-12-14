@@ -8,6 +8,7 @@ import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
 import { brewdogPlan, pubTime } from './brewdog'
+import { afuriPlan, ramenTime } from './afuri'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
@@ -522,11 +523,108 @@ function brewdog(it: Interior, now: Date): Figure[] {
   return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
+/** AFURI Roppongi Crossing: the crew in black T-shirts behind the
+ *  counter (one at the noodle boilers, one searing chāshū at the charcoal
+ *  grill, one putting bowls up and taking tickets, and at busy times one
+ *  more at the steps calling いらっしゃいませ), and people on the stools:
+ *  office workers at lunch, a few loners in the afternoon, couples and
+ *  colleagues at dinner, and from midnight the after-drinks crowd (groups
+ *  from the bars and clubs, a couple of people waiting by the ticket
+ *  machine). 5:00 to 11:00 it's shut: one cook prepping the stock. */
+function afuri(it: Interior, now: Date): Figure[] {
+  const plan = afuriPlan(it.place)
+  const when = ramenTime(now)
+  const { counter, line, seats, room } = plan
+  const black = (id: string, female: boolean) => uniform(id, '#151517', female, '#151517')
+  const J = (what: string) => `${what} at AFURI Roppongi Crossing (AFURI 六本木交差点), the yuzu shio ramen shop on Roppongi-dori by the crossing (it’s the mid-2010s)`
+  const lineFront = room.a1 - 0.38 - 0.36 - 0.4
+  const behind = counter.a + 0.5 + 0.35
+  const spots: (Spot & { sit?: boolean })[] = [
+    { key: 'noodles', at: [lineFront, line.boiler], to: [room.a1, line.boiler], role: 'ramenStaff', female: false, look: black, job: J('the cook at the noodle boilers') },
+  ]
+  if (when === 'closed') return place(it, spots, placeFrame(it.place), it.z)
+  spots.push({ key: 'grill', at: [lineFront, line.grill], to: [room.a1, line.grill], role: 'ramenStaff', female: false, look: black, job: J('the cook searing the chāshū over the charcoal grill') })
+  spots.push({ key: 'counter', at: [behind, (counter.b0 + counter.b1) / 2 - 0.8], to: [counter.a, (counter.b0 + counter.b1) / 2 - 0.8], role: 'ramenStaff', female: true, look: black, job: J('the counter staff who takes the tickets and puts the bowls up') })
+  // Who's on the stools, by seat index (long side from the window end,
+  // then the window end): how many and in what groups.
+  const plans: Record<Exclude<typeof when, 'closed'>, { seat: number; female: boolean; group?: string }[]> = {
+    quiet: [
+      { seat: 2, female: false },
+      { seat: 6, female: true },
+    ],
+    steady: [
+      { seat: 1, female: false },
+      { seat: 4, female: true, group: 'pair' },
+      { seat: 5, female: false, group: 'pair' },
+      { seat: 8, female: false },
+      { seat: -1, female: true },
+    ],
+    lunch: [
+      { seat: 0, female: false, group: 'office' },
+      { seat: 1, female: false, group: 'office' },
+      { seat: 2, female: true, group: 'office' },
+      { seat: 4, female: false },
+      { seat: 5, female: true },
+      { seat: 7, female: false },
+      { seat: 8, female: false },
+      { seat: 9, female: true },
+      { seat: -1, female: false },
+      { seat: -2, female: false },
+    ],
+    dinner: [
+      { seat: 0, female: true, group: 'couple' },
+      { seat: 1, female: false, group: 'couple' },
+      { seat: 3, female: false },
+      { seat: 5, female: false, group: 'work' },
+      { seat: 6, female: false, group: 'work' },
+      { seat: 7, female: true, group: 'work' },
+      { seat: 9, female: true },
+      { seat: -1, female: false },
+      { seat: -3, female: true },
+    ],
+    late: [
+      { seat: 0, female: false, group: 'drinkers' },
+      { seat: 1, female: false, group: 'drinkers' },
+      { seat: 2, female: false, group: 'drinkers' },
+      { seat: 4, female: true, group: 'club' },
+      { seat: 5, female: true, group: 'club' },
+      { seat: 6, female: false, group: 'club' },
+      { seat: 7, female: false },
+      { seat: 8, female: true, group: 'late-pair' },
+      { seat: 9, female: false, group: 'late-pair' },
+      { seat: -1, female: false },
+      { seat: -2, female: true, group: 'window' },
+      { seat: -3, female: true, group: 'window' },
+    ],
+  }
+  const long = seats.filter((s) => !s.end)
+  const end = seats.filter((s) => s.end)
+  for (const g of plans[when]) {
+    const s = g.seat >= 0 ? long[g.seat] : end[-g.seat - 1]
+    if (!s) continue
+    spots.push({ key: `seat-${s.n}`, at: s.at, to: s.to, role: 'ramenGuest', female: g.female, group: g.group, sit: true })
+  }
+  const busy = when === 'lunch' || when === 'dinner' || when === 'late'
+  if (busy) {
+    // The fourth crew member at the top of the steps, and people waiting
+    // for seats along the aisle wall by the menu board.
+    spots.push({ key: 'host', at: [room.a0 + 0.45, counter.end + 0.35], to: [0, 0], role: 'ramenStaff', female: false, look: black, job: J('the staff who greets people at the top of the steps and seats them') })
+    spots.push({ key: 'wait-1', at: [room.a0 + 0.35, counter.end + 1.05], to: [room.a0 + 0.35, 0], role: 'ramenGuest', female: when !== 'lunch', group: 'waiting' })
+    if (when === 'late') spots.push({ key: 'wait-2', at: [room.a0 + 0.4, counter.end + 1.6], to: [room.a0 + 0.4, 0], role: 'ramenGuest', female: false, group: 'waiting' })
+  }
+  // Up on the stools (a little higher than a chair); the crew's jobs.
+  return place(it, spots, placeFrame(it.place), it.z).map((f) => {
+    const s = spots.find((x) => x.key === f.key)
+    return { ...f, ...(s?.sit ? { sit: true, z: f.z + 0.17 } : {}), ...(s?.job ? { job: s.job } : {}) }
+  })
+}
+
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
   if (it.id === 'kamasutra') return kamasutra(it, now)
   if (it.id === 'brewdog') return brewdog(it, now)
+  if (it.id === 'afuri') return afuri(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'frijoles') return frijoles(it, now)
   if (it.id === 'color') return color(it, now)

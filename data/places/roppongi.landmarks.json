@@ -158,6 +158,22 @@
       ]
     },
     {
+      "id": "afuri-roppongi",
+      "ja": "AFURI 六本木交差点",
+      "en": "AFURI Roppongi Crossing",
+      "life": "noodles",
+      "lat": 35.663646,
+      "lon": 139.732626,
+      "find": ["AFURI", "阿夫利"],
+      "model": "src/game/landmarks/Afuri.tsx",
+      "interior": "src/game/interiors/afuri.ts",
+      "note": "AFURI's late-night yuzu shio ramen shop, UF Building 4 1F, 4-9-4 Roppongi, up a short flight of steps on Roppongi-dori just east of the crossing, above Go Go Curry (opened 16 February 2014, open 11:00 to 5:00). Mint-green curved sign over the steps; inside one long wooden counter (19 seats) facing an open steel kitchen with a charcoal grill for the chāshū; ticket machine by the door. Busiest at lunch, dinner and after the bars, midnight to 3. You can walk in.",
+      "sources": [
+        "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13165303/",
+        "https://timeout.com/tokyo/restaurants/afuri-roppongi-crossing"
+      ]
+    },
+    {
       "id": "frijoles",
       "ja": "フリホーレス",
       "en": "Frijoles",
