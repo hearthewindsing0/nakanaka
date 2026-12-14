@@ -309,6 +309,31 @@ export const BARISTA: Bank = {
   ],
 }
 
+export const ANJIN_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。お好きな席へどうぞ。', 'Welcome. Please sit wherever you like.'),
+    L('こんにちは。ご注文はこちらで承ります。', 'Hello. I can take your order here.'),
+    L('いらっしゃいませ。お一人様ですか？', 'Welcome. Just one?'),
+  ],
+  recommend: [
+    L('昼はブレンドコーヒー、夜はハイボールが人気です。', 'By day the blend coffee is popular, at night the highball.'),
+    L('壁の雑誌は、どれでも自由にお読みいただけます。', 'You’re welcome to read any of the magazines on the walls.'),
+    L('六十年代の雑誌、デザインがかわいいですよ。', 'The 1960s magazines have lovely designs.'),
+  ],
+  directions: [
+    L('お手洗いは、階段を下りて一階の奥です。', 'The restroom is downstairs, at the back of the first floor.'),
+    L('お会計はこちらのカウンターでお願いします。', 'Please pay here at the counter.'),
+  ],
+  topic: [
+    L('夜になると、照明を少し落とすんです。', 'At night we dim the lights a little.'),
+    L('ここ、作家さんやデザイナーさんもよくいらっしゃるんですよ。', 'Writers and designers come here a lot, you know.'),
+  ],
+  bye: [
+    L('ありがとうございました。ごゆっくりどうぞ。', 'Thank you. Take your time.'),
+    L('ありがとうございました。またお待ちしております。', 'Thank you. We look forward to seeing you again.'),
+  ],
+}
+
 export const BOOKSELLER: Bank = {
   greet: [
     L('いらっしゃいませ。ごゆっくりご覧ください。', 'Welcome. Please take your time looking.'),
@@ -673,7 +698,7 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'books' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   clubnight: {
     polite: [
       L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
@@ -728,6 +753,16 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'books' | 'museu
     casual: [
       L('ここのフラペチーノ、季節限定のやつがおすすめ！', 'Get the seasonal Frappuccino here!'),
       L('ミッドタウンの芝生でコーヒー飲むの、最高だよ。', 'Having coffee on the Midtown lawn is the best.'),
+    ],
+  },
+  anjin: {
+    polite: [
+      L('この椅子、座ると立てなくなりますよね。', 'Once you sit in these chairs you can’t get up, can you?'),
+      L('昔の雑誌の広告が面白いんですよ。', 'The ads in the old magazines are fun.'),
+    ],
+    casual: [
+      L('ここのハイボール、けっこう美味しいよ。', 'The highball here is pretty good.'),
+      L('七十年代のポパイ見てた。服がおしゃれ。', 'I was looking at a 70s Popeye. The clothes are so stylish.'),
     ],
   },
   books: {
@@ -909,7 +944,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -965,6 +1000,18 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     topics: ['the music', 'tonight’s crowd'],
     knows: ['EDM and house tracks of the mid-2010s', 'the club’s sound system and LED ceiling'],
   },
+  anjinStaff: {
+    job: 'staff at Anjin (アンジン), the lounge on the 2nd floor of Building 2 of Daikanyama Tsutaya Books (T-Site): a café by day and a bar at night, brown leather armchairs, warm lamps, walls of old Japanese magazines from the 1960s and 70s that guests may read. Calm, polite, unhurried',
+    bank: ANJIN_STAFF,
+    topics: ['coffee and drinks', 'the old magazines', 'Daikanyama'],
+    knows: [
+      'the menu: blend coffee ¥900, café latte ¥1,000, cake ¥800, glass of wine from ¥1,200, highball ¥1,000, cocktails from ¥1,400 (approximate)',
+      'order and pay at the counter; sit anywhere',
+      'the magazines on the walls are free to read in the lounge (not for sale)',
+      'the restroom is downstairs at the back of the 1st floor',
+      'the bookstore below: art, design, architecture, photo and fashion books',
+    ],
+  },
   bookseller: {
     job: 'bookseller (concierge) at Daikanyama Tsutaya Books (代官山 蔦屋書店) in the Daikanyama T-Site, Building 2: art, design, architecture, photography and fashion books and the long Magazine Street. Quiet, knowledgeable and calm, like the store',
     bank: BOOKSELLER,
@@ -1005,6 +1052,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   pubGuest: { where: 'having a craft beer at BrewDog Roppongi', about: 'pub' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
+  anjinGuest: { where: 'relaxing at Anjin, the lounge above Daikanyama Tsutaya Books, in a leather armchair with a drink and an old magazine', about: 'anjin' },
   reader: { where: 'browsing books and magazines at Daikanyama Tsutaya Books (T-Site), unhurried, a weekend-in-Daikanyama mood', about: 'books' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
@@ -1095,6 +1143,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: BARISTA, voices: (v) => !v.older },
   { bank: CLERK, voices: () => true },
   { bank: BOOKSELLER, voices: () => true },
+  { bank: ANJIN_STAFF, voices: (v) => !v.older },
   { bank: MUSEUM_STAFF, voices: () => true },
   { bank: GUARD, voices: () => true },
   { bank: STATION_STAFF, voices: () => true },

@@ -20,6 +20,9 @@ export const TSITE = data
 type SignKey = keyof typeof data.signs
 
 export const SHELF_H = 2.5
+/** Anjin, the lounge upstairs, is this far above the shop floor (the top
+ *  of the ground floor's glass outside). */
+export const UP = 4.4
 
 export interface Box {
   a: number
@@ -27,7 +30,7 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp'
+  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp' | 'bar' | 'backbar' | 'magwall' | 'stool'
   /** Which genre's books. */
   genre?: SignKey
   /** Armchairs: which way the sitter faces along a (+1 toward +a). */
@@ -43,6 +46,10 @@ export interface TSitePlan {
   ramp: { b0: number; b1: number; w: number }
   /** The Magazine Street: the aisle between the two long shelf rows. */
   street: { b0: number; b1: number }
+  /** The stairs up: along b at `a`, from b0 (shop floor) to b1 (Anjin). */
+  stair: { a: number; b0: number; b1: number; w: number }
+  /** Anjin, upstairs: its furniture and signs (heights from its floor). */
+  upper: { boxes: Box[]; signs: [SignKey, number, number, boolean?][] }
 }
 
 const GENRES: SignKey[] = ['art', 'design', 'architecture', 'photo', 'fashion', 'foreign']
@@ -118,9 +125,10 @@ export function tsitePlan(p: InteriorPlace): TSitePlan {
   boxes.push({ kind: 'counter', a: regA, b: 1.4, ha: 1.5, hb: 0.35, h: 1.0 })
   signs.push(['register', regA, 0.9])
   // Stairs up to Anjin, front left corner, climbing toward the back.
-  const stA = room.a0 + 1.0
-  boxes.push({ kind: 'stairs', a: stA, b: 2.2, ha: 0.6, hb: 1.8, h: 3.2 })
-  signs.push(['anjin', stA + 1.0, 0.8])
+  const stA = room.a0 + 1.15
+  const stair = { a: stA, b0: 0.5, b1: 6.1, w: 1.2 }
+  boxes.push({ kind: 'stairs', a: stA, b: (stair.b0 + stair.b1) / 2, ha: stair.w / 2, hb: (stair.b1 - stair.b0) / 2, h: UP })
+  signs.push(['anjin', stA + 1.3, 0.8])
   // A reading corner by the window: two leather armchairs and a low table,
   // with a brown-shaded floor lamp.
   const c0 = room.a0 + 1.9
@@ -133,7 +141,47 @@ export function tsitePlan(p: InteriorPlace): TSitePlan {
     boxes.push({ kind: 'lamp', a: ca, b: 0.6, ha: 0.15, hb: 0.15, h: 1.55 })
   }
   signs.push(['starbucks', room.a1 - 1.2, (rowA + rowB) / 2])
-  return { room, boxes, signs, door, ramp: { b0: -0.7, b1: 1.0, w: door.a1 - door.a0 }, street }
+  return { room, boxes, signs, door, ramp: { b0: -0.7, b1: 1.0, w: door.a1 - door.a0 }, street, stair, upper: anjinPlan(room, stair) }
+}
+
+/** Anjin (アンジン): the lounge over the shop, a café by day and a bar at
+ *  night. Brown leather armchairs in pairs round low wooden tables, each
+ *  with a brown-shaded floor lamp; walls of lit shelves holding old
+ *  Japanese magazines (the 1960s and 70s), pulled down and read in the
+ *  chairs; a long bar counter at the back with bottles behind it. */
+function anjinPlan(room: TSitePlan['room'], stair: TSitePlan['stair']): TSitePlan['upper'] {
+  const boxes: Box[] = []
+  const signs: TSitePlan['upper']['signs'] = []
+  const W = room.a1 - room.a0
+  // The bar, along the back wall, right of centre.
+  const barA = (room.a0 + room.a1) / 2 + W * 0.12
+  const barHa = Math.min(4, W * 0.2)
+  boxes.push({ kind: 'backbar', a: barA, b: room.b1 - 0.3, ha: barHa + 0.6, hb: 0.25, h: 2.5 })
+  boxes.push({ kind: 'bar', a: barA, b: room.b1 - 1.7, ha: barHa, hb: 0.35, h: 1.05 })
+  for (let k = 0; k < 5; k++) boxes.push({ kind: 'stool', a: barA - barHa + 0.6 + k * ((barHa * 2 - 1.2) / 4), b: room.b1 - 2.45, ha: 0.2, hb: 0.2, h: 0.72 })
+  signs.push(['anjinBar', barA, room.b1 - 1.2])
+  // Magazine walls: the right side wall all along, the left one behind the
+  // stairwell, and the back wall left of the bar.
+  boxes.push({ kind: 'magwall', a: room.a1 - 0.25, b: (0.8 + room.b1 - 0.6) / 2, ha: 0.25, hb: (room.b1 - 1.4) / 2, h: 2.6 })
+  const lb0 = stair.b1 + 1.2
+  if (room.b1 - 0.6 - lb0 > 2) boxes.push({ kind: 'magwall', a: room.a0 + 0.25, b: (lb0 + room.b1 - 0.6) / 2, ha: 0.25, hb: (room.b1 - 0.6 - lb0) / 2, h: 2.6 })
+  const ba1 = barA - barHa - 1.0
+  if (ba1 - (room.a0 + 0.6) > 2) boxes.push({ kind: 'magwall', a: (room.a0 + 0.6 + ba1) / 2, b: room.b1 - 0.25, ha: (ba1 - room.a0 - 0.6) / 2, hb: 0.25, h: 2.6 })
+  signs.push(['anjinMags', room.a1 - 1.2, room.b1 / 2])
+  // Armchair pairs on a loose grid, clear of the stairwell and the bar.
+  const a0 = stair.a + stair.w / 2 + 2.2
+  const a1 = room.a1 - 2.0
+  const b1 = room.b1 - 3.6
+  let k = 0
+  for (let b = 1.6; b <= b1; b += 3.3)
+    for (let a = a0 + (k++ % 2) * 1.6; a <= a1; a += 3.8) {
+      boxes.push({ kind: 'lowtable', a, b, ha: 0.35, hb: 0.35, h: 0.45 })
+      boxes.push({ kind: 'armchair', a: a - 0.95, b, ha: 0.42, hb: 0.42, h: 0.85, face: 1 })
+      boxes.push({ kind: 'armchair', a: a + 0.95, b, ha: 0.42, hb: 0.42, h: 0.85, face: -1 })
+      boxes.push({ kind: 'lamp', a: a - 0.95, b: b - 0.75, ha: 0.15, hb: 0.15, h: 1.55 })
+    }
+  signs.push(['anjinWelcome', stair.a + 1.6, stair.b1 + 0.6])
+  return { boxes, signs }
 }
 
 /** Open 7:00 to 26:00 (2 am): busier in the afternoon and evening. */
@@ -143,6 +191,13 @@ export function shopTime(date: Date): ShopTime {
   const h = Number(parts.find((x) => x.type === 'hour')?.value ?? 12)
   if (h >= 2 && h < 7) return 'closed'
   return h >= 12 && h < 22 ? 'busy' : 'quiet'
+}
+
+/** When who's in the shop and in Anjin changes: opening, the busy hours,
+ *  and Anjin turning from café to bar at 18:00. */
+export function tsiteBucket(date: Date) {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', hourCycle: 'h23' }).format(date))
+  return `${shopTime(date)}${h >= 18 || h < 2 ? 'bar' : 'cafe'}`
 }
 
 /** The walkable layout, in map meters. */
@@ -156,21 +211,36 @@ export function tsiteLayout(p: InteriorPlace): InteriorLayout {
   const rect = (a0: number, b0: number, a1: number, b1: number) => [toMap(p, a0, b0), toMap(p, a1, b0), toMap(p, a1, b1), toMap(p, a0, b1)].flat()
   const [ax, ay] = toMap(p, 0, ramp.b0)
   const [bx, by] = toMap(p, 0, ramp.b1)
+  const { stair, upper } = plan
+  const [sx0, sy0] = toMap(p, stair.a, stair.b0)
+  const [sx1, sy1] = toMap(p, stair.a, stair.b1)
+  const hole = stair.a + stair.w / 2 + 0.1
+  const zu = z + UP
+  const box = (zz: number) => (s: Box) => {
+    const [x, y] = toMap(p, s.a, s.b)
+    return { x, y, ax: ux, ay: uy, hl: s.ha, hd: s.hb, z: zz }
+  }
   return {
     z,
-    floors: [{ kind: 'concourse', z, p: rect(room.a0, room.b0 + 0.05, room.a1, room.b1) }],
-    ramps: [{ kind: 'stairs', exit: 1, ax, ay, bx, by, w: ramp.w, za: z, zb: z }],
+    floors: [
+      { kind: 'concourse', z, p: rect(room.a0, room.b0 + 0.05, room.a1, room.b1) },
+      // Anjin: all of the floor but the stairwell.
+      { kind: 'concourse', z: zu, p: rect(room.a0, stair.b1 - 0.02, room.a1, room.b1) },
+      { kind: 'concourse', z: zu, p: rect(hole, room.b0 + 0.05, room.a1, stair.b1) },
+    ],
+    ramps: [
+      { kind: 'stairs', exit: 1, ax, ay, bx, by, w: ramp.w, za: z, zb: z },
+      { kind: 'stairs', ax: sx0, ay: sy0, bx: sx1, by: sy1, w: stair.w, za: z, zb: zu },
+    ],
     // Armchairs stay walkable (people sit in them); the rest is solid.
-    blocks: plan.boxes
-      .filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp')
-      .map((s) => {
-        const [x, y] = toMap(p, s.a, s.b)
-        return { x, y, ax: ux, ay: uy, hl: s.ha, hd: s.hb, z }
-      }),
-    signs: plan.signs.map(([key, a, b]) => {
+    blocks: [
+      ...plan.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stairs').map(box(z)),
+      ...upper.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stool').map(box(zu)),
+    ],
+    signs: [...plan.signs.map((sg) => [sg, z] as const), ...upper.signs.map((sg) => [sg, zu] as const)].map(([[key, a, b], zz]) => {
       const [x, y] = toMap(p, a, b)
       const s = data.signs[key]
-      return { x, y, z, r: 0, t: s.t, en: s.en, c: '#2b2b2b', k: 'info' as const, n: s.n }
+      return { x, y, z: zz, r: 0, t: s.t, en: s.en, c: '#2b2b2b', k: 'info' as const, n: s.n }
     }),
   }
 }

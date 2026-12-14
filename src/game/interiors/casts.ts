@@ -7,7 +7,7 @@ import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
-import { shopTime, tsitePlan } from './tsite'
+import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
@@ -521,7 +521,39 @@ function tsite(it: Interior, now: Date): Figure[] {
   const sitters = chairs.slice(0, t === 'busy' ? 2 : 1).map((c, k) => ({ key: `armchair-${k}`, at: [c.a, c.b] as [number, number], to: [c.a + (c.face ?? 1), c.b] as [number, number], role: 'reader' as Role, female: k === 0 ? false : true }))
   spots.push(...sitters)
   const toMap = placeFrame(it.place)
-  return place(it, spots, toMap).map((f) => (f.key.startsWith('armchair') ? { ...f, sit: true } : f))
+  const down = place(it, spots, toMap).map((f) => (f.key.startsWith('armchair') ? { ...f, sit: true } : f))
+  return [...down, ...anjin(it, now, plan, toMap)]
+}
+
+/** Anjin, upstairs: a barista by day (a bartender after 18:00, two when
+ *  busy), people sunk in the armchairs with magazines or a drink, a couple
+ *  at the bar. */
+function anjin(it: Interior, now: Date, plan: ReturnType<typeof tsitePlan>, toMap: (a: number, b: number) => [number, number]): Figure[] {
+  const t = shopTime(now)
+  if (t === 'closed') return []
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', hourCycle: 'h23' }).format(now))
+  const night = hour >= 18 || hour < 2
+  const { boxes } = plan.upper
+  const bar = boxes.find((b) => b.kind === 'bar')
+  const black = (id: string, female: boolean) => uniform(id, night ? '#1d1d1f' : '#e9e4d8', female, '#3a2a1f')
+  const spots: (Spot & { sit?: boolean })[] = []
+  if (bar) {
+    spots.push({ key: 'anjin-staff', at: [bar.a - bar.ha / 3, bar.b + 0.8], to: [bar.a - bar.ha / 3, bar.b], role: 'anjinStaff', female: !night, look: black })
+    if (t === 'busy') spots.push({ key: 'anjin-staff-2', at: [bar.a + bar.ha / 2, bar.b + 0.8], to: [bar.a + bar.ha / 2, bar.b], role: 'anjinStaff', female: night, look: black })
+    const stools = boxes.filter((b) => b.kind === 'stool')
+    for (const [k, i] of (night ? [[0, 1], [1, 2]] : [[0, 3]]) as [number, number][]) {
+      const st = stools[i]
+      if (st) spots.push({ key: `anjin-bar-${k}`, at: [st.a, st.b], to: [st.a, bar.b], role: 'anjinGuest', female: k === 0, group: night ? 'date' : undefined, sit: true })
+    }
+  }
+  // Armchairs: one in three taken, more when busy.
+  const chairs = boxes.filter((b) => b.kind === 'armchair')
+  const every = t === 'busy' ? 2 : 3
+  chairs.forEach((c, k) => {
+    if (k % every) return
+    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: [c.a + (c.face ?? 1), c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
+  })
+  return place(it, spots, toMap, it.z + UP).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
 /** The people in a place, by its id. */
