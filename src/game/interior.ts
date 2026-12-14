@@ -19,6 +19,7 @@ import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
 import { r2Layout, R2 } from './interiors/r2'
 import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
+import { hardrockLayout, HARDROCK } from './interiors/hardrock'
 import { wanLayout, WAN } from './interiors/wan'
 import { WALKINS } from './walkins/places'
 
@@ -108,6 +109,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   r2: { layout: r2Layout, info: R2 },
   tsite: { layout: tsiteLayout, info: TSITE },
   afuri: { layout: afuriLayout, info: AFURI },
+  hardrock: { layout: hardrockLayout, info: HARDROCK },
   wan: { layout: wanLayout, info: WAN },
   ...Object.fromEntries(WALKINS.map((w) => [w.id, { layout: w.layout, info: w.info }])),
 }
