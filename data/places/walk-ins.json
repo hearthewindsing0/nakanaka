@@ -191,6 +191,19 @@
       "pr": 132
     },
     {
+      "id": "hardrock",
+      "area": "roppongi",
+      "ja": "ハードロックカフェ 東京",
+      "en": "Hard Rock Cafe Tokyo (Roppongi)",
+      "kind": "restaurant",
+      "landmark": "hard-rock-cafe",
+      "floors": "1F (bar, Rock Shop) and 2F (dining, second bar, stage), stairs facing the door",
+      "inside": "As it looked in the mid-2010s: giant neon guitar and white tiled front outside; red banquette, black damask and lit memorabilia cases, red bar with brass taps, the Rock Shop; upstairs tan banquettes, chandeliers and a small stage. Host, servers, bartenders, shop clerk and diners to talk to, busiest at dinner.",
+      "code": "src/game/landmarks/HardRock.tsx + src/game/interiors/hardrock.ts",
+      "status": "pr",
+      "pr": 137
+    },
+    {
       "id": "wan",
       "area": "roppongi",
       "ja": "ペットスーパーWAN 六本木店",

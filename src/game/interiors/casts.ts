@@ -10,6 +10,7 @@ import { donkiPlan } from './donki'
 import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
 import { afuriPlan, ramenTime } from './afuri'
+import { UP as HRC_UP, cafeTime, hardrockPlan, type Seat as HrcSeat } from './hardrock'
 import { CASE_D, shopTime as petShopTime, wanPlan } from './wan'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
@@ -54,7 +55,7 @@ function place(it: Interior, spots: Spot[], toMap: (a: number, b: number) => [nu
     const [tx, ty] = toMap(...s.to)
     if (!standable(it, x, y, 0.15, z)) continue
     const id = `${it.id}:${s.key}`
-    out.push({ key: s.key, x, y, z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group, ...(s.who ? { who: s.who } : {}) })
+    out.push({ key: s.key, x, y, z, fx: tx - x, fy: ty - y, look: (s.look ?? guestLook)(id, s.female), role: s.role, female: s.female, group: s.group, ...(s.who ? { who: s.who } : {}), ...(s.job ? { job: s.job } : {}) })
   }
   return out
 }
@@ -990,6 +991,95 @@ function afuri(it: Interior, now: Date): Figure[] {
   })
 }
 
+/** Hard Rock Cafe Roppongi: the host at the stand by the door, servers in
+ *  black logo T-shirts working the tables, a bartender (two at dinner and
+ *  late), the Rock Shop's clerk, and tables filling with tourists, expats
+ *  and Japanese couples and families by the hour: a fair lunch, a quiet
+ *  afternoon, a full dinner, and late on mostly the bar. Upstairs opens up
+ *  when the ground floor is busy. */
+const HRC_FILL: Record<string, { tables: number; bar: number; up: number; shop: number }> = {
+  lunch: { tables: 0.45, bar: 0.2, up: 0.15, shop: 2 },
+  afternoon: { tables: 0.25, bar: 0.2, up: 0, shop: 1 },
+  dinner: { tables: 0.8, bar: 0.6, up: 0.55, shop: 2 },
+  late: { tables: 0.3, bar: 0.85, up: 0.15, shop: 1 },
+}
+
+const HRC_JOB = {
+  host: 'host at the stand by the door at Hard Rock Cafe Tokyo in Roppongi (mid-2010s), greeting guests and showing them to tables',
+  bartender: 'bartender at Hard Rock Cafe Tokyo in Roppongi (mid-2010s), mixing Hurricanes and pulling beers at the red bar',
+}
+
+function hardrock(it: Interior, now: Date): Figure[] {
+  const t = cafeTime(now)
+  if (t === 'closed') return []
+  const fill = HRC_FILL[t]
+  const plan = hardrockPlan(it.place)
+  const { side } = plan
+  const toMap = placeFrame(it.place)
+  const rnd = seeded(hashId(`hardrock:${t}`))
+  const tee = (id: string, female: boolean) => uniform(id, '#151517', female, '#151517')
+  type S = Spot & { sit?: boolean }
+  /** Fill some tables on a floor, whole tables at a time. */
+  const diners = (seats: HrcSeat[], share: number, pre: string): S[] => {
+    const tables = [...new Set(seats.filter((x) => x.t !== 'bar').map((x) => x.t))]
+    const out: S[] = []
+    for (const tb of tables) {
+      // Each table's own dice, so one busy table doesn't empty the next.
+      const h = hashId(`hardrock:${t}:${pre}:${tb}`)
+      if ((h % 1000) / 1000 > share) continue
+      const at = seats.filter((x) => x.t === tb)
+      // Two, three or four of them.
+      const roll = ((h >> 10) % 100) / 100
+      const n = Math.min(at.length, roll < 0.45 ? 2 : roll < 0.75 ? 3 : 4)
+      const mixed = (h >> 17) % 10 < 6
+      at.slice(0, n).forEach((x, k) => out.push({ key: `${pre}-${tb}-${k}`, at: x.at, to: x.to, role: 'rockGuest', female: mixed ? k % 2 === 1 : ((h >> (20 + k)) & 1) === 1, group: `${pre}-${tb}`, sit: true }))
+    }
+    return out
+  }
+  const bar = (seats: HrcSeat[], share: number, pre: string): S[] =>
+    seats
+      .filter((x) => x.t === 'bar')
+      .flatMap((x, k) => (rnd() < share ? [{ key: `${pre}-bar-${k}`, at: x.at, to: x.to, role: 'rockGuest' as Role, female: rnd() < 0.4, group: k % 2 ? `${pre}-bar-${k - 1}` : `${pre}-bar-${k}` }] : []))
+  // Ground floor staff.
+  const g = plan.ground
+  const host = g.boxes.find((x) => x.kind === 'host')
+  const cs = g.boxes.find((x) => x.kind === 'shopcase')
+  const down: S[] = []
+  if (host) down.push({ key: 'host', at: [host.a, host.b + 0.6], to: [host.a, 0], role: 'rockStaff', female: true, look: tee, job: HRC_JOB.host })
+  const behind = g.bar.a + side * 0.62
+  const bmid = (g.bar.b0 + g.bar.b1) / 2
+  down.push({ key: 'bartender-1', at: [behind, g.bar.taps[0] + 0.2], to: [g.bar.a, g.bar.taps[0] + 0.2], role: 'rockStaff', female: false, look: tee, job: HRC_JOB.bartender })
+  if (t === 'dinner' || t === 'late') down.push({ key: 'bartender-2', at: [behind, bmid + 1.2], to: [g.bar.a, bmid + 1.2], role: 'rockStaff', female: true, look: tee, job: HRC_JOB.bartender })
+  if (cs) {
+    down.push({ key: 'shop-clerk', at: [cs.a, cs.b + 0.62], to: [cs.a, cs.b], role: 'rockShop', female: rnd() < 0.5, look: tee })
+    for (let k = 0; k < fill.shop; k++) down.push({ key: `shopper-${k}`, at: [cs.a + (k ? side * 0.5 : -side * 0.3), cs.b - 0.75 - k * 0.35], to: k ? [plan.near, cs.b - 1.4] : [cs.a, cs.b], role: 'rockGuest', female: k % 2 === 0, group: 'shop' })
+  }
+  // Servers between the tables, facing a table.
+  const tables = g.boxes.filter((x) => x.kind === 'table')
+  const servers = t === 'dinner' ? 3 : t === 'afternoon' ? 1 : 2
+  for (let k = 0; k < servers && k < tables.length; k++) {
+    const tb = tables[Math.floor((k + 0.5) * (tables.length / servers))]
+    const a = tb.a + side * (tb.ha + 0.45)
+    down.push({ key: `server-${k}`, at: [a, tb.b], to: [tb.a, tb.b], role: 'rockStaff', female: k % 2 === 0, look: tee })
+  }
+  down.push(...diners(g.seats, fill.tables, 'g'), ...bar(g.seats, fill.bar, 'g'))
+  // Upstairs, when it's open.
+  const up: S[] = []
+  if (fill.up > 0) {
+    const u = plan.upper
+    const ub = u.bar.a + side * 0.6
+    up.push({ key: 'up-bartender', at: [ub, (u.bar.b0 + u.bar.b1) / 2], to: [u.bar.a, (u.bar.b0 + u.bar.b1) / 2], role: 'rockStaff', female: true, look: tee, job: HRC_JOB.bartender })
+    const ut = u.boxes.filter((x) => x.kind === 'table')
+    if (ut.length) {
+      const tb = ut[Math.floor(ut.length / 2)]
+      up.push({ key: 'up-server', at: [tb.a - side * (tb.ha + 0.45), tb.b], to: [tb.a, tb.b], role: 'rockStaff', female: false, look: tee })
+    }
+    up.push(...diners(u.seats, fill.up, 'u'), ...bar(u.seats, fill.up * 0.6, 'u'))
+  }
+  const sat = (spots: S[]) => (f: Figure) => (spots.find((x) => x.key === f.key)?.sit ? { ...f, sit: true } : f)
+  return [...place(it, down, toMap).map(sat(down)), ...place(it, up, toMap, it.z + HRC_UP).map(sat(up))]
+}
+
 /** Pet Super WAN: staff in orange (one at the register, one at the meeting
  *  table letting a customer hold a puppy, one by the window cases), and
  *  people looking at the puppies: a couple at the window, someone at the
@@ -1037,6 +1127,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'kamasutra') return kamasutra(it, now)
   if (it.id === 'brewdog') return brewdog(it, now)
   if (it.id === 'afuri') return afuri(it, now)
+  if (it.id === 'hardrock') return hardrock(it, now)
   if (it.id === 'wan') return wan(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'frijoles') return frijoles(it, now)
