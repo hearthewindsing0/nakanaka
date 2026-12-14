@@ -15,6 +15,7 @@ import { Nact } from './landmarks/Nact'
 import { Ujs } from './landmarks/Ujs'
 import { Kamasutra } from './landmarks/Kamasutra'
 import { TSite } from './landmarks/TSite'
+import { WalkInFronts } from './walkins/Scenes'
 import type { GameMap, MapTile } from './map'
 import type { Focus } from './World'
 
@@ -41,6 +42,7 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <R2 {...props} />
       <TSite {...props} />
       <Afuri {...props} />
+      <WalkInFronts {...props} />
     </>
   )
 }
