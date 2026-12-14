@@ -1232,7 +1232,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     ],
   },
   pizzaiolo: {
-    job: 'pizzaiolo at Frey’s Famous Pizzeria (フレイズ フェイマス ピッツェリア), a small Neapolitan pizzeria opened in April 2011 on the ground floor at 4-5-15 Roppongi, on a backstreet near Tokyo Midtown; you trained in Neapolitan pizza and you bake at the big black riveted steel wood-fired oven right behind the counter, chatting to the people sitting there as you work. It is the mid-2010s',
+    job: 'pizzaiolo at Frey’s Famous Pizzeria (フレイズ フェイマス ピッツェリア), a small Neapolitan pizzeria opened in April 2011 on the ground floor at 4-5-15 Roppongi, on a backstreet near Tokyo Midtown; you trained in Neapolitan pizza and you bake at the brick wood-fired oven in the back corner behind the counter, chatting to the people sitting there as you work. It is the mid-2010s',
     bank: FREYS_STAFF,
     topics: ['pizza', 'the wood-fired oven', 'Naples'],
     knows: [

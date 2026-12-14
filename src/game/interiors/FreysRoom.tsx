@@ -8,7 +8,7 @@ import { FREYS, freysPlan, type Box } from './freys'
 // can see in: white plaster walls and a warm plank floor; the long high
 // counter with its pale wood top and cream stools with navy seats; behind
 // it the kitchen bench with the chrome lever espresso machine, open white
-// shelves and the marble for the dough; the big black riveted steel oven in
+// shelves and the marble for the dough; the brick wood-fired oven in
 // the back corner, fire in its mouth and firewood stacked underneath, its
 // flue going up into the ceiling; a glass case of toppings on the counter;
 // the hand-written menu; two little dark wood tables by the window; bright
@@ -88,28 +88,32 @@ function marbleTex() {
   })
 }
 
-/** The oven's black steel plates with rows of rivets. */
-function steelTex() {
+/** Old red brick with pale mortar, for the oven. */
+function brickTex() {
   return canvasTexture(
     256,
     128,
     (c) => {
-      c.fillStyle = '#1c1d1f'
+      c.fillStyle = '#d8cdbb'
       c.fillRect(0, 0, 256, 128)
-      for (let x = 0; x < 256; x += 64) {
-        c.fillStyle = '#121314'
-        c.fillRect(x, 0, 3, 128)
-        for (let y = 8; y < 128; y += 14) {
-          c.fillStyle = '#3a3c40'
-          c.beginPath()
-          c.arc(x + 9, y, 2.4, 0, Math.PI * 2)
-          c.fill()
+      const bh = 16
+      for (let r = 0; r < 128 / bh; r++) {
+        const off = r % 2 ? 16 : 0
+        for (let x = -off; x < 256; x += 32) {
+          const k = r * 17 + x
+          const l = 0.8 + noise(k) * 0.35
+          c.fillStyle = `rgb(${Math.round(150 * l)},${Math.round(62 * l)},${Math.round(42 * l)})`
+          c.fillRect(x + 1.5, r * bh + 1.5, 29, bh - 3)
+          c.fillStyle = `rgba(30,15,10,${0.1 + noise(k + 9) * 0.25})`
+          c.fillRect(x + 1.5, r * bh + 1.5, 29, 3)
         }
       }
-      for (let i = 0; i < 120; i++) {
-        c.fillStyle = `rgba(90,80,70,${0.05 + noise(i) * 0.08})`
-        c.fillRect(noise(i * 3) * 256, noise(i * 5) * 128, 8, 3)
-      }
+      // Soot round the top, where the heat comes out.
+      const g = c.createLinearGradient(0, 0, 0, 128)
+      g.addColorStop(0, 'rgba(20,12,8,0.35)')
+      g.addColorStop(0.5, 'rgba(20,12,8,0)')
+      c.fillStyle = g
+      c.fillRect(0, 0, 256, 128)
     },
     true,
   )
@@ -261,7 +265,7 @@ export function FreysRoom({ it }: { it: Interior }) {
       floor: floorTex(),
       plaster: plasterTex(),
       marble: marbleTex(),
-      steel: steelTex(),
+      brick: brickTex(),
       fire: fireTex(),
       menu: menuTex(),
       poster: posterTex(),
@@ -270,11 +274,11 @@ export function FreysRoom({ it }: { it: Interior }) {
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.plaster, tex.marble, tex.steel, tex.fire, tex.menu, tex.poster, tex.pizza, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.plaster, tex.marble, tex.brick, tex.fire, tex.menu, tex.poster, tex.pizza, ...tex.signs].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set(W / 2.4, (room.b1 - room.b0) / 2.4)
     tex.plaster.repeat.set(3, 1)
-    tex.steel.repeat.set(3, 1.5)
+    tex.brick.repeat.set(3, 1.5)
     return {
       floor: new THREE.MeshLambertMaterial({ map: tex.floor }),
       wall: new THREE.MeshLambertMaterial({ map: tex.plaster }),
@@ -290,8 +294,8 @@ export function FreysRoom({ it }: { it: Interior }) {
       stainless: new THREE.MeshLambertMaterial({ color: '#c9cdd1' }),
       chrome: new THREE.MeshPhongMaterial({ color: '#dfe3e6', shininess: 90, specular: '#ffffff' }),
       black: new THREE.MeshLambertMaterial({ color: '#141518' }),
-      ovenSteel: new THREE.MeshLambertMaterial({ map: tex.steel }),
-      band: new THREE.MeshLambertMaterial({ color: '#2a2b2e' }),
+      ovenBrick: new THREE.MeshLambertMaterial({ map: tex.brick }),
+      soot: new THREE.MeshLambertMaterial({ color: '#2a1d16' }),
       fire: new THREE.MeshBasicMaterial({ map: tex.fire, transparent: true, toneMapped: false }),
       white: new THREE.MeshLambertMaterial({ color: '#fbfaf7' }),
       shelf: new THREE.MeshLambertMaterial({ color: '#f7f5f0' }),
@@ -470,38 +474,39 @@ export function FreysRoom({ it }: { it: Interior }) {
               </group>
             )
           case 'oven': {
-            // Firewood stacked under, the riveted body, hoops round it, the
-            // fire in its mouth towards the front, the flue to the ceiling.
+            // A brick dome on a brick base, firewood stacked in the niche
+            // under it, an arched mouth with the fire inside towards the
+            // front, and the black flue to the ceiling.
             const r = s.ha
             return (
               <group key={i} position={at}>
-                {[0, 1, 2, 3].map((k) => (
-                  <mesh key={k} position={[0, 0.08 + k * 0.13, 0]} rotation-z={Math.PI / 2} material={mats.log}>
-                    <boxGeometry args={[0.12, r * 1.5, r * 1.2]} />
+                <mesh position={[0, 0.45, 0]} material={mats.ovenBrick} castShadow>
+                  <boxGeometry args={[r * 2, 0.9, r * 2]} />
+                </mesh>
+                <mesh position={[0, 0.4, -r + 0.2]} material={mats.soot}>
+                  <boxGeometry args={[r * 1.2, 0.6, 0.42]} />
+                </mesh>
+                {[0, 1, 2].map((k) => (
+                  <mesh key={k} position={[0, 0.17 + k * 0.13, -r - 0.005]} rotation-z={Math.PI / 2} material={mats.log}>
+                    <boxGeometry args={[0.12, r * 1.1, 0.2]} />
                   </mesh>
                 ))}
-                {[-1, 1].map((x) =>
-                  [-1, 1].map((z) => (
-                    <mesh key={`${x}${z}`} position={[x * r * 0.7, 0.3, z * r * 0.7]} material={mats.black}>
-                      <boxGeometry args={[0.06, 0.6, 0.06]} />
-                    </mesh>
-                  )),
-                )}
-                <mesh position={[0, 0.6 + (s.h - 0.6) / 2, 0]} material={mats.ovenSteel} castShadow>
-                  <cylinderGeometry args={[r, r, s.h - 0.6, 24]} />
+                <mesh position={[0, 0.92, 0]} material={mats.marble}>
+                  <boxGeometry args={[r * 2 + 0.06, 0.05, r * 2 + 0.06]} />
                 </mesh>
-                <mesh position={[0, s.h, 0]} material={mats.band}>
+                <mesh position={[0, 0.95 + (s.h - 0.95) * 0.35, 0]} material={mats.ovenBrick} castShadow>
+                  <cylinderGeometry args={[r, r, (s.h - 0.95) * 0.7, 24]} />
+                </mesh>
+                <mesh position={[0, 0.95 + (s.h - 0.95) * 0.7, 0]} scale={[1, ((s.h - 0.95) * 0.3 + 0.25) / r, 1]} material={mats.ovenBrick}>
                   <sphereGeometry args={[r, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
                 </mesh>
-                {[0.75, 1.3, 1.85].map((y) => (
-                  <mesh key={y} position={[0, y, 0]} rotation-x={Math.PI / 2} material={mats.band}>
-                    <torusGeometry args={[r + 0.01, 0.025, 6, 28]} />
-                  </mesh>
-                ))}
                 <mesh position={[0, 1.15, -r - 0.005]} rotation-y={Math.PI} material={mats.fire}>
                   <planeGeometry args={[r * 0.9, r * 0.75]} />
                 </mesh>
-                <mesh position={[0, 0.98, -r - 0.1]} material={mats.band}>
+                <mesh position={[0, 1.15 + r * 0.075, -r - 0.03]} material={mats.ovenBrick}>
+                  <torusGeometry args={[r * 0.5, 0.07, 6, 16, Math.PI]} />
+                </mesh>
+                <mesh position={[0, 0.98, -r - 0.1]} material={mats.marble}>
                   <boxGeometry args={[r * 1.0, 0.04, 0.22]} />
                 </mesh>
                 <mesh position={[0, s.h + (WALL_H + 0.6 - s.h) / 2, 0]} material={mats.black}>

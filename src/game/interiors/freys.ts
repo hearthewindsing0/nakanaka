@@ -6,7 +6,7 @@
 // walls and a wooden floor; a long counter with a pale wood top and cream
 // metal stools with navy seats; behind it, along the wall, the kitchen: a
 // marble bench for the dough, a chrome lever espresso machine and open
-// white shelves, and in the back corner the big black riveted steel oven
+// white shelves, and in the back corner the brick wood-fired oven
 // with its firewood stacked underneath; a glass case of toppings on the
 // counter by the oven; and two little tables by the window. See freys.json.
 //
@@ -56,9 +56,11 @@ export function freysPlan(p: InteriorPlace): FreysPlan {
   const room = { a0: r.a0, a1: r.a1, b0: 0, b1: r.depth }
   const D = room.b1
   const door = { a0: -0.5, a1: 0.5 }
-  // The kitchen runs down the wider side of the door, the tables down the
-  // other.
-  const side = room.a1 >= -room.a0 ? 1 : -1
+  // The counter and kitchen are on your right as you walk in, the tables
+  // down the left wall (as Henry remembers it). +a is always on your left
+  // looking in (into the building is (-uy, ux) on a y-down map), so right
+  // is -a.
+  const side = -1
   const wall = side > 0 ? room.a1 : room.a0
   const other = side > 0 ? room.a0 : room.a1
   const inK = (d: number) => wall - side * d
