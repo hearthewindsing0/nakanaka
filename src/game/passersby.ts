@@ -399,6 +399,39 @@ export const STATION_STAFF: Bank = {
   ],
 }
 
+/** The crew at AFURI Roppongi Crossing (mid-2010s): young, quick, in
+ *  black caps, calling out over the counter. Brisk shop keigo; they'll
+ *  explain the ticket machine and the broths to a first-timer. */
+export const AFURI_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませー！先に食券をお買い求めください。', 'Welcome! Please buy a ticket first.'),
+    L('いらっしゃいませ！お好きな席へどうぞ。', 'Welcome! Sit wherever you like.'),
+    L('いらっしゃいませー！何名様ですか？', 'Welcome! How many are you?'),
+  ],
+  recommend: [
+    L('初めてでしたら、柚子塩らーめんがおすすめです。', 'If it’s your first time, I recommend the yuzu shio ramen.'),
+    L('スープは淡麗とまろ味から選べます。まろ味は鶏油が入って、ちょっとこってりです。', 'You can pick light or maro broth. Maro has chicken oil, so it’s a bit richer.'),
+    L('チャーシューは注文を受けてから炭火で炙ってます。', 'We sear the chashu over charcoal after you order.'),
+    L('夏は柚子露つけ麺も人気ですよ。', 'In summer the yuzu tsuyu tsukemen is popular too.'),
+  ],
+  directions: [
+    L('券売機は入ってすぐ右手です。', 'The ticket machine is just inside, on your right.'),
+    L('お水はセルフサービスになってます。', 'Water is self-service.'),
+    L('お手洗いは奥になります。', 'The restroom is at the back.'),
+    L('駅なら、交差点を渡ってすぐですよ。', 'The station’s just across the crossing.'),
+  ],
+  topic: [
+    L('夜中の二時ぐらいが一番混むんですよ。飲んだ後のお客さんで。', 'It’s busiest around two in the morning. People after drinks.'),
+    L('最後に柚子の皮をのせるんです。香りがいいでしょう？', 'We put yuzu peel on at the end. Smells good, doesn’t it?'),
+    L('海外のお客さんも多いですね。英語のメニューもありますよ。', 'We get lots of customers from abroad. There’s an English menu too.'),
+  ],
+  bye: [
+    L('ありがとうございましたー！', 'Thank you very much!'),
+    L('ありがとうございました！足元お気をつけください。', 'Thank you! Mind the steps.'),
+    L('またお越しくださいませ！', 'Please come again!'),
+  ],
+}
+
 /** Staff at ColoR., the club and café in The Terrace (mid-2010s): the
  *  host, waiter and bartenders, and reception taking the cover. Bright,
  *  quick club-staff keigo, half shouted over the music at night. */
@@ -647,7 +680,19 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  ramen: {
+    polite: [
+      L('ここの柚子塩、すっきりしてておいしいですよ。', 'The yuzu shio here is clean and tasty.'),
+      L('チャーシューが炭火で炙ってあって、香ばしいんです。', 'The chashu is seared over charcoal, it smells great.'),
+      L('食券は入口の機械で買うんですよ。', 'You buy a ticket at the machine by the door.'),
+    ],
+    casual: [
+      L('飲んだ後のAFURI、最高なんだよね。', 'AFURI after a night out is the best.'),
+      L('まろ味にすると、もうちょいこってりになるよ。', 'Get the maro broth and it’s a bit richer.'),
+      L('味玉、追加したほうがいいよ。', 'You should add an egg.'),
+    ],
+  },
   clubnight: {
     polite: [
       L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
@@ -873,7 +918,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'ramenStaff' | 'ramenGuest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -903,6 +948,20 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     ],
   },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  ramenStaff: {
+    job: 'kitchen and counter staff at AFURI Roppongi Crossing (AFURI 六本木交差点, the yuzu shio ramen shop up a few steps on Roppongi-dori by the crossing, opened February 2014, open 11:00 to 5:00). It is the mid-2010s',
+    bank: AFURI_STAFF,
+    topics: ['the ramen', 'the late-night rush', 'yuzu'],
+    knows: [
+      'the menu (mid-2010s prices): yuzu shio ramen ¥980 (the signature), yuzu shoyu ramen ¥980, plain shio or shoyu ramen ¥880, yuzu tsuyu tsukemen ¥1,080, charcoal-grilled chashu rice bowl ¥380, seasoned egg ¥150, draft beer ¥550',
+      'broth: chicken, dried fish and kombu; 淡麗 (light, the standard) or まろ味 (richer, with chicken oil), same price; noodles can be firm (硬め); large portion (大盛り)',
+      'the chashu is seared over charcoal to order; the yuzu gives it the citrus smell',
+      'how to order: buy a ticket at the machine inside the door, hand it over at the counter; water is self-service; 19 counter seats',
+      'hours: 11:00 to 5:00 every day; busiest at lunch, at dinner, and from midnight to 3 when people come from the bars',
+      'the restroom (at the back)',
+      'Roppongi Station is just across the crossing',
+    ],
+  },
   colorStaff: {
     job: 'staff at ColoR. TOKYO NIGHT CAFE (カラー), a café and Italian dining room by day and a club from 22:00 to 5:00, on the ground floor of The Terrace in Roppongi (it’s the mid-2010s)',
     bank: COLOR_STAFF,
@@ -966,6 +1025,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
   clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
   passenger: { where: 'riding the Hibiya Line', about: 'train' },
+  ramenGuest: { where: 'eating ramen at the counter at AFURI Roppongi Crossing', about: 'ramen' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -1052,6 +1112,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: STUDENT, voices: (v) => !v.older },
   { bank: COLOR_STAFF, voices: (v) => !v.older },
+  { bank: AFURI_STAFF, voices: (v) => !v.older },
   { bank: BOUNCER, voices: (v) => !v.female },
   { bank: DJ, voices: (v) => !v.older },
   { bank: CLUB_STAFF, voices: (v) => !v.female },
