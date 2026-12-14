@@ -133,7 +133,8 @@
       "inside": "As in the mid-2010s: ticket machine by the door, one long wooden counter (numbered seats) facing an open steel kitchen with noodle boilers, stock pots and the charcoal grill; crew in black to talk to, and customers who change with the time (lunch rush, dinner, the after-drinks crowd from midnight).",
       "code": "src/game/landmarks/Afuri.tsx + src/game/interiors/afuri.ts",
       "start": "1137.37,929.1,15.94",
-      "status": "pr"
+      "status": "pr",
+      "pr": 132
     }
   ]
 }
