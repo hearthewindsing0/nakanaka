@@ -26,7 +26,7 @@ export type CellFn = (x: number, y: number) => number
 export const ATLAS = { size: 1024, tenant: { w: 64, h: 256, cols: 16, n: 32 }, board: { w: 256, h: 128, cols: 4, n: 16, y: 512 } }
 
 /** Kinds of building that hand-made landmarks replace: no extras on those. */
-const LANDMARK = /^(ALMOND|ママン|六本木ヒルズ森タワー|ドン・キホーテ|国立新美術館|ミッドタウンタワー)/
+const LANDMARK = /^(ALMOND|ママン|六本木ヒルズ森タワー|ドン・キホーテ|国立新美術館|ミッドタウンタワー|蔦屋書店[123]$)/
 
 const LIVELY = new Set(['food', 'bar', 'cafe', 'konbini'])
 const STREET = new Set<number>([T.ROAD, T.SIDEWALK, T.FOOTWAY, T.CROSSING])

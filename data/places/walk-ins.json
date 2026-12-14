@@ -123,6 +123,18 @@
       "pr": 125
     },
     {
+      "id": "tsite",
+      "area": "ebisu",
+      "ja": "代官山 蔦屋書店 2号館",
+      "en": "Daikanyama Tsutaya Books, Building 2",
+      "kind": "shop",
+      "landmark": "daikanyama-tsite",
+      "floors": "1F (glass front under the white woven-T lattice)",
+      "inside": "Art, design, architecture, photo and fashion books on dark wood shelves, the Magazine Street of face-out covers, tables of new books, leather armchairs, stairs up to Anjin; booksellers and readers to talk to, busier afternoons and evenings, closed 2:00 to 7:00.",
+      "code": "src/game/landmarks/TSite.tsx + src/game/interiors/tsite.ts",
+      "status": "pr"
+    },
+    {
       "id": "afuri-roppongi",
       "area": "roppongi",
       "ja": "AFURI 六本木交差点",
