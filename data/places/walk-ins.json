@@ -133,7 +133,8 @@
       "inside": "As it was in the mid-2010s (closed Dec 2015): dinner in the brasserie 18:00–21:00, then the club till 5:00 with DJs on B1 and 2F, a dance floor that fills toward 1:00–3:00 (fuller Fri/Sat), bottle service in the gold Crystal Lounge and drinks among the statues on the terrace. Doorman, reception, bartenders, DJs and guests to talk to.",
       "code": "src/game/landmarks/Feria.tsx + src/game/interiors/feria.ts",
       "start": "995.6,793.9,15.10",
-      "status": "pr"
+      "status": "pr",
+      "pr": 133
     },
     {
       "id": "shamrock",
@@ -146,7 +147,8 @@
       "inside": "Red Victorian pub front; green tufted banquette with bottled beers and an etched mirror, dark wood bar with whisky shelves and Guinness taps, chalkboard, football on TV. Lunch on weekdays, happy hour 15:00–19:00, packed evenings, a late crowd after the clubs.",
       "code": "src/game/landmarks/Shamrock.tsx + src/game/interiors/shamrock.ts",
       "start": "993.5,784.45,14.92",
-      "status": "pr"
+      "status": "pr",
+      "pr": 133
     },
     {
       "id": "r2",
@@ -159,7 +161,8 @@
       "inside": "As before the 2016 refit: one big dim room on a concrete floor, the large square bar in the middle (sit at three sides, bottles on a lit island), banquettes under a big red painting, dining tables by the glass, a jazz pianist 20:00–24:00 and a DJ late on Fri/Sat. Open 16:00–4:00.",
       "code": "src/game/landmarks/R2.tsx + src/game/interiors/r2.ts",
       "start": "992.2,833.7,15.12",
-      "status": "pr"
+      "status": "pr",
+      "pr": 133
     },
     {
       "id": "tsite",
