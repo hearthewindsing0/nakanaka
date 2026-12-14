@@ -28,8 +28,8 @@
     "register": { "t": "レジ", "en": "Checkout", "n": "レジ is the checkout. カバーおかけしますか？ (cover okake shimasu ka): shall I put a paper cover on it? Japanese bookstores wrap paperbacks for free." },
     "anjin": { "t": "2F Anjin", "en": "Upstairs: Anjin lounge", "n": "Anjin (アンジン) is the lounge upstairs: leather armchairs, coffee by day and drinks at night, and walls of old magazines from the 1960s and 70s. 2階 (にかい) is the second floor; 階段 (かいだん) the stairs. Walk up the stairs to go in." },
     "anjinWelcome": { "t": "Anjin", "en": "Anjin lounge", "n": "Anjin (アンジン) is named after William Adams, the English sailor who became a samurai, known in Japan as 三浦按針 (みうら あんじん, Miura Anjin). Sit anywhere and order at the bar." },
-    "anjinBar": { "t": "カフェ＆バー", "en": "Café and bar", "n": "Coffee and cake by day, wine, whisky and cocktails at night. コーヒーをください (coffee, please); ハイボールを一つ (one highball). 席料 (せきりょう) is a seat charge." },
-    "anjinMags": { "t": "バックナンバー", "en": "Old magazines", "n": "Thousands of old Japanese magazines from the 1960s and 70s, free to read in the lounge. 昔の雑誌 (むかしのざっし): old magazines. 創刊号 (そうかんごう) is a first issue." },
+    "anjinBar": { "t": "カフェ＆バー", "en": "Café and bar", "n": "Open 11:00 to 22:00: coffee and cake by day, wine, whisky and cocktails from evening. コーヒーをください (coffee, please); ハイボールを一つ (one highball). 席料 (せきりょう) is a seat charge." },
+    "anjinMags": { "t": "本とバックナンバー", "en": "Books and old magazines", "n": "The white shelves hold art books and objects, and the low case round the stairwell old Japanese magazines from the 1960s and 70s, all free to read in the lounge. 昔の雑誌 (むかしのざっし): old magazines. 創刊号 (そうかんごう) is a first issue." },
     "starbucks": { "t": "スターバックス →3号館", "en": "Starbucks in Building 3", "n": "Starbucks is in Building 3 (3号館). You can take unbought books to the café to read: 購入前の本 (こうにゅうまえのほん), books before buying." }
   },
   "sources": [

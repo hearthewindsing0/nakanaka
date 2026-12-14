@@ -128,6 +128,143 @@ function magsTex(seed: number, old = false) {
   )
 }
 
+/** Anjin's walls: white, with black floating shelves lit from above,
+ *  holding rows of books, stacks lying flat, framed prints and objects. */
+function whiteShelvesTex() {
+  return canvasTexture(
+    512,
+    256,
+    (c) => {
+      c.fillStyle = '#f3f1ec'
+      c.fillRect(0, 0, 512, 256)
+      const pal = PALETTE.foreign.concat(PALETTE.old)
+      for (let r = 0; r < 4; r++) {
+        const y = 18 + r * 60
+        const g = c.createLinearGradient(0, y, 0, y + 50)
+        g.addColorStop(0, 'rgba(255,236,200,0.9)')
+        g.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = g
+        c.fillRect(0, y, 512, 50)
+        let x = 6
+        let k = 0
+        while (x < 500) {
+          const n = r * 131 + k++
+          const kind = rand(n)
+          if (kind < 0.62) {
+            // A run of upright books.
+            const run = 4 + Math.floor(rand(n + 1) * 10)
+            for (let q = 0; q < run && x < 500; q++) {
+              const w = 4 + rand(n + q) * 5
+              const h = 30 + rand(n + q + 3) * 16
+              c.fillStyle = pal[Math.floor(rand(n + q + 5) * pal.length)]
+              c.fillRect(x, y + 48 - h, w, h)
+              x += w + 0.5
+            }
+          } else if (kind < 0.8) {
+            // A stack lying flat.
+            for (let q = 0; q < 4; q++) {
+              c.fillStyle = pal[Math.floor(rand(n + q * 7) * pal.length)]
+              c.fillRect(x, y + 48 - (q + 1) * 6, 34 - q * 2, 5)
+            }
+            x += 36
+          } else if (kind < 0.9) {
+            // A framed print.
+            c.fillStyle = '#1b1b1b'
+            c.fillRect(x, y + 8, 30, 40)
+            c.fillStyle = `hsl(${Math.floor(rand(n + 9) * 360)},35%,62%)`
+            c.fillRect(x + 4, y + 12, 22, 32)
+            x += 34
+          } else {
+            // A small object: a vase or a figure.
+            c.fillStyle = rand(n + 4) > 0.5 ? '#d8d2c4' : '#8a6d4b'
+            c.beginPath()
+            c.ellipse(x + 8, y + 38, 7, 11, 0, 0, Math.PI * 2)
+            c.fill()
+            x += 18
+          }
+          x += 10 + rand(n + 2) * 14
+        }
+        c.fillStyle = '#111'
+        c.fillRect(0, y + 48, 512, 6)
+      }
+    },
+    true,
+  )
+}
+
+/** The bar's front: books stacked flat, spines out, in every colour. */
+function stackedBooksTex() {
+  return canvasTexture(
+    256,
+    256,
+    (c) => {
+      c.fillStyle = '#2a1d14'
+      c.fillRect(0, 0, 256, 256)
+      const pal = PALETTE.foreign.concat(PALETTE.new, PALETTE.old)
+      let y = 0
+      let n = 0
+      while (y < 256) {
+        const h = 6 + rand(n) * 7
+        let x = -rand(n + 1) * 40
+        while (x < 256) {
+          const w = 50 + rand(n * 3 + x) * 40
+          c.fillStyle = pal[Math.floor(rand(n * 7 + x) * pal.length)]
+          c.fillRect(x, y, w - 1.5, h - 0.8)
+          c.fillStyle = 'rgba(255,255,255,0.25)'
+          c.fillRect(x + 6, y + h / 2 - 0.6, Math.min(24, w * 0.4), 1.2)
+          x += w
+        }
+        y += h
+        n++
+      }
+    },
+    true,
+  )
+}
+
+/** The gold screen: a big painted folding screen, gold leaf clouds over a
+ *  crowd of bright figures, flowers and machines. */
+function goldScreenTex() {
+  return canvasTexture(512, 220, (c) => {
+    const g = c.createLinearGradient(0, 0, 512, 220)
+    g.addColorStop(0, '#c9a13b')
+    g.addColorStop(0.5, '#e6c35c')
+    g.addColorStop(1, '#b8892c')
+    c.fillStyle = g
+    c.fillRect(0, 0, 512, 220)
+    for (let k = 0; k < 140; k++) {
+      c.fillStyle = ['#c0392b', '#2e86de', '#27ae60', '#8e44ad', '#f39c12', '#ecf0f1', '#2c3e50', '#e84393'][k % 8]
+      c.globalAlpha = 0.85
+      c.beginPath()
+      c.arc(rand(k) * 512, 40 + rand(k + 1) * 170, 3 + rand(k + 2) * 11, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.globalAlpha = 1
+    c.fillStyle = 'rgba(255,240,190,0.55)'
+    for (let k = 0; k < 9; k++) c.fillRect(rand(k + 50) * 460, rand(k + 60) * 180, 60 + rand(k + 70) * 60, 10)
+    c.fillStyle = 'rgba(0,0,0,0.35)'
+    c.fillRect(255, 0, 2, 220)
+  })
+}
+
+/** Rust woven carpet. */
+function carpetTex() {
+  return canvasTexture(
+    128,
+    128,
+    (c) => {
+      c.fillStyle = '#8a4a26'
+      c.fillRect(0, 0, 128, 128)
+      for (let y = 0; y < 128; y += 4)
+        for (let x = 0; x < 128; x += 4) {
+          c.fillStyle = (x + y) % 8 ? 'rgba(60,25,10,0.25)' : 'rgba(230,150,90,0.18)'
+          c.fillRect(x, y, 3, 3)
+        }
+    },
+    true,
+  )
+}
+
 /** Behind the bar: lit shelves of bottles over a wooden back counter. */
 function bottlesTex() {
   return canvasTexture(
@@ -269,6 +406,10 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
       mags: [magsTex(1), magsTex(2)],
       old: [magsTex(5, true), magsTex(6, true)],
       bottles: bottlesTex(),
+      white: whiteShelvesTex(),
+      stacked: stackedBooksTex(),
+      gold: goldScreenTex(),
+      carpet: carpetTex(),
       tops: plan.boxes.map((b, i) => (b.kind === 'table' ? tableTopTex(i + 1, b.genre ?? 'new') : null)),
       signs: plan.signs.map(([k]) => signTex(TSITE.signs[k].t, TSITE.signs[k].en)),
       upSigns: plan.upper.signs.map(([k]) => signTex(TSITE.signs[k].t, TSITE.signs[k].en)),
@@ -276,12 +417,14 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
   }, [plan])
   useEffect(
     () => () => {
-      for (const t of [tex.floor, tex.wall, tex.bottles, ...Object.values(tex.spines), ...tex.mags, ...tex.old, ...tex.signs, ...tex.upSigns, ...tex.tops]) t?.dispose()
+      for (const t of [tex.floor, tex.wall, tex.bottles, tex.white, tex.stacked, tex.gold, tex.carpet, ...Object.values(tex.spines), ...tex.mags, ...tex.old, ...tex.signs, ...tex.upSigns, ...tex.tops]) t?.dispose()
     },
     [tex],
   )
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 3, (room.b1 - room.b0) / 3)
+    tex.carpet.repeat.set((room.a1 - room.a0) / 1.5, (room.b1 - room.b0) / 1.5)
+    tex.stacked.repeat.set(4, 1)
     const lit = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, emissive: '#ffe2b8', emissiveMap: map, emissiveIntensity: 0.18 })
     return {
       floor: new THREE.MeshLambertMaterial({ map: tex.floor }),
@@ -299,6 +442,17 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
       mags: tex.mags.map(lit),
       old: tex.old.map(lit),
       bottles: lit(tex.bottles),
+      white: lit(tex.white),
+      stacked: lit(tex.stacked),
+      gold: new THREE.MeshLambertMaterial({ map: tex.gold, emissive: '#ffd27a', emissiveMap: tex.gold, emissiveIntensity: 0.25 }),
+      carpet: new THREE.MeshLambertMaterial({ map: tex.carpet }),
+      plainWhite: new THREE.MeshLambertMaterial({ color: '#f3f1ec' }),
+      black: new THREE.MeshLambertMaterial({ color: '#141414' }),
+      gloss: new THREE.MeshPhongMaterial({ color: '#0d0d0f', shininess: 90, specular: '#666666' }),
+      grey: new THREE.MeshLambertMaterial({ color: '#8f939b' }),
+      walnut: new THREE.MeshLambertMaterial({ color: '#7a5233' }),
+      red: new THREE.MeshLambertMaterial({ color: '#6e1f1c' }),
+      goldLamp: new THREE.MeshLambertMaterial({ color: '#d9b45a', emissive: '#ffcf70', emissiveIntensity: 0.6 }),
       upSigns: tex.upSigns.map((map) => new THREE.MeshBasicMaterial({ map })),
       tops: tex.tops.map((t) => (t ? lit(t) : null)),
       signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map })),
@@ -314,9 +468,9 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
   const boxMats = useMemo(() => {
     const matsFor = (list: Box[]) =>
       list.map((s) => {
-        if (s.kind !== 'wall' && s.kind !== 'shelf' && s.kind !== 'mags' && s.kind !== 'magwall' && s.kind !== 'backbar') return null
+        if (s.kind !== 'wall' && s.kind !== 'shelf' && s.kind !== 'mags' && s.kind !== 'magwall' && s.kind !== 'backbar' && s.kind !== 'lowcase') return null
         const base =
-          s.kind === 'mags' ? mats.mags[Math.round(s.a) & 1] : s.kind === 'magwall' ? mats.old[Math.round(s.b) & 1] : s.kind === 'backbar' ? mats.bottles : (mats.spines[s.genre ?? 'foreign'] ?? mats.spines.foreign)
+          s.kind === 'mags' ? mats.mags[Math.round(s.a) & 1] : s.kind === 'magwall' ? mats.white : s.kind === 'lowcase' ? mats.old[Math.round(s.b) & 1] : s.kind === 'backbar' ? mats.bottles : (mats.spines[s.genre ?? 'foreign'] ?? mats.spines.foreign)
         const m = base.clone()
         m.map = base.map!.clone()
         const len = Math.max(s.ha, s.hb) * 2
@@ -490,26 +644,156 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
         </mesh>
       )
     }
+    const turn = s.to ? Math.atan2(s.to[0] - s.a, s.to[1] - s.b) : 0
     if (s.kind === 'bar')
       return (
         <group key={i} position={[s.a, 0, s.b]}>
-          <mesh position={[0, s.h / 2, 0]} material={mats.darkWood} castShadow>
+          {/* Faces: +x, -x, +y, -y, +z, -z; the room side is built of books. */}
+          <mesh position={[0, s.h / 2, 0]} material={[mats.darkWood, mats.stacked, mats.darkWood, mats.darkWood, mats.darkWood, mats.darkWood]} castShadow>
             <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
           </mesh>
-          <mesh position={[0, s.h + 0.03, 0]} material={mats.wood}>
-            <boxGeometry args={[s.ha * 2 + 0.1, 0.06, s.hb * 2 + 0.16]} />
+          <mesh position={[-0.05, s.h + 0.03, 0]} material={mats.black}>
+            <boxGeometry args={[s.ha * 2 + 0.25, 0.06, s.hb * 2 + 0.1]} />
           </mesh>
-          {/* The espresso machine, and cups and glasses on the counter. */}
-          <mesh position={[-s.ha + 0.6, s.h + 0.28, 0.05]} material={mats.steel}>
-            <boxGeometry args={[0.7, 0.45, 0.45]} />
+          {/* Brown-shaded lamps along the counter, and the espresso machine. */}
+          {Array.from({ length: Math.max(1, Math.floor((s.hb * 2) / 2.6)) }, (_, k) => (
+            <group key={k} position={[0.05, s.h + 0.06, -s.hb + 1.3 + k * 2.6]}>
+              <mesh position={[0, 0.2, 0]} material={mats.steel}>
+                <cylinderGeometry args={[0.015, 0.015, 0.4, 6]} />
+              </mesh>
+              <mesh position={[0, 0.45, 0]} material={mats.shade}>
+                <cylinderGeometry args={[0.1, 0.16, 0.2, 14, 1, true]} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0.1, s.h + 0.28, s.hb - 0.6]} material={mats.steel}>
+            <boxGeometry args={[0.45, 0.45, 0.7]} />
           </mesh>
-          {[0.4, 1.1, 1.9, 2.6].map((x) => (
-            <mesh key={x} position={[-s.ha + 0.6 + x, s.h + 0.1, -0.1]} material={mats.cream}>
-              <cylinderGeometry args={[0.04, 0.035, 0.1, 10]} />
+        </group>
+      )
+    if (s.kind === 'stool')
+      return (
+        <group key={i} position={[s.a, 0, s.b]} rotation-y={turn}>
+          <mesh position={[0, s.h - 0.04, 0]} material={mats.darkWood}>
+            <boxGeometry args={[0.42, 0.08, 0.42]} />
+          </mesh>
+          <mesh position={[0, s.h + 0.35, -0.2]} material={mats.darkWood}>
+            <boxGeometry args={[0.42, 0.7, 0.05]} />
+          </mesh>
+          {[-1, 1].flatMap((x) =>
+            [-1, 1].map((z) => (
+              <mesh key={`${x}${z}`} position={[x * 0.17, (s.h - 0.08) / 2, z * 0.17]} material={mats.darkWood}>
+                <boxGeometry args={[0.04, s.h - 0.08, 0.04]} />
+              </mesh>
+            )),
+          )}
+        </group>
+      )
+    if (s.kind === 'roundtable')
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          <mesh position={[0, s.h - 0.03, 0]} material={mats.walnut} castShadow>
+            <cylinderGeometry args={[s.ha, s.ha, 0.06, 24]} />
+          </mesh>
+          <mesh position={[0, (s.h - 0.06) / 2, 0]} material={mats.darkWood}>
+            <cylinderGeometry args={[0.06, 0.2, s.h - 0.06, 10]} />
+          </mesh>
+        </group>
+      )
+    if (s.kind === 'woodchair')
+      return (
+        <group key={i} position={[s.a, 0, s.b]} rotation-y={turn}>
+          {/* Walnut frame, the back curving round, a grey cushion. */}
+          <mesh position={[0, 0.22, 0]} material={mats.walnut} castShadow>
+            <boxGeometry args={[0.62, 0.3, 0.6]} />
+          </mesh>
+          <mesh position={[0, 0.42, 0.03]} material={mats.grey}>
+            <boxGeometry args={[0.5, 0.12, 0.5]} />
+          </mesh>
+          <mesh position={[0, 0.62, -0.27]} material={mats.walnut}>
+            <boxGeometry args={[0.62, 0.45, 0.06]} />
+          </mesh>
+          {[-1, 1].map((x) => (
+            <mesh key={x} position={[x * 0.3, 0.55, -0.05]} material={mats.walnut}>
+              <boxGeometry args={[0.05, 0.3, 0.48]} />
             </mesh>
           ))}
         </group>
       )
+    if (s.kind === 'sofa')
+      return (
+        <group key={i} position={[s.a, 0, s.b]} rotation-y={turn}>
+          <mesh position={[0, 0.22, 0]} material={mats.red} castShadow>
+            <boxGeometry args={[s.ha * 2, 0.44, s.hb * 2]} />
+          </mesh>
+          <mesh position={[0, 0.58, -s.hb + 0.1]} material={mats.red}>
+            <boxGeometry args={[s.ha * 2, 0.5, 0.2]} />
+          </mesh>
+          {[-1, 1].map((x) => (
+            <mesh key={x} position={[x * (s.ha - 0.08), 0.52, 0]} material={mats.red}>
+              <boxGeometry args={[0.16, 0.3, s.hb * 2]} />
+            </mesh>
+          ))}
+        </group>
+      )
+    if (s.kind === 'booklamp')
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          {Array.from({ length: 7 }, (_, k) => (
+            <mesh key={k} position={[(rand(i + k) - 0.5) * 0.05, 0.04 + k * 0.08, 0]} rotation-y={(rand(i * 3 + k) - 0.5) * 0.3} material={mats.spines[(['art', 'foreign', 'photo', 'fashion', 'design'] as const)[k % 5]]}>
+              <boxGeometry args={[0.46, 0.08, 0.34]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.85, 0]} material={mats.goldLamp}>
+            <boxGeometry args={[0.32, 0.36, 0.32]} />
+          </mesh>
+        </group>
+      )
+    if (s.kind === 'screen')
+      return (
+        <mesh key={i} position={[s.a, s.h / 2 + 0.2, s.b]} material={[mats.black, mats.black, mats.black, mats.black, mats.black, mats.gold]}>
+          <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+        </mesh>
+      )
+    if (s.kind === 'piano')
+      return (
+        <group key={i} position={[s.a, 0, s.b]}>
+          {/* A black grand: the body, its lid propped open, the bench. */}
+          <mesh position={[0, 0.82, 0]} material={mats.gloss} castShadow>
+            <boxGeometry args={[s.ha * 2, 0.3, s.hb * 2]} />
+          </mesh>
+          <mesh position={[-s.ha + 0.05, 1.22, 0]} rotation-z={-0.9} material={mats.gloss}>
+            <boxGeometry args={[0.03, s.ha * 1.6, s.hb * 2]} />
+          </mesh>
+          {[-1, 1].map((z) => (
+            <mesh key={z} position={[0, 0.34, z * (s.hb - 0.15)]} material={mats.gloss}>
+              <cylinderGeometry args={[0.04, 0.04, 0.68, 8]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.25, -s.hb - 0.45]} material={mats.black}>
+            <boxGeometry args={[0.7, 0.5, 0.35]} />
+          </mesh>
+        </group>
+      )
+    if (s.kind === 'pillar')
+      return (
+        <mesh key={i} position={[s.a, s.h / 2, s.b]} material={mats.gloss}>
+          <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+        </mesh>
+      )
+    if (s.kind === 'lowcase') {
+      const m = boxMats[i]!
+      return (
+        <group key={i}>
+          <mesh position={[s.a, s.h / 2, s.b]} material={[m, mats.darkWood, mats.darkWood, mats.darkWood, mats.darkWood, mats.darkWood]}>
+            <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+          </mesh>
+          <mesh position={[s.a - s.ha, s.h + 0.25, s.b]} material={mats.steel}>
+            <boxGeometry args={[0.04, 0.04, s.hb * 2]} />
+          </mesh>
+        </group>
+      )
+    }
     if (s.kind === 'rug')
       return (
         <mesh key={i} position={[s.a, 0.015, s.b]} rotation={[-Math.PI / 2, 0, s.face ?? 0]} receiveShadow>
@@ -584,17 +868,21 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
   return (
     <group>
       <group ref={upstairs} position-y={UP} visible={false}>
-        {/* Anjin's floor, open over the stairwell, with a glass balustrade. */}
+        {/* Anjin's floor, open over the stairwell: rust carpet with a dark
+            wood edge. */}
         <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.01, (stair.b1 + room.b1) / 2]} material={mats.floor} receiveShadow>
           <planeGeometry args={[room.a1 - room.a0, room.b1 - stair.b1]} />
         </mesh>
         <mesh rotation-x={-Math.PI / 2} position={[(hole + room.a1) / 2, 0.01, stair.b1 / 2]} material={mats.floor} receiveShadow>
           <planeGeometry args={[room.a1 - hole, stair.b1]} />
         </mesh>
-        <mesh position={[hole, 0.5, stair.b1 / 2]} material={mats.glass}>
-          <boxGeometry args={[0.04, 1, stair.b1]} />
+        <mesh rotation-x={-Math.PI / 2} position={[(hole + 0.6 + room.a1 - 0.6) / 2, 0.02, (0.6 + room.b1 - 0.6) / 2]} material={mats.carpet} receiveShadow>
+          <planeGeometry args={[room.a1 - hole - 1.2, room.b1 - 1.2]} />
         </mesh>
-        {walls.map(wallMesh)}
+        <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + 0.6 + hole) / 2, 0.02, (stair.b1 + 0.6 + room.b1 - 0.6) / 2]} material={mats.carpet} receiveShadow>
+          <planeGeometry args={[hole - room.a0 - 0.6, room.b1 - stair.b1 - 1.2]} />
+        </mesh>
+        {walls.map((w, k) => (w.glass ? wallMesh(w, k) : <mesh key={k} position={[w.a, WALL_H / 2, w.b]} rotation-y={w.ry} material={mats.plainWhite}><boxGeometry args={[w.len, WALL_H, 0.2]} /></mesh>))}
         {/* Over the door downstairs, glass. */}
         <mesh position={[(plan.door.a0 + plan.door.a1) / 2, WALL_H / 2, room.b0]} material={mats.glass}>
           <boxGeometry args={[plan.door.a1 - plan.door.a0, WALL_H, 0.04]} />

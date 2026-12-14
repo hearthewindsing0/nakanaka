@@ -30,7 +30,7 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp' | 'bar' | 'backbar' | 'magwall' | 'stool' | 'rug'
+  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp' | 'bar' | 'backbar' | 'magwall' | 'stool' | 'rug' | 'lowcase' | 'pillar' | 'roundtable' | 'woodchair' | 'sofa' | 'booklamp' | 'screen' | 'piano'
   /** Which genre's books. */
   genre?: SignKey
   /** Armchairs: which way the sitter faces along a (+1 toward +a). */
@@ -149,56 +149,69 @@ export function tsitePlan(p: InteriorPlace): TSitePlan {
 }
 
 /** Anjin (アンジン): the lounge over the shop, a café by day and a bar at
- *  night. Brown leather armchairs in pairs round low wooden tables, each
- *  with a brown-shaded floor lamp; walls of lit shelves holding old
- *  Japanese magazines (the 1960s and 70s), pulled down and read in the
- *  chairs; a long bar counter at the back with bottles behind it. */
+ *  night, from the shop's own photos: a rust woven carpet; white walls of
+ *  lit black floating shelves holding books and objects; a long straight
+ *  bar whose front is built of stacked books, tall high-backed dark stools
+ *  and brown-shaded lamps along it, bottles behind; round wooden tables
+ *  with wooden armchairs on grey cushions; a sitting area of red leather
+ *  sofas with gold paper lamps standing on stacks of books; a black grand
+ *  piano before a huge gold painted screen; and the stairwell open below a
+ *  skylight, ringed by a rail and a low bookcase of magazines. */
 function anjinPlan(room: TSitePlan['room'], stair: TSitePlan['stair']): TSitePlan['upper'] {
   const boxes: Box[] = []
   const signs: TSitePlan['upper']['signs'] = []
   const W = room.a1 - room.a0
-  // The bar, along the back wall, right of centre.
-  const barA = (room.a0 + room.a1) / 2 + W * 0.12
-  const barHa = Math.min(4, W * 0.2)
-  boxes.push({ kind: 'backbar', a: barA, b: room.b1 - 0.3, ha: barHa + 0.6, hb: 0.25, h: 2.5 })
-  boxes.push({ kind: 'bar', a: barA, b: room.b1 - 1.7, ha: barHa, hb: 0.35, h: 1.05 })
-  for (let k = 0; k < 5; k++) boxes.push({ kind: 'stool', a: barA - barHa + 0.6 + k * ((barHa * 2 - 1.2) / 4), b: room.b1 - 2.45, ha: 0.2, hb: 0.2, h: 0.72 })
-  signs.push(['anjinBar', barA, room.b1 - 1.2])
-  // Magazine walls: the right side wall all along, the left one behind the
-  // stairwell, and the back wall left of the bar.
-  boxes.push({ kind: 'magwall', a: room.a1 - 0.25, b: (0.8 + room.b1 - 0.6) / 2, ha: 0.25, hb: (room.b1 - 1.4) / 2, h: 2.6 })
-  const lb0 = stair.b1 + 1.2
-  if (room.b1 - 0.6 - lb0 > 2) boxes.push({ kind: 'magwall', a: room.a0 + 0.25, b: (lb0 + room.b1 - 0.6) / 2, ha: 0.25, hb: (room.b1 - 0.6 - lb0) / 2, h: 2.6 })
-  const ba1 = barA - barHa - 1.0
-  if (ba1 - (room.a0 + 0.6) > 2) boxes.push({ kind: 'magwall', a: (room.a0 + 0.6 + ba1) / 2, b: room.b1 - 0.25, ha: (ba1 - room.a0 - 0.6) / 2, hb: 0.25, h: 2.6 })
-  signs.push(['anjinMags', room.a1 - 1.2, room.b1 / 2])
-  // Armchairs in twos and threes round low round tables, each group on its
-  // own rug with a floor lamp, set at easy angles rather than in rows.
-  const rand = (n: number) => Math.abs(Math.sin(n * 91.345 + 3.7) * 43758.5453) % 1
-  const a0 = stair.a + stair.w / 2 + 2.6
-  const a1 = room.a1 - 2.4
-  const b1 = room.b1 - 4.8
-  const RUGS = ['#7a2e24', '#8a5a2b', '#3f4a3c', '#5b2f3c', '#6b5a3a']
-  let k = 0
-  for (let b = 2.0; b <= b1; b += 4.0)
-    for (let a = a0 + (Math.round(b) % 2) * 2.2; a <= a1; a += 4.6) {
-      const n = k++
-      const ta = a + (rand(n) - 0.5) * 0.9
-      const tb = b + (rand(n + 7) - 0.5) * 0.8
-      const th = rand(n + 13) * Math.PI * 2
-      const three = rand(n + 21) > 0.6
-      boxes.push({ kind: 'rug', a: ta, b: tb, ha: 1.5, hb: 1.2, h: 0.01, color: RUGS[n % RUGS.length], face: th })
-      boxes.push({ kind: 'lowtable', a: ta, b: tb, ha: 0.35, hb: 0.35, h: 0.45 })
-      const seats = three ? [0, 2.1, 4.2] : [0, 2.6]
-      seats.forEach((d, j) => {
-        const ang = th + d
-        const ca = ta + Math.cos(ang) * 1.0
-        const cb = tb + Math.sin(ang) * 1.0
-        boxes.push({ kind: 'armchair', a: ca, b: cb, ha: 0.42, hb: 0.42, h: 0.85, face: Math.cos(ang) < 0 ? 1 : -1, to: [ta, tb] })
-        if (j === 0) boxes.push({ kind: 'lamp', a: ta + Math.cos(ang - 0.6) * 1.55, b: tb + Math.sin(ang - 0.6) * 1.55, ha: 0.15, hb: 0.15, h: 1.55 })
-      })
+  const D = room.b1 - room.b0
+  // The long bar down the right-hand side, bottles on the wall behind it,
+  // stools on the room side.
+  const barA = room.a1 - 2.4
+  const barB0 = 2.0
+  const barB1 = room.b1 - 2.4
+  boxes.push({ kind: 'backbar', a: room.a1 - 0.25, b: (barB0 + barB1) / 2, ha: 0.25, hb: (barB1 - barB0) / 2 + 0.6, h: 2.5 })
+  boxes.push({ kind: 'bar', a: barA, b: (barB0 + barB1) / 2, ha: 0.4, hb: (barB1 - barB0) / 2, h: 1.1 })
+  for (let b = barB0 + 0.5; b <= barB1 - 0.4; b += 0.8) boxes.push({ kind: 'stool', a: barA - 0.8, b, ha: 0.22, hb: 0.22, h: 0.78, to: [barA, b] })
+  signs.push(['anjinBar', barA - 1.4, barB0 + 1.2])
+  // White shelf walls: the back wall and the left wall behind the stairwell.
+  boxes.push({ kind: 'magwall', a: (room.a0 + room.a1 - 1.2) / 2, b: room.b1 - 0.2, ha: (W - 1.2) / 2, hb: 0.2, h: 2.7 })
+  const lb0 = stair.b1 + 0.4
+  boxes.push({ kind: 'magwall', a: room.a0 + 0.2, b: (lb0 + room.b1 - 0.4) / 2, ha: 0.2, hb: (room.b1 - 0.4 - lb0) / 2, h: 2.7 })
+  signs.push(['anjinMags', room.a0 + 1.4, (lb0 + room.b1) / 2])
+  // Round the stairwell: a low bookcase of magazines along its open side.
+  const hole = stair.a + stair.w / 2 + 0.1
+  boxes.push({ kind: 'lowcase', a: hole + 0.2, b: (stair.b0 + stair.b1) / 2, ha: 0.2, hb: (stair.b1 - stair.b0) / 2, h: 0.8 })
+  boxes.push({ kind: 'pillar', a: hole + 0.25, b: stair.b1 + 0.25, ha: 0.25, hb: 0.25, h: 3 })
+  // Round wooden tables with wooden armchairs, in the front half.
+  const x0 = hole + 2.2
+  const x1 = barA - 2.6
+  let n = 0
+  for (let b = 2.2; b <= D * 0.5; b += 3.2)
+    for (let a = x0 + (n % 2) * 0.8; a <= x1; a += 3.4) {
+      const k = n++
+      boxes.push({ kind: 'roundtable', a, b, ha: 0.45, hb: 0.45, h: 0.72 })
+      const seats = k % 3 === 2 ? 2 : 3
+      for (let j = 0; j < seats; j++) {
+        const ang = (k * 0.7 + (j * Math.PI * 2) / seats) % (Math.PI * 2)
+        boxes.push({ kind: 'woodchair', a: a + Math.cos(ang) * 0.95, b: b + Math.sin(ang) * 0.95, ha: 0.35, hb: 0.35, h: 0.8, to: [a, b] })
+      }
     }
-  signs.push(['anjinWelcome', stair.a + 1.6, stair.b1 + 0.6])
+  // The red leather sofas, back left: two facing pairs round low tables,
+  // gold lamps on stacks of books beside them.
+  const sb = D * 0.5 + 2.2
+  const sa0 = hole + 1.6
+  for (let k = 0; k < 2; k++) {
+    const a = sa0 + 1.4 + k * 4.2
+    if (a + 1.6 > x1 + 1) break
+    const b = sb + 1.6
+    boxes.push({ kind: 'lowtable', a, b, ha: 0.55, hb: 0.4, h: 0.42 })
+    boxes.push({ kind: 'sofa', a, b: b - 1.1, ha: 0.95, hb: 0.42, h: 0.8, to: [a, b] })
+    boxes.push({ kind: 'sofa', a, b: b + 1.1, ha: 0.95, hb: 0.42, h: 0.8, to: [a, b] })
+    boxes.push({ kind: 'booklamp', a: a + 1.35, b: b - 1.1, ha: 0.25, hb: 0.25, h: 0.6 })
+  }
+  // The grand piano and the gold screen behind it, at the back.
+  const pa = Math.min(x1 - 0.5, sa0 + 9.2)
+  boxes.push({ kind: 'screen', a: pa, b: room.b1 - 0.7, ha: 2.6, hb: 0.08, h: 2.2 })
+  boxes.push({ kind: 'piano', a: pa - 0.6, b: room.b1 - 2.4, ha: 0.75, hb: 0.95, h: 1.0 })
+  signs.push(['anjinWelcome', hole + 1.4, stair.b1 + 1.0])
   return { boxes, signs }
 }
 
@@ -253,7 +266,7 @@ export function tsiteLayout(p: InteriorPlace): InteriorLayout {
     // Armchairs stay walkable (people sit in them); the rest is solid.
     blocks: [
       ...plan.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stairs').map(box(z)),
-      ...upper.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stool' && s.kind !== 'rug').map(box(zu)),
+      ...upper.boxes.filter((s) => s.kind !== 'woodchair' && s.kind !== 'stool' && s.kind !== 'sofa' && s.kind !== 'booklamp').map(box(zu)),
     ],
     signs: [...plan.signs.map((sg) => [sg, z] as const), ...upper.signs.map((sg) => [sg, zu] as const)].map(([[key, a, b], zz]) => {
       const [x, y] = toMap(p, a, b)

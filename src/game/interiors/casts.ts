@@ -525,35 +525,57 @@ function tsite(it: Interior, now: Date): Figure[] {
   return [...down, ...anjin(it, now, plan, toMap)]
 }
 
-/** Anjin, upstairs: a barista by day (a bartender after 18:00, two when
- *  busy), people sunk in the armchairs with magazines or a drink, a couple
- *  at the bar. */
+/** Anjin, upstairs (11:00 to 22:00): a barista by day, a bartender from
+ *  18:00 (two when busy), people in the wooden armchairs and the red sofas
+ *  with a book or a drink, others along the bar, and a pianist at night. */
 function anjin(it: Interior, now: Date, plan: ReturnType<typeof tsitePlan>, toMap: (a: number, b: number) => [number, number]): Figure[] {
   const t = shopTime(now)
   if (t === 'closed') return []
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', hourCycle: 'h23' }).format(now))
-  const night = hour >= 18 || hour < 2
+  // Anjin keeps its own hours: 11:00 to 22:00, a bar from 18:00.
+  if (hour < 11 || hour >= 22) return []
+  const night = hour >= 18
   const { boxes } = plan.upper
   const bar = boxes.find((b) => b.kind === 'bar')
   const black = (id: string, female: boolean) => uniform(id, night ? '#1d1d1f' : '#e9e4d8', female, '#3a2a1f')
   const spots: (Spot & { sit?: boolean })[] = []
   if (bar) {
-    spots.push({ key: 'anjin-staff', at: [bar.a - bar.ha / 3, bar.b + 0.8], to: [bar.a - bar.ha / 3, bar.b], role: 'anjinStaff', female: !night, look: black })
-    if (t === 'busy') spots.push({ key: 'anjin-staff-2', at: [bar.a + bar.ha / 2, bar.b + 0.8], to: [bar.a + bar.ha / 2, bar.b], role: 'anjinStaff', female: night, look: black })
+    // Behind the long bar (it runs along b; the room is toward -a).
+    const behind = bar.a + bar.ha + 0.5
+    spots.push({ key: 'anjin-staff', at: [behind, bar.b - bar.hb / 3], to: [bar.a, bar.b - bar.hb / 3], role: 'anjinStaff', female: !night, look: black })
+    if (t === 'busy') spots.push({ key: 'anjin-staff-2', at: [behind, bar.b + bar.hb / 3], to: [bar.a, bar.b + bar.hb / 3], role: 'anjinStaff', female: night, look: black })
     const stools = boxes.filter((b) => b.kind === 'stool')
-    for (const [k, i] of (night ? [[0, 1], [1, 2]] : [[0, 3]]) as [number, number][]) {
+    const taken = night ? [1, 2, 5, 9, 10] : [3, 7]
+    taken.forEach((i, k) => {
       const st = stools[i]
-      if (st) spots.push({ key: `anjin-bar-${k}`, at: [st.a, st.b], to: [st.a, bar.b], role: 'anjinGuest', female: k === 0, group: night ? 'date' : undefined, sit: true })
-    }
+      if (st) spots.push({ key: `anjin-bar-${k}`, at: [st.a, st.b], to: st.to ?? [bar.a, st.b], role: 'anjinGuest', female: k % 2 === 0, group: night && k < 2 ? 'date' : undefined, sit: true })
+    })
   }
-  // Armchairs: one in three taken, more when busy.
-  const chairs = boxes.filter((b) => b.kind === 'armchair')
+  // Wooden armchairs round the tables: a few taken by day, more at night.
+  const chairs = boxes.filter((b) => b.kind === 'woodchair')
   const every = t === 'busy' ? 2 : 3
   chairs.forEach((c, k) => {
     if (k % every) return
-    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: c.to ?? [c.a + (c.face ?? 1), c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
+    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: c.to ?? [c.a + 1, c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
   })
-  return place(it, spots, toMap, it.z + UP).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
+  // People sunk into the red sofas.
+  boxes
+    .filter((b) => b.kind === 'sofa')
+    .forEach((c, k) => {
+      if (k % 2 && t !== 'busy') return
+      for (const [j, off] of [-0.45, 0.45].entries()) {
+        if (j && !night) continue
+        spots.push({ key: `anjin-sofa-${k}-${j}`, at: [c.a + off, c.b], to: c.to ?? [c.a, c.b + 1], role: 'anjinGuest', female: (k + j) % 2 === 0, group: j ? `sofa-${k}` : undefined, sit: true })
+      }
+    })
+  // At night someone plays the grand piano.
+  const piano = boxes.find((b) => b.kind === 'piano')
+  if (piano && night)
+    spots.push({ key: 'anjin-pianist', at: [piano.a, piano.b - piano.hb - 0.45], to: [piano.a, piano.b], role: 'anjinStaff', female: true, look: black, job: 'pianist at Anjin, the lounge above Daikanyama Tsutaya Books, playing jazz standards on the grand piano in the evening; friendly between songs', sit: true })
+  return place(it, spots, toMap, it.z + UP).map((f) => {
+    const s = spots.find((x) => x.key === f.key)
+    return { ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.job ? { job: s.job } : {}) }
+  })
 }
 
 /** The people in a place, by its id. */

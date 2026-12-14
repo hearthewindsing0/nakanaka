@@ -1001,13 +1001,14 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     knows: ['EDM and house tracks of the mid-2010s', 'the club’s sound system and LED ceiling'],
   },
   anjinStaff: {
-    job: 'staff at Anjin (アンジン), the lounge on the 2nd floor of Building 2 of Daikanyama Tsutaya Books (T-Site): a café by day and a bar at night, brown leather armchairs, warm lamps, walls of old Japanese magazines from the 1960s and 70s that guests may read. Calm, polite, unhurried',
+    job: 'staff at Anjin (アンジン), the lounge on the 2nd floor of Building 2 of Daikanyama Tsutaya Books (T-Site): a café by day and a bar at night, a long bar faced with stacked books, wooden armchairs and red leather sofas, a grand piano before a gold painted screen, white walls of lit shelves with books and old Japanese magazines guests may read. Calm, polite, unhurried',
     bank: ANJIN_STAFF,
     topics: ['coffee and drinks', 'the old magazines', 'Daikanyama'],
     knows: [
+      'hours 11:00 to 22:00; a bar from about 18:00, with a pianist some evenings',
       'the menu: blend coffee ¥900, café latte ¥1,000, cake ¥800, glass of wine from ¥1,200, highball ¥1,000, cocktails from ¥1,400 (approximate)',
       'order and pay at the counter; sit anywhere',
-      'the magazines on the walls are free to read in the lounge (not for sale)',
+      'the books on the white shelves and the old magazines round the stairwell are free to read in the lounge (not for sale)',
       'the restroom is downstairs at the back of the 1st floor',
       'the bookstore below: art, design, architecture, photo and fashion books',
     ],
