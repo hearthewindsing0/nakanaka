@@ -46,9 +46,11 @@ for (const P of PLACES) {
   const inn = (a, b, y = 0) => [door.x + a * ux - b * uy, door.y + a * uy + b * ux, door.z + y].map((v) => v.toFixed(2)).join(',')
   const out = (a, d) => [door.x + a * ux + uy * d, door.y + a * uy - ux * d].map((v) => v.toFixed(1)).join(',')
   const yawFrom = (oa, ob) => Math.round((Math.atan2(oa * ux - ob * uy, oa * uy + ob * ux) * 180) / Math.PI)
+  const R = door.room ?? { a0: -5, a1: 5, depth: 10 }
+  const num = (v) => (typeof v === 'string' ? Function('a0', 'a1', 'D', `return ${v}`)(R.a0, R.a1, R.depth) : v)
   for (const s of P.shots) {
     if (s.only && s.only !== SET) continue
-    const at = s.outside ? out(s.a, s.d) : inn(s.a, s.b, s.y ?? 0)
+    const at = s.outside ? out(num(s.a), s.d) : inn(num(s.a), num(s.b), s.y ?? 0)
     await go(`${area}&at=${at}&time=${s.time ?? '19:30'}&day=${s.day ?? 'fri'}&dist=${s.dist ?? 10}&yaw=${yawFrom(s.oa ?? 0, s.ob ?? -1)}${s.q ?? ''}`, s.wait ?? 40000)
     await shot(`${P.id}-${s.name}`)
   }

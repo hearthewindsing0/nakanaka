@@ -4,14 +4,22 @@ import type { Interior } from '../interior'
 import type { GameMap, MapTile } from '../map'
 import type { Focus } from '../World'
 import { GonpachiFront, GonpachiRoom } from './Gonpachi3D'
+import { IchiranFront, IchiranRoom } from './Ichiran3D'
+import { KonbiniFront, KonbiniRoom } from './Konbini3D'
+import { RoasteryFront, RoasteryRoom } from './Roastery3D'
+import { YokochoFront, YokochoRoom } from './Yokocho3D'
 
 type FrontProps = { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }
 
 const ROOMS: Record<string, (p: { it: Interior }) => React.JSX.Element> = {
   gonpachi: GonpachiRoom,
+  ichiran: IchiranRoom,
+  konbini: KonbiniRoom,
+  roastery: RoasteryRoom,
+  yokocho: YokochoRoom,
 }
 
-const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront]
+const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront]
 
 export const hasRoom = (id: string) => id in ROOMS
 

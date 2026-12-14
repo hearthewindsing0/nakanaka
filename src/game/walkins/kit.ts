@@ -65,6 +65,9 @@ export interface DoorOpts {
   /** Prefer the open wall facing the widest road near it (a main street)
    *  over the one nearest the pin. */
   mainStreet?: boolean
+  /** Or the open wall that faces most this way (map x, y), e.g. toward a
+   *  river. */
+  facing?: [number, number]
 }
 
 export interface Front {
@@ -93,7 +96,9 @@ export function frontOf(map: GameMap, host: Host, o: DoorOpts): Front | null {
   const dist = (w: OpenWall) => segDist(pin[0], pin[1], w.l[0], w.l[1], w.r[0], w.r[1])
   const long = walls.filter((w) => w.len >= (o.minLen ?? 5))
   const pool = long.length ? long : walls
-  const wall = o.mainStreet
+  const wall = o.facing
+    ? pool.reduce((a, w) => (w.n[0] * o.facing![0] + w.n[1] * o.facing![1] > a.n[0] * o.facing![0] + a.n[1] * o.facing![1] ? w : a))
+    : o.mainStreet
     ? pool.reduce((a, w) => {
         const ra = roadIn(tile, a)
         const rw = roadIn(tile, w)

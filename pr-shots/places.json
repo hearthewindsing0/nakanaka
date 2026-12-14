@@ -10,46 +10,195 @@
    {
     "name": "front-evening",
     "outside": true,
-    "a": 0,
-    "d": 7,
-    "dist": 16,
-    "oa": 0.3,
+    "a": 0.5,
+    "d": 3.5,
+    "dist": 11,
+    "oa": 0.6,
     "ob": -1
    },
    {
     "name": "hall-dinner",
     "a": 0,
-    "b": 6,
-    "dist": 14,
-    "oa": 0,
+    "b": 5,
+    "dist": 13,
+    "oa": 0.2,
     "ob": -1
    },
    {
-    "name": "kitchen-grill",
+    "name": "grill",
     "a": 0,
-    "b": 11,
-    "dist": 7,
+    "b": "D-3.6",
+    "dist": 6,
     "oa": 0.3,
     "ob": -1
    },
    {
     "name": "balcony",
     "a": 0,
-    "b": 15,
+    "b": "D-1.1",
     "y": 3.4,
-    "dist": 12,
-    "oa": 0.2,
+    "dist": 9,
+    "oa": 0.3,
     "ob": -1,
     "only": "desktop"
+   }
+  ]
+ },
+ {
+  "id": "ichiran",
+  "area": "roppongi",
+  "near": [
+   1062,
+   826
+  ],
+  "shots": [
+   {
+    "name": "front",
+    "outside": true,
+    "a": 0,
+    "d": 3,
+    "dist": 11,
+    "oa": 0.5,
+    "ob": -1
    },
    {
-    "name": "lunch",
+    "name": "ticket-machine",
     "a": 0,
-    "b": 6,
-    "dist": 14,
-    "oa": 0,
+    "b": 1.6,
+    "y": 3.2,
+    "dist": 7,
+    "oa": 0.4,
+    "ob": -1
+   },
+   {
+    "name": "booths",
+    "a": "(a0+a1)/2+((a1-a0)/2-0.6)",
+    "b": "D/2",
+    "y": 3.2,
+    "dist": 7,
+    "oa": 1,
+    "ob": -0.4,
+    "time": "12:30"
+   }
+  ]
+ },
+ {
+  "id": "konbini",
+  "area": "roppongi",
+  "near": [
+   1150,
+   1076
+  ],
+  "shots": [
+   {
+    "name": "front-night",
+    "outside": true,
+    "a": 0,
+    "d": 3,
+    "dist": 11,
+    "oa": 0.4,
     "ob": -1,
-    "time": "12:30",
+    "time": "22:30"
+   },
+   {
+    "name": "inside",
+    "a": 0,
+    "b": 1.5,
+    "dist": 10,
+    "oa": 0.2,
+    "ob": -1,
+    "time": "12:15"
+   },
+   {
+    "name": "register",
+    "a": "a1-2.4",
+    "b": 3.5,
+    "dist": 5,
+    "oa": -1,
+    "ob": -0.3,
+    "time": "12:15",
+    "only": "desktop"
+   }
+  ]
+ },
+ {
+  "id": "roastery",
+  "area": "ebisu",
+  "near": [
+   312,
+   352
+  ],
+  "time": "15:00",
+  "shots": [
+   {
+    "name": "front",
+    "outside": true,
+    "a": 0,
+    "d": 5,
+    "dist": 16,
+    "oa": 0.4,
+    "ob": -1,
+    "time": "17:30"
+   },
+   {
+    "name": "cask-and-bar",
+    "a": 0,
+    "b": 3,
+    "dist": 14,
+    "oa": 0.2,
+    "ob": -1,
+    "time": "15:00"
+   },
+   {
+    "name": "roaster",
+    "a": 0,
+    "b": "D*0.4",
+    "dist": 8,
+    "oa": -0.6,
+    "ob": -1,
+    "time": "15:00",
+    "only": "desktop"
+   }
+  ]
+ },
+ {
+  "id": "yokocho",
+  "area": "ebisu",
+  "near": [
+   1524,
+   1510
+  ],
+  "shots": [
+   {
+    "name": "front",
+    "outside": true,
+    "a": 0,
+    "d": 3,
+    "dist": 10,
+    "oa": 0.4,
+    "ob": -1,
+    "time": "21:00",
+    "day": "fri"
+   },
+   {
+    "name": "alley-packed",
+    "a": 0,
+    "b": "D*0.38+1.5",
+    "dist": 9,
+    "oa": 0.5,
+    "ob": -1,
+    "time": "21:00",
+    "day": "fri"
+   },
+   {
+    "name": "counters",
+    "a": "a0+4",
+    "b": "D*0.38+1.5",
+    "dist": 6,
+    "oa": 1,
+    "ob": -0.6,
+    "time": "21:00",
+    "day": "fri",
     "only": "desktop"
    }
   ]

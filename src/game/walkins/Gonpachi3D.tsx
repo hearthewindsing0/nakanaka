@@ -10,7 +10,7 @@ import type { GameMap, MapTile } from '../map'
 import type { Focus } from '../World'
 import { GONPACHI, HALL_H, UP, gonpachiFront, gonpachiPlan } from './gonpachi'
 import type { Front } from './kit'
-import { Blk, Floor, GOTHIC, MINCHO, Plaques, RoomWalls, lanternTex, noise, norenTex, paint, planks, useFront, useMats, useTextures, type FrontKit } from './Kit3D'
+import { Blk, Floor, GOTHIC, MINCHO, Plaques, RoomWalls, Wall, lanternTex, noise, norenTex, paint, planks, useFront, useMats, useTextures, type FrontKit } from './Kit3D'
 
 const TIMBER = '#2b1d14'
 const PLASTER = '#ece6d8'
@@ -235,7 +235,9 @@ export function GonpachiRoom({ it }: { it: Interior }) {
   return (
     <group>
       <Floor r={room} tex={tex.stone} per={2.6} />
-      <RoomWalls r={room} h={HALL_H} door={plan.door} tex={tex.wall} per={3} />
+      {/* Cut away: walls stop at the balcony, so the camera sees in; the
+          balcony has its own low outer wall. */}
+      <RoomWalls r={room} h={2.7} door={plan.door} tex={tex.wall} per={3} />
       {/* The balcony decks: plank floors on beams, a dark underside. */}
       {plan.floors
         .filter((f) => f.y > 0)
@@ -244,19 +246,19 @@ export function GonpachiRoom({ it }: { it: Interior }) {
             <mesh position={[(f.a0 + f.a1) / 2, f.y - 0.12, (f.b0 + f.b1) / 2]} material={mats.wood} receiveShadow castShadow>
               <boxGeometry args={[f.a1 - f.a0, 0.24, f.b1 - f.b0]} />
             </mesh>
+            {/* The deck's outer wall, waist high (a cutaway). */}
+            {f.a1 >= room.a1 - 0.01 && <Wall a0={room.a1} b0={f.b0} a1={room.a1} b1={f.b1} h={1.1} y={f.y} tex={tex.wall} per={3} />}
+            {f.a0 <= room.a0 + 0.01 && <Wall a0={room.a0} b0={f.b0} a1={room.a0} b1={f.b1} h={1.1} y={f.y} tex={tex.wall} per={3} />}
+            {f.b1 >= D - 0.01 && <Wall a0={f.a0} b0={D} a1={f.a1} b1={D} h={1.1} y={f.y} tex={tex.wall} per={3} />}
           </group>
         ))}
       {/* Posts holding the balcony up, at its inner edge. */}
       {[-1, 1].flatMap((s) =>
         Array.from({ length: Math.max(2, Math.floor((D - 2.5) / 3)) }, (_, i) => {
           const b = 2.2 + i * 3
-          return b < D - 0.5 ? <Blk key={`${s}-${i}`} a={railA(s)} b={b} ha={0.13} hb={0.13} h={HALL_H} mat={mats.timber} /> : null
+          return b < D - 0.5 ? <Blk key={`${s}-${i}`} a={railA(s)} b={b} ha={0.13} hb={0.13} h={UP + 1.0} mat={mats.timber} /> : null
         }),
       )}
-      {/* Beams across the hall under the roof. */}
-      {Array.from({ length: Math.floor(D / 3) }, (_, i) => (
-        <Blk key={`beam-${i}`} a={mid} b={1.5 + i * 3} ha={W / 2} hb={0.14} h={0.32} y={HALL_H - 0.6} mat={mats.timber} cast={false} />
-      ))}
       {plan.boxes.map((s, i) => {
         const y = s.y ?? 0
         switch (s.kind) {
