@@ -132,7 +132,9 @@
       "floors": "1F, red door under the striped awning on the backstreet near Midtown",
       "inside": "High counter with ten stools facing the black riveted steel wood-fired oven, kitchen bench with a lever espresso machine and marble for the dough, glass topping case, hand-written menu, two tables for four, window ledge. Pizzaiolo and counter staff; office lunch rush 12:00–13:20 and full again 19:00–21:00; the chef alone before and between services; shut Mondays.",
       "code": "src/game/landmarks/Freys.tsx + src/game/interiors/freys.ts",
-      "status": "pr"
+      "start": "1220.48,785.69,14.37",
+      "status": "pr",
+      "pr": 134
     },
     {
       "id": "tsite",
