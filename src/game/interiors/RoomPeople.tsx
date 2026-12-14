@@ -36,7 +36,7 @@ const yaw = (x: number, y: number) => Math.atan2(x, y)
 
 /** Draws `figures` and makes them talkable, under the streetLive key `src`.
  *  Whoever you're talking to turns to you, then back. */
-export function RoomPeople({ src, figures, focus }: { src: string; figures: Figure[]; focus: React.RefObject<Focus> }) {
+export function RoomPeople({ src, figures, focus, show }: { src: string; figures: Figure[]; focus: React.RefObject<Focus>; show?: (z: number, you: number) => boolean }) {
   useEffect(() => {
     const list = figures.map((f) => {
       const id = `${src}:${f.key}`
@@ -58,7 +58,8 @@ export function RoomPeople({ src, figures, focus }: { src: string; figures: Figu
       const g = refs.current[i]
       if (!g) return
       // Hidden on floors above you, like the station floors.
-      g.visible = f.z <= (p.z ?? 0) + 1.2
+      // (Or as the place says: Feria shows only the floor you're on.)
+      g.visible = show ? show(f.z, p.z ?? 0) : f.z <= (p.z ?? 0) + 1.2
       const talking = lifeLive.paused.has(`${src}:${f.key}`)
       // Dancers bob on the beat (128 bpm) and sway, each a little off.
       const groove = f.dance && !talking

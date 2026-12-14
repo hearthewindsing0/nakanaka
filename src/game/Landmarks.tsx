@@ -4,6 +4,9 @@ import { BrewDog } from './landmarks/BrewDog'
 import { Freys } from './landmarks/Freys'
 import { Wan } from './landmarks/Wan'
 import { Color } from './landmarks/Color'
+import { Feria } from './landmarks/Feria'
+import { Shamrock } from './landmarks/Shamrock'
+import { R2 } from './landmarks/R2'
 import { DonQuijote } from './landmarks/DonQuijote'
 import { EbisuStatue } from './landmarks/EbisuStatue'
 import { Maman } from './landmarks/Maman'
@@ -36,6 +39,9 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <Freys {...props} />
       <Wan {...props} />
       <Color {...props} />
+      <Feria {...props} />
+      <Shamrock {...props} />
+      <R2 {...props} />
       <TSite {...props} />
       <Afuri {...props} />
       <WalkInFronts {...props} />
