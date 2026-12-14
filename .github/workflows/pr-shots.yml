@@ -1,0 +1,27 @@
+# One-off: bundle Roppongi game data for local work on the Feria walk-ins. Removed before review.
+name: PR shots
+on:
+  push:
+    branches: [claude/project-thread-hii580]
+    paths: [.github/workflows/pr-shots.yml]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/data.mjs pull tiles dict life sources trains sounds
+      - name: Bundle
+        run: |
+          tar -I 'zstd -19 -T0' -cf /tmp/roppongi-data.tar.zst public/tiles public/dict public/life public/trains public/sounds data/life data/roppongi.* 2>&1 | tail -3
+          ls -la /tmp/roppongi-data.tar.zst
+          du -sh public/* data | sort -h | tail
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete tmp-hii580-data -y --cleanup-tag || true
+          gh release create tmp-hii580-data /tmp/roppongi-data.tar.zst --prerelease --target ${{ github.sha }} -t "tmp data (delete me)" -n "Temporary data bundle for a Claude thread; deleted after."
