@@ -1,0 +1,57 @@
+[
+ {
+  "id": "gonpachi",
+  "area": "roppongi",
+  "near": [
+   238,
+   862
+  ],
+  "shots": [
+   {
+    "name": "front-evening",
+    "outside": true,
+    "a": 0,
+    "d": 7,
+    "dist": 16,
+    "oa": 0.3,
+    "ob": -1
+   },
+   {
+    "name": "hall-dinner",
+    "a": 0,
+    "b": 6,
+    "dist": 14,
+    "oa": 0,
+    "ob": -1
+   },
+   {
+    "name": "kitchen-grill",
+    "a": 0,
+    "b": 11,
+    "dist": 7,
+    "oa": 0.3,
+    "ob": -1
+   },
+   {
+    "name": "balcony",
+    "a": 0,
+    "b": 15,
+    "y": 3.4,
+    "dist": 12,
+    "oa": 0.2,
+    "ob": -1,
+    "only": "desktop"
+   },
+   {
+    "name": "lunch",
+    "a": 0,
+    "b": 6,
+    "dist": 14,
+    "oa": 0,
+    "ob": -1,
+    "time": "12:30",
+    "only": "desktop"
+   }
+  ]
+ }
+]
