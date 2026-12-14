@@ -13,6 +13,9 @@ import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
+import { feriaLayout, FERIA } from './interiors/feria'
+import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
+import { r2Layout, R2 } from './interiors/r2'
 import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { hardrockLayout, HARDROCK } from './interiors/hardrock'
@@ -99,6 +102,9 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   ujs: { layout: ujsLayout, info: UJS },
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
+  feria: { layout: feriaLayout, info: FERIA },
+  shamrock: { layout: shamrockLayout, info: SHAMROCK },
+  r2: { layout: r2Layout, info: R2 },
   tsite: { layout: tsiteLayout, info: TSITE },
   afuri: { layout: afuriLayout, info: AFURI },
   hardrock: { layout: hardrockLayout, info: HARDROCK },

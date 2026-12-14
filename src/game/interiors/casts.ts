@@ -16,6 +16,9 @@ import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
 import { colorCrowd, colorMode, colorPlan } from './color'
+import { feriaCrowd, feriaPlan, feriaTime, levelY } from './feria'
+import { shamrockPlan, shamrockTime } from './shamrock'
+import { r2Dj, r2Plan, r2Time } from './r2'
 import { FLOOR_H, FREE_SEAT, schoolTime, ujsPlan } from './ujs'
 import { CLUB_LEVEL, FLOOR_H as CLUB_FLOOR_H, clubTime, kamasutraPlan } from './kamasutra'
 import { lessonOf, slowFor, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
@@ -480,6 +483,271 @@ function brewdog(it: Interior, now: Date): Figure[] {
   return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
+/** Feria: who's on each floor (heights by level). Before 18:00 nobody.
+ *  18:00 to 21:00: dinner in the 1F brasserie (host, waiter, the wine
+ *  bar), the first drinks up on the 4F terrace, B1's bartender setting
+ *  up. From 21:00 the club (feriaCrowd): the doorman and reception
+ *  inside the street door; B1's DJ, bartender and the banquette; the 2F
+ *  studio's DJ, a floor that fills toward 1:00 to 3:00 and, at peak, an MC
+ *  on the little stage; bottle service in the 3F Crystal Lounge; the 4F
+ *  terrace round the statues and the black glass bar. */
+function feria(it: Interior, now: Date): Figure[] {
+  const when = feriaTime(now)
+  if (when === 'closed') return []
+  const plan = feriaPlan(it.place)
+  const toMap = placeFrame(it.place)
+  const { room, boxes, seats } = plan
+  const c = feriaCrowd(now)
+  const rnd = seeded(hashId(`feria:${when}:${c}`))
+  const J = (what: string, floor: string) => `${what} at FERIA TOKYO (フェリア), a five-floor restaurant, lounge and club at 7-13-7 Roppongi, a block from Tokyo Midtown, with a vertical garden on its front (it's the mid-2010s). You work on ${floor}`
+  const black = (id: string, female: boolean) => ({ ...uniform(id, '#121214', female, '#121214'), pants: '#121214' })
+  const whiteShirt = (id: string, female: boolean) => uniform(id, '#f2f0ea', female, '#1b1b1f')
+  const PARTY = ['#0d0d10', '#0d0d10', '#f4f4f6', '#b0124f', '#e8b04a', '#7e22ce', '#dc2626', '#111827', '#1d4ed8', '#c0c4cc']
+  const dressUp = (key: string, female: boolean): Pick<FeriaSpot, 'dress' | 'glam'> => {
+    const h = hashId(`feria:${key}:out`)
+    const top = PARTY[h % PARTY.length]
+    if (female) return { dress: { outfit: h % 3 === 0 ? 'skirt' : 'dress', top, bottom: h % 3 === 0 ? '#0d0d10' : top, hat: 'none', glasses: 'none', backpack: false }, glam: h % 2 === 0 }
+    return { dress: { outfit: (['shirt', 'jacket', 'shirt', 'tee'] as const)[(h >> 2) % 4], top, bottom: (h >> 4) % 3 ? '#15161a' : '#2b3a55', hat: 'none', backpack: false, glasses: (h >> 6) % 7 ? 'none' : 'square' } }
+  }
+  const partyLook = (id: string, female: boolean): Look => {
+    const l = guestLook(id, female)
+    return { ...l, backpack: false, hair: l.hair === '#b8b2a8' ? '#2a211c' : l.hair }
+  }
+  const byLevel = new Map<number, FeriaSpot[]>()
+  const add = (level: number, s: FeriaSpot) => {
+    if (!byLevel.has(level)) byLevel.set(level, [])
+    byLevel.get(level)!.push(s)
+  }
+  const guest = (level: number, s: Omit<FeriaSpot, 'role' | 'look'>, dressed = when === 'club') => add(level, { ...s, role: 'feriaGuest', look: partyLook, ...(dressed ? dressUp(s.key, s.female) : {}) })
+  const staff = (level: number, s: Omit<FeriaSpot, 'role'>) => add(level, { ...s, role: 'feriaStaff' })
+  const barOf = (L: number) => boxes.find((b) => b.level === L && b.kind === 'bar')!
+  const seatsOf = (L: number, zone?: string) => seats.filter((s) => s.level === L && (!zone || s.zone === zone))
+  const sit = (L: number, list: typeof seats, n: number, prefix: string, female = (i: number) => i % 2 === 0) =>
+    list.slice(0, n).forEach((s, i) => guest(L, { key: `${prefix}-${i}`, at: s.at, to: s.to, female: female(i), group: `${prefix}-${Math.floor(i / 2)}`, sit: true }))
+  /** People along a bar's customer side: n of them. */
+  const atBar = (L: number, n: number, prefix: string) => {
+    const bar = barOf(L)
+    for (let i = 0; i < n; i++) {
+      if (L === 3) {
+        const a = bar.a - bar.ha + 0.5 + (i * (bar.ha * 2 - 1)) / Math.max(1, n - 1)
+        guest(L, { key: `${prefix}-${i}`, at: [a, bar.b - bar.hb - 1.05], to: [a, bar.b], female: i % 2 === 1, group: `${prefix}-${Math.floor(i / 2)}` })
+      } else {
+        const b = bar.b - bar.hb + 0.5 + (i * (bar.hb * 2 - 1)) / Math.max(1, n - 1)
+        guest(L, { key: `${prefix}-${i}`, at: [bar.a - bar.ha - 1.05, b], to: [bar.a, b], female: i % 2 === 1, group: `${prefix}-${Math.floor(i / 2)}` })
+      }
+    }
+  }
+  const bartender = (L: number, i: number, n: number, floor: string, female: boolean) => {
+    const bar = barOf(L)
+    if (L === 3) {
+      const a = bar.a - bar.ha + ((i + 0.5) * bar.ha * 2) / n
+      staff(L, { key: `bartender-${L}-${i}`, at: [a, bar.b + bar.hb + 0.5], to: [a, 0], female, look: black, job: J('a bartender at the black glass bar of the rooftop terrace (cocktails ¥1,000–1,500, champagne by the glass ¥1,800)', floor) })
+    } else {
+      const b = bar.b - bar.hb + ((i + 0.5) * bar.hb * 2) / n
+      staff(L, { key: `bartender-${L}-${i}`, at: [bar.a + bar.ha + 0.5, b], to: [room.a0, b], female, look: L === 0 ? whiteShirt : black, job: J(L === 0 ? 'the bartender at the brasserie’s wine bar' : 'a bartender (cocktails ¥1,000–1,500)', floor) })
+    }
+  }
+  const podium = boxes.find((b) => b.kind === 'podium')!
+  // 1F: the brasserie.
+  if (when === 'dinner') {
+    staff(0, { key: 'host', at: [podium.a, podium.b + 0.55], to: [0, 0], female: true, look: black, job: J('the host at the brasserie, who seats diners', 'the 1F brasserie (California-style food)') })
+    staff(0, { key: 'waiter', at: [room.a0 + 2.5, 2.2], to: [room.a0 + 1.6, 1.2], female: false, look: whiteShirt, job: J('a waiter in the brasserie (California-style food: California rolls, avocado and salmon tartare, wagyu burgers, seafood linguine)', 'the 1F brasserie') })
+    bartender(0, 0, 1, 'the 1F brasserie', false)
+    sit(0, seatsOf(0, 'dining'), 6, 'diner', (i) => i % 3 !== 2)
+    sit(0, seatsOf(0, 'banquette'), 1, 'banquette')
+  } else {
+    staff(0, { key: 'doorman', at: [-1.0, 1.1], to: [0, -2], female: false, look: (id, f) => ({ ...black(id, f), height: 1.08 }), role: 'feriaStaff', job: J('the doorman: you check photo ID (20 and over) and turn away shorts and sandals, big, calm and firm, few words', 'the street door') } as FeriaSpot)
+    staff(0, { key: 'reception', at: [podium.a, podium.b + 0.55], to: [0, 0], female: true, look: black, job: J('the woman at reception (受付) who takes the cover charge (around ¥3,000 for men, less for women, a drink included, depending on the event) and says which floor has what', 'the 1F entrance') })
+    bartender(0, 0, 1, 'the 1F bar', false)
+    sit(0, seatsOf(0, 'banquette'), c >= 0.5 ? 3 : 2, 'banquette')
+    if (c >= 0.5) atBar(0, 2, 'wine')
+  }
+  // B1: the music lounge.
+  const djB1 = boxes.find((b) => b.level === -1 && b.kind === 'dj')!
+  bartender(-1, 0, when === 'club' && c >= 0.5 ? 2 : 1, 'the B1 music lounge', true)
+  if (when === 'club') {
+    if (c >= 0.5) bartender(-1, 1, 2, 'the B1 music lounge', false)
+    staff(-1, { key: 'dj-b1', at: [djB1.a, djB1.b + djB1.hb + 0.45], to: [djB1.a, 0], female: false, role: 'feriaStaff', look: partyLook, dance: 3, job: J('the lounge DJ, playing deep house and disco edits low enough to talk over, with music videos on the screen', 'the B1 music lounge') } as FeriaSpot)
+    sit(-1, seatsOf(-1), Math.round(2 + 6 * c), 'lounge')
+    atBar(-1, Math.round(1 + 3 * c), 'b1bar')
+  }
+  // 2F: the studio.
+  if (when === 'club') {
+    const dj = boxes.find((b) => b.level === 1 && b.kind === 'dj')!
+    const stage = boxes.find((b) => b.level === 1 && b.kind === 'stage')!
+    staff(1, { key: 'dj-2f', at: [dj.a, dj.b - 0.05], to: [dj.a, 5], female: false, role: 'feriaStaff', look: partyLook, dance: 3, dress: { outfit: 'tee', top: '#0d0d10', bottom: '#0d0d10', hat: 'cap', accent: '#0d0d10', backpack: false }, job: J('the DJ in the studio, playing hip-hop and R&B old and new (from 90s classics to the latest), hyped, shouting over the music between tracks', 'the 2F Feria Studio') } as FeriaSpot)
+    bartender(1, 0, c > 0.6 ? 2 : 1, 'the 2F studio', true)
+    if (c > 0.6) bartender(1, 1, 2, 'the 2F studio', false)
+    const { dance } = plan
+    const n = Math.round(4 + 14 * c)
+    const taken: [number, number][] = []
+    for (let i = 0, tries = 0; i < n && tries < 300; tries++) {
+      const a = dance.a0 + rnd() * (dance.a1 - dance.a0)
+      const b = dance.b0 + Math.pow(rnd(), 1.4) * (dance.b1 - dance.b0)
+      if (taken.some(([x, y]) => Math.hypot(x - a, y - b) < 0.72)) continue
+      taken.push([a, b])
+      guest(1, { key: `dancer-${i}`, at: [a, b], to: rnd() < 0.7 ? [dj.a, 0] : [a + (rnd() - 0.5) * 2, b + 0.01], female: rnd() < 0.55, group: `floor-${Math.floor(i / 3)}`, dance: true })
+      i++
+    }
+    sit(1, seatsOf(1), Math.round(2 + 4 * c), 'sofa')
+    atBar(1, Math.round(1 + 3 * c), 'studiobar')
+    if (c >= 0.75) add(1, { key: 'mc', at: [stage.a, stage.b], to: [stage.a, 5], female: rnd() < 0.5, role: 'feriaStaff', look: partyLook, dance: 2, y: stage.h, job: J('the MC tonight, up on the little live stage hyping the crowd between tracks', 'the 2F Feria Studio') } as FeriaSpot)
+  }
+  // 3F: the Crystal Lounge.
+  if (when === 'club') {
+    bartender(2, 0, 1, 'the 3F Crystal Lounge (bottle service: champagne from ¥30,000, vodka bottles from ¥25,000)', false)
+    sit(2, seatsOf(2, 'sofa'), Math.round(2 + 4 * c), 'vip', (i) => i % 3 !== 1)
+    sit(2, seatsOf(2, 'armchair'), c >= 0.5 ? 2 : 1, 'armchair', () => false)
+    if (c >= 0.5) staff(2, { key: 'vip-host', at: [room.a0 + 3.1, 2.4], to: [room.a0 + 1.2, 2.4], female: true, look: black, job: J('the VIP host who looks after the tables with bottle service', 'the 3F Crystal Lounge') })
+  }
+  // 4F: the roof.
+  bartender(3, 0, when === 'club' && c >= 0.5 ? 2 : 1, 'the 4F rooftop terrace and bar', false)
+  if (when === 'club' && c >= 0.5) bartender(3, 1, 2, 'the 4F rooftop terrace and bar', true)
+  const highs = boxes.filter((b) => b.level === 3 && b.kind === 'high')
+  highs.slice(0, when === 'club' ? 2 : 1).forEach((h, i) => {
+    guest(3, { key: `high-${i}-a`, at: [h.a + 0.7, h.b], to: [h.a, h.b], female: true, group: `high-${i}` })
+    guest(3, { key: `high-${i}-b`, at: [h.a - 0.7, h.b + 0.2], to: [h.a, h.b], female: false, group: `high-${i}` })
+  })
+  if (when === 'club') {
+    atBar(3, Math.round(1 + 3 * c), 'roofbar')
+    // Two by the parapet, looking out over Roppongi.
+    if (c >= 0.5)
+      for (const [k, d] of [
+        [0, -0.4],
+        [1, 0.4],
+      ] as const)
+        guest(3, { key: `view-${k}`, at: [(room.a0 + room.a1) / 2 + d, 0.85], to: [(room.a0 + room.a1) / 2 + d, -5], female: k === 0, group: 'view' })
+  }
+  const out: Figure[] = []
+  for (const [level, spots] of byLevel) {
+    const z = it.z + levelY(level)
+    for (const f of place(it, spots, toMap, z)) {
+      const s = spots.find((x) => x.key === f.key)!
+      out.push({ ...f, ...(s.y ? { z: z + s.y } : {}), ...(s.sit ? { sit: true } : {}), ...(s.dance ? { dance: s.dance } : {}), ...(s.job ? { job: s.job } : {}), ...(s.dress ? { dress: s.dress } : {}), ...(s.glam ? { glam: true } : {}) })
+    }
+  }
+  return out
+}
+
+/** Shamrock: two behind the bar (three when it's busy) in dark green;
+ *  regulars at the bar; at lunch a few with curry on the banquette; happy
+ *  hour's after-work crowd; in the evening every stool, the banquette,
+ *  the barrels and a knot standing round the high table watching the
+ *  match; after the clubs a late crowd at the bar. */
+function shamrock(it: Interior, now: Date): Figure[] {
+  const when = shamrockTime(now)
+  const plan = shamrockPlan(it.place)
+  const toMap = placeFrame(it.place)
+  const { bar, seats, room } = plan
+  const green = (id: string, female: boolean) => uniform(id, '#1f3a26', female, '#1f3a26')
+  // Bags go under the stool; only a few keep a backpack on.
+  const out = (id: string, female: boolean): Look => ({ ...guestLook(id, female), backpack: hashId(id) % 5 === 0 })
+  type S = Spot & { sit?: boolean }
+  const spots: S[] = []
+  const staff = (key: string, b: number, female: boolean) => spots.push({ key, at: [bar.staff, b], to: [bar.a, b], role: 'shamrockStaff', female, look: green })
+  const mid = (bar.b0 + bar.b1) / 2
+  staff('bartender-taps', bar.b0 + 1.4, false)
+  if (when === 'closed') return place(it, spots, toMap)
+  if (when !== 'lunch' && when !== 'quiet') staff('bartender-whisky', mid + 1.2, true)
+  const stools = seats.filter((s) => s.zone === 'stool')
+  const bench = seats.filter((s) => s.zone === 'banquette')
+  const rnd = seeded(hashId(`shamrock:${when}`))
+  const sitAt = (list: typeof seats, idx: number[], prefix: string) =>
+    idx.forEach((k, i) => {
+      const s = list[k]
+      if (s) spots.push({ key: `${prefix}-${k}`, at: s.at, to: s.to, role: 'shamrockGuest', look: out, female: rnd() < 0.4, group: `${prefix}-${Math.floor(i / 2)}`, sit: true })
+    })
+  const n = { lunch: [2, 4], quiet: [2, 0], happy: [4, 4], busy: [99, 99], late: [5, 2], closed: [0, 0] }[when]
+  sitAt(stools, stools.map((_, i) => i).filter((i) => i % (when === 'busy' ? 1 : 2) === 0).slice(0, n[0]), 'stool')
+  sitAt(bench, bench.map((_, i) => i).slice(0, n[1]), 'bench')
+  if (when === 'busy' || when === 'happy') {
+    // A knot standing round the high table, under the TV.
+    const ht = plan.boxes.find((b) => b.kind === 'high')!
+    const ring = when === 'busy' ? 4 : 2
+    for (let i = 0; i < ring; i++) {
+      const ang = (i / ring) * Math.PI * 2 + 0.4
+      spots.push({ key: `high-${i}`, at: [ht.a + Math.cos(ang) * 0.75, ht.b + Math.sin(ang) * 0.6], to: [ht.a, ht.b], role: 'shamrockGuest', look: out, female: i === 1, group: 'high' })
+    }
+    // Round the barrel by the window.
+    const br = plan.boxes.find((b) => b.kind === 'barrel')!
+    spots.push({ key: 'barrel-1', at: [br.a - 0.7, br.b + 0.1], to: [br.a, br.b], role: 'shamrockGuest', look: out, female: false, group: 'barrel' })
+    spots.push({ key: 'barrel-2', at: [br.a - 0.2, br.b + 0.75], to: [br.a, br.b], role: 'shamrockGuest', look: out, female: true, group: 'barrel' })
+  }
+  if (when === 'busy') {
+    staff('bartender-end', bar.b1 - 0.8, false)
+    // Standing two deep at the bar near the taps, waiting to order.
+    for (let i = 0; i < 3; i++) spots.push({ key: `queue-${i}`, at: [bar.a + 1.25, bar.b0 + 0.9 + i * 0.75], to: [bar.a, bar.b0 + 0.9 + i * 0.75], role: 'shamrockGuest', look: out, female: i === 2, group: 'queue' })
+    const lowStools = plan.boxes.filter((b) => b.kind === 'stool' && b.h < 0.6)
+    lowStools.forEach((b, i) => spots.push({ key: `low-${i}`, at: [b.a, b.b], to: [b.a + 0.7, b.b], role: 'shamrockGuest', look: out, female: i % 3 === 0, group: `bench-${i}`, sit: true }))
+  }
+  void room
+  return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
+}
+
+/** R2 Supperclub: the bartenders inside the square bar (two early, three
+ *  later), a host by the door and a waiter; early, a few at the bar and
+ *  couples at dinner by the glass; 20:00 to midnight full, a pianist at
+ *  the baby grand; late, the bar crowd, and Friday and Saturday nights a
+ *  DJ in the corner with a few dancing in front of him. */
+function r2(it: Interior, now: Date): Figure[] {
+  const when = r2Time(now)
+  if (when === 'closed') return []
+  const plan = r2Plan(it.place)
+  const toMap = placeFrame(it.place)
+  const { bar, seats, side, room } = plan
+  const dj = r2Dj(now)
+  const J = (what: string) => `${what} at R2 Supperclub (アールツーサパークラブ), a big dark bar and restaurant with a square bar in the middle, on the ground floor of Round Cross Roppongi at 7-14-23 Roppongi (it's the mid-2010s)`
+  const black = (id: string, female: boolean) => ({ ...uniform(id, '#141414', female, '#141414'), pants: '#141414' })
+  const smart = (id: string, female: boolean): Look => ({ ...guestLook(id, female), backpack: false })
+  const rnd = seeded(hashId(`r2:${when}:${dj}`))
+  const spots: ColorSpot[] = []
+  const inner = bar.h - bar.d - 0.4
+  spots.push({ key: 'bartender-front', at: [bar.a, bar.b - inner], to: [bar.a, bar.b - bar.h], role: 'r2Staff', female: false, look: black, job: J('a bartender (martinis, daiquiris, cocktails ¥1,200–1,600)') })
+  spots.push({ key: 'bartender-solid', at: [bar.a - side * inner, bar.b], to: [bar.a - side * bar.h, bar.b], role: 'r2Staff', female: true, look: black, job: J('a bartender') })
+  if (when !== 'early') spots.push({ key: 'bartender-window', at: [bar.a + side * inner, bar.b - 0.5], to: [bar.a + side * bar.h, bar.b - 0.5], role: 'r2Staff', female: false, look: black, job: J('the head bartender') })
+  if (when !== 'late') {
+    spots.push({ key: 'host', at: [-1.4, 1.2], to: [0, 0], role: 'r2Staff', female: true, look: black, job: J('the host who greets guests and shows them to tables') })
+    spots.push({ key: 'waiter', at: [plan.win - side * 2.6, room.b1 * 0.5], to: [plan.win, room.b1 * 0.5], role: 'r2Staff', female: false, look: black, job: J('a waiter (food from mezze to sizzling garlic prawns and wagyu)') })
+  }
+  const piano = plan.boxes.find((b) => b.kind === 'piano')!
+  if (when === 'prime' && !dj) spots.push({ key: 'pianist', at: [piano.a, piano.b - 0.9], to: [piano.a, piano.b], role: 'r2Staff', female: rnd() < 0.5, look: black, sit: true, job: J('the jazz pianist who plays standards from nine') })
+  if (dj) spots.push({ key: 'dj', at: [plan.dj[0], room.b1 - 0.42], to: [plan.dj[0], plan.dj[1] - 2], role: 'r2Staff', female: false, dance: 3, job: J('the DJ on Friday and Saturday nights (soul, disco, house)') })
+  const stools = seats.filter((x) => x.zone === 'stool')
+  const bench = seats.filter((x) => x.zone === 'banquette')
+  const dining = seats.filter((x) => x.zone === 'dining')
+  const share = { early: [0.3, 0.25, 0.35], prime: [0.8, 0.8, 0.9], late: [0.85, 0.45, 0.2], closed: [0, 0, 0] }[when]
+  const sitSome = (list: typeof seats, p: number, prefix: string, pairs: boolean) => {
+    for (let i = 0; i < list.length; i += pairs ? 2 : 1) {
+      if (rnd() > p) continue
+      for (const k of pairs ? [i, i + 1] : [i]) {
+        const x = list[k]
+        if (x) spots.push({ key: `${prefix}-${k}`, at: x.at, to: x.to, role: 'r2Guest', female: rnd() < 0.5, look: smart, group: `${prefix}-${pairs ? i : Math.floor(k / 2)}`, sit: true })
+      }
+    }
+  }
+  sitSome(stools, share[0], 'stool', false)
+  sitSome(bench, share[1], 'bench', true)
+  sitSome(dining, share[2], 'dining', true)
+  if (when !== 'early') {
+    plan.boxes
+      .filter((b) => b.kind === 'high')
+      .forEach((h, i) => {
+        for (const k of [0, 1]) spots.push({ key: `high-${i}-${k}`, at: [h.a + (k ? 0.6 : -0.6), h.b + 0.15], to: [h.a, h.b], role: 'r2Guest', female: k === 1, look: smart, group: `high-${i}` })
+      })
+  }
+  if (dj) {
+    // A few dancing in the open floor in front of the DJ.
+    const fa = plan.dj[0] - side * 1.6
+    for (let i = 0; i < 6; i++) {
+      const at: [number, number] = [fa + (i % 3) * 0.75 * -side, room.b1 - 2.4 - Math.floor(i / 3) * 0.8]
+      spots.push({ key: `dance-${i}`, at, to: plan.dj, role: 'r2Guest', female: i % 2 === 0, look: smart, group: 'dance', dance: (i % 3) as number || 1 })
+    }
+  }
+  return finish(it, spots, toMap)
+}
+
+type FeriaSpot = Spot & { sit?: boolean; dance?: boolean | number; dress?: Figure['dress']; glam?: boolean; y?: number }
+
 /** Tsutaya Books: booksellers at the register and shelving, readers along
  *  the Magazine Street and at the book tables, two in the armchairs.
  *  Nobody between 2:00 and 7:00; more people afternoons and evenings. */
@@ -820,5 +1088,8 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'donki') return donki(it)
   if (it.id === 'tsite') return tsite(it, now)
   if (it.id === 'nact') return nact(it)
+  if (it.id === 'feria') return feria(it, now)
+  if (it.id === 'shamrock') return shamrock(it, now)
+  if (it.id === 'r2') return r2(it, now)
   return []
 }
