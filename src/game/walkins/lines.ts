@@ -173,7 +173,7 @@ export const WALKIN_RECOMMEND = {
       L('店員さんの「いらっしゃいませー」、迫力あるよね。', 'The staff’s welcome shout is something, right?'),
     ],
   },
-  ramen: {
+  tonkotsu: {
     polite: [
       L('オーダー用紙で、麺のかたさも選べるんですよ。', 'You can even choose how firm the noodles are on the order sheet.'),
       L('替え玉、頼んだほうがいいですよ。', 'You should order extra noodles.'),
@@ -288,7 +288,7 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
 /** Customers: what they're doing there, and which tips they give. */
 export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: WalkinTopic }>> = {
   gonpachiGuest: { where: 'eating and drinking at Gonpachi Nishi-Azabu (the “Kill Bill” izakaya) with friends', about: 'izakaya' },
-  ichiranGuest: { where: 'eating alone at Ichiran Roppongi in a solo ramen booth, not keen on long chats while the noodles go soft', about: 'ramen' },
+  ichiranGuest: { where: 'eating alone at Ichiran Roppongi in a solo ramen booth, not keen on long chats while the noodles go soft', about: 'tonkotsu' },
   konbiniShopper: { where: 'picking something up at the 7-Eleven at Roppongi Crossing', about: 'konbini' },
   roasteryGuest: { where: 'visiting the Starbucks Reserve Roastery Tokyo in Naka-Meguro', about: 'roastery' },
   yokochoGuest: { where: 'drinking at a crowded counter in Ebisu Yokocho, a couple of drinks in and in a sociable mood', about: 'yokocho' },

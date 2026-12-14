@@ -4,13 +4,19 @@ import * as THREE from 'three'
 import type { Look } from './character'
 import type { Interior } from './interior'
 import { DonkiRoom } from './interiors/DonkiRoom'
+import { TSiteRoom } from './interiors/TSiteRoom'
+import { tsiteBucket } from './interiors/tsite'
 import { castOf } from './interiors/casts'
 import { NactRoom } from './interiors/NactRoom'
 import { Person, RoomPeople } from './interiors/RoomPeople'
 import { BrewDogRoom } from './interiors/BrewDogRoom'
+import { AfuriRoom } from './interiors/AfuriRoom'
+import { ramenTime } from './interiors/afuri'
 import { walkIn } from './walkins/places'
 import { WalkInRoom } from './walkins/Scenes'
 import { pubTime } from './interiors/brewdog'
+import { WanRoom } from './interiors/WanRoom'
+import { shopTime as petShopTime } from './interiors/wan'
 import { StarbucksRoom } from './interiors/StarbucksRoom'
 import { schoolTime } from './interiors/ujs'
 import { clubTime } from './interiors/kamasutra'
@@ -618,7 +624,7 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
   const w = walkIn(it.id)
-  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : ''
+  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} />
@@ -695,6 +701,24 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
           ) : null
+        if (it.id === 'afuri')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><AfuriRoom it={it} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'wan')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><WanRoom it={it} now={now} focus={focus} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
         if (it.id === 'ujs')
           return under ? (
             <group key={it.id}>
@@ -718,6 +742,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><ColorRoom it={it} now={now} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'tsite')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><TSiteRoom it={it} focus={focus} night={night} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>

@@ -310,6 +310,57 @@ export const BARISTA: Bank = {
   ],
 }
 
+export const ANJIN_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。お好きな席へどうぞ。', 'Welcome. Please sit wherever you like.'),
+    L('こんにちは。ご注文はこちらで承ります。', 'Hello. I can take your order here.'),
+    L('いらっしゃいませ。お一人様ですか？', 'Welcome. Just one?'),
+  ],
+  recommend: [
+    L('昼はブレンドコーヒー、夜はハイボールが人気です。', 'By day the blend coffee is popular, at night the highball.'),
+    L('壁の雑誌は、どれでも自由にお読みいただけます。', 'You’re welcome to read any of the magazines on the walls.'),
+    L('六十年代の雑誌、デザインがかわいいですよ。', 'The 1960s magazines have lovely designs.'),
+  ],
+  directions: [
+    L('お手洗いは、階段を下りて一階の奥です。', 'The restroom is downstairs, at the back of the first floor.'),
+    L('お会計はこちらのカウンターでお願いします。', 'Please pay here at the counter.'),
+  ],
+  topic: [
+    L('夜になると、照明を少し落とすんです。', 'At night we dim the lights a little.'),
+    L('ここ、作家さんやデザイナーさんもよくいらっしゃるんですよ。', 'Writers and designers come here a lot, you know.'),
+  ],
+  bye: [
+    L('ありがとうございました。ごゆっくりどうぞ。', 'Thank you. Take your time.'),
+    L('ありがとうございました。またお待ちしております。', 'Thank you. We look forward to seeing you again.'),
+  ],
+}
+
+export const BOOKSELLER: Bank = {
+  greet: [
+    L('いらっしゃいませ。ごゆっくりご覧ください。', 'Welcome. Please take your time looking.'),
+    L('いらっしゃいませ。何かお探しの本はございますか？', 'Welcome. Is there a book you’re looking for?'),
+    L('こんにちは。どうぞ、手に取ってご覧くださいね。', 'Hello. Please, pick them up and have a look.'),
+  ],
+  recommend: [
+    L('こちらの写真集、今月の新刊でおすすめです。', 'This photo book is a new release this month, I recommend it.'),
+    L('お買い上げ前の本も、スターバックスでお読みいただけますよ。', 'You can even read books before buying them in the Starbucks.'),
+    L('海外の雑誌でしたら、マガジンストリートの奥にございます。', 'Foreign magazines are further along the Magazine Street.'),
+  ],
+  directions: [
+    L('建築の本は、こちらの棚の向こう側です。', 'Architecture books are on the other side of this shelf.'),
+    L('二階のアンジンへは、入口横の階段からどうぞ。', 'For Anjin upstairs, take the stairs by the entrance.'),
+    L('料理と旅の本は三号館になります。', 'Cooking and travel books are in Building 3.'),
+  ],
+  topic: [
+    L('朝は七時から開いているので、散歩の途中に寄る方も多いんですよ。', 'We open at seven, so lots of people drop in on a morning walk.'),
+    L('この建物、外の白い格子はTの字の形なんです。', 'The white lattice outside this building is made of T shapes.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお越しくださいませ。', 'Thank you very much. Please come again.'),
+    L('カバーはおかけしますか？…かしこまりました。ありがとうございました。', 'Shall I put a cover on it? ...Certainly. Thank you very much.'),
+  ],
+}
+
 export const CLERK: Bank = {
   greet: [
     L('いらっしゃいませー！何かお探しですか？', 'Welcome! Looking for something?'),
@@ -397,6 +448,39 @@ export const STATION_STAFF: Bank = {
   bye: [
     L('お気をつけていってらっしゃいませ。', 'Have a safe trip.'),
     L('黄色い線の内側でお待ちください。', 'Please wait behind the yellow line.'),
+  ],
+}
+
+/** The crew at AFURI Roppongi Crossing (mid-2010s): young, quick, in
+ *  black caps, calling out over the counter. Brisk shop keigo; they'll
+ *  explain the ticket machine and the broths to a first-timer. */
+export const AFURI_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませー！先に食券をお買い求めください。', 'Welcome! Please buy a ticket first.'),
+    L('いらっしゃいませ！お好きな席へどうぞ。', 'Welcome! Sit wherever you like.'),
+    L('いらっしゃいませー！何名様ですか？', 'Welcome! How many are you?'),
+  ],
+  recommend: [
+    L('初めてでしたら、柚子塩らーめんがおすすめです。', 'If it’s your first time, I recommend the yuzu shio ramen.'),
+    L('スープは淡麗とまろ味から選べます。まろ味は鶏油が入って、ちょっとこってりです。', 'You can pick light or maro broth. Maro has chicken oil, so it’s a bit richer.'),
+    L('チャーシューは注文を受けてから炭火で炙ってます。', 'We sear the chashu over charcoal after you order.'),
+    L('夏は柚子露つけ麺も人気ですよ。', 'In summer the yuzu tsuyu tsukemen is popular too.'),
+  ],
+  directions: [
+    L('券売機は入ってすぐ右手です。', 'The ticket machine is just inside, on your right.'),
+    L('お水はセルフサービスになってます。', 'Water is self-service.'),
+    L('お手洗いは奥になります。', 'The restroom is at the back.'),
+    L('駅なら、交差点を渡ってすぐですよ。', 'The station’s just across the crossing.'),
+  ],
+  topic: [
+    L('夜中の二時ぐらいが一番混むんですよ。飲んだ後のお客さんで。', 'It’s busiest around two in the morning. People after drinks.'),
+    L('最後に柚子の皮をのせるんです。香りがいいでしょう？', 'We put yuzu peel on at the end. Smells good, doesn’t it?'),
+    L('海外のお客さんも多いですね。英語のメニューもありますよ。', 'We get lots of customers from abroad. There’s an English menu too.'),
+  ],
+  bye: [
+    L('ありがとうございましたー！', 'Thank you very much!'),
+    L('ありがとうございました！足元お気をつけください。', 'Thank you! Mind the steps.'),
+    L('またお越しくださいませ！', 'Please come again!'),
   ],
 }
 
@@ -533,6 +617,37 @@ export const BREWDOG_STAFF: Bank = {
   ],
 }
 
+/** The staff at Pet Super WAN Roppongi: warm, a bit gushy about the
+ *  animals (この子 for each one), keen to let you hold one. */
+export const PET_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！どうぞゆっくり見ていってください。', 'Welcome! Take your time and have a look.'),
+    L('こんにちは！気になる子がいたら、声をかけてくださいね。', 'Hello! If one catches your eye, just let me know.'),
+    L('いらっしゃいませ。抱っこもできますので、お気軽にどうぞ。', 'Welcome. You can hold them too, so don’t be shy.'),
+  ],
+  recommend: [
+    L('この子、すごく人懐っこいんですよ。抱っこしてみますか？', 'This one’s really friendly. Would you like to hold her?'),
+    L('初めて飼うなら、トイプードルは毛が抜けにくいのでおすすめです。', 'For a first dog, I’d recommend a toy poodle, they hardly shed.'),
+    L('マンションなら、小さめのチワワやポメラニアンが人気ですね。', 'For an apartment, the smaller chihuahuas and Pomeranians are popular.'),
+    L('この子はさっきまで寝てたんですけど、今ちょうど起きたところです。', 'This one was asleep a minute ago, but she’s just woken up.'),
+  ],
+  directions: [
+    L('ねこちゃんは奥のケースと、2階のねこマルシェにもいますよ。', 'The kittens are in the cases at the back, and upstairs in the cat room too.'),
+    L('2階が動物病院になっていて、ワクチンもそこで打てます。', 'Upstairs is the animal clinic, where they get their vaccinations.'),
+    L('ミッドタウンなら、この道をまっすぐ行って、すぐ右手です。', 'Midtown’s straight up this street, just on the right.'),
+  ],
+  topic: [
+    L('この子たち、まだ生後2か月くらいなんです。', 'These ones are only about two months old.'),
+    L('夜になると、みんなぐっすり寝ちゃうんですよ。', 'In the evening they all fall fast asleep.'),
+    L('外国のお客様も、よくガラス越しに見ていかれます。', 'Lots of visitors from abroad stop to look through the glass too.'),
+  ],
+  bye: [
+    L('ありがとうございました！また会いに来てくださいね。', 'Thank you! Come and see them again.'),
+    L('ありがとうございます。この子たちも待ってます！', 'Thank you. They’ll be waiting for you!'),
+    L('またお待ちしております。', 'We hope to see you again.'),
+  ],
+}
+
 /** The language school's office, at the reception window. */
 export const SCHOOL_OFFICE: Bank = {
   greet: [
@@ -648,7 +763,19 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | WalkinTopic, { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | WalkinTopic, { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  ramen: {
+    polite: [
+      L('ここの柚子塩、すっきりしてておいしいですよ。', 'The yuzu shio here is clean and tasty.'),
+      L('チャーシューが炭火で炙ってあって、香ばしいんです。', 'The chashu is seared over charcoal, it smells great.'),
+      L('食券は入口の機械で買うんですよ。', 'You buy a ticket at the machine by the door.'),
+    ],
+    casual: [
+      L('飲んだ後のAFURI、最高なんだよね。', 'AFURI after a night out is the best.'),
+      L('まろ味にすると、もうちょいこってりになるよ。', 'Get the maro broth and it’s a bit richer.'),
+      L('味玉、追加したほうがいいよ。', 'You should add an egg.'),
+    ],
+  },
   clubnight: {
     polite: [
       L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
@@ -683,6 +810,18 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'trai
       L('黒ビールもいいよ。けっこう飲みやすい。', 'The dark beer’s good too. Pretty easy to drink.'),
     ],
   },
+  pets: {
+    polite: [
+      L('見てください、あの子、ガラスに手をついてますよ。かわいい！', 'Look, that one’s got its paws up on the glass. So cute!'),
+      L('スタッフさんに言えば、抱っこさせてもらえますよ。', 'If you ask the staff, they’ll let you hold one.'),
+      L('値札、けっこうしますよね。30万円とか。', 'The price cards are pretty steep, aren’t they? Like 300,000 yen.'),
+    ],
+    casual: [
+      L('この子、ずっと寝てる。起きないかなあ。', 'This one’s been asleep the whole time. Wish it’d wake up.'),
+      L('ミッドタウン行く途中、つい寄っちゃうんだよね。', 'I always end up stopping in on the way to Midtown.'),
+      L('うちのマンション、ペット禁止なんだよね…見るだけ。', 'My apartment doesn’t allow pets… so I just look.'),
+    ],
+  },
   pub: {
     polite: [
       L('パンクIPA、本場スコットランドの味ですよ。', 'Punk IPA is the real taste of Scotland.'),
@@ -703,6 +842,26 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'trai
     casual: [
       L('ここのフラペチーノ、季節限定のやつがおすすめ！', 'Get the seasonal Frappuccino here!'),
       L('ミッドタウンの芝生でコーヒー飲むの、最高だよ。', 'Having coffee on the Midtown lawn is the best.'),
+    ],
+  },
+  anjin: {
+    polite: [
+      L('この椅子、座ると立てなくなりますよね。', 'Once you sit in these chairs you can’t get up, can you?'),
+      L('昔の雑誌の広告が面白いんですよ。', 'The ads in the old magazines are fun.'),
+    ],
+    casual: [
+      L('ここのハイボール、けっこう美味しいよ。', 'The highball here is pretty good.'),
+      L('七十年代のポパイ見てた。服がおしゃれ。', 'I was looking at a 70s Popeye. The clothes are so stylish.'),
+    ],
+  },
+  books: {
+    polite: [
+      L('ここ、何時間でもいられますよね。', 'You could spend hours here, couldn’t you?'),
+      L('二階のアンジン、雰囲気がすごくいいですよ。', 'Anjin upstairs has a really nice atmosphere.'),
+    ],
+    casual: [
+      L('ここの写真集、見てるだけで楽しいよね。', 'Just looking at the photo books here is fun.'),
+      L('買う前にスタバで読めるの、最高じゃない？', 'You can read them at Starbucks before buying. Isn’t that the best?'),
     ],
   },
   shop: {
@@ -875,7 +1034,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | WalkinRole
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | WalkinRole
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -904,7 +1063,35 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
       'the way to Roppongi Station (about 3 minutes’ walk to exit 3, by the crossing)',
     ],
   },
+  petStaff: {
+    job: 'shop assistant at ペットスーパーWAN 六本木店 (Pet Super WAN Roppongi), the WAN GROUP’s Tokyo flagship pet shop on the ground floor of the R&B Building, 4-12-7 Roppongi, on Gaien-Higashi-dori on the way to Tokyo Midtown. You look after the puppies and kittens (cleaning, feeding, health checks) and help customers find one. It is the mid-2010s',
+    bank: PET_STAFF,
+    topics: ['the puppies and kittens', 'which breed suits which home', 'what it’s like to look after them'],
+    knows: [
+      'the animals: puppies (toy poodles, chihuahuas, Pomeranians, miniature dachshunds, mame shiba, French bulldogs, Maltese, Yorkies, schnauzers, corgis, Cavaliers, papillons) and kittens (Scottish folds, munchkins, American shorthairs, Norwegian forest cats, ragdolls, exotics, a sphynx), most two to three months old',
+      'prices: roughly ¥200,000 to ¥370,000 including tax, on the card on each case with the breed, color, sex (オス/メス) and birthday; installments are possible',
+      'customers can hold a puppy at the table after washing their hands (抱っこ); please don’t tap the glass',
+      'upstairs: an animal clinic that does the vaccinations, and ねこマルシェ, a room of cats',
+      'what comes with a pet: pedigree papers (血統書), vaccination record, pet insurance, a starter kit of food and a carrier',
+      'hours: noon to 8 pm, staff break 13:30 to 14:00',
+      'the way: Roppongi Station exit 4a (Hibiya Line) is a minute away toward the crossing; Tokyo Midtown is a couple of minutes up the street',
+    ],
+  },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  ramenStaff: {
+    job: 'kitchen and counter staff at AFURI Roppongi Crossing (AFURI 六本木交差点, the yuzu shio ramen shop up a few steps on Roppongi-dori by the crossing, opened February 2014, open 11:00 to 5:00). It is the mid-2010s',
+    bank: AFURI_STAFF,
+    topics: ['the ramen', 'the late-night rush', 'yuzu'],
+    knows: [
+      'the menu (mid-2010s prices): yuzu shio ramen ¥980 (the signature), yuzu shoyu ramen ¥980, plain shio or shoyu ramen ¥880, yuzu tsuyu tsukemen ¥1,080, charcoal-grilled chashu rice bowl ¥380, seasoned egg ¥150, draft beer ¥550',
+      'broth: chicken, dried fish and kombu; 淡麗 (light, the standard) or まろ味 (richer, with chicken oil), same price; noodles can be firm (硬め); large portion (大盛り)',
+      'the chashu is seared over charcoal to order; the yuzu gives it the citrus smell',
+      'how to order: buy a ticket at the machine inside the door, hand it over at the counter; water is self-service; 19 counter seats',
+      'hours: 11:00 to 5:00 every day; busiest at lunch, at dinner, and from midnight to 3 when people come from the bars',
+      'the restroom (at the back)',
+      'Roppongi Station is just across the crossing',
+    ],
+  },
   colorStaff: {
     job: 'staff at ColoR. TOKYO NIGHT CAFE (カラー), a café and Italian dining room by day and a club from 22:00 to 5:00, on the ground floor of The Terrace in Roppongi (it’s the mid-2010s)',
     bank: COLOR_STAFF,
@@ -930,6 +1117,31 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     bank: DJ,
     topics: ['the music', 'tonight’s crowd'],
     knows: ['EDM and house tracks of the mid-2010s', 'the club’s sound system and LED ceiling'],
+  },
+  anjinStaff: {
+    job: 'staff at Anjin (アンジン), the lounge on the 2nd floor of Building 2 of Daikanyama Tsutaya Books (T-Site): a café by day and a bar at night, a long bar faced with stacked books, wooden armchairs and red leather sofas, a grand piano before a gold painted screen, white walls of lit shelves with books and old Japanese magazines guests may read. Calm, polite, unhurried',
+    bank: ANJIN_STAFF,
+    topics: ['coffee and drinks', 'the old magazines', 'Daikanyama'],
+    knows: [
+      'hours 11:00 to 22:00; a bar from about 18:00, with a pianist some evenings',
+      'the menu: blend coffee ¥900, café latte ¥1,000, cake ¥800, glass of wine from ¥1,200, highball ¥1,000, cocktails from ¥1,400 (approximate)',
+      'order and pay at the counter; sit anywhere',
+      'the books on the white shelves and the old magazines round the stairwell are free to read in the lounge (not for sale)',
+      'the restroom is downstairs at the back of the 1st floor',
+      'the bookstore below: art, design, architecture, photo and fashion books',
+    ],
+  },
+  bookseller: {
+    job: 'bookseller (concierge) at Daikanyama Tsutaya Books (代官山 蔦屋書店) in the Daikanyama T-Site, Building 2: art, design, architecture, photography and fashion books and the long Magazine Street. Quiet, knowledgeable and calm, like the store',
+    bank: BOOKSELLER,
+    topics: ['new books', 'photo books and art books', 'magazines', 'the T-Site buildings'],
+    knows: [
+      'where books are: Building 1 (1号館) literature, business, history, sports and a FamilyMart; Building 2 (2号館, here) art, design, architecture, photography, fashion, foreign books and the Magazine Street, Anjin lounge upstairs (coffee, drinks, leather armchairs, 1960s–70s magazines); Building 3 (3号館) cooking, travel, stationery, Starbucks, and music upstairs',
+      'hours 7:00 to 26:00 (2 am)',
+      'you may read books before buying them, even in the Starbucks',
+      'the free paper book covers (カバー)',
+      'Daikanyama Station (Tokyu Toyoko Line) is about 5 minutes away; Ebisu and Naka-Meguro about 15 minutes on foot',
+    ],
   },
   clerk: { job: 'clerk at Don Quijote Roppongi (a discount store open 24 hours)', bank: CLERK, topics: ['what sells well', 'souvenirs'], knows: ['where things are in the store', 'tax-free shopping'] },
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
@@ -958,8 +1170,11 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
   pubGuest: { where: 'having a craft beer at BrewDog Roppongi', about: 'pub' },
+  petGuest: { where: 'looking at the puppies and kittens at Pet Super WAN, the pet shop on the way to Midtown', about: 'pets' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
+  anjinGuest: { where: 'relaxing at Anjin, the lounge above Daikanyama Tsutaya Books, in a leather armchair with a drink and an old magazine', about: 'anjin' },
+  reader: { where: 'browsing books and magazines at Daikanyama Tsutaya Books (T-Site), unhurried, a weekend-in-Daikanyama mood', about: 'books' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
   rider: { where: 'waiting for a train at Roppongi Station', about: 'train' },
   clubber: {
@@ -969,6 +1184,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
   clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
   passenger: { where: 'riding the Hibiya Line', about: 'train' },
+  ramenGuest: { where: 'eating ramen at the counter at AFURI Roppongi Crossing', about: 'ramen' },
   ...WALKIN_GUEST,
 }
 
@@ -992,7 +1208,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -1047,8 +1263,11 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: ELDER, voices: (v) => !!v.female && !!v.older },
   { bank: BAR_STAFF, voices: (v) => !v.older },
   { bank: BREWDOG_STAFF, voices: (v) => !v.older },
+  { bank: PET_STAFF, voices: (v) => !v.older },
   { bank: BARISTA, voices: (v) => !v.older },
   { bank: CLERK, voices: () => true },
+  { bank: BOOKSELLER, voices: () => true },
+  { bank: ANJIN_STAFF, voices: (v) => !v.older },
   { bank: MUSEUM_STAFF, voices: () => true },
   { bank: GUARD, voices: () => true },
   { bank: STATION_STAFF, voices: () => true },
@@ -1056,6 +1275,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: STUDENT, voices: (v) => !v.older },
   { bank: COLOR_STAFF, voices: (v) => !v.older },
+  { bank: AFURI_STAFF, voices: (v) => !v.older },
   { bank: BOUNCER, voices: (v) => !v.female },
   { bank: DJ, voices: (v) => !v.older },
   { bank: CLUB_STAFF, voices: (v) => !v.female },

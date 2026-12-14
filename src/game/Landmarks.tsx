@@ -1,5 +1,7 @@
+import { Afuri } from './landmarks/Afuri'
 import { Almond } from './Almond'
 import { BrewDog } from './landmarks/BrewDog'
+import { Wan } from './landmarks/Wan'
 import { Color } from './landmarks/Color'
 import { DonQuijote } from './landmarks/DonQuijote'
 import { EbisuStatue } from './landmarks/EbisuStatue'
@@ -9,6 +11,7 @@ import { MoriTower } from './landmarks/MoriTower'
 import { Nact } from './landmarks/Nact'
 import { Ujs } from './landmarks/Ujs'
 import { Kamasutra } from './landmarks/Kamasutra'
+import { TSite } from './landmarks/TSite'
 import { WalkInFronts } from './walkins/Scenes'
 import type { GameMap, MapTile } from './map'
 import type { Focus } from './World'
@@ -29,7 +32,10 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <Kamasutra {...props} />
       <EbisuStatue {...props} />
       <BrewDog {...props} />
+      <Wan {...props} />
       <Color {...props} />
+      <TSite {...props} />
+      <Afuri {...props} />
       <WalkInFronts {...props} />
     </>
   )
