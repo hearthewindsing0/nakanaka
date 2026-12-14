@@ -49,12 +49,13 @@ for (const d of map.discoveries ?? []) {
 // Shop words the game shows next to places (src/game/hours.ts, App.tsx).
 for (const p of map.pois ?? []) add(p.cu)
 // Places you can walk into (src/game/interiors/).
-for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'color']) {
+for (const f of ['antnbee', 'brewdog', 'donki', 'freys', 'nact', 'starbucks', 'ujs', 'color']) {
   const it = JSON.parse(await readFile(`src/game/interiors/${f}.json`, 'utf8'))
   for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
   for (const b of it.beers ?? []) add(b.ja), add(b.brewery), add(b.pref)
   for (const b of [...(it.taps ?? []), ...(it.guests ?? [])]) add(b.ja), add(b.from)
   for (const s of [...(it.sizes ?? []), ...(it.styles ?? []), ...(it.food ?? [])]) add(s.ja)
+  for (const b of [...(it.pizzas ?? []), ...(it.sides ?? [])]) add(b.ja), add(b.whatJa)
   for (const p of [...(it.phrases ?? []), ...Object.values(it.staff ?? {})]) add(p.ja.replace(/\{[a-zA-Z]+\}/g, ''))
   for (const s of Object.values(it.signs)) add(s.t)
   for (const t of it.pops ?? []) add(t)

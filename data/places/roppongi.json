@@ -120,16 +120,17 @@
       "en": "Frey's Famous Pizzeria",
       "sign": "FREY'S PIZZA",
       "kind": "food",
-      "lat": 35.665005,
-      "lon": 139.732468,
-      "precision": "block",
-      "address": "港区六本木4-5-15 1F",
+      "lat": 35.665159,
+      "lon": 139.732602,
+      "precision": "building",
+      "address": "港区六本木4-5-15 シティ六本木第一ビル 1F",
       "years": "2011-",
       "status": "open",
-      "note": "American-style pizza on a backstreet near Tokyo Midtown.",
+      "note": "Neapolitan pizza by way of New York, on the backstreet near Tokyo Midtown beside the steps up from the lane; Michelin Bib Gourmand. Moved to its OpenStreetMap point (\"Fray's Famous Pizzeria\"); you can walk in (src/game/landmarks/Freys.tsx).",
       "sources": [
         "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13124749/",
-        "https://tokyocheapo.com/restaurant/freys-famous-pizzeria"
+        "https://tokyocheapo.com/restaurant/freys-famous-pizzeria",
+        "https://openkyoto.com/tokyo-roppongi-pizza-freys-famous-pizzeria/"
       ]
     },
     {

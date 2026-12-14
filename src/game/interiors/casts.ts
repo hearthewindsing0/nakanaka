@@ -8,6 +8,7 @@ import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
 import { brewdogPlan, pubTime } from './brewdog'
+import { freysPlan, pizzaTime } from './freys'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
@@ -424,6 +425,53 @@ function kamasutra(it: Interior, now: Date): Figure[] {
   return out
 }
 
+/** Frey's Famous Pizzeria: the pizzaiolo at the marble by the oven and
+ *  someone on the counter, in white T-shirts and white aprons. At lunch
+ *  the office crowd from Midtown fills the counter and both tables
+ *  (12:00–13:20), and after seven at night it's full again; otherwise a
+ *  few at the counter and a pair at a table. Before and between services
+ *  the pizzaiolo is getting the oven going; on Mondays and at night
+ *  nobody's there. */
+function freys(it: Interior, now: Date): Figure[] {
+  const plan = freysPlan(it.place)
+  const when = pizzaTime(now)
+  if (when === 'shut') return []
+  const { side, wall, counter, oven, seats } = plan
+  const inK = (d: number) => wall - side * d
+  const white = (id: string, female: boolean) => ({ ...uniform(id, '#f4f2ec', female, '#f4f2ec'), pants: '#2d3a55' })
+  type SeatSpot = Spot & { sit?: boolean; lift?: number }
+  const spots: SeatSpot[] = [{ key: 'pizzaiolo', at: [inK(1.1), oven.b - oven.r - 0.55], to: [oven.a, oven.b], role: 'pizzaiolo', female: false, look: white }]
+  if (when === 'prep') return place(it, spots, placeFrame(it.place))
+  spots.push({ key: 'counter-staff', at: [inK(1.1), counter.b0 + 0.55], to: [counter.a, counter.b0 + 0.55], role: 'pizzaStaff', female: true, look: white })
+  const lunch = (now.getUTCHours() + 9) % 24 < 16
+  const at = (where: string) => seats.filter((x) => x.where === where)
+  const bar = at('counter')
+  const win = at('window')
+  const t0 = at('table').filter((x) => x.table === 0)
+  const t1 = at('table').filter((x) => x.table === 1)
+  let n = 0
+  const sit = (x: (typeof seats)[number] | undefined, group: string, female: boolean): SeatSpot | null => (x ? { key: `seat-${n++}`, at: x.at, to: x.to, role: 'pizzaGuest', female, group, sit: true, lift: x.lift } : null)
+  const more: (SeatSpot | null)[] = []
+  if (when === 'quiet') {
+    more.push(sit(bar[1], 'solo-1', false), sit(bar[bar.length - 2], 'pair', true), sit(bar[bar.length - 1], 'pair', false))
+    more.push(sit(t0[0], 'table', true), sit(t0[2], 'table', !lunch))
+  } else {
+    // Full: the counter, the window and both tables, and someone by the
+    // door waiting for a pizza to go.
+    const sexes = [false, true, false, false, true, false, true, true]
+    bar.slice(0, 7).forEach((x, i) => more.push(sit(x, i < 2 ? 'colleagues' : i < 4 ? `solo-${i}` : 'friends', sexes[i % sexes.length])))
+    win.forEach((x, i) => more.push(sit(x, 'window', i === 0)))
+    t0.slice(0, 3).forEach((x, i) => more.push(sit(x, 'table-a', i !== 1)))
+    t1.slice(0, lunch ? 2 : 4).forEach((x, i) => more.push(sit(x, 'table-b', i % 2 === 0)))
+    more.push({ key: 'to-go', at: [counter.front - side * 0.9, counter.b0 - 0.3], to: [counter.a, counter.b0 + 0.4], role: 'pizzaGuest', female: false })
+  }
+  spots.push(...more.filter((x): x is SeatSpot => !!x))
+  return place(it, spots, placeFrame(it.place)).map((f) => {
+    const s = spots.find((x) => x.key === f.key)
+    return s?.sit ? { ...f, sit: true, lift: s.lift } : f
+  })
+}
+
 /** BrewDog Roppongi: two bartenders behind the brick bar by the taps,
  *  and an even mix of expats and Japanese out front (The City Lane). In the
  *  first two hours a couple of people at the bar and two on the
@@ -481,6 +529,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
   if (it.id === 'kamasutra') return kamasutra(it, now)
   if (it.id === 'brewdog') return brewdog(it, now)
+  if (it.id === 'freys') return freys(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)

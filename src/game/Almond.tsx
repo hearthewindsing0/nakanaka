@@ -514,7 +514,7 @@ function findAlmond(tiles: MapTile[]) {
 }
 
 /** The names of signs the landmark replaces (the map's generic board). */
-export const LANDMARK_SIGNS = new Set([NAME, 'COLOR'])
+export const LANDMARK_SIGNS = new Set([NAME, 'COLOR', "FREY'S PIZZA"])
 
 export function Almond({ map, tiles, focus, night }: { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
   const found = useMemo(() => findAlmond(tiles), [tiles])
