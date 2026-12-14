@@ -156,6 +156,51 @@
         "https://clubmap-tokyo.net/tokyo/roppongi/color/",
         "https://www.partylabel.net/close/color-tokyo/"
       ]
+    },
+    {
+      "id": "feria",
+      "ja": "フェリア",
+      "en": "Feria Tokyo",
+      "life": "club",
+      "osm": 5174668722,
+      "osmType": "node",
+      "model": "src/game/landmarks/Feria.tsx",
+      "interior": "src/game/interiors/feria.ts",
+      "note": "FERIA TOKYO, 7-13-7 Roppongi (2006 to December 2015): five floors, B1 music lounge, 1F brasserie (dinner 18:00–23:00), 2F Feria Studio with DJ and stage, 3F Crystal Lounge, 4F roof terrace; club 21:00–5:00, packed Fridays and Saturdays. Black front with a vertical garden. Gone now; in the game as it was in the mid-2010s (also in roppongi.json). You can walk in.",
+      "sources": [
+        "https://tokyo-club.net/feria/",
+        "https://www.timeout.com/tokyo/clubs/feria"
+      ]
+    },
+    {
+      "id": "shamrock",
+      "ja": "シャムロック バイ アボットチョイス",
+      "en": "Shamrock by Abbot's Choice",
+      "life": "bar",
+      "lat": 35.664133,
+      "lon": 139.730462,
+      "model": "src/game/landmarks/Shamrock.tsx",
+      "interior": "src/game/interiors/shamrock.ts",
+      "note": "British-style pub next door to Feria, 7-13-6 Roppongi, Kondo Building 1F (opened June 2012): red Victorian front, green tufted banquette, dark wood bar with whisky shelves, Guinness, football on TV. Weekdays 11:30–6:00, weekends from 15:00, happy hour 15:00–19:00. You can walk in.",
+      "sources": [
+        "https://www.timeout.com/tokyo/bars-and-pubs/shamrock-by-abbots-choice",
+        "http://www.shop-produce.com/shamrock/"
+      ]
+    },
+    {
+      "id": "r2",
+      "ja": "R2 サパークラブ",
+      "en": "R2 Supperclub",
+      "life": "bar",
+      "osm": 13458619901,
+      "osmType": "node",
+      "model": "src/game/landmarks/R2.tsx",
+      "interior": "src/game/interiors/r2.ts",
+      "note": "Bar and restaurant on the corner of Round Cross Roppongi, 7-14-23 Roppongi, across the lane from Feria: one big dark room behind glass with a large square bar in the middle, banquettes under a red painting, jazz piano and weekend DJs; 16:00–4:00 (Sundays to 2:00). In the game as it was before its 2016 refit (which kept the bar). You can walk in.",
+      "sources": [
+        "https://www.r2supperclub.com/",
+        "https://www.timeout.com/tokyo/bars-and-pubs/r2-supperclub"
+      ]
     }
   ]
 }

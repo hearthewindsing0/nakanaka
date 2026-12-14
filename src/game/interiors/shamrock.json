@@ -1,0 +1,37 @@
+{
+  "id": "shamrock",
+  "name": "シャムロック バイ アボットチョイス",
+  "nameEn": "Shamrock by Abbot's Choice",
+  "kind": "パブ",
+  "kindEn": "pub",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木7-13-6 近藤ビル 1F",
+  "years": "2012年6月〜",
+  "yearsEn": "Since June 2012",
+  "door": {
+    "t": "Shamrock",
+    "en": "Shamrock by Abbot's Choice",
+    "n": "シャムロック: a pub right next to Feria, with beer and whisky (World Beer & Whiskies): eight draughts that change, over 60 bottled beers and over 400 whiskies. パブ is a pub; order and pay at the bar (キャッシュオン, cash on delivery)."
+  },
+  "enter": "Walk in through the red double doors.",
+  "hours": "平日 11:30〜翌6:00 ／ 土日祝 15:00〜翌6:00",
+  "hoursEn": "Weekdays 11:30 am to 6 am, weekends and holidays 3 pm to 6 am; happy hour 3 to 7 pm",
+  "signs": {
+    "bar": { "t": "カウンター", "en": "Bar", "n": "Order at the カウンター (bar) and pay as you go. ギネスを一つください (one Guinness, please). パイント is a pint, ハーフ a half." },
+    "taps": { "t": "生ビール", "en": "On draught", "n": "生ビール (なまビール) is draught beer. Eight taps that change: Guinness, Kilkenny, Hoegaarden and guests. 泡 (あわ) is the head on the beer." },
+    "whisky": { "t": "ウイスキー", "en": "Whisky", "n": "Over 400 whiskies on the shelf. ストレート is neat, ロック on the rocks, 水割り (みずわり) with water, ハイボール with soda." },
+    "happy": { "t": "ハッピーアワー", "en": "Happy hour", "n": "Happy hour 15:00 to 19:00: drinks cheaper. 〜まで (made) is until: 七時まで (until seven)." },
+    "food": { "t": "フード", "en": "Food", "n": "Pub food: フィッシュ&チップス (fish and chips), and at lunch 淡路島カレー (あわじしまカレー, curry from Awaji Island). おすすめは？ (what do you recommend?)" },
+    "sports": { "t": "スポーツ観戦", "en": "Sports on TV", "n": "観戦 (かんせん) is watching a match. サッカー (football) and ラグビー (rugby) on the screens. どっちを応援してる？ (who are you supporting?)" },
+    "toilet": { "t": "トイレ", "en": "Restroom", "n": "トイレ or お手洗い (おてあらい), at the back." },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is the way out. Feria is next door." }
+  },
+  "sources": [
+    "https://www.timeout.com/tokyo/bars-and-pubs/shamrock-by-abbots-choice",
+    "http://www.shop-produce.com/shamrock/",
+    "https://www.taiheiyogan.com/content/shamrock/",
+    "https://tabelog.com/tokyo/A1307/A130701/13143425/"
+  ]
+}

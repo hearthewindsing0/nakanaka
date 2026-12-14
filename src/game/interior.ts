@@ -13,6 +13,9 @@ import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
+import { feriaLayout, FERIA } from './interiors/feria'
+import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
+import { r2Layout, R2 } from './interiors/r2'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -94,6 +97,9 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   ujs: { layout: ujsLayout, info: UJS },
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
+  feria: { layout: feriaLayout, info: FERIA },
+  shamrock: { layout: shamrockLayout, info: SHAMROCK },
+  r2: { layout: r2Layout, info: R2 },
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {

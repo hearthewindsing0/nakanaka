@@ -430,6 +430,94 @@ export const COLOR_STAFF: Bank = {
   ],
 }
 
+/** Staff at FERIA TOKYO, on any of its five floors: polished, quick,
+ *  used to customers from everywhere. */
+export const FERIA_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。フェリアへようこそ。', 'Good evening. Welcome to Feria.'),
+    L('こんばんは！何になさいますか？', 'Good evening! What can I get you?'),
+    L('いらっしゃいませ。今日は何名様ですか？', 'Welcome. How many of you tonight?'),
+  ],
+  recommend: [
+    L('モヒートが人気ですよ。ミントたっぷりです。', 'The mojito’s popular. Lots of mint.'),
+    L('上のテラス、夜景がきれいですよ。ぜひ行ってみてください。', 'The terrace upstairs has a lovely night view. Do go up.'),
+    L('踊りたいなら二階です。ヒップホップとR&Bですよ。', 'If you want to dance, it’s the second floor. Hip-hop and R&B.'),
+    L('ゆっくり飲むなら、三階のクリスタルラウンジがおすすめです。', 'For a quiet drink, I’d recommend the Crystal Lounge on three.'),
+  ],
+  directions: [
+    L('階段は奥です。地下と上の階、全部つながってますよ。', 'The stairs are at the back. They go down to the basement and up to every floor.'),
+    L('トイレは各階の階段の横です。', 'The restrooms are by the stairs on every floor.'),
+    L('ミッドタウンの方へ出て、交差点を右です。六本木駅はすぐですよ。', 'Head out toward Midtown and turn right at the crossing. Roppongi Station is just there.'),
+  ],
+  topic: [
+    L('週末は一時過ぎから、どのフロアもいっぱいになります。', 'At weekends every floor’s full after one.'),
+    L('この建物、前の緑の壁、全部本物の植物なんですよ。', 'That green wall on the front of the building is all real plants.'),
+    L('外国のお客様、多いですよ。いろんな国の方がいらっしゃいます。', 'We get lots of guests from abroad, from all sorts of countries.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお待ちしております。', 'Thank you very much. We hope to see you again.'),
+    L('ありがとうございます！楽しんでくださいね！', 'Thank you! Enjoy your night!'),
+  ],
+}
+
+/** The bar staff at Shamrock by Abbot's Choice, the pub next to Feria:
+ *  friendly, a bit of English, proud of the whisky shelf. */
+export const SHAMROCK_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！カウンターでご注文どうぞ。', 'Welcome! Order at the bar, please.'),
+    L('こんばんは！何飲みます？', 'Evening! What are you drinking?'),
+    L('いらっしゃいませ。ハッピーアワー、七時までですよ。', 'Welcome. Happy hour is till seven.'),
+  ],
+  recommend: [
+    L('ギネス、いかがですか？きれいに注ぎますよ。', 'How about a Guinness? I’ll pour it properly.'),
+    L('ウイスキーは四百種類以上あります。アイラがお好きなら、アードベッグですね。', 'We’ve got over four hundred whiskies. If you like Islay, it’s Ardbeg.'),
+    L('フィッシュ&チップス、うちの名物です。', 'The fish and chips are our specialty.'),
+    L('お昼は淡路島カレーもやってますよ。', 'At lunch we do Awaji Island curry too.'),
+  ],
+  directions: [
+    L('トイレは奥です。', 'The restroom is at the back.'),
+    L('お隣がフェリアですよ。', 'Feria is right next door.'),
+    L('六本木駅は七番出口がいちばん近いです。', 'Exit 7 of Roppongi Station is the closest.'),
+  ],
+  topic: [
+    L('今日はサッカーの試合、流しますよ。', 'We’re showing the football tonight.'),
+    L('朝の六時までやってますから、ゆっくりどうぞ。', 'We’re open till six in the morning, so take your time.'),
+    L('この店の内装、アイルランドのパブみたいでしょう？', 'The place looks like a pub in Ireland, doesn’t it?'),
+  ],
+  bye: [
+    L('ありがとうございました！またどうぞ！', 'Thanks! Come again!'),
+    L('チアーズ！気をつけて。', 'Cheers! Take care.'),
+  ],
+}
+
+/** The staff at R2 Supperclub: smooth, New York supper-club manners. */
+export const R2_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。R2へようこそ。', 'Good evening. Welcome to R2.'),
+    L('こんばんは。お食事ですか、お飲み物だけですか？', 'Good evening. Are you dining, or just drinks?'),
+    L('いらっしゃいませ。バーのお席、空いてますよ。', 'Welcome. There are seats free at the bar.'),
+  ],
+  recommend: [
+    L('ガーリックシュリンプのシズリング、ぜひどうぞ。', 'Do try the sizzling garlic prawns.'),
+    L('カクテルなら、マティーニかダイキリがおすすめです。', 'For a cocktail, I’d recommend a martini or a daiquiri.'),
+    L('九時を過ぎるとジャズが始まりますよ。', 'The jazz starts after nine.'),
+  ],
+  directions: [
+    L('お手洗いは奥の右手です。', 'The restroom is at the back on the right.'),
+    L('お向かいがフェリアです。', 'Feria is just across the street.'),
+    L('六本木駅はこの通りをまっすぐです。', 'Roppongi Station is straight down this street.'),
+  ],
+  topic: [
+    L('ニューヨークの古いサパークラブがイメージなんです。', 'The idea is an old New York supper club.'),
+    L('このバー、真ん中にあるので、どこからでも座れるんですよ。', 'The bar’s in the middle, so you can sit at it from any side.'),
+    L('夜遅くなると、だんだんにぎやかになりますよ。', 'It gets livelier as the night goes on.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお越しくださいませ。', 'Thank you. Please come again.'),
+    L('ありがとうございます。素敵な夜を。', 'Thank you. Have a lovely night.'),
+  ],
+}
+
 /** The doorman and security at ColoR.: short, firm, polite. */
 export const BOUNCER: Bank = {
   greet: [
@@ -647,7 +735,43 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'feria' | 'shamrock' | 'supper', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  feria: {
+    polite: [
+      L('テラス、行きました？夜景がすごくきれいですよ。', 'Have you been up to the terrace? The view’s gorgeous.'),
+      L('二階で踊ってきたところです。今日のDJ、いいですよ。', 'I’ve just been dancing on two. Tonight’s DJ is good.'),
+      L('ここ、フロアごとに雰囲気が全然違うんですよ。', 'Every floor here has a totally different feel.'),
+    ],
+    casual: [
+      L('上も行こうよ！屋上、気持ちいいよ。', 'Let’s go up too! The roof feels great.'),
+      L('モヒート、ここのおいしいよ。', 'The mojitos here are good.'),
+      L('二階、今めっちゃ盛り上がってる！', 'Two’s going off right now!'),
+    ],
+  },
+  shamrock: {
+    polite: [
+      L('ここのギネス、泡がきれいなんですよ。', 'The Guinness here has a lovely head.'),
+      L('ウイスキーの種類がすごいですよね。棚を見てください。', 'The whisky selection is amazing. Look at that shelf.'),
+      L('フェリアに行く前に、ここで一杯やるんです。', 'We have one here before we go to Feria.'),
+    ],
+    casual: [
+      L('ハッピーアワーのうちにもう一杯いこう。', 'Let’s get another in before happy hour ends.'),
+      L('フィッシュ&チップス、頼む？', 'Shall we get fish and chips?'),
+      L('今日の試合、どっち応援してる？', 'Who are you supporting in tonight’s match?'),
+    ],
+  },
+  supper: {
+    polite: [
+      L('ここのガーリックシュリンプ、おいしいですよ。', 'The garlic prawns here are delicious.'),
+      L('このバーの真ん中の席、落ち着くんです。', 'I like sitting at this bar in the middle. It’s relaxing.'),
+      L('ジャズが流れてて、ニューヨークみたいですよね。', 'With the jazz on, it’s like New York.'),
+    ],
+    casual: [
+      L('マティーニ、頼んでみなよ。', 'Try the martini.'),
+      L('ここ、遅くなるともっと混むよ。', 'It gets busier later.'),
+      L('このあとフェリア行く？', 'Going to Feria after this?'),
+    ],
+  },
   clubnight: {
     polite: [
       L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
@@ -873,7 +997,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'feriaStaff' | 'feriaGuest' | 'shamrockStaff' | 'shamrockGuest' | 'r2Staff' | 'r2Guest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -929,6 +1053,43 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     topics: ['the music', 'tonight’s crowd'],
     knows: ['EDM and house tracks of the mid-2010s', 'the club’s sound system and LED ceiling'],
   },
+  feriaStaff: {
+    job: 'staff at FERIA TOKYO (フェリア), a five-floor restaurant, lounge and club at 7-13-7 Roppongi, a block from Tokyo Midtown (it’s the mid-2010s)',
+    bank: FERIA_STAFF,
+    topics: ['tonight on each floor', 'drinks', 'the terrace'],
+    knows: [
+      'the floors: B1 music lounge (red walls, a glowing bar, a DJ playing easy house, music videos), 1F brasserie (California-style food 18:00–23:00), 2F Feria Studio (hip-hop and R&B, a dance floor, live acts on a little stage), 3F Crystal Lounge (gold mosaic, chandeliers, bottle service), 4F terrace and bar (white statues, a black glass bar, the night view); stairs at the back join them all',
+      'hours: brasserie from 18:00, lounges and club 21:00–5:00; Friday and Saturday nights packed from about 1:00',
+      'the cover on club nights (around ¥3,000 for men, less for women, a drink included, depending on the event), 20 and over with photo ID, no shorts or sandals',
+      'drinks: cocktails ¥1,000–1,500 (mojito, gin and tonic, cassis orange), Corona ¥1,000, champagne by the glass ¥1,800; bottles for VIP tables from about ¥25,000',
+      'the restrooms (by the stairs on each floor); Shamrock, the pub next door; R2 Supperclub across the street; Roppongi Station (exit 7, a minute or two)',
+    ],
+  },
+  shamrockStaff: {
+    job: 'bartender at Shamrock by Abbot’s Choice (シャムロック), a pub on the ground floor at 7-13-6 Roppongi, next door to the club Feria, near Tokyo Midtown (it’s the mid-2010s). A red Victorian pub front, green leather banquettes, a dark wood bar with a shelf of hundreds of whiskies. You order and pay at the bar',
+    bank: SHAMROCK_STAFF,
+    topics: ['beer and whisky', 'tonight’s football', 'Roppongi nights'],
+    knows: [
+      'drinks: eight rotating draught beers (Guinness, Kilkenny, Hoegaarden, a craft guest or two; a pint around ¥1,000), over 60 bottled beers, over 400 whiskies (Islay malts like Ardbeg and Bowmore, The Macallan, Springbank, Jameson)',
+      'happy hour 15:00–19:00',
+      'food: pub food from the kitchen (fish and chips, sausages, chips) and Awaji Island curry at lunch',
+      'hours: weekdays 11:30 to 6:00 the next morning, weekends from 15:00 (12:00 later on) to 6:00',
+      'sports on the TVs (football, rugby)',
+      'Feria next door, R2 Supperclub across the street, Roppongi Station exit 7',
+    ],
+  },
+  r2Staff: {
+    job: 'staff at R2 Supperclub (アールツーサパークラブ), on the ground floor of Round Cross Roppongi at 7-14-23 Roppongi, across from the club Feria: a big dark room like a 1930s New York supper club, with a square bar in the middle, food, cocktails and live jazz (it’s the mid-2010s, before its 2016 refit)',
+    bank: R2_STAFF,
+    topics: ['cocktails', 'the food', 'tonight’s music'],
+    knows: [
+      'cocktails ¥1,200–1,600 (martinis, fruit daiquiris, caipirinhas), wine, champagne',
+      'food from Middle Eastern mezze to fish and chips with yuzu and black pepper tartare; sizzling garlic prawns and sizzling wagyu sirloin',
+      'hours: 16:00 to 4:00 (Sundays to 2:00); live jazz and DJs later in the evening; busier after 21:00',
+      'private rooms and a billiards floor downstairs for parties',
+      'Feria across the street, Shamrock next to it, Roppongi Station a few minutes away',
+    ],
+  },
   clerk: { job: 'clerk at Don Quijote Roppongi (a discount store open 24 hours)', bank: CLERK, topics: ['what sells well', 'souvenirs'], knows: ['where things are in the store', 'tax-free shopping'] },
   museumStaff: { job: 'staff at the National Art Center, Tokyo (ticket and information counters)', bank: MUSEUM_STAFF, topics: ['the exhibitions', 'the building'], knows: ['tickets', 'the galleries', 'the lockers', 'the cafés'] },
   guard: { job: 'security guard at the National Art Center, Tokyo', bank: GUARD, topics: [], knows: ['the exits', 'the restrooms'] },
@@ -966,6 +1127,9 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
   clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
   passenger: { where: 'riding the Hibiya Line', about: 'train' },
+  feriaGuest: { where: 'out for the night at FERIA TOKYO, the five-floor club and lounge in Roppongi (mid-2010s), a drink in hand, going between the floors', about: 'feria' },
+  shamrockGuest: { where: 'having a pint at Shamrock, the pub next to Feria in Roppongi', about: 'shamrock' },
+  r2Guest: { where: 'having cocktails and dinner at R2 Supperclub in Roppongi', about: 'supper' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -988,7 +1152,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'shamrockStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -1056,6 +1220,9 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: DJ, voices: (v) => !v.older },
   { bank: CLUB_STAFF, voices: (v) => !v.female },
   { bank: HOSTESS, voices: (v) => !!v.female && !v.older },
+  { bank: FERIA_STAFF, voices: (v) => !v.older },
+  { bank: SHAMROCK_STAFF, voices: (v) => !v.older },
+  { bank: R2_STAFF, voices: () => true },
   ...Object.values(KIND_TOPICS).flatMap((parts) =>
     Object.values(parts).flatMap((t) => [
       { bank: { topic: t.polite } as Bank, voices: () => true },

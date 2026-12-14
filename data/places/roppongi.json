@@ -67,13 +67,14 @@
       "lat": 35.664042,
       "lon": 139.7305223,
       "precision": "building",
-      "address": "港区六本木7-13-7 Feriaビル",
-      "years": "-2010s",
-      "status": "closed",
-      "note": "Five-floor nightclub with a vertical garden on the front.",
+      "address": "港区六本木7-13-7",
+      "years": "2006–2015",
+      "status": "open",
+      "note": "Five-floor restaurant, lounges and club (2006 to December 2015) on the lane a block from Tokyo Midtown, with a vertical garden in a bronze frame up its black front: B1 red music lounge, 1F brasserie, 2F Feria Studio (DJ, small stage), 3F Crystal Lounge, 4F roof terrace with white statues. Gone now, but open in the game as it was in the mid-2010s, and you can walk in (src/game/landmarks/Feria.tsx). Shamrock by Abbot's Choice is next door; R2 Supperclub across the lane.",
       "sources": [
         "https://www.timeout.com/tokyo/clubs/feria",
-        "https://www.yonder.fr/cityguides/tokyo/night-life/feria"
+        "https://www.yonder.fr/cityguides/tokyo/night-life/feria",
+        "https://tokyo-club.net/feria/"
       ]
     },
     {
