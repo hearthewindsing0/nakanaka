@@ -1,6 +1,7 @@
 import { Afuri } from './landmarks/Afuri'
 import { Almond } from './Almond'
 import { BrewDog } from './landmarks/BrewDog'
+import { Wan } from './landmarks/Wan'
 import { Color } from './landmarks/Color'
 import { DonQuijote } from './landmarks/DonQuijote'
 import { EbisuStatue } from './landmarks/EbisuStatue'
@@ -31,6 +32,7 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <Kamasutra {...props} />
       <EbisuStatue {...props} />
       <BrewDog {...props} />
+      <Wan {...props} />
       <Color {...props} />
       <TSite {...props} />
       <Afuri {...props} />

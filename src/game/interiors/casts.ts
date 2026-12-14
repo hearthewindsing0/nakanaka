@@ -11,6 +11,7 @@ import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
 import { afuriPlan, ramenTime } from './afuri'
 import { UP as HRC_UP, cafeTime, hardrockPlan, type Seat as HrcSeat } from './hardrock'
+import { CASE_D, shopTime as petShopTime, wanPlan } from './wan'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
@@ -765,6 +766,47 @@ function hardrock(it: Interior, now: Date): Figure[] {
   return [...place(it, down, toMap).map(sat(down)), ...place(it, up, toMap, it.z + HRC_UP).map(sat(up))]
 }
 
+/** Pet Super WAN: staff in orange (one at the register, one at the meeting
+ *  table letting a customer hold a puppy, one by the window cases), and
+ *  people looking at the puppies: a couple at the window, someone at the
+ *  back cases; at the weekend and after work, more (at the kittens, round
+ *  the island, on the bench). Nobody after closing (the animals sleep). */
+function wan(it: Interior, now: Date): Figure[] {
+  const when = petShopTime(now)
+  if (when === 'closed') return []
+  const plan = wanPlan(it.place)
+  const { side, room, table, counter } = plan
+  const D = room.b1
+  const L = Math.abs(plan.far)
+  const at = (u: number) => side * u
+  const orange = (id: string, female: boolean) => uniform(id, '#e98b2e', female, '#e98b2e')
+  const spots: (Spot & { sit?: boolean })[] = [
+    { key: 'staff-register', at: [at(L - 0.38), (counter.b0 + counter.b1) / 2], to: [counter.a, (counter.b0 + counter.b1) / 2], role: 'petStaff', female: true, look: orange },
+    { key: 'staff-window', at: [at(Math.min(5.2, L - 3)), 1.25], to: [at(Math.min(5.2, L - 3)), 0], role: 'petStaff', female: true, look: orange },
+    { key: 'window-1', at: [at(3.0), 1.2], to: [at(3.0), 0], role: 'petGuest', female: true, group: 'couple' },
+    { key: 'window-2', at: [at(3.55), 1.25], to: [at(3.4), 0], role: 'petGuest', female: false, group: 'couple' },
+    { key: 'back-1', at: [at(2.1), D - CASE_D - 0.45], to: [at(2.1), D], role: 'petGuest', female: true },
+  ]
+  if (table) {
+    const tu = Math.abs(table.a)
+    spots.push({ key: 'staff-table', at: [at(tu + 0.65), table.b], to: [table.a, table.b], role: 'petStaff', female: false, look: orange, group: 'table' })
+    spots.push({ key: 'table-guest', at: [at(tu - 0.72), table.b - 0.32], to: [table.a, table.b], role: 'petGuest', female: true, group: 'table', sit: true })
+  }
+  if (when === 'busy') {
+    const ib = D / 2
+    spots.push(
+      { key: 'cats-1', at: [at(L - 2.1), D - CASE_D - 0.45], to: [at(L - 2.1), D], role: 'petGuest', female: false },
+      { key: 'island-1', at: [at(3.4), ib + CASE_D + 0.45], to: [at(3.4), ib], role: 'petGuest', female: true, group: 'friends' },
+      { key: 'island-2', at: [at(4.0), ib + CASE_D + 0.5], to: [at(3.7), ib], role: 'petGuest', female: true, group: 'friends' },
+      { key: 'window-3', at: [at(Math.min(7.4, L - 2.4)), 1.2], to: [at(Math.min(7.4, L - 2.4)), 0], role: 'petGuest', female: false },
+      { key: 'bench', at: [at(1.85), ib - 0.2], to: [at(3), ib - 0.2], role: 'petGuest', female: false, sit: true },
+      { key: 'staff-cats', at: [at(L - 2.9), D - CASE_D - 0.5], to: [at(L - 2.1), D - CASE_D - 0.4], role: 'petStaff', female: true, look: orange },
+    )
+  }
+  const toMap = placeFrame(it.place)
+  return place(it, spots, toMap).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
+}
+
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
@@ -772,6 +814,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'brewdog') return brewdog(it, now)
   if (it.id === 'afuri') return afuri(it, now)
   if (it.id === 'hardrock') return hardrock(it, now)
+  if (it.id === 'wan') return wan(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)
