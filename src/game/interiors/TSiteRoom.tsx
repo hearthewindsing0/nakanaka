@@ -257,7 +257,7 @@ function wallTex() {
   )
 }
 
-export function TSiteRoom({ it, focus }: { it: Interior; focus: React.RefObject<Focus> }) {
+export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: React.RefObject<Focus>; night?: boolean }) {
   const plan = useMemo(() => tsitePlan(it.place), [it.place])
   const { room } = plan
   const tex = useMemo(() => {
@@ -537,11 +537,16 @@ export function TSiteRoom({ it, focus }: { it: Interior; focus: React.RefObject<
   const ground = useRef<THREE.Group>(null)
   const upstairs = useRef<THREE.Group>(null)
   const lightsRef = useRef<THREE.Group>(null)
+  const lamps = useRef<THREE.PointLight[]>([])
   useFrame(() => {
     const up = (focus.current.z ?? it.z) - it.z > UP - 1.2
     if (ground.current) ground.current.visible = !up
     if (upstairs.current) upstairs.current.visible = up
     if (lightsRef.current) lightsRef.current.position.y = up ? UP : 0
+    // Anjin at night: the room lights down low, the lamps glowing.
+    const dim = up && night
+    for (const l of lamps.current) if (l) l.intensity = dim ? 4.5 : 10
+    mats.shade.emissiveIntensity = dim ? 1.4 : 0.5
   })
   const { stair } = plan
   const hole = stair.a + stair.w / 2 + 0.1
@@ -616,8 +621,8 @@ export function TSiteRoom({ it, focus }: { it: Interior; focus: React.RefObject<
       {/* Two warm lights for the floor you're on (cheap on phones); the
           books glow a little on their own. */}
       <group ref={lightsRef}>
-        <pointLight position={[(room.a0 + room.a1) / 2 - (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
-        <pointLight position={[(room.a0 + room.a1) / 2 + (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
+        <pointLight ref={(l) => void (lamps.current[0] = l!)} position={[(room.a0 + room.a1) / 2 - (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
+        <pointLight ref={(l) => void (lamps.current[1] = l!)} position={[(room.a0 + room.a1) / 2 + (room.a1 - room.a0) / 4, 3.4, (room.b0 + room.b1) / 2]} intensity={10} distance={26} decay={1.1} color="#ffd9a8" />
       </group>
       <ambientLight intensity={0.35} color="#ffe9cc" />
     </group>
