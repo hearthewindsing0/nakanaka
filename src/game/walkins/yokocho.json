@@ -1,0 +1,78 @@
+{
+  "id": "yokocho",
+  "name": "恵比寿横丁",
+  "nameEn": "Ebisu Yokocho",
+  "kind": "横丁",
+  "kindEn": "covered alley of tiny bars",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都渋谷区恵比寿1-7-4",
+  "hours": "17:00〜翌5:00頃（店により異なる）",
+  "hoursEn": "Around 5 pm to 5 am (each shop has its own hours)",
+  "door": {
+    "t": "恵比寿横丁",
+    "en": "Ebisu Yokocho",
+    "n": "横丁 (よこちょう) is a side alley, and these days an alley packed with tiny bars and eateries. Ebisu Yokocho opened in 2008 in the old Yamashita Shopping Center market (1950s): about 20 counters along one covered alley, where strangers end up drinking together."
+  },
+  "enter": "Walk in under the lanterns.",
+  "shops": [
+    { "ja": "肉寿司", "en": "Niku-zushi (meat sushi)", "food": "肉寿司・馬刺し", "foodEn": "meat sushi, horse sashimi", "color": "#a4161a" },
+    { "ja": "魚〇", "en": "Uomaru (seafood)", "food": "刺身・浜焼き", "foodEn": "sashimi, grilled shellfish", "color": "#1d4e89" },
+    { "ja": "まるや", "en": "Maruya (yakitori)", "food": "焼き鳥・煮込み", "foodEn": "yakitori, stew", "color": "#c06014" },
+    { "ja": "牛〇", "en": "Gyumaru (beef)", "food": "牛すじ・焼肉", "foodEn": "beef tendon, grilled beef", "color": "#6b2d0f" },
+    { "ja": "銀〇", "en": "Ginmaru (izakaya)", "food": "おでん・揚げ物", "foodEn": "oden, fried things", "color": "#2f5d3a" },
+    { "ja": "もつ焼き", "en": "Motsu-yaki", "food": "もつ焼き・ホッピー", "foodEn": "grilled offal, Hoppy", "color": "#7a1f5c" },
+    { "ja": "えびす餃子", "en": "Gyoza bar", "food": "焼き餃子・ハイボール", "foodEn": "pan-fried gyoza, highballs", "color": "#b8860b" },
+    { "ja": "立ち飲み", "en": "Standing bar", "food": "日本酒・レモンサワー", "foodEn": "sake, lemon sour", "color": "#3a3a6b" }
+  ],
+  "menu": [
+    ["生ビール", "Draft beer", 500],
+    ["ハイボール", "Highball", 450],
+    ["レモンサワー", "Lemon sour", 450],
+    ["ホッピー", "Hoppy (beer-flavored mixer with shochu)", 450],
+    ["肉寿司", "Meat sushi, two pieces", 600],
+    ["焼き鳥", "Yakitori, a stick", 200],
+    ["煮込み", "Motsu stew", 500],
+    ["お通し", "Seat charge snack", 300]
+  ],
+  "phrases": [
+    { "ja": "とりあえず生で！", "en": "A draft beer to start!" },
+    { "ja": "ここ、座ってもいいですか？", "en": "Mind if I sit here?" },
+    { "ja": "乾杯！", "en": "Cheers!" },
+    { "ja": "お会計お願いします。", "en": "The bill, please." },
+    { "ja": "どちらから来たんですか？", "en": "Where are you from?" }
+  ],
+  "signs": {
+    "alley": {
+      "t": "恵比寿横丁",
+      "en": "Ebisu Yokocho",
+      "n": "Every counter here is a different shop with its own master (マスター) and menu, but people sit in the alley on beer crates and order from whichever is nearest. はしご (ladder) is going from bar to bar: もう一軒行こう！ (let's go to one more!)"
+    },
+    "toast": {
+      "t": "とりあえず生",
+      "en": "A beer to start",
+      "n": "とりあえず生 (toriaezu nama, 'for now, a draft') is how many Japanese drinking nights begin. 乾杯 (かんぱい) is cheers. お通し (おとおし) is the small dish you get without ordering, charged as a seat fee."
+    },
+    "crates": {
+      "t": "ビールケース",
+      "en": "Beer crates",
+      "n": "Plastic beer crates (ビールケース) as stools and fish crates as tables: the yokocho look. Squeezing in with strangers is normal: ここ、いいですか？ (is this okay?)."
+    },
+    "toilet": {
+      "t": "トイレ",
+      "en": "Toilet",
+      "n": "The shops share one toilet (トイレ) off the alley. 共用 (きょうよう) means shared."
+    },
+    "showa": {
+      "t": "昭和レトロ",
+      "en": "Showa retro",
+      "n": "昭和 (しょうわ) is the era from 1926 to 1989. The old enamel signs, film posters and bare bulbs here are 昭和レトロ, a nostalgic look many izakaya copy."
+    }
+  },
+  "sources": [
+    "https://www.gltjp.com/",
+    "https://www.timeout.com/tokyo/bars-and-pubs/ebisu-yokocho",
+    "https://www.openstreetmap.org/"
+  ]
+}
