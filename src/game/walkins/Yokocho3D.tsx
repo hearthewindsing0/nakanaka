@@ -113,7 +113,6 @@ function shopSignTex(ja: string, food: string, color: string) {
 export function YokochoRoom({ it }: { it: Interior }) {
   const plan = useMemo(() => yokochoPlan(it.place), [it.place])
   const { room, alley, stalls } = plan
-  const D = room.b1
   const midB = (alley.b0 + alley.b1) / 2
   const tex = useTextures(
     () => ({
