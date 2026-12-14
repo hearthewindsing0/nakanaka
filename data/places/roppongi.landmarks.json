@@ -172,6 +172,22 @@
         "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13165303/",
         "https://timeout.com/tokyo/restaurants/afuri-roppongi-crossing"
       ]
+    },
+    {
+      "id": "wan",
+      "ja": "ペットスーパーWAN 六本木店",
+      "en": "Pet Super WAN Roppongi (pet shop)",
+      "life": "shop",
+      "osm": 12215439045,
+      "osmType": "node",
+      "model": "src/game/landmarks/Wan.tsx",
+      "interior": "src/game/interiors/wan.ts",
+      "note": "The WAN GROUP's Tokyo flagship pet shop, R&B Building 1F, 4-12-7 Roppongi, on Gaien-Higashi-dori on the walk from the crossing to Tokyo Midtown (Henry: 'there was always little puppies in the glass walls'). As in the mid-2010s: the black-and-white beagle-and-cats photo sign, and the window all glass cases two high with puppies looking out. Inside, more cases round the walls, kittens at the back, a table to hold a puppy, staff in orange. You can walk in.",
+      "sources": [
+        "https://www.1wangroup.com/shop/detail.php?id=11",
+        "https://media.inudia.com/petshop-roppongi",
+        "https://www.ekiten.jp/shop_776528/"
+      ]
     }
   ]
 }

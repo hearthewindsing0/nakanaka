@@ -147,6 +147,20 @@
       "start": "1137.37,929.1,15.94",
       "status": "pr",
       "pr": 132
+    },
+    {
+      "id": "wan",
+      "area": "roppongi",
+      "ja": "ペットスーパーWAN 六本木店",
+      "en": "Pet Super WAN Roppongi (pet shop)",
+      "kind": "shop",
+      "landmark": "wan",
+      "floors": "1F (glass front on Gaien-Higashi-dōri; the clinic and cat room upstairs aren't built)",
+      "inside": "As in the mid-2010s: puppies in glass cases two high along the window (you see them from the street, and they come to the glass when you walk up), more cases round the walls, kittens at the back, an island of cases, a table where a customer holds a puppy, the register, pet supplies; staff in orange and people looking, busier at the weekend and after work. Shut (animals asleep) outside noon to 8 pm.",
+      "code": "src/game/landmarks/Wan.tsx + src/game/interiors/wan.ts",
+      "start": "1068.5,808",
+      "status": "pr",
+      "pr": 136
     }
   ]
 }
