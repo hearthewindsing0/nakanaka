@@ -156,6 +156,23 @@
         "https://clubmap-tokyo.net/tokyo/roppongi/color/",
         "https://www.partylabel.net/close/color-tokyo/"
       ]
+    },
+    {
+      "id": "hard-rock-cafe",
+      "ja": "ハードロックカフェ 東京",
+      "en": "Hard Rock Cafe Tokyo",
+      "life": "restaurant",
+      "lat": 35.661713,
+      "lon": 139.73409,
+      "model": "src/game/landmarks/HardRock.tsx",
+      "interior": "src/game/interiors/hardrock.ts",
+      "note": "The chain's fourth café (opened 1983), 5-4-20 Roppongi behind the Roa Building, sharing the building with Tony Roma's. In the game as it looked in the mid-2010s after the 2012 makeover: the giant neon guitar on the corner, white tiled front with the round neon logo, black canopy; inside a ground floor with the bar and Rock Shop and a first floor with a second bar and a small stage. You can walk in.",
+      "sources": [
+        "https://en.japantravel.com/tokyo/hard-rock-cafe-tokyo-roppongi/18452",
+        "https://www.timeout.com/tokyo/restaurants/hard-rock-cafe-tokyo",
+        "https://metropolisjapan.com/reopen-2",
+        "https://r.gnavi.co.jp/g038914/"
+      ]
     }
   ]
 }

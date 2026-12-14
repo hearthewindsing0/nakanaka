@@ -430,6 +430,63 @@ export const COLOR_STAFF: Bank = {
   ],
 }
 
+/** The crew at Hard Rock Cafe Roppongi: the host, servers and bartenders
+ *  in black logo T-shirts. American-diner cheer in Japanese service keigo,
+ *  and easy with English (half the tables are tourists and expats). */
+export const ROCK_STAFF: Bank = {
+  greet: [
+    L('ハードロックカフェへようこそ！何名様ですか？', 'Welcome to Hard Rock Cafe! How many of you?'),
+    L('いらっしゃいませ！お席にご案内しますね。', 'Welcome! I’ll show you to your table.'),
+    L('こんにちは！お飲み物、先にお伺いしましょうか？', 'Hi! Shall I take your drinks order first?'),
+  ],
+  recommend: [
+    L('初めてでしたら、レジェンダリーバーガーがおすすめです。', 'If it’s your first time, I’d go for the Legendary Burger.'),
+    L('ナチョス、かなり大きいので、みんなでシェアするのがおすすめです。', 'The nachos are pretty big, so sharing them is best.'),
+    L('ハリケーンを頼むと、グラスはお持ち帰りいただけますよ。', 'If you order a Hurricane, you can take the glass home.'),
+    L('焼き加減はいかがなさいますか？ミディアムがおすすめです。', 'How would you like it cooked? I recommend medium.'),
+  ],
+  directions: [
+    L('お手洗いは階段の横、奥の方です。', 'The restrooms are beside the stairs, toward the back.'),
+    L('2階にもお席がございます。階段はこちらです。', 'There are tables upstairs too. The stairs are this way.'),
+    L('駅は六本木の交差点の方へ、歩いて3分くらいです。', 'The station is about three minutes’ walk, toward the Roppongi crossing.'),
+  ],
+  topic: [
+    L('このお店、1983年からあるんですよ。世界で4番目のハードロックカフェなんです。', 'This place has been here since 1983. It was the fourth Hard Rock Cafe in the world.'),
+    L('壁のギター、全部本物なんです。', 'The guitars on the walls are all the real thing.'),
+    L('ロックショップのTシャツ、東京限定のデザインもありますよ。', 'The Rock Shop has T-shirts with Tokyo-only designs too.'),
+  ],
+  bye: [
+    L('ありがとうございました！ロックな夜を！', 'Thank you! Have a rocking night!'),
+    L('ありがとうございます。また来てくださいね！', 'Thank you. Come back soon!'),
+    L('ありがとうございました。お気をつけて！', 'Thank you. Take care!'),
+  ],
+}
+
+/** The Rock Shop's clerk: T-shirts, pins, glasses. */
+export const ROCK_SHOP: Bank = {
+  greet: [
+    L('いらっしゃいませ。ごゆっくりご覧ください。', 'Welcome. Take your time looking around.'),
+    L('いらっしゃいませ！サイズ、お出ししますよ。', 'Welcome! I can get you any size.'),
+  ],
+  recommend: [
+    L('こちらの東京のシティTシャツが一番人気です。', 'This Tokyo city T-shirt is the most popular.'),
+    L('ピンバッジは集めてる方が多いんですよ。こちらは東京限定です。', 'Lots of people collect the pins. This one is Tokyo only.'),
+    L('ショットグラスはお土産にちょうどいいですよ。', 'The shot glasses make good souvenirs.'),
+  ],
+  directions: [
+    L('お会計はこちらのカウンターでどうぞ。', 'You can pay here at the counter.'),
+    L('試着もできますので、おっしゃってください。', 'You can try things on, just let me know.'),
+  ],
+  topic: [
+    L('海外のお客様は、だいたい自分の国のと比べに来られるんです。', 'Customers from abroad often come to compare with the ones from home.'),
+    L('このギターの形のケース、ピンが何百個も入ってるんです。', 'This guitar-shaped case has hundreds of pins in it.'),
+  ],
+  bye: [
+    L('ありがとうございました。また見に来てくださいね。', 'Thank you. Come and look again.'),
+    L('ありがとうございます。大事に着てください！', 'Thank you. Wear it well!'),
+  ],
+}
+
 /** The doorman and security at ColoR.: short, firm, polite. */
 export const BOUNCER: Bank = {
   greet: [
@@ -647,7 +704,19 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'rock', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  rock: {
+    polite: [
+      L('ここのバーガー、本場アメリカの大きさですよ。', 'The burgers here are proper American size.'),
+      L('壁のギター、有名なミュージシャンのなんですって。', 'They say the guitars on the walls belonged to famous musicians.'),
+      L('帰りにロックショップでTシャツ買うつもりなんです。', 'I’m going to buy a T-shirt at the Rock Shop on the way out.'),
+    ],
+    casual: [
+      L('ナチョス、二人でも食べきれないよ。', 'You can’t finish the nachos even between two.'),
+      L('ハリケーン頼むとグラスもらえるんだよ。', 'Order a Hurricane and you get to keep the glass.'),
+      L('昔はここ、屋根にキングコングがいたんだって。', 'Apparently there used to be a King Kong on the roof here.'),
+    ],
+  },
   clubnight: {
     polite: [
       L('一緒に乾杯しませんか？テキーラ、おごりますよ。', 'Want to do a toast with us? Tequila’s on me.'),
@@ -873,7 +942,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'rockStaff' | 'rockShop' | 'rockGuest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -903,6 +972,31 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     ],
   },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  rockStaff: {
+    job: 'server at Hard Rock Cafe Tokyo in Roppongi (5-4-20, behind the Roa Building; opened 1983, the chain’s fourth café in the world), in the black logo T-shirt. It is the mid-2010s',
+    bank: ROCK_STAFF,
+    topics: ['the burgers', 'the rock memorabilia on the walls', 'the café’s history'],
+    knows: [
+      'the menu (prices about): Legendary Burger ¥1,980, hickory BBQ bacon cheeseburger ¥1,880, Legendary nachos ¥1,580 (big, for sharing), chicken wings ¥1,480, fish and chips ¥1,780, twisted mac and cheese ¥1,680, hot fudge brownie ¥980; draft beer ¥850, the Hurricane cocktail ¥1,500 in a souvenir glass you keep, cola ¥500',
+      'a 10% service charge after 16:00, no tipping; pay at the table',
+      'hours: Sunday to Thursday 11:30 to 2:00, Friday and Saturday to 4:00; lunch is quieter, dinner gets busy, late nights are mostly the bar',
+      'the building: ground floor with the bar and the Rock Shop by the door, more tables and a small stage upstairs (bands on event nights, private parties)',
+      'the memorabilia: guitars, stage outfits and gold records from rock stars; the giant neon guitar out front (the King Kong that used to climb the front came down in 2012)',
+      'the restrooms (behind the Rock Shop, beside the stairs)',
+      'the way to Roppongi Station (about 3 minutes’ walk to exit 3, by the crossing)',
+    ],
+  },
+  rockShop: {
+    job: 'clerk in the Rock Shop at Hard Rock Cafe Tokyo in Roppongi (mid-2010s)',
+    bank: ROCK_SHOP,
+    topics: ['the T-shirts', 'pin collecting', 'souvenirs'],
+    knows: [
+      'the stock (prices about): Tokyo city T-shirts ¥3,500, pins ¥1,200 (some Tokyo only, collectors trade them), hoodies ¥7,800, shot glasses ¥1,500; sizes S to XL',
+      'tax-free shopping for tourists with a passport over ¥5,000',
+      'trying things on, paying at the counter',
+      'the restaurant (seat yourself at the host stand by the door)',
+    ],
+  },
   colorStaff: {
     job: 'staff at ColoR. TOKYO NIGHT CAFE (カラー), a café and Italian dining room by day and a club from 22:00 to 5:00, on the ground floor of The Terrace in Roppongi (it’s the mid-2010s)',
     bank: COLOR_STAFF,
@@ -966,6 +1060,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   loungeGuest: { where: 'eating and having a drink in the café at ColoR. in Roppongi, which turns into a club at night', about: 'lounge' },
   clubGuest: { where: 'a customer at Kamasutra (a buy-me-a-drink club with a stage on a 4th floor in Roppongi), a few drinks in and wary of the bill', about: 'club' },
   passenger: { where: 'riding the Hibiya Line', about: 'train' },
+  rockGuest: { where: 'eating at Hard Rock Cafe Tokyo in Roppongi (mid-2010s), burgers and rock music', about: 'rock' },
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -988,9 +1083,9 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'rockStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
-        ...(role === 'teacher' || role === 'hostess' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
+        ...(role === 'teacher' || role === 'hostess' || role === 'rockStaff' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
         knows: staff.knows,
         lines: staff.bank,
@@ -1052,6 +1147,8 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: STUDENT, voices: (v) => !v.older },
   { bank: COLOR_STAFF, voices: (v) => !v.older },
+  { bank: ROCK_STAFF, voices: (v) => !v.older },
+  { bank: ROCK_SHOP, voices: () => true },
   { bank: BOUNCER, voices: (v) => !v.female },
   { bank: DJ, voices: (v) => !v.older },
   { bank: CLUB_STAFF, voices: (v) => !v.female },
