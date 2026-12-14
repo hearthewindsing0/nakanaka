@@ -32,6 +32,7 @@ const shot = async (name) => {
 }
 for (const P of PLACES) {
   if (P.only && P.only !== SET) continue
+  if (process.env.ONLY && !process.env.ONLY.split(',').includes(P.id)) continue
   const area = P.area === 'roppongi' ? '' : `&area=${P.area}`
   await go(`${area}&at=${P.near.join(',')}&time=${P.time ?? '19:30'}&dist=${P.dist ?? 26}`, 60000)
   const door = await page.evaluate((id) => window.japango?.ug?.interiors?.find((i) => i.id === id)?.place ?? null, P.id)
