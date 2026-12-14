@@ -40,9 +40,8 @@ if (door) {
   const room = door.room
   for (const [name, q] of [
     ['anjin-day', `&at=${up(0, room.depth / 2)}&time=15:00&dist=14&yaw=${yaw}`],
-    ['anjin-bar', `&at=${up(2, room.depth - 4)}&time=15:00&dist=12&yaw=${(yaw + 180) % 360}`],
     ['anjin-night', `&at=${up(0, room.depth / 2)}&time=21:00&dist=14&yaw=${(yaw + 90) % 360}`],
-    ['stairs', `&at=${at(room.a0 + 3, 3)}&time=15:00&dist=12&yaw=${(yaw + 270) % 360}`],
+    ['anjin-side', `&at=${up(-2, 9)}&time=16:00&dist=16&yaw=${(yaw + 45) % 360}`],
   ])
     await shot(name, q)
 }

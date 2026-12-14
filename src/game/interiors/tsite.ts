@@ -30,11 +30,15 @@ export interface Box {
   ha: number
   hb: number
   h: number
-  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp' | 'bar' | 'backbar' | 'magwall' | 'stool'
+  kind: 'wall' | 'shelf' | 'table' | 'mags' | 'counter' | 'stairs' | 'armchair' | 'lowtable' | 'lamp' | 'bar' | 'backbar' | 'magwall' | 'stool' | 'rug'
   /** Which genre's books. */
   genre?: SignKey
   /** Armchairs: which way the sitter faces along a (+1 toward +a). */
   face?: number
+  /** Armchairs: the point (a, b) the sitter looks at, if not along a. */
+  to?: [number, number]
+  /** Rugs: their colour. */
+  color?: string
 }
 
 export interface TSitePlan {
@@ -168,17 +172,31 @@ function anjinPlan(room: TSitePlan['room'], stair: TSitePlan['stair']): TSitePla
   const ba1 = barA - barHa - 1.0
   if (ba1 - (room.a0 + 0.6) > 2) boxes.push({ kind: 'magwall', a: (room.a0 + 0.6 + ba1) / 2, b: room.b1 - 0.25, ha: (ba1 - room.a0 - 0.6) / 2, hb: 0.25, h: 2.6 })
   signs.push(['anjinMags', room.a1 - 1.2, room.b1 / 2])
-  // Armchair pairs on a loose grid, clear of the stairwell and the bar.
-  const a0 = stair.a + stair.w / 2 + 2.2
-  const a1 = room.a1 - 2.0
-  const b1 = room.b1 - 3.6
+  // Armchairs in twos and threes round low round tables, each group on its
+  // own rug with a floor lamp, set at easy angles rather than in rows.
+  const rand = (n: number) => Math.abs(Math.sin(n * 91.345 + 3.7) * 43758.5453) % 1
+  const a0 = stair.a + stair.w / 2 + 2.6
+  const a1 = room.a1 - 2.4
+  const b1 = room.b1 - 4.8
+  const RUGS = ['#7a2e24', '#8a5a2b', '#3f4a3c', '#5b2f3c', '#6b5a3a']
   let k = 0
-  for (let b = 1.6; b <= b1; b += 3.3)
-    for (let a = a0 + (k++ % 2) * 1.6; a <= a1; a += 3.8) {
-      boxes.push({ kind: 'lowtable', a, b, ha: 0.35, hb: 0.35, h: 0.45 })
-      boxes.push({ kind: 'armchair', a: a - 0.95, b, ha: 0.42, hb: 0.42, h: 0.85, face: 1 })
-      boxes.push({ kind: 'armchair', a: a + 0.95, b, ha: 0.42, hb: 0.42, h: 0.85, face: -1 })
-      boxes.push({ kind: 'lamp', a: a - 0.95, b: b - 0.75, ha: 0.15, hb: 0.15, h: 1.55 })
+  for (let b = 2.0; b <= b1; b += 4.0)
+    for (let a = a0 + (Math.round(b) % 2) * 2.2; a <= a1; a += 4.6) {
+      const n = k++
+      const ta = a + (rand(n) - 0.5) * 0.9
+      const tb = b + (rand(n + 7) - 0.5) * 0.8
+      const th = rand(n + 13) * Math.PI * 2
+      const three = rand(n + 21) > 0.6
+      boxes.push({ kind: 'rug', a: ta, b: tb, ha: 1.5, hb: 1.2, h: 0.01, color: RUGS[n % RUGS.length], face: th })
+      boxes.push({ kind: 'lowtable', a: ta, b: tb, ha: 0.35, hb: 0.35, h: 0.45 })
+      const seats = three ? [0, 2.1, 4.2] : [0, 2.6]
+      seats.forEach((d, j) => {
+        const ang = th + d
+        const ca = ta + Math.cos(ang) * 1.0
+        const cb = tb + Math.sin(ang) * 1.0
+        boxes.push({ kind: 'armchair', a: ca, b: cb, ha: 0.42, hb: 0.42, h: 0.85, face: Math.cos(ang) < 0 ? 1 : -1, to: [ta, tb] })
+        if (j === 0) boxes.push({ kind: 'lamp', a: ta + Math.cos(ang - 0.6) * 1.55, b: tb + Math.sin(ang - 0.6) * 1.55, ha: 0.15, hb: 0.15, h: 1.55 })
+      })
     }
   signs.push(['anjinWelcome', stair.a + 1.6, stair.b1 + 0.6])
   return { boxes, signs }
@@ -235,7 +253,7 @@ export function tsiteLayout(p: InteriorPlace): InteriorLayout {
     // Armchairs stay walkable (people sit in them); the rest is solid.
     blocks: [
       ...plan.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stairs').map(box(z)),
-      ...upper.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stool').map(box(zu)),
+      ...upper.boxes.filter((s) => s.kind !== 'armchair' && s.kind !== 'lamp' && s.kind !== 'stool' && s.kind !== 'rug').map(box(zu)),
     ],
     signs: [...plan.signs.map((sg) => [sg, z] as const), ...upper.signs.map((sg) => [sg, zu] as const)].map(([[key, a, b], zz]) => {
       const [x, y] = toMap(p, a, b)

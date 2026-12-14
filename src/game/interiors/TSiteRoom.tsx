@@ -441,8 +441,9 @@ export function TSiteRoom({ it, focus }: { it: Interior; focus: React.RefObject<
     }
     if (s.kind === 'armchair') {
       const f = s.face ?? 1
+      const ry = s.to ? Math.atan2(s.to[0] - s.a, s.to[1] - s.b) : f > 0 ? Math.PI / 2 : -Math.PI / 2
       return (
-        <group key={i} position={[s.a, 0, s.b]} rotation-y={f > 0 ? Math.PI / 2 : -Math.PI / 2}>
+        <group key={i} position={[s.a, 0, s.b]} rotation-y={ry}>
           <mesh position={[0, 0.22, 0]} material={mats.leather} castShadow>
             <boxGeometry args={[0.8, 0.44, 0.78]} />
           </mesh>
@@ -508,6 +509,13 @@ export function TSiteRoom({ it, focus }: { it: Interior; focus: React.RefObject<
             </mesh>
           ))}
         </group>
+      )
+    if (s.kind === 'rug')
+      return (
+        <mesh key={i} position={[s.a, 0.015, s.b]} rotation={[-Math.PI / 2, 0, s.face ?? 0]} receiveShadow>
+          <planeGeometry args={[s.ha * 2, s.hb * 2]} />
+          <meshLambertMaterial color={s.color} />
+        </mesh>
       )
     if (s.kind === 'stool')
       return (

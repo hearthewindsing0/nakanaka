@@ -551,7 +551,7 @@ function anjin(it: Interior, now: Date, plan: ReturnType<typeof tsitePlan>, toMa
   const every = t === 'busy' ? 2 : 3
   chairs.forEach((c, k) => {
     if (k % every) return
-    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: [c.a + (c.face ?? 1), c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
+    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: c.to ?? [c.a + (c.face ?? 1), c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
   })
   return place(it, spots, toMap, it.z + UP).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
