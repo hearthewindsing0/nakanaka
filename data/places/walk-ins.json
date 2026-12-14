@@ -123,6 +123,32 @@
       "pr": 125
     },
     {
+      "id": "tsite",
+      "area": "ebisu",
+      "ja": "代官山 蔦屋書店 2号館",
+      "en": "Daikanyama Tsutaya Books, Building 2",
+      "kind": "shop",
+      "landmark": "daikanyama-tsite",
+      "floors": "1F (glass front under the white woven-T lattice)",
+      "inside": "Art, design, architecture, photo and fashion books on dark wood shelves, the Magazine Street of face-out covers, tables of new books, leather armchairs, stairs up to Anjin; booksellers and readers to talk to, busier afternoons and evenings, closed 2:00 to 7:00.",
+      "code": "src/game/landmarks/TSite.tsx + src/game/interiors/tsite.ts",
+      "status": "pr"
+    },
+    {
+      "id": "afuri-roppongi",
+      "area": "roppongi",
+      "ja": "AFURI 六本木交差点",
+      "en": "AFURI Roppongi Crossing (ramen)",
+      "kind": "restaurant",
+      "landmark": "afuri-roppongi",
+      "floors": "1F, six steps up from Roppongi-dori",
+      "inside": "As in the mid-2010s: ticket machine by the door, one long wooden counter (numbered seats) facing an open steel kitchen with noodle boilers, stock pots and the charcoal grill; crew in black to talk to, and customers who change with the time (lunch rush, dinner, the after-drinks crowd from midnight).",
+      "code": "src/game/landmarks/Afuri.tsx + src/game/interiors/afuri.ts",
+      "start": "1137.37,929.1,15.94",
+      "status": "pr",
+      "pr": 132
+    },
+    {
       "id": "wan",
       "area": "roppongi",
       "ja": "ペットスーパーWAN 六本木店",
