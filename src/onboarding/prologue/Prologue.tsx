@@ -82,16 +82,21 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   const timer = useRef<number | undefined>(undefined)
   const done = useRef(false)
 
-  const finish = useCallback(
-    (a: { why: Why | null; level: Level | null }) => {
-      if (done.current) return
-      done.current = true
-      hush()
-      setFade(1)
-      window.setTimeout(() => onDone(a), 1300)
-    },
-    [onDone],
-  )
+  // The parent hands a new onDone on every render; keep the latest in a
+  // ref so the line effect below doesn't re-run (and re-say the line).
+  const onDoneRef = useRef(onDone)
+  useEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
+  const finish = useCallback((a: { why: Why | null; level: Level | null }) => {
+    if (done.current) return
+    done.current = true
+    hush()
+    setFade(1)
+    window.setTimeout(() => onDoneRef.current(a), 1300)
+  }, [])
+  const answers = useRef({ why, level })
+  answers.current = { why, level }
 
   // Fade in, a moment looking out, then the first line.
   useEffect(() => {
@@ -105,21 +110,27 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
     }
   }, [])
 
+  const stepsRef = useRef(steps)
+  stepsRef.current = steps
   const next = useCallback(() => {
     window.clearTimeout(timer.current)
     setMine(null)
-    setAt((i) => (steps[i]?.kind === 'ask' ? i : i + 1))
-  }, [steps])
+    setAt((i) => (stepsRef.current[i]?.kind === 'ask' ? i : i + 1))
+  }, [])
 
-  // Say each line; move on when it's been said and read.
+  // Say each line once; move on (once) when it's been said and read.
+  // Keyed on the step's place and words, not on object identity, so
+  // nothing else re-renders a line into being said again.
+  const stepKey = step ? `${at}:${step.kind}:${step.kind === 'end' ? '' : spoken(step.line)}` : ''
   useEffect(() => {
     const c = cue.current
+    const step = stepsRef.current[at]
     if (!step) return
     if (step.kind === 'end') {
       c.talking = false
       c.ending = true
       c.look = 'out'
-      const t = window.setTimeout(() => finish({ why, level }), 7000)
+      const t = window.setTimeout(() => finish(answers.current), 7000)
       return () => window.clearTimeout(t)
     }
     const line = step.line
@@ -129,7 +140,12 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
     const text = spoken(line)
     let said = false
     let read = false
-    const go = () => said && read && step.kind === 'line' && next()
+    let gone = false
+    const go = () => {
+      if (gone || !said || !read || step.kind !== 'line') return
+      gone = true
+      next()
+    }
     const began = performance.now()
     void speak(text, person, () => {
       c.talking = false
@@ -149,10 +165,13 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
       go()
     }, readTime(text) + 6000)
     return () => {
+      // A line left behind must not move the story on later.
+      gone = true
       window.clearTimeout(timer.current)
       window.clearTimeout(stop)
     }
-  }, [step, person, next, finish, why, level])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepKey])
 
   // Click, tap or Space: on to the next line.
   useEffect(() => {
