@@ -642,6 +642,37 @@ export const BREWDOG_STAFF: Bank = {
   ],
 }
 
+/** The staff at Pet Super WAN Roppongi: warm, a bit gushy about the
+ *  animals (この子 for each one), keen to let you hold one. */
+export const PET_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！どうぞゆっくり見ていってください。', 'Welcome! Take your time and have a look.'),
+    L('こんにちは！気になる子がいたら、声をかけてくださいね。', 'Hello! If one catches your eye, just let me know.'),
+    L('いらっしゃいませ。抱っこもできますので、お気軽にどうぞ。', 'Welcome. You can hold them too, so don’t be shy.'),
+  ],
+  recommend: [
+    L('この子、すごく人懐っこいんですよ。抱っこしてみますか？', 'This one’s really friendly. Would you like to hold her?'),
+    L('初めて飼うなら、トイプードルは毛が抜けにくいのでおすすめです。', 'For a first dog, I’d recommend a toy poodle, they hardly shed.'),
+    L('マンションなら、小さめのチワワやポメラニアンが人気ですね。', 'For an apartment, the smaller chihuahuas and Pomeranians are popular.'),
+    L('この子はさっきまで寝てたんですけど、今ちょうど起きたところです。', 'This one was asleep a minute ago, but she’s just woken up.'),
+  ],
+  directions: [
+    L('ねこちゃんは奥のケースと、2階のねこマルシェにもいますよ。', 'The kittens are in the cases at the back, and upstairs in the cat room too.'),
+    L('2階が動物病院になっていて、ワクチンもそこで打てます。', 'Upstairs is the animal clinic, where they get their vaccinations.'),
+    L('ミッドタウンなら、この道をまっすぐ行って、すぐ右手です。', 'Midtown’s straight up this street, just on the right.'),
+  ],
+  topic: [
+    L('この子たち、まだ生後2か月くらいなんです。', 'These ones are only about two months old.'),
+    L('夜になると、みんなぐっすり寝ちゃうんですよ。', 'In the evening they all fall fast asleep.'),
+    L('外国のお客様も、よくガラス越しに見ていかれます。', 'Lots of visitors from abroad stop to look through the glass too.'),
+  ],
+  bye: [
+    L('ありがとうございました！また会いに来てくださいね。', 'Thank you! Come and see them again.'),
+    L('ありがとうございます。この子たちも待ってます！', 'Thank you. They’ll be waiting for you!'),
+    L('またお待ちしております。', 'We hope to see you again.'),
+  ],
+}
+
 /** The language school's office, at the reception window. */
 export const SCHOOL_OFFICE: Bank = {
   greet: [
@@ -757,7 +788,7 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   burrito: {
     polite: [
       L('私はいつもチキンのブリトーボウルなんです。', 'I always get the chicken burrito bowl.'),
@@ -812,6 +843,18 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'cafe' | 'shop' | 'books' | 'anjin
       L('ここのIPA、マジでうまいよ。飲んでみて！', 'The IPA here is really good. Try it!'),
       L('迷ったら、バーテンさんにおすすめ聞くといいよ。', 'If you can’t decide, ask the bartender for a pick.'),
       L('黒ビールもいいよ。けっこう飲みやすい。', 'The dark beer’s good too. Pretty easy to drink.'),
+    ],
+  },
+  pets: {
+    polite: [
+      L('見てください、あの子、ガラスに手をついてますよ。かわいい！', 'Look, that one’s got its paws up on the glass. So cute!'),
+      L('スタッフさんに言えば、抱っこさせてもらえますよ。', 'If you ask the staff, they’ll let you hold one.'),
+      L('値札、けっこうしますよね。30万円とか。', 'The price cards are pretty steep, aren’t they? Like 300,000 yen.'),
+    ],
+    casual: [
+      L('この子、ずっと寝てる。起きないかなあ。', 'This one’s been asleep the whole time. Wish it’d wake up.'),
+      L('ミッドタウン行く途中、つい寄っちゃうんだよね。', 'I always end up stopping in on the way to Midtown.'),
+      L('うちのマンション、ペット禁止なんだよね…見るだけ。', 'My apartment doesn’t allow pets… so I just look.'),
     ],
   },
   pub: {
@@ -1025,7 +1068,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'diner'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | 'diner'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -1052,6 +1095,20 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
       'hours: weekdays 17:00 to midnight, weekends from 15:00',
       'the restroom (at the back)',
       'the way to Roppongi Station (about 3 minutes’ walk to exit 3, by the crossing)',
+    ],
+  },
+  petStaff: {
+    job: 'shop assistant at ペットスーパーWAN 六本木店 (Pet Super WAN Roppongi), the WAN GROUP’s Tokyo flagship pet shop on the ground floor of the R&B Building, 4-12-7 Roppongi, on Gaien-Higashi-dori on the way to Tokyo Midtown. You look after the puppies and kittens (cleaning, feeding, health checks) and help customers find one. It is the mid-2010s',
+    bank: PET_STAFF,
+    topics: ['the puppies and kittens', 'which breed suits which home', 'what it’s like to look after them'],
+    knows: [
+      'the animals: puppies (toy poodles, chihuahuas, Pomeranians, miniature dachshunds, mame shiba, French bulldogs, Maltese, Yorkies, schnauzers, corgis, Cavaliers, papillons) and kittens (Scottish folds, munchkins, American shorthairs, Norwegian forest cats, ragdolls, exotics, a sphynx), most two to three months old',
+      'prices: roughly ¥200,000 to ¥370,000 including tax, on the card on each case with the breed, color, sex (オス/メス) and birthday; installments are possible',
+      'customers can hold a puppy at the table after washing their hands (抱っこ); please don’t tap the glass',
+      'upstairs: an animal clinic that does the vaccinations, and ねこマルシェ, a room of cats',
+      'what comes with a pet: pedigree papers (血統書), vaccination record, pet insurance, a starter kit of food and a carrier',
+      'hours: noon to 8 pm, staff break 13:30 to 14:00',
+      'the way: Roppongi Station exit 4a (Hibiya Line) is a minute away toward the crossing; Tokyo Midtown is a couple of minutes up the street',
     ],
   },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
@@ -1159,6 +1216,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
   pubGuest: { where: 'having a craft beer at BrewDog Roppongi', about: 'pub' },
+  petGuest: { where: 'looking at the puppies and kittens at Pet Super WAN, the pet shop on the way to Midtown', about: 'pets' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
   diner: { where: 'getting a burrito at Frijoles, a burrito place in Roppongi', about: 'burrito' },
@@ -1196,7 +1254,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -1251,6 +1309,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: ELDER, voices: (v) => !!v.female && !!v.older },
   { bank: BAR_STAFF, voices: (v) => !v.older },
   { bank: BREWDOG_STAFF, voices: (v) => !v.older },
+  { bank: PET_STAFF, voices: (v) => !v.older },
   { bank: BARISTA, voices: (v) => !v.older },
   { bank: CLERK, voices: () => true },
   { bank: BOOKSELLER, voices: () => true },

@@ -1,0 +1,104 @@
+{
+  "id": "wan",
+  "name": "ペットスーパーWAN 六本木店",
+  "nameEn": "Pet Super WAN Roppongi",
+  "kind": "ペットショップ",
+  "kindEn": "pet shop",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木4-12-7 R&Bビル 1F",
+  "hours": "12:00〜20:00",
+  "hoursEn": "Noon to 8 pm (staff break 13:30 to 14:00)",
+  "years": "2007年〜",
+  "yearsEn": "Since 2007",
+  "door": {
+    "t": "ペットスーパーWAN 六本木店",
+    "en": "Pet Super WAN Roppongi",
+    "n": "A pet shop on Gaien-Higashi-dōri, halfway between the crossing and Tokyo Midtown, with puppies and kittens in glass cases in the window. ペット is pet, and WAN comes from ワンワン, which is what a dog says in Japanese (woof woof)."
+  },
+  "enter": "Walk in through the glass door at the end of the window.",
+  "about": "The WAN GROUP's Tokyo flagship (WAN GROUP 東京本店), R&B Building 1F, 4-12-7 Roppongi: puppies and kittens in white-framed glass cases, two high, all along the window on Gaien-Higashi-dōri and round the walls inside, an animal clinic and the ねこマルシェ cat room upstairs. Built as it looked in the mid-2010s, when the sign was a big black-and-white photo of a beagle and two cats with PET SUPER WAN 六本木店 (photo of the front, February 2015, on Ekiten). The animals are made up: breeds and prices are the kind the shop showed, not real records.",
+  "breeds": [
+    { "id": "poodle-apricot", "kind": "dog", "ja": "トイ・プードル", "en": "Toy poodle", "color": "アプリコット", "colorEn": "apricot", "fur": "#d99a5b", "fur2": "#e8b27a", "ears": "floppy", "tail": "pom", "curly": true, "size": 0.9, "yen": 298000 },
+    { "id": "poodle-red", "kind": "dog", "ja": "トイ・プードル", "en": "Toy poodle", "color": "レッド", "colorEn": "red", "fur": "#a8532c", "fur2": "#bf6a3e", "ears": "floppy", "tail": "pom", "curly": true, "size": 0.9, "yen": 348000 },
+    { "id": "poodle-black", "kind": "dog", "ja": "トイ・プードル", "en": "Toy poodle", "color": "ブラック", "colorEn": "black", "fur": "#2a2523", "fur2": "#3a3330", "ears": "floppy", "tail": "pom", "curly": true, "size": 0.9, "yen": 258000 },
+    { "id": "chihuahua-cream", "kind": "dog", "ja": "チワワ", "en": "Chihuahua", "color": "クリーム", "colorEn": "cream", "fur": "#ecd3a8", "fur2": "#f6e6c8", "ears": "big", "tail": "up", "size": 0.75, "yen": 228000 },
+    { "id": "chihuahua-choc", "kind": "dog", "ja": "チワワ（ロング）", "en": "Long-coat chihuahua", "color": "チョコタン", "colorEn": "chocolate and tan", "fur": "#5b3a26", "fur2": "#c98a52", "ears": "big", "tail": "plume", "size": 0.78, "yen": 248000 },
+    { "id": "pom-orange", "kind": "dog", "ja": "ポメラニアン", "en": "Pomeranian", "color": "オレンジ", "colorEn": "orange", "fur": "#e08a3c", "fur2": "#f3b472", "ears": "small", "tail": "curl", "fluffy": true, "size": 0.85, "yen": 278000 },
+    { "id": "pom-white", "kind": "dog", "ja": "ポメラニアン", "en": "Pomeranian", "color": "ホワイト", "colorEn": "white", "fur": "#f4f1ea", "fur2": "#ffffff", "ears": "small", "tail": "curl", "fluffy": true, "size": 0.85, "yen": 328000 },
+    { "id": "dachs", "kind": "dog", "ja": "ミニチュア・ダックスフンド", "en": "Miniature dachshund", "color": "レッド", "colorEn": "red", "fur": "#b0602e", "fur2": "#c87a46", "ears": "floppy", "tail": "straight", "long": true, "size": 0.9, "yen": 198000 },
+    { "id": "shiba", "kind": "dog", "ja": "豆柴", "en": "Mame shiba", "color": "赤", "colorEn": "red", "fur": "#c8763a", "fur2": "#f4e3c6", "ears": "pointed", "tail": "curl", "size": 0.95, "yen": 238000 },
+    { "id": "frenchie", "kind": "dog", "ja": "フレンチ・ブルドッグ", "en": "French bulldog", "color": "クリーム", "colorEn": "cream", "fur": "#e2cba2", "fur2": "#efdcbb", "ears": "bat", "tail": "stub", "flat": true, "size": 1.0, "yen": 368000 },
+    { "id": "maltese", "kind": "dog", "ja": "マルチーズ", "en": "Maltese", "color": "ホワイト", "colorEn": "white", "fur": "#faf8f2", "fur2": "#ffffff", "ears": "floppy", "tail": "plume", "fluffy": true, "size": 0.8, "yen": 218000 },
+    { "id": "yorkie", "kind": "dog", "ja": "ヨークシャー・テリア", "en": "Yorkshire terrier", "color": "ブラックタン", "colorEn": "black and tan", "fur": "#3b4048", "fur2": "#c99a5e", "ears": "pointed", "tail": "up", "size": 0.75, "yen": 238000 },
+    { "id": "schnauzer", "kind": "dog", "ja": "ミニチュア・シュナウザー", "en": "Miniature schnauzer", "color": "ソルト&ペッパー", "colorEn": "salt and pepper", "fur": "#7d7f82", "fur2": "#d5d4d0", "ears": "folded", "tail": "stub", "size": 0.95, "yen": 258000 },
+    { "id": "corgi", "kind": "dog", "ja": "ウェルシュ・コーギー", "en": "Welsh corgi", "color": "レッド&ホワイト", "colorEn": "red and white", "fur": "#d27c3a", "fur2": "#faf5ec", "ears": "pointed", "tail": "stub", "long": true, "size": 1.05, "yen": 298000 },
+    { "id": "cavalier", "kind": "dog", "ja": "キャバリア", "en": "Cavalier King Charles spaniel", "color": "ブレンハイム", "colorEn": "Blenheim", "fur": "#b8612f", "fur2": "#faf3e8", "ears": "floppy", "tail": "plume", "size": 1.0, "yen": 278000 },
+    { "id": "papillon", "kind": "dog", "ja": "パピヨン", "en": "Papillon", "color": "ホワイト&ブラック", "colorEn": "white and black", "fur": "#fbf8f2", "fur2": "#2b2626", "ears": "butterfly", "tail": "plume", "size": 0.8, "yen": 248000 },
+    { "id": "scottish", "kind": "cat", "ja": "スコティッシュ・フォールド", "en": "Scottish fold", "color": "ブルー", "colorEn": "blue", "fur": "#8f98a3", "fur2": "#a9b1ba", "ears": "folded", "tail": "cat", "size": 0.95, "yen": 248000 },
+    { "id": "munchkin", "kind": "cat", "ja": "マンチカン", "en": "Munchkin", "color": "ブラウンタビー", "colorEn": "brown tabby", "fur": "#9a7650", "fur2": "#d6bd98", "ears": "cat", "tail": "cat", "short": true, "size": 0.9, "yen": 268000 },
+    { "id": "amshort", "kind": "cat", "ja": "アメリカン・ショートヘア", "en": "American shorthair", "color": "シルバータビー", "colorEn": "silver tabby", "fur": "#b9bcbf", "fur2": "#e7e8e8", "ears": "cat", "tail": "cat", "size": 1.0, "yen": 198000 },
+    { "id": "norwegian", "kind": "cat", "ja": "ノルウェージャン・フォレストキャット", "en": "Norwegian forest cat", "color": "ブラウンタビー＆ホワイト", "colorEn": "brown tabby and white", "fur": "#8a6a4a", "fur2": "#f2ece2", "ears": "cat", "tail": "catplume", "fluffy": true, "size": 1.05, "yen": 218000 },
+    { "id": "ragdoll", "kind": "cat", "ja": "ラグドール", "en": "Ragdoll", "color": "シールポイント", "colorEn": "seal point", "fur": "#f1e7d6", "fur2": "#5b4636", "ears": "cat", "tail": "catplume", "fluffy": true, "size": 1.05, "yen": 288000 },
+    { "id": "exotic", "kind": "cat", "ja": "エキゾチック・ショートヘア", "en": "Exotic shorthair", "color": "クリーム", "colorEn": "cream", "fur": "#e9c99a", "fur2": "#f4dfbf", "ears": "small", "tail": "cat", "flat": true, "size": 1.0, "yen": 258000 },
+    { "id": "sphynx", "kind": "cat", "ja": "スフィンクス", "en": "Sphynx", "color": "ピンク", "colorEn": "pink", "fur": "#e6b8a8", "fur2": "#f0cbbd", "ears": "big", "tail": "cat", "size": 0.95, "yen": 298000 }
+  ],
+  "signs": {
+    "puppies": {
+      "t": "子犬",
+      "en": "Puppies",
+      "n": "子犬 (こいぬ) is a puppy: 子 (child) + 犬 (dog). The cute everyday word is ワンちゃん. かわいい！ is what everyone says at the window. この子、抱っこできますか？ asks if you can hold this one (この子, 'this child', is how shops talk about their animals)."
+    },
+    "kittens": {
+      "t": "子猫",
+      "en": "Kittens",
+      "n": "子猫 (こねこ) is a kitten: 子 + 猫 (ねこ, cat). The cute word is ニャンちゃん or ねこちゃん, from ニャー (meow). More cats upstairs in the ねこマルシェ (cat market) room."
+    },
+    "card": {
+      "t": "生年月日・性別・価格",
+      "en": "How to read the cards",
+      "n": "Each case has a card: the breed (犬種 けんしゅ, or 猫種 びょうしゅ for cats), its coat color (毛色 けいろ), オス (male, ♂) or メス (female, ♀), the birthday (生年月日 せいねんがっぴ, or 誕生日 たんじょうび) and the price (価格 かかく). 税込 (ぜいこみ) means tax included. ワクチン済 (ずみ) means it has had its vaccinations."
+    },
+    "glass": {
+      "t": "ガラスをたたかないでください",
+      "en": "Please don't tap the glass",
+      "n": "たたく is to tap or hit, and 〜ないでください asks someone politely not to do something. The puppies are asleep a lot of the day: 寝てる (ねてる) is 'asleep'. しーっ！ means shh."
+    },
+    "hold": {
+      "t": "抱っこできます",
+      "en": "You can hold them",
+      "n": "抱っこ (だっこ) is holding a baby or a pet in your arms. Ask the staff: 抱っこしてもいいですか？ They'll have you wash your hands (手を洗う てをあらう) and sit at the table first. ふれあい is the word for getting to touch and play with animals."
+    },
+    "table": {
+      "t": "ふれあいコーナー",
+      "en": "Meet the puppies",
+      "n": "ふれあい (触れ合い) means getting in touch, here: sitting down with a puppy on your lap. 〜コーナー is a corner or area of a shop. やわらかい！ (so soft!) and 重い (おもい, heavy) / 軽い (かるい, light) come up a lot."
+    },
+    "register": {
+      "t": "お会計",
+      "en": "Pay here",
+      "n": "お会計 (おかいけい) is where you pay. Buying a pet comes with paperwork: 血統書 (けっとうしょ, the pedigree), insurance (保険 ほけん) and a starter kit. 分割払い (ぶんかつばらい) is paying in installments."
+    },
+    "vet": {
+      "t": "2F 動物病院・ねこマルシェ",
+      "en": "Upstairs: animal clinic and cat room",
+      "n": "動物病院 (どうぶつびょういん) is an animal hospital, a vet. 獣医 (じゅうい) is a vet. The clinic upstairs gives the new pets their vaccinations (ワクチン). The stairs are staff only in the game."
+    },
+    "goods": {
+      "t": "ペット用品",
+      "en": "Pet supplies",
+      "n": "用品 (ようひん) is supplies: food (フード), treats (おやつ), collars (首輪 くびわ), leads (リード) and toys (おもちゃ). おやつ is a snack, for children or dogs."
+    },
+    "exit": {
+      "t": "出口",
+      "en": "Exit",
+      "n": "出口 (でぐち) is the way out. またね！ (see you!) is what you might say to the puppy on the way out."
+    }
+  },
+  "sources": [
+    "https://www.1wangroup.com/shop/detail.php?id=11",
+    "https://media.inudia.com/petshop-roppongi",
+    "https://www.ekiten.jp/shop_776528/"
+  ]
+}

@@ -15,6 +15,7 @@ import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
 import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
+import { wanLayout, WAN } from './interiors/wan'
 import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
@@ -99,6 +100,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   color: { layout: colorLayout, info: COLOR },
   tsite: { layout: tsiteLayout, info: TSITE },
   afuri: { layout: afuriLayout, info: AFURI },
+  wan: { layout: wanLayout, info: WAN },
   frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 
