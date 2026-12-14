@@ -43,6 +43,11 @@ interface CafePlan {
    *  café's white front. */
   guitarA: number
   endA: number
+  /** The left end of the front (Tony Roma's), the building's height, and
+   *  the far end of the side wall round the café's corner, in (a, b). */
+  startA: number
+  height: number
+  corner: [number, number] | null
 }
 
 function findCafe(map: GameMap, tiles: MapTile[]) {
@@ -101,11 +106,22 @@ function cafePlan(map: GameMap, tile: MapTile, b: Building, pin: [number, number
     depth = d
   }
   const z = tileGroundAt(tile, at[0] + front.n[0] * 1.2, at[1] + front.n[1] * 1.2)
+  // The wall round the corner from the café's end of the front.
+  const local = (x: number, y: number): [number, number] => [along(x, y), -((x - at[0]) * front.n[0] + (y - at[1]) * front.n[1])]
+  const ri = ring.findIndex((q) => Math.hypot(q[0] - front.r[0], q[1] - front.r[1]) < 0.01)
+  let corner: [number, number] | null = null
+  if (ri >= 0) {
+    const nb = [ring[(ri + 1) % ring.length], ring[(ri + ring.length - 1) % ring.length]].find((q) => Math.hypot(q[0] - front.l[0], q[1] - front.l[1]) > 0.01)
+    if (nb) corner = local(nb[0], nb[1])
+  }
   return {
     front,
     base: z,
     guitarA,
     endA: rA,
+    startA: along(...front.l),
+    height: b.h,
+    corner,
     door: { id: 'hardrock', x: at[0], y: at[1], z, ux: room.ux, uy: room.uy, front: front.len, room: { a0, a1, depth } },
   }
 }
@@ -316,6 +332,47 @@ function paintFront(width: number, doorAt: number) {
   return { tc: texture(cv), tg: texture(gv) }
 }
 
+/** Tony Roma's front, next door: cream render, the ground floor dark wood
+ *  with warm windows, its name in red over the door. */
+function paintTony(width: number, height: number) {
+  const PX = 40
+  const w = Math.max(64, Math.round(width * PX))
+  const h = Math.round(height * PX)
+  const [cv, c] = canvas(w, h)
+  const [gv, g] = canvas(w, h)
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, w, h)
+  c.fillStyle = '#d9cdb6'
+  c.fillRect(0, 0, w, h)
+  const gh = 3.0 * PX
+  c.fillStyle = '#3b2a1e'
+  c.fillRect(0, h - gh, w, gh)
+  for (let x = 0.5 * PX; x < w - 1.2 * PX; x += 1.8 * PX) {
+    c.fillStyle = '#e8b878'
+    c.fillRect(x, h - gh + 0.6 * PX, 1.3 * PX, gh - 0.9 * PX)
+    c.fillStyle = 'rgba(60,30,10,0.5)'
+    c.fillRect(x + 0.62 * PX, h - gh + 0.6 * PX, 3, gh - 0.9 * PX)
+    g.fillStyle = 'rgba(255,190,120,0.6)'
+    g.fillRect(x, h - gh + 0.6 * PX, 1.3 * PX, gh - 0.9 * PX)
+  }
+  // Upper windows.
+  for (let x = 0.6 * PX; x < w - 1.0 * PX; x += 2.2 * PX) {
+    c.fillStyle = '#5b6670'
+    c.fillRect(x, h - gh - 2.4 * PX, 1.2 * PX, 1.4 * PX)
+  }
+  for (const [ctx, col] of [
+    [c, '#b3121b'],
+    [g, '#ff5050'],
+  ] as const) {
+    ctx.fillStyle = col
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `italic 700 ${Math.round(0.55 * PX)}px ${SCRIPT}`
+    ctx.fillText("Tony Roma's", w / 2, h - gh - 0.45 * PX, w * 0.9)
+  }
+  return { tc: texture(cv), tg: texture(gv) }
+}
+
 /** The canopy's front: black, Hard Rock Cafe in red neon script. */
 function paintCanopy(width: number) {
   const W = Math.round(width * 128)
@@ -453,8 +510,40 @@ function build(p: CafePlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   bin.add(front.tg)
   const frontMat = lam({ map: front.tc, emissive: '#ffffff', emissiveMap: front.tg, emissiveIntensity: 0 })
   glow.push(frontMat)
-  const slab = put(new THREE.BoxGeometry(fw, FRONT_H, 0.3), [lam({ color: '#dcdad4' }), lam({ color: '#dcdad4' }), lam({ color: '#dcdad4' }), lam({ color: '#dcdad4' }), lam({ color: '#dcdad4' }), frontMat], (fa0 + fa1) / 2, 0.0, FRONT_H / 2)
+  const white = lam({ color: '#dcdad4' })
+  const black = lam({ color: '#0f0f11' })
+  const slab = put(new THREE.BoxGeometry(fw, FRONT_H, 0.3), [white, white, white, white, white, frontMat], (fa0 + fa1) / 2, 0.0, FRONT_H / 2)
   slab.receiveShadow = true
+  // Round the corner: the white front carries on down the side wall.
+  if (p.corner) {
+    const [ca2, cb2] = p.corner
+    const sl = Math.hypot(ca2 - endA, cb2)
+    if (sl > 1) {
+      const side = paintFront(sl, -1)
+      bin.add(side.tc)
+      bin.add(side.tg)
+      const sideMat = lam({ map: side.tc, emissive: '#ffffff', emissiveMap: side.tg, emissiveIntensity: 0 })
+      glow.push(sideMat)
+      const turn = Math.atan2(cb2, ca2 - endA)
+      const m = put(new THREE.BoxGeometry(sl, FRONT_H, 0.3), [white, white, white, white, sideMat, sideMat], (endA + ca2) / 2, cb2 / 2, FRONT_H / 2, -turn)
+      m.receiveShadow = true
+      put(new THREE.BoxGeometry(sl + 0.2, 0.28, 0.5), lam({ color: '#a8402c' }), (endA + ca2) / 2, cb2 / 2, FRONT_H + 0.1, -turn)
+    }
+  }
+  // Tony Roma's, past the guitar: cream render over a dark wood and glass
+  // ground floor, a black awning and its name.
+  const ta0 = Math.min(p.startA, guitarA)
+  const ta1 = Math.max(p.startA, guitarA)
+  if (ta1 - ta0 > 1.5) {
+    const tony = paintTony(ta1 - ta0, p.height)
+    bin.add(tony.tc)
+    bin.add(tony.tg)
+    const tonyMat = lam({ map: tony.tc, emissive: '#ffffff', emissiveMap: tony.tg, emissiveIntensity: 0 })
+    glow.push(tonyMat)
+    const cream = lam({ color: '#d9cdb6' })
+    put(new THREE.BoxGeometry(ta1 - ta0, p.height, 0.24), [cream, cream, cream, cream, cream, tonyMat], (ta0 + ta1) / 2, 0.0, p.height / 2).receiveShadow = true
+    put(new THREE.BoxGeometry(ta1 - ta0 - 0.6, 0.12, 1.1), black, (ta0 + ta1) / 2, -0.6, 2.75).rotation.x = 0.18
+  }
   // The red tile coping along the top, and down the guitar edge.
   const coping = lam({ color: '#a8402c' })
   put(new THREE.BoxGeometry(fw + 0.2, 0.28, 0.5), coping, (fa0 + fa1) / 2, -0.05, FRONT_H + 0.1)
@@ -472,7 +561,6 @@ function build(p: CafePlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   const can = paintCanopy(cw)
   bin.add(can.tc)
   bin.add(can.tg)
-  const black = lam({ color: '#0f0f11' })
   const canMat = lam({ map: can.tc, emissive: '#ffffff', emissiveMap: can.tg, emissiveIntensity: 0 }, false)
   glow.push(canMat)
   put(new THREE.BoxGeometry(cw, 1.25, 1.4), black, ca, -0.7, 3.25)

@@ -471,7 +471,7 @@ function useMats(plan: ReturnType<typeof hardrockPlan>) {
     planks.repeat.set(W / 2.2, D / 2.2)
     planks.needsUpdate = true
     const stripes = tex.stripes.clone()
-    stripes.repeat.set(1, D / 0.9)
+    stripes.repeat.set(1, D / 2.4)
     stripes.needsUpdate = true
     const lit = (map: THREE.Texture, k = 0.35) => new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: k })
     return {
@@ -497,7 +497,7 @@ function useMats(plan: ReturnType<typeof hardrockPlan>) {
       chair: new THREE.MeshLambertMaterial({ color: '#2b211c' }),
       glossRed: new THREE.MeshPhongMaterial({ color: '#a5121a', shininess: 80, specular: '#ffb0b0' }),
       niche: new THREE.MeshBasicMaterial({ color: '#ffe6b0', toneMapped: false }),
-      granite: new THREE.MeshPhongMaterial({ color: '#1a1a1c', shininess: 60, specular: '#555' }),
+      granite: new THREE.MeshLambertMaterial({ color: '#17171a' }),
       brass: new THREE.MeshPhongMaterial({ color: '#c9a240', shininess: 90, specular: '#fff2c0' }),
       steel: new THREE.MeshLambertMaterial({ color: '#b9bec3' }),
       bottles: [new THREE.MeshLambertMaterial({ color: '#2b4a2a' }), new THREE.MeshLambertMaterial({ color: '#7a4a1a' }), new THREE.MeshLambertMaterial({ color: '#c8d4dc', transparent: true, opacity: 0.7 })],
@@ -804,9 +804,21 @@ function Boxes({ floor, mats, up, side }: { floor: Floor; mats: Mats; up: boolea
             )
           case 'stage':
             return (
-              <mesh key={i} position={[s.a, s.h / 2, s.b]} material={mats.stage} receiveShadow>
-                <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
-              </mesh>
+              <group key={i} position={at}>
+                <mesh position={[0, s.h / 2, 0]} material={mats.stage} receiveShadow>
+                  <boxGeometry args={[s.ha * 2, s.h, s.hb * 2]} />
+                </mesh>
+                {/* Red velvet drape behind (against the front glass) and a
+                    row of footlights along the edge. */}
+                <mesh position={[0, s.h + 1.3, -s.hb + 0.12]} material={mats.velvet}>
+                  <boxGeometry args={[s.ha * 2, 2.6, 0.1]} />
+                </mesh>
+                {range(8).map((k) => (
+                  <mesh key={k} position={[-s.ha + 0.2 + k * ((s.ha * 2 - 0.4) / 7), s.h + 0.03, s.hb - 0.08]} material={mats.bulb}>
+                    <sphereGeometry args={[0.04, 6, 5]} />
+                  </mesh>
+                ))}
+              </group>
             )
           case 'amp':
             return (
@@ -985,6 +997,7 @@ export function HardRockRoom({ it, focus }: { it: Interior; focus: React.RefObje
     [room.a0, stair.b1, room.a1, D],
     [Math.min(wellFar, far), 0, Math.max(wellFar, far), stair.b1],
     [Math.min(near, wellNear), 0, Math.max(near, wellNear), stair.b1],
+    [Math.min(wellNear, wellFar), 0, Math.max(wellNear, wellFar), stair.b0 - 0.1],
   ]
   const front = (a0: number, a1: number) => ({ a: (a0 + a1) / 2, len: Math.abs(a1 - a0) })
   const fl = front(room.a0, plan.door.a0)

@@ -353,6 +353,8 @@ export function hardrockLayout(p: InteriorPlace): InteriorLayout {
       { kind: 'concourse', z: zu, p: rect(room.a0, stair.b1 - 0.02, room.a1, room.b1) },
       { kind: 'concourse', z: zu, p: rect(farSpan[0], room.b0 + 0.05, farSpan[1], stair.b1) },
       { kind: 'concourse', z: zu, p: rect(nearSpan[0], room.b0 + 0.05, nearSpan[1], stair.b1) },
+      // In front of the stairwell, over the host stand.
+      { kind: 'concourse', z: zu, p: rect(Math.min(wellNear, wellFar), room.b0 + 0.05, Math.max(wellNear, wellFar), stair.b0 - 0.1) },
     ],
     ramps: [
       { kind: 'stairs', exit: 1, ax, ay, bx, by, w: ramp.w, za: z, zb: z },

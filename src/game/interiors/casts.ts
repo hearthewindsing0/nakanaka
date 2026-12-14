@@ -510,12 +510,15 @@ function hardrock(it: Interior, now: Date): Figure[] {
     const tables = [...new Set(seats.filter((x) => x.t !== 'bar').map((x) => x.t))]
     const out: S[] = []
     for (const tb of tables) {
-      if (rnd() > share) continue
+      // Each table's own dice, so one busy table doesn't empty the next.
+      const h = hashId(`hardrock:${t}:${pre}:${tb}`)
+      if ((h % 1000) / 1000 > share) continue
       const at = seats.filter((x) => x.t === tb)
       // Two, three or four of them.
-      const n = Math.min(at.length, rnd() < 0.5 ? 2 : rnd() < 0.6 ? 3 : 4)
-      const mixed = rnd() < 0.6
-      at.slice(0, n).forEach((x, k) => out.push({ key: `${pre}-${tb}-${k}`, at: x.at, to: x.to, role: 'rockGuest', female: mixed ? k % 2 === 1 : rnd() < 0.5, group: `${pre}-${tb}`, sit: true }))
+      const roll = ((h >> 10) % 100) / 100
+      const n = Math.min(at.length, roll < 0.45 ? 2 : roll < 0.75 ? 3 : 4)
+      const mixed = (h >> 17) % 10 < 6
+      at.slice(0, n).forEach((x, k) => out.push({ key: `${pre}-${tb}-${k}`, at: x.at, to: x.to, role: 'rockGuest', female: mixed ? k % 2 === 1 : ((h >> (20 + k)) & 1) === 1, group: `${pre}-${tb}`, sit: true }))
     }
     return out
   }
