@@ -16,6 +16,7 @@
 
 import { HUH_PREFACES, SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
 import { FILLER_LINES } from '../src/game/fillers'
+import { PROLOGUE_LINES } from '../src/onboarding/prologue/script'
 import { VOICES, clipPath, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak, MAX_CHARS } from './elevenlabs'
 import { castId, VOICED_PER_DAY, type AiEnv } from './npc-reply'
@@ -53,8 +54,11 @@ const audio = (body: ReadableStream | ArrayBuffer) =>
   new Response(body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=86400' } })
 
 /** Whether the game may voice this line: see the top of the file. */
+/** A prologue line (onboarding/prologue/script.ts), in its speaker's voice. */
+const prologueLine = (voice: string, text: string) => PROLOGUE_LINES.find((l) => l.voice === voice && l.text === text)
+
 export async function mayVoice(env: AiEnv, voice: string, text: string, sig: string) {
-  if (HUH_PREFACES.includes(text) || FILLER_LINES.includes(text)) return true
+  if (HUH_PREFACES.includes(text) || FILLER_LINES.includes(text) || prologueLine(voice, text)) return true
   if (sig && sig === (await signLine(env, text))) return true
   if (!env.DATA) return false
   return !!((await env.DATA.head(elevenClipPath(voice, text))) || (await env.DATA.head(clipPath(voice, text))))
@@ -85,7 +89,7 @@ export async function say(req: Request, env: AiEnv, url: URL): Promise<Response>
     if (!(await take(env.DB, day, 'ai:voice:me', PLAYER_PER_DAY))) return notFound('daily cap')
   } else if (!(await take(env.DB, day, 'ai:voice', VOICED_PER_DAY))) return notFound('daily cap')
   try {
-    const mp3 = await elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined)
+    const mp3 = await elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined, prologueLine(voice, text)?.lang)
     await env.DATA.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } })
     return audio(mp3)
   } catch (e) {

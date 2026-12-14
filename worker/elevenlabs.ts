@@ -16,9 +16,10 @@ export const MAX_CHARS = 200
  *  the others would read them out, so they're taken out. */
 export const stripTags = (text: string) => text.replace(/\s*\[[^\]\n]{1,30}\]\s*/g, ' ').trim()
 
-/** One Japanese line as an MP3. */
+/** One line as an MP3: Japanese, or English (`lang` 'en', the prologue's
+ *  English-speaking Japanese people, in the same voices). */
 /** `speed` (0.7 to 1.2) overrides the usual pace, e.g. for a line said slowly. */
-export async function elevenSpeak(key: string, voiceId: string, text: string, model = MODEL, speed?: number): Promise<ArrayBuffer> {
+export async function elevenSpeak(key: string, voiceId: string, text: string, model = MODEL, speed?: number, lang: 'ja' | 'en' = 'ja'): Promise<ArrayBuffer> {
   const expressive = model.startsWith('eleven_v3') || model.startsWith('eleven_v4')
   const res = await fetch(`${API}/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_64`, {
     method: 'POST',
@@ -26,7 +27,7 @@ export async function elevenSpeak(key: string, voiceId: string, text: string, mo
     body: JSON.stringify({
       text: expressive ? text : stripTags(text),
       model_id: model,
-      language_code: 'ja',
+      language_code: lang,
       voice_settings: expressive
         ? // Lower stability lets the delivery move with the words.
           { stability: 0.45, similarity_boost: 0.75, ...(speed && { speed }) }
