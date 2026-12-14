@@ -183,7 +183,7 @@
    {
     "name": "alley-packed",
     "a": 0,
-    "b": "D*0.38+1.5",
+    "b": "Math.max(2,Math.min(3.6,D*0.3))+1.2",
     "dist": 9,
     "oa": 0.5,
     "ob": -1,
@@ -193,7 +193,7 @@
    {
     "name": "counters",
     "a": "a0+4",
-    "b": "D*0.38+1.5",
+    "b": "Math.max(2,Math.min(3.6,D*0.3))+1.2",
     "dist": 6,
     "oa": 1,
     "ob": -0.6,

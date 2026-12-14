@@ -68,6 +68,9 @@ export interface DoorOpts {
   /** Or the open wall that faces most this way (map x, y), e.g. toward a
    *  river. */
   facing?: [number, number]
+  /** Trade width for depth: narrow the room (keeping at least this
+   *  width) if that lets it run much deeper into the building. */
+  deep?: number
 }
 
 export interface Front {
@@ -114,7 +117,16 @@ export function frontOf(map: GameMap, host: Host, o: DoorOpts): Front | null {
   const edge = Math.min(0.45, 1.3 / wall.len)
   t = Math.max(edge, Math.min(1 - edge, t))
   const at: [number, number] = [wall.l[0] + (wall.r[0] - wall.l[0]) * t, wall.l[1] + (wall.r[1] - wall.l[1]) * t]
-  const room = fitRoom(ring, wall, at, o.maxHalf ?? 12, o.maxDepth ?? 20)
+  let room = fitRoom(ring, wall, at, o.maxHalf ?? 12, o.maxDepth ?? 20)
+  if (o.deep) {
+    // Narrower rooms either side of the door, kept if much deeper.
+    let best = room
+    for (let half = (o.maxHalf ?? 12) - 1; half * 2 >= o.deep; half -= 1) {
+      const r = fitRoom(ring, wall, at, half, o.maxDepth ?? 20)
+      if (r.a1 - r.a0 >= o.deep && r.depth >= best.depth + 2) best = r
+    }
+    room = best
+  }
   const z = tileGroundAt(tile, at[0] + wall.n[0] * 1.2, at[1] + wall.n[1] * 1.2)
   return {
     wall,

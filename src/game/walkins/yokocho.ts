@@ -53,8 +53,8 @@ export function yokochoPlan(p: InteriorPlace): YokochoPlan {
   const door = { a0: -0.9, a1: 0.9 }
   // The alley: 3 m wide, a little past the middle; the street-side shops
   // are shallower.
-  const ab0 = Math.max(3.4, D * 0.38)
-  const ab1 = Math.min(D - 3.4, ab0 + 3.0)
+  const ab0 = Math.max(2.0, Math.min(3.6, D * 0.3))
+  const ab1 = ab0 + Math.max(2.2, Math.min(3.0, D - ab0 - 2.0))
   const alley = { b0: ab0, b1: ab1 }
   const boxes: Box[] = []
   const signs: Plan['signs'] = []
@@ -68,6 +68,7 @@ export function yokochoPlan(p: InteriorPlace): YokochoPlan {
     const spans: [number, number][] = side < 0 ? [[room.a0, door.a0 - 0.3], [door.a1 + 0.3, room.a1]] : [[room.a0, room.a1]]
     for (const [s0, s1] of spans) {
       const w = s1 - s0
+      if (w < 1.8) continue
       const k = Math.max(1, Math.round(w / 3.2))
       const sw = w / k
       for (let i = 0; i < k; i++) {

@@ -27,7 +27,7 @@ export function roasteryFront(map: GameMap | null, tiles: MapTile[]) {
   if (!map) return null
   const host = findHost(map, tiles, WHERE)
   // The front faces the river, west of the building in the map's frame.
-  return host ? frontOf(map, host, { id: 'roastery', at: 0.5, facing: [-1, 0.15], maxHalf: 12, maxDepth: 24, minLen: 10 }) : null
+  return host ? frontOf(map, host, { id: 'roastery', at: 0.5, facing: [-1, 0.15], maxHalf: 12, maxDepth: 24, minLen: 10, deep: 14 }) : null
 }
 
 export const roasteryDoor = (map: GameMap | null, tiles: MapTile[]) => roasteryFront(map, tiles)?.door ?? null
