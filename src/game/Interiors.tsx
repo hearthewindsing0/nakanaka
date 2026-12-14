@@ -12,6 +12,8 @@ import { Person, RoomPeople } from './interiors/RoomPeople'
 import { BrewDogRoom } from './interiors/BrewDogRoom'
 import { AfuriRoom } from './interiors/AfuriRoom'
 import { ramenTime } from './interiors/afuri'
+import { HardRockRoom } from './interiors/HardRockRoom'
+import { cafeTime } from './interiors/hardrock'
 import { walkIn } from './walkins/places'
 import { WalkInRoom } from './walkins/Scenes'
 import { pubTime } from './interiors/brewdog'
@@ -630,7 +632,7 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
   const w = walkIn(it.id)
-  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : ''
+  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
   // Feria's floors are drawn one at a time; so are the people on them.
@@ -705,6 +707,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><BrewDogRoom it={it} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'hardrock')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><HardRockRoom it={it} focus={focus} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
