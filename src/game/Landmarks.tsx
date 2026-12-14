@@ -1,3 +1,4 @@
+import { Afuri } from './landmarks/Afuri'
 import { Almond } from './Almond'
 import { BrewDog } from './landmarks/BrewDog'
 import { Color } from './landmarks/Color'
@@ -12,6 +13,7 @@ import { MoriTower } from './landmarks/MoriTower'
 import { Nact } from './landmarks/Nact'
 import { Ujs } from './landmarks/Ujs'
 import { Kamasutra } from './landmarks/Kamasutra'
+import { TSite } from './landmarks/TSite'
 import type { GameMap, MapTile } from './map'
 import type { Focus } from './World'
 
@@ -35,6 +37,8 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <Feria {...props} />
       <Shamrock {...props} />
       <R2 {...props} />
+      <TSite {...props} />
+      <Afuri {...props} />
     </>
   )
 }

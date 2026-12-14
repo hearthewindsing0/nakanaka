@@ -7,7 +7,9 @@ import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
 import { hashId } from '../passersby'
 import { donkiPlan } from './donki'
+import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
+import { afuriPlan, ramenTime } from './afuri'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
@@ -744,14 +746,213 @@ function r2(it: Interior, now: Date): Figure[] {
 
 type FeriaSpot = Spot & { sit?: boolean; dance?: boolean | number; dress?: Figure['dress']; glam?: boolean; y?: number }
 
+/** Tsutaya Books: booksellers at the register and shelving, readers along
+ *  the Magazine Street and at the book tables, two in the armchairs.
+ *  Nobody between 2:00 and 7:00; more people afternoons and evenings. */
+function tsite(it: Interior, now: Date): Figure[] {
+  const t = shopTime(now)
+  if (t === 'closed') return []
+  const plan = tsitePlan(it.place)
+  const reg = plan.boxes.find((b) => b.kind === 'counter')
+  const navy = (id: string, female: boolean) => uniform(id, '#2b2f3a', female, '#6b4a31')
+  const spots: Spot[] = []
+  if (reg) {
+    spots.push({ key: 'bookseller-register', at: [reg.a - 0.6, reg.b - 0.75], to: [reg.a - 0.6, reg.b + 2], role: 'bookseller', female: true, look: navy })
+    if (t === 'busy') {
+      spots.push({ key: 'bookseller-register-2', at: [reg.a + 0.7, reg.b - 0.75], to: [reg.a + 0.7, reg.b + 2], role: 'bookseller', female: false, look: navy })
+      spots.push({ key: 'paying', at: [reg.a + 0.7, reg.b + 0.85], to: [reg.a + 0.7, reg.b], role: 'reader', female: true })
+    }
+  }
+  const sb = (plan.street.b0 + plan.street.b1) / 2
+  const rows = plan.boxes.filter((b) => b.kind === 'shelf')
+  const rowA = rows.length ? Math.min(...rows.map((r) => r.b)) : sb - 2
+  const rowB = rows.length ? Math.max(...rows.map((r) => r.b)) : sb + 2
+  // A bookseller shelving new stock along the street.
+  const s0 = rows.find((r) => r.b === rowB && r.a > 0) ?? rows[0]
+  if (s0) spots.push({ key: 'bookseller-shelving', at: [s0.a, rowB - 0.75], to: [s0.a, rowB], role: 'bookseller', female: true, look: navy })
+  // Readers: along the street, facing the shelves or the magazine racks.
+  const along = rows.filter((r) => r.b === rowA).map((r) => r.a)
+  const mags = plan.boxes.filter((b) => b.kind === 'mags')
+  const readers: [number, number, number, number, boolean][] = []
+  if (along[0] !== undefined) readers.push([along[0], rowA + 0.75, along[0], rowA, true])
+  if (mags[0]) readers.push([mags[0].a - mags[0].ha / 2, sb - 0.85, mags[0].a - mags[0].ha / 2, sb, false])
+  if (mags[1]) readers.push([mags[1].a + mags[1].ha / 3, sb + 0.85, mags[1].a + mags[1].ha / 3, sb, true])
+  if (t === 'busy' && along[along.length - 1] !== undefined) readers.push([along[along.length - 1], rowA + 0.75, along[along.length - 1], rowA, false])
+  readers.forEach(([a, b, ta, tb, female], k) => spots.push({ key: `reader-${k}`, at: [a, b], to: [ta, tb], role: 'reader', female }))
+  // A couple at the new-books table by the door.
+  const table = plan.boxes.find((b) => b.kind === 'table')
+  if (table) {
+    spots.push({ key: 'couple-1', at: [table.a - 0.4, table.b + table.hb + 0.45], to: [table.a, table.b], role: 'reader', female: true, group: 'couple' })
+    if (t === 'busy') spots.push({ key: 'couple-2', at: [table.a + 0.35, table.b + table.hb + 0.5], to: [table.a, table.b], role: 'reader', female: false, group: 'couple' })
+  }
+  // Someone reading in an armchair (two when it's busy).
+  const chairs = plan.boxes.filter((b) => b.kind === 'armchair')
+  const sitters = chairs.slice(0, t === 'busy' ? 2 : 1).map((c, k) => ({ key: `armchair-${k}`, at: [c.a, c.b] as [number, number], to: [c.a + (c.face ?? 1), c.b] as [number, number], role: 'reader' as Role, female: k === 0 ? false : true }))
+  spots.push(...sitters)
+  const toMap = placeFrame(it.place)
+  const down = place(it, spots, toMap).map((f) => (f.key.startsWith('armchair') ? { ...f, sit: true } : f))
+  return [...down, ...anjin(it, now, plan, toMap)]
+}
+
+/** Anjin, upstairs (11:00 to 22:00): a barista by day, a bartender from
+ *  18:00 (two when busy), people in the wooden armchairs and the red sofas
+ *  with a book or a drink, others along the bar, and a pianist at night. */
+function anjin(it: Interior, now: Date, plan: ReturnType<typeof tsitePlan>, toMap: (a: number, b: number) => [number, number]): Figure[] {
+  const t = shopTime(now)
+  if (t === 'closed') return []
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', hourCycle: 'h23' }).format(now))
+  // Anjin keeps its own hours: 11:00 to 22:00, a bar from 18:00.
+  if (hour < 11 || hour >= 22) return []
+  const night = hour >= 18
+  const { boxes } = plan.upper
+  const bar = boxes.find((b) => b.kind === 'bar')
+  const black = (id: string, female: boolean) => uniform(id, night ? '#1d1d1f' : '#e9e4d8', female, '#3a2a1f')
+  const spots: (Spot & { sit?: boolean })[] = []
+  if (bar) {
+    // Behind the long bar (it runs along b; the room is toward -a).
+    const behind = bar.a + bar.ha + 0.5
+    spots.push({ key: 'anjin-staff', at: [behind, bar.b - bar.hb / 3], to: [bar.a, bar.b - bar.hb / 3], role: 'anjinStaff', female: !night, look: black })
+    if (t === 'busy') spots.push({ key: 'anjin-staff-2', at: [behind, bar.b + bar.hb / 3], to: [bar.a, bar.b + bar.hb / 3], role: 'anjinStaff', female: night, look: black })
+    const stools = boxes.filter((b) => b.kind === 'stool')
+    const taken = night ? [1, 2, 5, 9, 10] : [3, 7]
+    taken.forEach((i, k) => {
+      const st = stools[i]
+      if (st) spots.push({ key: `anjin-bar-${k}`, at: [st.a, st.b], to: st.to ?? [bar.a, st.b], role: 'anjinGuest', female: k % 2 === 0, group: night && k < 2 ? 'date' : undefined, sit: true })
+    })
+  }
+  // Wooden armchairs round the tables: a few taken by day, more at night.
+  const chairs = boxes.filter((b) => b.kind === 'woodchair')
+  const every = t === 'busy' ? 2 : 3
+  chairs.forEach((c, k) => {
+    if (k % every) return
+    spots.push({ key: `anjin-chair-${k}`, at: [c.a, c.b], to: c.to ?? [c.a + 1, c.b], role: 'anjinGuest', female: k % 4 < 2, sit: true })
+  })
+  // People sunk into the red sofas.
+  boxes
+    .filter((b) => b.kind === 'sofa')
+    .forEach((c, k) => {
+      if (k % 2 && t !== 'busy') return
+      for (const [j, off] of [-0.45, 0.45].entries()) {
+        if (j && !night) continue
+        spots.push({ key: `anjin-sofa-${k}-${j}`, at: [c.a + off, c.b], to: c.to ?? [c.a, c.b + 1], role: 'anjinGuest', female: (k + j) % 2 === 0, group: j ? `sofa-${k}` : undefined, sit: true })
+      }
+    })
+  // At night someone plays the grand piano.
+  const piano = boxes.find((b) => b.kind === 'piano')
+  if (piano && night)
+    spots.push({ key: 'anjin-pianist', at: [piano.a, piano.b - piano.hb - 0.45], to: [piano.a, piano.b], role: 'anjinStaff', female: true, look: black, job: 'pianist at Anjin, the lounge above Daikanyama Tsutaya Books, playing jazz standards on the grand piano in the evening; friendly between songs', sit: true })
+  return place(it, spots, toMap, it.z + UP).map((f) => {
+    const s = spots.find((x) => x.key === f.key)
+    return { ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.job ? { job: s.job } : {}) }
+  })
+}
+
+/** AFURI Roppongi Crossing: the crew in black T-shirts behind the
+ *  counter (one at the noodle boilers, one searing chāshū at the charcoal
+ *  grill, one putting bowls up and taking tickets, and at busy times one
+ *  more at the steps calling いらっしゃいませ), and people on the stools:
+ *  office workers at lunch, a few loners in the afternoon, couples and
+ *  colleagues at dinner, and from midnight the after-drinks crowd (groups
+ *  from the bars and clubs, a couple of people waiting by the ticket
+ *  machine). 5:00 to 11:00 it's shut: one cook prepping the stock. */
+function afuri(it: Interior, now: Date): Figure[] {
+  const plan = afuriPlan(it.place)
+  const when = ramenTime(now)
+  const { counter, line, seats, room } = plan
+  const black = (id: string, female: boolean) => uniform(id, '#151517', female, '#151517')
+  const J = (what: string) => `${what} at AFURI Roppongi Crossing (AFURI 六本木交差点), the yuzu shio ramen shop on Roppongi-dori by the crossing (it’s the mid-2010s)`
+  const lineFront = room.a1 - 0.38 - 0.36 - 0.4
+  const behind = counter.a + 0.5 + 0.35
+  const spots: (Spot & { sit?: boolean })[] = [
+    { key: 'noodles', at: [lineFront, line.boiler], to: [room.a1, line.boiler], role: 'ramenStaff', female: false, look: black, job: J('the cook at the noodle boilers') },
+  ]
+  if (when === 'closed') return place(it, spots, placeFrame(it.place), it.z)
+  spots.push({ key: 'grill', at: [lineFront, line.grill], to: [room.a1, line.grill], role: 'ramenStaff', female: false, look: black, job: J('the cook searing the chāshū over the charcoal grill') })
+  spots.push({ key: 'counter', at: [behind, (counter.b0 + counter.b1) / 2 - 0.8], to: [counter.a, (counter.b0 + counter.b1) / 2 - 0.8], role: 'ramenStaff', female: true, look: black, job: J('the counter staff who takes the tickets and puts the bowls up') })
+  // Who's on the stools, by seat index (long side from the window end,
+  // then the window end): how many and in what groups.
+  const plans: Record<Exclude<typeof when, 'closed'>, { seat: number; female: boolean; group?: string }[]> = {
+    quiet: [
+      { seat: 2, female: false },
+      { seat: 6, female: true },
+    ],
+    steady: [
+      { seat: 1, female: false },
+      { seat: 4, female: true, group: 'pair' },
+      { seat: 5, female: false, group: 'pair' },
+      { seat: 8, female: false },
+      { seat: -1, female: true },
+    ],
+    lunch: [
+      { seat: 0, female: false, group: 'office' },
+      { seat: 1, female: false, group: 'office' },
+      { seat: 2, female: true, group: 'office' },
+      { seat: 4, female: false },
+      { seat: 5, female: true },
+      { seat: 7, female: false },
+      { seat: 8, female: false },
+      { seat: 9, female: true },
+      { seat: -1, female: false },
+      { seat: -2, female: false },
+    ],
+    dinner: [
+      { seat: 0, female: true, group: 'couple' },
+      { seat: 1, female: false, group: 'couple' },
+      { seat: 3, female: false },
+      { seat: 5, female: false, group: 'work' },
+      { seat: 6, female: false, group: 'work' },
+      { seat: 7, female: true, group: 'work' },
+      { seat: 9, female: true },
+      { seat: -1, female: false },
+      { seat: -3, female: true },
+    ],
+    late: [
+      { seat: 0, female: false, group: 'drinkers' },
+      { seat: 1, female: false, group: 'drinkers' },
+      { seat: 2, female: false, group: 'drinkers' },
+      { seat: 4, female: true, group: 'club' },
+      { seat: 5, female: true, group: 'club' },
+      { seat: 6, female: false, group: 'club' },
+      { seat: 7, female: false },
+      { seat: 8, female: true, group: 'late-pair' },
+      { seat: 9, female: false, group: 'late-pair' },
+      { seat: -1, female: false },
+      { seat: -2, female: true, group: 'window' },
+      { seat: -3, female: true, group: 'window' },
+    ],
+  }
+  const long = seats.filter((s) => !s.end)
+  const end = seats.filter((s) => s.end)
+  for (const g of plans[when]) {
+    const s = g.seat >= 0 ? long[g.seat] : end[-g.seat - 1]
+    if (!s) continue
+    spots.push({ key: `seat-${s.n}`, at: s.at, to: s.to, role: 'ramenGuest', female: g.female, group: g.group, sit: true })
+  }
+  const busy = when === 'lunch' || when === 'dinner' || when === 'late'
+  if (busy) {
+    // The fourth crew member at the top of the steps, and people waiting
+    // for seats along the aisle wall by the menu board.
+    spots.push({ key: 'host', at: [room.a0 + 0.45, counter.end + 0.35], to: [0, 0], role: 'ramenStaff', female: false, look: black, job: J('the staff who greets people at the top of the steps and seats them') })
+    spots.push({ key: 'wait-1', at: [room.a0 + 0.35, counter.end + 1.05], to: [room.a0 + 0.35, 0], role: 'ramenGuest', female: when !== 'lunch', group: 'waiting' })
+    if (when === 'late') spots.push({ key: 'wait-2', at: [room.a0 + 0.4, counter.end + 1.6], to: [room.a0 + 0.4, 0], role: 'ramenGuest', female: false, group: 'waiting' })
+  }
+  // Up on the stools (a little higher than a chair); the crew's jobs.
+  return place(it, spots, placeFrame(it.place), it.z).map((f) => {
+    const s = spots.find((x) => x.key === f.key)
+    return { ...f, ...(s?.sit ? { sit: true, z: f.z + 0.17 } : {}), ...(s?.job ? { job: s.job } : {}) }
+  })
+}
+
 /** The people in a place, by its id. */
 export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'ujs') return ujs(it, now)
   if (it.id === 'kamasutra') return kamasutra(it, now)
   if (it.id === 'brewdog') return brewdog(it, now)
+  if (it.id === 'afuri') return afuri(it, now)
   if (it.id === 'starbucks') return starbucks(it)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)
+  if (it.id === 'tsite') return tsite(it, now)
   if (it.id === 'nact') return nact(it)
   if (it.id === 'feria') return feria(it, now)
   if (it.id === 'shamrock') return shamrock(it, now)
