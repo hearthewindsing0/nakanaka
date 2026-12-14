@@ -1,0 +1,85 @@
+{
+  "id": "afuri",
+  "name": "AFURI 六本木交差点",
+  "nameEn": "AFURI Roppongi Crossing",
+  "kind": "ラーメン",
+  "kindEn": "ramen shop",
+  "floor": "1階",
+  "floorEn": "ground floor, up a short flight of stairs",
+  "chip": "1F",
+  "address": "東京都港区六本木4-9-4 UFビル4 1F",
+  "hours": "11:00〜翌5:00",
+  "hoursEn": "11 am to 5 am the next morning, every day, so it catches the after-drinks crowd",
+  "years": "2014年2月〜",
+  "yearsEn": "Since 16 February 2014 (the game has it as it looked in the mid-2010s)",
+  "door": {
+    "t": "らーめん 阿夫利",
+    "en": "AFURI ramen",
+    "n": "AFURI (阿夫利, あふり) is named after Mount Afuri (阿夫利山, another name for Ōyama) in Kanagawa, whose spring water the first shop used. It is famous for yuzu shio ramen: a light chicken and seafood salt broth with yuzu citrus. らーめん is often written in hiragana on shop signs."
+  },
+  "enter": "Walk up the steps under the green sign to go in.",
+  "menuDate": "mid-2010s",
+  "menuNote": "Prices as they were around 2014 to 2016, rounded from reviews of the time (they have gone up since). Buy a ticket at the machine by the door, hand it over at the counter, and say if you want the noodles 硬め (firm) or the broth まろ味 (richer, with chicken oil).",
+  "menu": [
+    { "ja": "柚子塩らーめん", "kana": "ゆずしおらーめん", "en": "Yuzu shio ramen (salt broth with yuzu)", "yen": 980, "star": true },
+    { "ja": "柚子醤油らーめん", "kana": "ゆずしょうゆらーめん", "en": "Yuzu shoyu ramen (soy sauce broth with yuzu)", "yen": 980 },
+    { "ja": "塩らーめん", "kana": "しおらーめん", "en": "Shio ramen (salt, no yuzu)", "yen": 880 },
+    { "ja": "醤油らーめん", "kana": "しょうゆらーめん", "en": "Shoyu ramen (soy sauce, no yuzu)", "yen": 880 },
+    { "ja": "柚子露つけ麺", "kana": "ゆずつゆつけめん", "en": "Yuzu tsuyu tsukemen (dipping noodles)", "yen": 1080 },
+    { "ja": "炙りチャーシュー飯", "kana": "あぶりチャーシューはん", "en": "Rice bowl with charcoal-grilled pork", "yen": 380 },
+    { "ja": "味玉", "kana": "あじたま", "en": "Seasoned soft-boiled egg", "yen": 150 },
+    { "ja": "生ビール", "kana": "なまビール", "en": "Draft beer", "yen": 550 }
+  ],
+  "options": [
+    { "ja": "まろ味", "kana": "まろあじ", "en": "Richer broth with chicken oil, same price" },
+    { "ja": "淡麗", "kana": "たんれい", "en": "Light, clear broth (the standard)" },
+    { "ja": "麺硬め", "kana": "めんかため", "en": "Noodles firm" },
+    { "ja": "大盛り", "kana": "おおもり", "en": "Large portion of noodles" }
+  ],
+  "signs": {
+    "ticket": {
+      "t": "食券機",
+      "en": "Ticket machine",
+      "n": "食券 (しょっけん) is a meal ticket and 機 (き) a machine. Put money in, press the button for your bowl, and hand the ticket to the staff. The top-left button is usually the shop's star dish: here 柚子塩らーめん. お釣り (おつり) is your change."
+    },
+    "menu": {
+      "t": "柚子塩らーめん",
+      "en": "Yuzu shio ramen ¥980",
+      "n": "柚子 (ゆず) is a fragrant Japanese citrus and 塩 (しお) is salt. The broth is chicken, dried fish and kombu, the pork is grilled over charcoal (炭火, すみび) when you order. 淡麗 (たんれい) is the light broth, まろ味 (まろあじ) the richer one with chicken oil."
+    },
+    "counter": {
+      "t": "カウンター席",
+      "en": "Counter seats",
+      "n": "Every seat is at the counter (カウンター席, カウンターせき), facing the open kitchen. Sit where the staff show you: こちらへどうぞ (this way, please). It's fine to eat alone, and slurping (すする) your noodles is normal."
+    },
+    "water": {
+      "t": "お水はセルフサービスです",
+      "en": "Water is self-service",
+      "n": "セルフサービス means you help yourself. The jug and cups are at your seat or by the wall. お冷 (おひや) is another word for a glass of cold water in restaurants."
+    },
+    "grill": {
+      "t": "炭火焼",
+      "en": "Charcoal grill",
+      "n": "炭火焼 (すみびやき) is grilled over charcoal. AFURI sears its チャーシュー (chāshū, braised pork) over the coals to order, which is why it smells smoky inside. 香ばしい (こうばしい) is that nice toasted smell."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the polite word for the restroom, at the back. すみません、トイレをお借りしてもいいですか？ asks to use it."
+    },
+    "exit": {
+      "t": "出口",
+      "en": "Exit",
+      "n": "出口 (でぐち) is the way out. On the way out, ごちそうさまでした thanks the cook for the meal; the staff will call ありがとうございました after you."
+    }
+  },
+  "sources": [
+    "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13165303/",
+    "https://timeout.com/tokyo/restaurants/afuri-roppongi-crossing",
+    "https://www.japantimes.co.jp/life/2014/09/16/food/afuri-classic-noodles-twist-citrus",
+    "https://eclary-design.com (works: AFURI 六本木交差点店, the shop's interior design, 2014 photos)",
+    "https://k-niitsu.com/k-blog/ (2017 photo of the stairs, green sign and 阿夫利 light box)",
+    "https://ttcbn.net/ (visit report: steel kitchen, staff in black caps and T-shirts, numbered seats)",
+    "https://afuri.com/"
+  ]
+}
