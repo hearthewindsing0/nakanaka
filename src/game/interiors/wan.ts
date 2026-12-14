@@ -88,9 +88,9 @@ export interface WanPlan {
 /** Window cases: how far out from the wall they reach on the street side
  *  (landmarks/Wan.tsx draws these), and the case sizes. */
 export const CASE_W = 0.88
-export const CASE_H = 0.58
+export const CASE_H = 0.62
 export const CASE_D = 0.62
-export const TIERS = [0.42, 1.08]
+export const TIERS = [0.42, 1.12]
 export const BAY_OUT = 0.42
 
 const noise = (i: number) => Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1

@@ -274,10 +274,10 @@ export function WanRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
           <circleGeometry args={[0.16, 16]} />
         </mesh>
       ))}
-      <pointLight position={[at(L * 0.3), 2.4, D * 0.5]} intensity={6} distance={12} decay={1.2} color="#fff6ea" />
-      <pointLight position={[at(L * 0.75), 2.4, D * 0.5]} intensity={6} distance={12} decay={1.2} color="#fff6ea" />
-      <pointLight position={[at(L * 0.5), 1.6, CASE_D]} intensity={2.5} distance={7} decay={1.3} color="#ffffff" />
-      <ambientLight intensity={0.42} />
+      <pointLight position={[at(L * 0.3), 2.4, D * 0.5]} intensity={3.2} distance={12} decay={1.2} color="#fff6ea" />
+      <pointLight position={[at(L * 0.75), 2.4, D * 0.5]} intensity={3.2} distance={12} decay={1.2} color="#fff6ea" />
+      <pointLight position={[at(L * 0.5), 1.6, CASE_D]} intensity={1.5} distance={7} decay={1.3} color="#ffffff" />
+      <ambientLight intensity={0.3} />
     </group>
   )
 }

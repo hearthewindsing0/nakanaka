@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Breed } from './wan'
@@ -160,7 +160,8 @@ export function petParts(b: Breed): Parts {
     default:
       t.push(part(CYL, fur, [0, 0.05, -0.06], [0.014, 0.17, 0.014], [-0.9, 0, 0]), part(SMALL, fur, [0, 0.12, -0.11], [0.016, 0.016, 0.016]))
   }
-  const s = b.size
+  // Chibi: about a third bigger than a real two-month-old puppy.
+  const s = b.size * 1.3
   const scale = (g: THREE.BufferGeometry) => g.scale(s, s, s)
   const parts: Parts = {
     body: scale(mergeGeometries(body)!),
@@ -180,7 +181,10 @@ const hash = (n: number) => Math.abs(Math.sin(n * 12.9898 + 78.233) * 43758.5453
 
 /** Draws `pets` and animates them. `player` gives where you are in the same
  *  frame (or null), `asleep` puts everyone to bed (the shop's shut). */
-export function Pets({ pets, player, asleep }: { pets: PetSpot[]; player: () => [number, number] | null; asleep: () => boolean }) {
+export function Pets({ pets, player, asleep, glow = 0 }: { pets: PetSpot[]; player: () => [number, number] | null; asleep: () => boolean; glow?: number }) {
+  // Lit from inside the shop at night, seen from the street.
+  const mat = useMemo(() => (glow > 0 ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color('#a08c78').multiplyScalar(glow) }) : MAT), [glow])
+  useEffect(() => () => void (mat !== MAT && mat.dispose()), [mat])
   type Refs = { root: THREE.Group | null; body: THREE.Group | null; head: THREE.Mesh | null; sleepy: THREE.Mesh | null; tail: THREE.Group | null }
   const refs = useMemo<Refs[]>(() => pets.map(() => ({ root: null, body: null, head: null, sleepy: null, tail: null })), [pets])
   const state = useMemo(() => pets.map((p) => ({ x: 0, z: 0, yaw: 0, up: 0, wake: p.mood === 'sleep' ? 0 : 1, excite: 0 })), [pets])
@@ -272,13 +276,13 @@ export function Pets({ pets, player, asleep }: { pets: PetSpot[]; player: () => 
         return (
           <group key={p.key} ref={(el) => void (refs[i].root = el)}>
             <group ref={(el) => void (refs[i].body = el)}>
-              <mesh geometry={g.body} material={MAT} castShadow />
+              <mesh geometry={g.body} material={mat} castShadow />
               <group position={g.headAt}>
-                <mesh ref={(el) => void (refs[i].head = el)} geometry={g.head} material={MAT} castShadow />
-                <mesh ref={(el) => void (refs[i].sleepy = el)} geometry={g.sleepy} material={MAT} visible={false} />
+                <mesh ref={(el) => void (refs[i].head = el)} geometry={g.head} material={mat} castShadow />
+                <mesh ref={(el) => void (refs[i].sleepy = el)} geometry={g.sleepy} material={mat} visible={false} />
               </group>
               <group position={g.tailAt} ref={(el) => void (refs[i].tail = el)}>
-                <mesh geometry={g.tail} material={MAT} />
+                <mesh geometry={g.tail} material={mat} />
               </group>
             </group>
           </group>

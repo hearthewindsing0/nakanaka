@@ -99,7 +99,7 @@ export function caseGeometry(cases: Case[], pets: Pet[], seeThroughBack: boolean
     const back = c.b - f * c.hb
     // Floor, roof, two sides, back (open to the window for the window run).
     solid.push(piece(BOX, [c.a, c.y - 0.015, c.b], [c.ha * 2, 0.03, c.hb * 2], WHITE))
-    solid.push(piece(BOX, [c.a, c.y + c.h + 0.015, c.b], [c.ha * 2, 0.03, c.hb * 2], WHITE))
+    glass.push(piece(BOX, [c.a, c.y + c.h + 0.015, c.b], [c.ha * 2, 0.01, c.hb * 2], WHITE))
     for (const s of [-1, 1]) solid.push(piece(BOX, [c.a + s * c.ha, c.y + c.h / 2, c.b], [0.03, c.h + 0.06, c.hb * 2], FRAME))
     if (c.run === 'window' && seeThroughBack) glass.push(piece(BOX, [c.a, c.y + c.h / 2, back], [c.ha * 2, c.h, 0.01], FRAME))
     else solid.push(piece(BOX, [c.a, c.y + c.h / 2, back], [c.ha * 2, c.h, 0.02], rgb('#eef2f3')))

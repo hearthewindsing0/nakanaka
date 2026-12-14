@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { InteriorPlace } from '../interior'
 import { Pets } from '../interiors/Pets'
-import { BAY_OUT, wanPlan, type Case } from '../interiors/wan'
+import { BAY_OUT, CASE_H, TIERS, wanPlan, type Case } from '../interiors/wan'
 import { caseGeometry, petSpots } from '../interiors/wanGeometry'
 import { groundAt, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { seeThroughUniforms } from '../seeThrough'
@@ -392,7 +392,7 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>, cas
   if (cases.length) {
     const white = bin.add(seeThrough(new THREE.MeshLambertMaterial({ color: '#f4f3ef' }), uniforms, door.z))
     put(new THREE.BoxGeometry(w1 - w0, 0.4, BAY_OUT), white, (w0 + w1) / 2, -BAY_OUT / 2 - OUT, 0.2)
-    put(new THREE.BoxGeometry(w1 - w0, 0.06, BAY_OUT + 0.02), white, (w0 + w1) / 2, -BAY_OUT / 2 - OUT, 1.75)
+    put(new THREE.BoxGeometry(w1 - w0, 0.06, BAY_OUT + 0.02), white, (w0 + w1) / 2, -BAY_OUT / 2 - OUT, TIERS[1] + CASE_H + 0.06)
     const glass = bin.add(new THREE.MeshLambertMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))
     const gm = put(new THREE.PlaneGeometry(w1 - w0, LOUVER_Y - 0.05), glass, (w0 + w1) / 2, -BAY_OUT - OUT - 0.01, (LOUVER_Y - 0.05) / 2, Math.PI)
     gm.castShadow = false
@@ -475,7 +475,7 @@ export function Wan({ map, tiles, focus, night }: { map: GameMap; tiles: MapTile
     <>
       <primitive object={built.group} />
       <group position={[door.x, door.z, door.y]} rotation-y={Math.atan2(-door.uy / len, door.ux / len)}>
-        <Pets pets={view.spots} player={player} asleep={asleep} />
+        <Pets pets={view.spots} player={player} asleep={asleep} glow={Math.round(night * 10) / 10} />
       </group>
     </>
   )
