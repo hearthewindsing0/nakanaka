@@ -13,6 +13,7 @@ import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
 import { ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
+import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
@@ -96,6 +97,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   ujs: { layout: ujsLayout, info: UJS },
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
+  tsite: { layout: tsiteLayout, info: TSITE },
   afuri: { layout: afuriLayout, info: AFURI },
   frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
