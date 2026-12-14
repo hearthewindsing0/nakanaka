@@ -153,7 +153,6 @@ export function YokochoRoom({ it }: { it: Interior }) {
       lantern: new THREE.MeshLambertMaterial({ map: tex.lantern, emissive: '#ffffff', emissiveMap: tex.lantern, emissiveIntensity: 0.7 }),
       lantern2: new THREE.MeshLambertMaterial({ map: tex.lantern2, emissive: '#ffffff', emissiveMap: tex.lantern2, emissiveIntensity: 0.7 }),
       beer: new THREE.MeshLambertMaterial({ color: '#e0a23a', emissive: '#6a3a0c', emissiveIntensity: 0.3 }),
-      ceiling: new THREE.MeshLambertMaterial({ color: '#2b211b', side: THREE.DoubleSide }),
     }),
     [tex],
   )
@@ -164,10 +163,6 @@ export function YokochoRoom({ it }: { it: Interior }) {
     <group>
       <Floor r={room} tex={tex.floor} per={1.5} />
       <RoomWalls r={room} h={YOKO_H} door={plan.door} tex={tex.posters} per={3.2} />
-      {/* A low dark ceiling over the alley. */}
-      <mesh position={[(room.a0 + room.a1) / 2, YOKO_H, D / 2]} rotation-x={Math.PI / 2} material={mats.ceiling}>
-        <planeGeometry args={[room.a1 - room.a0, D]} />
-      </mesh>
       {plan.boxes.map((s, i) => {
         const y = s.y ?? 0
         switch (s.kind) {

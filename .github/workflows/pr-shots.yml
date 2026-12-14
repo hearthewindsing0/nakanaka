@@ -35,7 +35,7 @@ jobs:
       - name: Shoot
         run: rm -rf pr-shots/out && node /tmp/pw/shoot.mjs ${{ matrix.set }}
         env:
-          ONLY: konbini,roastery,yokocho
+          ONLY: roastery,yokocho
       - run: tail -50 /tmp/vite.log
         if: always()
       - uses: actions/upload-artifact@v4
