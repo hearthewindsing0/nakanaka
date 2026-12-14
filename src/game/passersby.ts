@@ -13,6 +13,7 @@ import { FAMILY, GIVEN_F, GIVEN_M, JOBS } from './everyday'
 import type { Approach, ApproachLine, LifePerson } from './life'
 import { styleOf, type SpeechStyle } from './speech-style'
 import type { Voice } from './voices'
+import { WALKIN_BANKS, WALKIN_GUEST, WALKIN_RECOMMEND, WALKIN_STAFF, type WalkinRole, type WalkinTopic } from './walkins/lines'
 
 type Bank = Approach['lines']
 const L = (ja: string, en: string): ApproachLine => ({ ja, en })
@@ -819,7 +820,7 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'rock', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'rock' | WalkinTopic, { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   rock: {
     polite: [
       L('ここのバーガー、本場アメリカの大きさですよ。', 'The burgers here are proper American size.'),
@@ -973,6 +974,7 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books'
       L('終電、けっこう早いから気をつけてね。', 'The last train is pretty early, so be careful.'),
     ],
   },
+  ...WALKIN_RECOMMEND,
 }
 
 /** What someone out on the street says about what they're doing, by the
@@ -1101,7 +1103,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | 'rockStaff' | 'rockShop' | 'rockGuest'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | WalkinRole | 'rockStaff' | 'rockShop' | 'rockGuest'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -1257,6 +1259,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
       'student visas',
     ],
   },
+  ...WALKIN_STAFF,
 }
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
@@ -1277,6 +1280,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   passenger: { where: 'riding the Hibiya Line', about: 'train' },
   ramenGuest: { where: 'eating ramen at the counter at AFURI Roppongi Crossing', about: 'ramen' },
   rockGuest: { where: 'eating at Hard Rock Cafe Tokyo in Roppongi (mid-2010s), burgers and rock music', about: 'rock' },
+  ...WALKIN_GUEST,
 }
 
 /** Someone in a place you can walk into, or at the station: staff, who use
@@ -1299,7 +1303,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'rockStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'rockStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' || role === 'rockStaff' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -1383,6 +1387,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
     { bank: { recommend: r.polite } as Bank, voices: () => true },
     { bank: { recommend: r.casual } as Bank, voices: (v: Voice, n: string) => !v.older && n !== '青山龍星' },
   ]),
+  ...WALKIN_BANKS.map(({ bank, older }) => ({ bank, voices: (v: Voice) => older || !v.older })),
 ]
 
 /** The stock lines that fit a speech style. */

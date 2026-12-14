@@ -1,0 +1,89 @@
+{
+  "id": "gonpachi",
+  "name": "権八 西麻布",
+  "nameEn": "Gonpachi Nishi-Azabu",
+  "kind": "居酒屋",
+  "kindEn": "izakaya",
+  "floor": "1階・2階",
+  "floorEn": "ground floor and balcony",
+  "chip": "1F",
+  "address": "東京都港区西麻布1-13-11",
+  "hours": "11:30〜翌3:30",
+  "hoursEn": "11:30 am to 3:30 the next morning",
+  "door": {
+    "t": "権八",
+    "en": "Gonpachi",
+    "n": "Gonpachi (権八) is the big wooden izakaya at the Nishi-Azabu crossing, opened in 2001; its hall inspired the House of Blue Leaves fight in Kill Bill. 居酒屋 (いざかや) is a Japanese pub where you order lots of small dishes to share. When you walk in, the whole staff shouts いらっしゃいませ (welcome)."
+  },
+  "enter": "Walk in under the noren between the lanterns.",
+  "menu": [
+    ["つくね", "Tsukune, chicken meatball skewer", 300],
+    ["ねぎま", "Negima, chicken and leek skewer", 250],
+    ["ささみ", "Sasami, chicken breast with wasabi", 250],
+    ["手打ちざる蕎麦", "Handmade cold soba on a bamboo tray", 950],
+    ["天ぷら盛り合わせ", "Tempura platter", 1800],
+    ["お刺身盛り合わせ", "Sashimi platter", 2200],
+    ["鮭茶漬け", "Salmon ochazuke, rice in green tea", 800],
+    ["枝豆", "Edamame", 450],
+    ["生ビール", "Draft beer", 700],
+    ["日本酒 冷や", "Cold sake", 900],
+    ["梅酒", "Plum wine", 700]
+  ],
+  "phrases": [
+    { "ja": "何名様ですか？", "en": "How many people?" },
+    { "ja": "二人です。", "en": "Two of us." },
+    { "ja": "すみません、注文お願いします。", "en": "Excuse me, we'd like to order." },
+    { "ja": "つくねを二本ください。", "en": "Two tsukune skewers, please." },
+    { "ja": "お会計お願いします。", "en": "The bill, please." },
+    { "ja": "乾杯！", "en": "Cheers!" }
+  ],
+  "signs": {
+    "welcome": {
+      "t": "いらっしゃいませ",
+      "en": "Welcome",
+      "n": "いらっしゃいませ is what every shop and restaurant shouts when you come in. You don't answer it; a small nod is enough. Tell the host how many you are: 二人です (two of us)."
+    },
+    "kitchen": {
+      "t": "炉端・焼き鳥",
+      "en": "Grill and yakitori",
+      "n": "炉端 (ろばた) is the charcoal grill, and 焼き鳥 (やきとり) are chicken skewers grilled over it. Order by the stick (本, ほん): つくね二本 (two tsukune). たれ is the sweet sauce, 塩 (しお) just salt."
+    },
+    "soba": {
+      "t": "手打ち蕎麦",
+      "en": "Handmade soba",
+      "n": "手打ち (てうち) means made by hand. Gonpachi rolls and cuts its buckwheat soba (そば) here. ざるそば comes cold on a bamboo tray: dip it in the sauce, and slurping is polite."
+    },
+    "upstairs": {
+      "t": "二階 お席",
+      "en": "Seats upstairs",
+      "n": "二階 (にかい) is the second floor. The balcony looks down over the hall, the view from the fight in Kill Bill. 階段 (かいだん) are stairs."
+    },
+    "zashiki": {
+      "t": "掘りごたつ席",
+      "en": "Sunken table seats",
+      "n": "掘りごたつ (ほりごたつ) is a low table over a pit, so you sit on the floor with your legs down. Take your shoes off before you step up (靴を脱いでください)."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the polite word for restroom; トイレ works too. トイレはどこですか？ (Where's the restroom?)"
+    },
+    "sushi": {
+      "t": "寿司権八 三階",
+      "en": "Sushi Gonpachi, 3F",
+      "n": "On the third floor is Sushi Gonpachi, a quieter sushi counter. 寿司 (すし) and 三階 (さんがい), the third floor. In the game it's closed."
+    },
+    "menu": {
+      "t": "お品書き",
+      "en": "Menu",
+      "n": "お品書き (おしながき) is the traditional word for a menu, written on wooden tags or paper on the wall. The menu says ¥, and the bill comes to the table: お会計お願いします (the bill, please)."
+    }
+  },
+  "sources": [
+    "https://www.gonpachi.jp/nishi-azabu/",
+    "https://en.japantravel.com/places/japan/gonpachi-nishi-azabu/785",
+    "https://www.timeout.com/tokyo/restaurants/gonpachi",
+    "https://japanjourneys.jp/tokyo/dining/restaurants/gonpachi-nishi-azabu-kill-bill-restaurant/",
+    "https://www.byfood.com/restaurant/gonpachi-nishiazabu-1045"
+  ]
+}

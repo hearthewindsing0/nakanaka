@@ -1,0 +1,46 @@
+// The walk-in places in this folder, for the shared code that lists
+// places (interior.ts, App.tsx's doors, Interiors.tsx's people). Their
+// drawing is in Scenes.tsx.
+import type { Interior, InteriorInfo, InteriorLayout, InteriorPlace } from '../interior'
+import type { GameMap, MapTile } from '../map'
+import type { Figure } from '../interiors/people'
+import { GONPACHI, gonpachiCast, gonpachiDoor, gonpachiLayout, gonpachiTime } from './gonpachi'
+import { KONBINI, konbiniCast, konbiniDoor, konbiniLayout, konbiniTime } from './konbini'
+import { ROASTERY, roasteryCast, roasteryDoor, roasteryLayout, roasteryTime } from './roastery'
+import { YOKOCHO, yokochoCast, yokochoDoor, yokochoLayout, yokochoTime } from './yokocho'
+import { ICHIRAN, ichiranCast, ichiranDoor, ichiranLayout, ichiranTime } from './ichiran'
+
+export interface WalkIn {
+  id: string
+  info: InteriorInfo
+  layout(p: InteriorPlace): InteriorLayout
+  door(map: GameMap | null, tiles: MapTile[]): InteriorPlace | null
+  cast(it: Interior, now: Date): Figure[]
+  /** Who's in changes when this does. */
+  bucket(now: Date): string
+}
+
+const info = (d: { name: string; nameEn: string; kind: string; kindEn: string; floor: string; floorEn: string; chip: string; door: InteriorInfo['door']; enter: string }): InteriorInfo => ({
+  name: d.name,
+  nameEn: d.nameEn,
+  kind: d.kind,
+  kindEn: d.kindEn,
+  floor: d.floor,
+  floorEn: d.floorEn,
+  chip: d.chip,
+  door: d.door,
+  enter: d.enter,
+})
+
+export const WALKINS: WalkIn[] = [
+  { id: 'gonpachi', info: info(GONPACHI), layout: gonpachiLayout, door: gonpachiDoor, cast: gonpachiCast, bucket: gonpachiTime },
+  { id: 'ichiran', info: info(ICHIRAN), layout: ichiranLayout, door: ichiranDoor, cast: ichiranCast, bucket: ichiranTime },
+  { id: 'konbini', info: info(KONBINI), layout: konbiniLayout, door: konbiniDoor, cast: konbiniCast, bucket: konbiniTime },
+  { id: 'roastery', info: info(ROASTERY), layout: roasteryLayout, door: roasteryDoor, cast: roasteryCast, bucket: roasteryTime },
+  { id: 'yokocho', info: info(YOKOCHO), layout: yokochoLayout, door: yokochoDoor, cast: yokochoCast, bucket: yokochoTime },
+]
+
+export const walkIn = (id: string) => WALKINS.find((w) => w.id === id)
+
+/** Every door of these places found in the loaded tiles. */
+export const walkInDoors = (map: GameMap | null, tiles: MapTile[]) => WALKINS.map((w) => w.door(map, tiles)).filter((d): d is InteriorPlace => !!d)

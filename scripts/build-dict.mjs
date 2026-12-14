@@ -63,6 +63,17 @@ for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'col
   for (const t of it.sizes ?? []) add(t)
   if (it.board) for (const t of [it.board.title, it.board.homework, ...it.board.lines.map((l) => l[0]), ...it.board.words.map((w) => w[0])]) add(t)
 }
+// The walk-ins in src/game/walkins/ (Gonpachi, Ichiran, the 7-Eleven, the
+// Roastery, Ebisu Yokocho).
+for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho']) {
+  const it = JSON.parse(await readFile(`src/game/walkins/${f}.json`, 'utf8'))
+  for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
+  for (const p of it.phrases ?? []) add(p.ja)
+  for (const s of Object.values(it.signs)) add(s.t)
+  for (const [ja] of [...(it.menu ?? []), ...(it.tickets ?? []), ...(it.goods ?? []), ...(it.order ?? [])]) add(ja)
+  for (const o of it.order ?? []) for (const t of o[2]) add(t)
+  for (const s of it.shops ?? []) add(s.ja), add(s.food)
+}
 // The language school's lessons (src/game/lessons/).
 for (const f of ['n5', 'n4', 'n3', 'n2n1']) {
   for (const l of JSON.parse(await readFile(`src/game/lessons/${f}.json`, 'utf8')).lessons) {

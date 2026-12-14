@@ -1,0 +1,86 @@
+{
+  "id": "ichiran",
+  "name": "一蘭 六本木店",
+  "nameEn": "Ichiran Roppongi",
+  "kind": "とんこつラーメン",
+  "kindEn": "tonkotsu ramen",
+  "floor": "2階",
+  "floorEn": "second floor",
+  "chip": "2F",
+  "address": "東京都港区六本木4-11-11 六本木GMビル 2F",
+  "hours": "24時間営業",
+  "hoursEn": "Open 24 hours (this shop closed in March 2022; here it's the mid-2010s)",
+  "door": {
+    "t": "一蘭",
+    "en": "Ichiran",
+    "n": "Ichiran (一蘭, いちらん) is tonkotsu (pork bone) ramen from Fukuoka, eaten alone in a booth: the 味集中カウンター, the flavor concentration counter. Buy a ticket (食券, しょっけん) at the machine first. This branch, upstairs at 4-11-11 Roppongi, closed in March 2022; here it is as it was in the mid-2010s."
+  },
+  "enter": "Go in and up the stairs to the second floor.",
+  "tickets": [
+    ["ラーメン", "Ramen", 790],
+    ["替え玉", "Extra noodles (kaedama)", 190],
+    ["半替え玉", "Half extra noodles", 120],
+    ["半熟塩ゆでたまご", "Soft-boiled salted egg", 120],
+    ["追加チャーシュー", "Extra chashu pork", 250],
+    ["きくらげ", "Wood ear mushroom", 120],
+    ["ごはん", "Rice", 200],
+    ["抹茶杏仁豆腐", "Matcha almond jelly", 350]
+  ],
+  "order": [
+    ["味の濃さ", "Flavor strength", ["うす味", "基本", "こい味"]],
+    ["こってり度", "Richness (fat)", ["なし", "あっさり", "基本", "こってり", "超こってり"]],
+    ["にんにく", "Garlic", ["なし", "少々", "基本", "1/2片分", "1片分"]],
+    ["ねぎ", "Green onion", ["なし", "青ねぎ", "白ねぎ"]],
+    ["チャーシュー", "Chashu", ["なし", "あり"]],
+    ["秘伝のたれ", "Secret red sauce", ["なし", "1/2倍", "基本", "2倍", "〜10倍"]],
+    ["麺のかたさ", "Noodle firmness", ["超かた", "かため", "基本", "やわめ", "超やわ"]]
+  ],
+  "phrases": [
+    { "ja": "食券をお願いします。", "en": "Your ticket, please." },
+    { "ja": "替え玉、お願いします。", "en": "Extra noodles, please." },
+    { "ja": "麺はかためで。", "en": "Firm noodles, please." },
+    { "ja": "ごちそうさまでした。", "en": "Thank you for the meal." }
+  ],
+  "signs": {
+    "machine": {
+      "t": "券売機",
+      "en": "Ticket machine",
+      "n": "券売機 (けんばいき) is a ticket machine. Put money in, press ラーメン (¥790), take your ticket (食券, しょっけん) and change (おつり). Extras like 替え玉 (かえだま, more noodles) are tickets too."
+    },
+    "board": {
+      "t": "空席案内",
+      "en": "Free seats",
+      "n": "空席 (くうせき) means a free seat. The board by the door lights up the booths that are free, so you can walk straight to one. 満席 (まんせき) means full."
+    },
+    "counter": {
+      "t": "味集中カウンター",
+      "en": "Flavor concentration counter",
+      "n": "味 (あじ) is flavor, 集中 (しゅうちゅう) concentration. Each booth has walls either side and a bamboo blind (すだれ) in front, so you eat alone with your ramen. Fill in the order sheet (オーダー用紙) and press the button."
+    },
+    "sheet": {
+      "t": "オーダー用紙",
+      "en": "Order sheet",
+      "n": "Circle what you like: 味の濃さ (flavor strength), こってり度 (richness), にんにく (garlic), ねぎ (green onion), チャーシュー (pork), 秘伝のたれ (secret red sauce, 1/2倍 is half), 麺のかたさ (noodle firmness: かため is firm). 基本 (きほん) is standard."
+    },
+    "kaedama": {
+      "t": "替え玉",
+      "en": "Extra noodles",
+      "n": "替え玉 (かえだま) is a second helping of noodles dropped into your leftover soup, a Fukuoka habit. Press the button or say 替え玉お願いします, and put the plate with the ticket out."
+    },
+    "water": {
+      "t": "お水",
+      "en": "Water",
+      "n": "お水 (おみず) is water. Each booth has its own tap: press the cup against it."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the restroom."
+    }
+  },
+  "sources": [
+    "https://en.ichiran.com/shop/tokyo/roppongi",
+    "https://en.ichiran.com/",
+    "https://map.yahoo.co.jp/v3/place/ZfoCf5sWa-s"
+  ]
+}

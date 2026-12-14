@@ -17,6 +17,7 @@ import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { hardrockLayout, HARDROCK } from './interiors/hardrock'
 import { wanLayout, WAN } from './interiors/wan'
+import { WALKINS } from './walkins/places'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -102,6 +103,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   afuri: { layout: afuriLayout, info: AFURI },
   hardrock: { layout: hardrockLayout, info: HARDROCK },
   wan: { layout: wanLayout, info: WAN },
+  ...Object.fromEntries(WALKINS.map((w) => [w.id, { layout: w.layout, info: w.info }])),
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {
