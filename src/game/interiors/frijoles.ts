@@ -40,8 +40,9 @@ export interface FrijolesPlan {
   line: { start: number; end: number; b: number }
   /** The leg that runs back into the room after the curve, in line with
    *  the door: its a, where it starts and ends (b), the register's middle,
-   *  and the two-seat counter past it (b0, b1). */
-  leg: { a: number; top: number; end: number; reg: number; bar: [number, number] }
+   *  and the two-seat counter behind it, from the register to the side
+   *  wall (its two ends along a, at b = reg). */
+  leg: { a: number; top: number; end: number; reg: number; bar: [number, number] | null }
   /** The curve's radius (its center is at (line.end, line.b + R)). */
   R: number
   /** +1 when the line runs toward +a (start at -a, pay at +a); customers
@@ -90,13 +91,16 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   const legB0 = cb + R
   const regB = Math.min(D - 2.4, legB0 + 3.2)
   const legB1 = regB - 0.6
-  const barB0 = regB + 0.65
-  const barB1 = Math.min(D - 0.3, barB0 + 1.6)
+  // The two-seat counter runs from the register back to the side wall
+  // (Henry's second sketch), the two seats on its far side.
+  const barA0 = legA - dir * 0.45
+  const barA1 = wallStart + dir * 0.05
   boxes.push({ kind: 'line', a: (wallStart + dir * 0.05 + turn) / 2, b: cb, ha: Math.abs(turn - wallStart - dir * 0.05) / 2, hb: 0.4, h: 0.95 })
   boxes.push({ kind: 'corner', a: turn + (dir * R) / 2, b: cb + R / 2, ha: R / 2 + 0.2, hb: R / 2 + 0.2, h: 0.95 })
   if (legB1 - legB0 > 0.3) boxes.push({ kind: 'leg', a: legA, b: (legB0 + legB1) / 2, ha: 0.4, hb: (legB1 - legB0) / 2, h: 0.95 })
   boxes.push({ kind: 'register', a: legA, b: regB, ha: 0.4, hb: 0.6, h: 1.0 })
-  if (barB1 - barB0 >= 1.1) boxes.push({ kind: 'bar', a: legA, b: (barB0 + barB1) / 2, ha: 0.3, hb: (barB1 - barB0) / 2, h: 0.75 })
+  const hasBar = Math.abs(barA1 - barA0) >= 2.5 && regB + 1.5 < D - 0.75
+  if (hasBar) boxes.push({ kind: 'bar', a: (barA0 + barA1) / 2, b: regB, ha: Math.abs(barA1 - barA0) / 2, hb: 0.4, h: 0.75 })
   // The kitchen along the back wall on the staff side of the leg.
   const k0 = wallStart + dir * 0.3
   const k1 = legA - dir * 0.55
@@ -110,13 +114,21 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
   // The glass-door drinks fridge on the staff side, against the side wall.
   boxes.push({ kind: 'fridge', a: wallStart + dir * 0.35, b: Math.min(D - 1.6, cb + 2.2), ha: 0.3, hb: 0.4, h: 1.9 })
   signs.push(['drinks', wallStart + dir * 0.9, Math.min(D - 1.6, cb + 2.2)])
-  // Napkins and hot sauce on a shelf on the seats' side wall.
-  const napB = Math.min(D - 1.5, cb + 1.8)
+  // A counter with stools along the seats' side wall, from the window
+  // counter back to about the register (Henry's second sketch); napkins and
+  // hot sauce on a shelf past its far end.
+  const wb0 = 2.0
+  const wb1 = Math.min(D - 1.6, regB + 0.8)
+  const wallBar = wb1 - wb0 >= 1.5
+  if (wallBar) boxes.push({ kind: 'window', a: wallEnd - dir * 0.25, b: (wb0 + wb1) / 2, ha: 0.25, hb: (wb1 - wb0) / 2, h: 0.72 })
+  const napB = wallBar ? Math.min(D - 0.9, wb1 + 0.7) : Math.min(D - 1.5, cb + 1.8)
   boxes.push({ kind: 'napkins', a: wallEnd - dir * 0.25, b: napB, ha: 0.2, hb: 0.45, h: 1.0 })
   signs.push(['napkins', wallEnd - dir * 0.8, napB])
   const seats: FrijolesPlan['seats'] = []
-  // Two seats at the counter past the register, on the customers' side.
-  if (barB1 - barB0 >= 1.1) for (const k of [0.3, 0.7]) seats.push({ kind: 'bar', at: [legA + dir * 0.75, barB0 + (barB1 - barB0) * k], to: [legA, barB0 + (barB1 - barB0) * k] })
+  // Two seats at the counter behind the register, on its far side.
+  if (hasBar) for (const k of [2.0, 3.0]) seats.push({ kind: 'bar', at: [legA - dir * k, regB + 0.95], to: [legA - dir * k, regB] })
+  // Stools along the wall counter, facing the wall.
+  if (wallBar) for (let b = wb0 + 0.45; b <= wb1 - 0.35; b += 0.8) seats.push({ kind: 'window', at: [wallEnd - dir * 0.95, b], to: [wallEnd, b] })
   // A wooden counter along the glass on the seats' side of the door; the
   // queue has the glass on the other side.
   const w0 = dir > 0 ? door.a1 + 0.7 : room.a0 + 0.3
@@ -125,12 +137,13 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     boxes.push({ kind: 'window', a: (w0 + w1) / 2, b: 0.38, ha: (w1 - w0) / 2, hb: 0.24, h: 0.72 })
     for (let a = w0 + 0.45; a <= w1 - 0.35; a += 0.75) seats.push({ kind: 'window', at: [a, 0.98], to: [a, 0] })
   }
-  // Small round tables for two on the seats' side, clear of the leg's queue.
-  const ta = legA + dir * 3.0
-  if (dir * (wallEnd - ta) >= 1.4)
-    for (let b = 2.6; b + 0.32 < Math.min(barB0, D - 1.2); b += 1.75) {
+  // Small round tables for two between the leg's queue and the wall
+  // counter, the two chairs either side along b.
+  const ta = legA + dir * 2.2
+  if (dir * (wallEnd - ta) >= 1.9)
+    for (let b = 2.7; b + 0.75 < D - 1.0; b += 1.9) {
       boxes.push({ kind: 'table', a: ta, b, ha: 0.32, hb: 0.32, h: 0.72 })
-      for (const k of [-1, 1]) seats.push({ kind: 'table', at: [ta + k * 0.75, b], to: [ta, b] })
+      for (const k of [-1, 1]) seats.push({ kind: 'table', at: [ta, b + k * 0.72], to: [ta, b] })
     }
   signs.push(['seats', legA + dir * 2.6, 1.55])
   signs.push(['exit', 0, 0.25])
@@ -140,7 +153,7 @@ export function frijolesPlan(p: InteriorPlace): FrijolesPlan {
     boxes,
     signs,
     line: { start, end: turn, b: cb },
-    leg: { a: legA, top: legB0, end: legB1, reg: regB, bar: [barB0, barB1] },
+    leg: { a: legA, top: legB0, end: legB1, reg: regB, bar: hasBar ? [barA0, barA1] : null },
     R,
     dir,
     seats,

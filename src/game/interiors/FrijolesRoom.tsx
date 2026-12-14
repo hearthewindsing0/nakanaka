@@ -325,7 +325,8 @@ export function FrijolesRoom({ it }: { it: Interior }) {
     const { start, end, b } = plan.line
     const n = Math.max(2, Math.round(Math.abs(end - start) / 1.6))
     for (let i = 0; i < n; i++) out.push([start + ((end - start) * (i + 0.5)) / n, b])
-    out.push([plan.leg.a, plan.leg.reg], [plan.leg.a, (plan.leg.bar[0] + plan.leg.bar[1]) / 2])
+    out.push([plan.leg.a, plan.leg.reg])
+    if (plan.leg.bar) out.push([(plan.leg.bar[0] + plan.leg.bar[1]) / 2, plan.leg.reg])
     for (let a = room.a0 + 1.5; a < room.a1 - 1; a += 2.5) out.push([a, 1.4])
     return out
   }, [room, plan])
@@ -465,11 +466,18 @@ export function FrijolesRoom({ it }: { it: Interior }) {
                 <mesh position={[0, s.h, 0]} material={mats.wood} castShadow>
                   <boxGeometry args={[s.ha * 2, 0.05, s.hb * 2]} />
                 </mesh>
-                {[-1, 1].map((k) => (
-                  <mesh key={k} position={[k * (s.ha - 0.05), s.h / 2, 0]} material={mats.steel}>
-                    <boxGeometry args={[0.04, s.h, s.hb * 1.6]} />
-                  </mesh>
-                ))}
+                {/* Steel legs at the two ends of its long side. */}
+                {[-1, 1].map((k) =>
+                  s.hb > s.ha ? (
+                    <mesh key={k} position={[0, s.h / 2, k * (s.hb - 0.05)]} material={mats.steel}>
+                      <boxGeometry args={[s.ha * 1.6, s.h, 0.04]} />
+                    </mesh>
+                  ) : (
+                    <mesh key={k} position={[k * (s.ha - 0.05), s.h / 2, 0]} material={mats.steel}>
+                      <boxGeometry args={[0.04, s.h, s.hb * 1.6]} />
+                    </mesh>
+                  ),
+                )}
               </group>
             )
           case 'table':
