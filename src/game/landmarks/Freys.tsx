@@ -160,7 +160,7 @@ function paintFront(width: number, door: { a0: number; a1: number }) {
     g.addColorStop(1, '#5a4330')
     c.fillStyle = g
     c.fillRect(x0, py(top), x1 - x0, (top - sill) * PX)
-    e.fillStyle = 'rgba(255,220,170,0.8)'
+    e.fillStyle = 'rgba(255,220,170,0.7)'
     e.fillRect(x0, py(top), x1 - x0, (top - sill) * PX)
     // Stools in the window: cream legs, navy seats.
     for (let x = x0 + 22; x < x1 - 14; x += 34) {
@@ -176,20 +176,27 @@ function paintFront(width: number, door: { a0: number; a1: number }) {
     c.lineWidth = 1
     c.textBaseline = 'middle'
     c.textAlign = 'left'
-    if (kind === 'menu') {
-      const lines = ['margherita', 'marinara', 'broccolo', 'french fries', 'espresso', 'pizza to go']
-      const size = Math.min(17, (x1 - x0 - 16) / 6.2)
-      c.font = `800 ${size}px ${SANS}`
-      lines.forEach((t, i) => c.fillText(t, x0 + 10, py(top - 0.22) + i * size * 1.12))
-    } else {
-      const size = Math.min(26, (x1 - x0 - 16) / 4.2)
-      c.textAlign = 'center'
-      const mx = (x0 + x1) / 2
-      c.font = `900 ${size}px ${SANS}`
-      c.fillText("FREY'S", mx, py(top - 0.3))
-      c.font = `700 ${size * 0.62}px ${SANS}`
-      c.fillText('famous', mx, py(top - 0.3) + size * 0.95)
-      c.fillText('pizzeria', mx, py(top - 0.3) + size * 1.6)
+    // The letters glow less than the room behind (they're paint on the
+    // glass), so they still read at night.
+    e.fillStyle = '#6a4a14'
+    for (const g of [c, e]) {
+      g.textBaseline = 'middle'
+      if (kind === 'menu') {
+        const lines = ['margherita', 'marinara', 'broccolo', 'french fries', 'espresso', 'pizza to go']
+        const size = Math.min(17, (x1 - x0 - 16) / 6.2)
+        g.textAlign = 'left'
+        g.font = `800 ${size}px ${SANS}`
+        lines.forEach((t, i) => g.fillText(t, x0 + 10, py(top - 0.22) + i * size * 1.12))
+      } else {
+        const size = Math.min(26, (x1 - x0 - 16) / 4.2)
+        g.textAlign = 'center'
+        const mx = (x0 + x1) / 2
+        g.font = `900 ${size}px ${SANS}`
+        g.fillText("FREY'S", mx, py(top - 0.3))
+        g.font = `700 ${size * 0.62}px ${SANS}`
+        g.fillText('famous', mx, py(top - 0.3) + size * 0.95)
+        g.fillText('pizzeria', mx, py(top - 0.3) + size * 1.6)
+      }
     }
     // Red frames and the transom bar.
     c.fillStyle = FREYS_RED

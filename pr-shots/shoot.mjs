@@ -57,31 +57,10 @@ const room = door.room ?? { a0: -2.5, a1: 2.5, depth: 9 }
 const side = room.a1 >= -room.a0 ? 1 : -1
 say('room', JSON.stringify(room), 'side', side, 'start', inn(0, 1.6))
 if (!phone) {
-  for (const [t, d, label] of [
-    ['12:30', 'tue', 'front-lunch'],
-    ['20:00', 'sat', 'front-night'],
-  ]) {
-    await go(`&at=${outside(-0.3, -3.2)}&time=${t}&day=${d}&dist=14&yaw=${yawFrom(0.15, -1)}`, 50000)
-    await shot(label)
-  }
-  await go(`&at=${outside(1.6, -2.6)}&time=12:30&day=tue&dist=10&yaw=${yawFrom(-0.7, -1)}`, 45000)
-  await shot('front-angle')
-  await go(`&at=${inn(-side * 0.6, 2.2)}&time=12:30&day=tue&dist=12&yaw=${yawFrom(0.1, -1)}`, 50000)
-  await shot('inside-lunch-rush')
-  await go(`&at=${inn(-side * 0.6, room.depth - 3)}&time=12:30&day=tue&dist=9&yaw=${yawFrom(-side, -0.25)}`, 45000)
-  await shot('counter-and-oven')
-  await go(`&at=${inn(-side * 0.4, 3)}&time=18:00&day=wed&dist=12&yaw=${yawFrom(-side * 0.4, -1)}`, 45000)
-  await shot('inside-early-evening')
-  // Talk to the pizzaiolo from across the counter.
-  await go(`&at=${inn(side * ((room.a1 - room.a0) / 2 - 2.6), room.depth - 2.6)}&time=15:30&day=thu&dist=9&yaw=${yawFrom(-side, -0.3)}`, 50000)
-  await shot('pizzaiolo-bubble')
-  await page.keyboard.press('Space')
-  await sleep(35000)
-  await shot('pizzaiolo-chat')
+  await go(`&at=${outside(-0.3, -3.2)}&time=20:00&day=sat&dist=14&yaw=${yawFrom(0.15, -1)}`, 50000)
+  await shot('front-night-v2')
 } else {
   await go(`&at=${outside(-0.3, -3.4)}&time=19:30&day=sat&dist=14&yaw=${yawFrom(0.15, -1)}`, 50000)
-  await shot('phone-front-night')
-  await go(`&at=${inn(-side * 0.6, 2.4)}&time=12:30&day=tue&dist=12&yaw=${yawFrom(0.1, -1)}`, 50000)
-  await shot('phone-inside-lunch')
+  await shot('phone-front-night-v2')
 }
 await browser.close()
