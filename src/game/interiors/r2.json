@@ -1,0 +1,35 @@
+{
+  "id": "r2",
+  "name": "R2 サパークラブ",
+  "nameEn": "R2 Supperclub",
+  "kind": "バー・レストラン",
+  "kindEn": "bar and restaurant",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木7-14-23 ラウンドクロス六本木 1F",
+  "years": "2000年代〜（2016年に改装）",
+  "yearsEn": "Mid-2010s, before the 2016 refit",
+  "door": {
+    "t": "R2",
+    "en": "R2 Supperclub",
+    "n": "R2 (アールツー) Supperclub: a big, dark bar and restaurant on the corner, with a square bar in the middle, cocktails, food and jazz later on. サパークラブ is a supper club, a place to eat late and drink."
+  },
+  "enter": "Walk in through the glass door on the corner.",
+  "hours": "16:00〜翌4:00（日曜〜翌2:00）",
+  "hoursEn": "4 pm to 4 am (Sundays to 2 am); jazz or a DJ after 9 pm",
+  "signs": {
+    "bar": { "t": "バー", "en": "Bar", "n": "The big square bar in the middle: sit at any side. カクテル (cocktail), マティーニ (martini). 一杯 (いっぱい) is one drink." },
+    "dining": { "t": "ダイニング", "en": "Dining", "n": "お食事 (おしょくじ) is a meal. 二名です (にめいです): a table for two. 予約 (よやく) is a booking." },
+    "lounge": { "t": "ラウンジ", "en": "Lounge", "n": "The leather banquettes along the wall. ソファー席 (ソファーせき) is a sofa seat." },
+    "music": { "t": "ジャズ・DJ", "en": "Jazz & DJ", "n": "生演奏 (なまえんそう) is live music. ジャズ is jazz. 何時から？ (from what time?)" },
+    "art": { "t": "アート", "en": "Art", "n": "絵 (え) is a painting. 赤い絵 (あかいえ): the red painting." },
+    "toilet": { "t": "トイレ", "en": "Restroom", "n": "トイレ or お手洗い (おてあらい), at the back." },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is the way out. Feria and Shamrock are across the street." }
+  },
+  "sources": [
+    "https://www.r2supperclub.com/",
+    "https://www.timeout.com/tokyo/bars-and-pubs/r2-supperclub",
+    "https://tabelog.com/tokyo/A1307/A130701/13004546/"
+  ]
+}

@@ -24,6 +24,12 @@ import { KamasutraRoom } from './interiors/KamasutraRoom'
 import { UjsRoom } from './interiors/UjsRoom'
 import { ColorRoom } from './interiors/ColorRoom'
 import { colorCrowdStep, colorMode } from './interiors/color'
+import { FeriaRoom } from './interiors/FeriaRoom'
+import { feriaCrowd, feriaTime } from './interiors/feria'
+import { ShamrockRoom } from './interiors/ShamrockRoom'
+import { shamrockTime } from './interiors/shamrock'
+import { R2Room } from './interiors/R2Room'
+import { r2Dj, r2Time } from './interiors/r2'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
@@ -624,10 +630,12 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
   const w = walkIn(it.id)
-  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : ''
+  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
-  return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} />
+  // Feria's floors are drawn one at a time; so are the people on them.
+  const show = useMemo(() => (it.id === 'feria' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
+  return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} show={show} />
 }
 
 /** Game time (Tokyo), to the half minute. */
@@ -742,6 +750,33 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><ColorRoom it={it} now={now} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'feria')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><FeriaRoom it={it} now={now} focus={focus} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'shamrock')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><ShamrockRoom it={it} now={now} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'r2')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><R2Room it={it} now={now} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
