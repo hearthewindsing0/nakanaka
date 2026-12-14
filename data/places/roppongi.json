@@ -286,8 +286,9 @@
       "address": "港区六本木4-12-7 R&Bビル 1F",
       "years": "2007-",
       "status": "open",
-      "note": "Puppies and kittens in the window on Gaien-Higashi-dori, on the way from the crossing to Midtown. The only pet shop on that stretch.",
+      "note": "Pet Super WAN (ペットスーパーWAN 六本木店), the WAN GROUP's Tokyo flagship: puppies and kittens in glass cases in the window on Gaien-Higashi-dori, on the way from the crossing to Midtown. The only pet shop on that stretch. You can walk in (src/game/landmarks/Wan.tsx).",
       "sources": [
+        "https://www.1wangroup.com/shop/detail.php?id=11",
         "https://www.ekiten.jp/shop_776528/",
         "https://media.inudia.com/petshop-roppongi"
       ]
