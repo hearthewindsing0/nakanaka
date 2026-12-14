@@ -163,6 +163,67 @@
       "pr": 136
     },
     {
+      "id": "gonpachi",
+      "area": "roppongi",
+      "ja": "権八 西麻布",
+      "en": "Gonpachi Nishi-Azabu",
+      "kind": "restaurant",
+      "place": "gonpachi",
+      "floors": "1F hall two storeys high, balcony on 2F (Sushi Gonpachi on 3F not built)",
+      "inside": "The 'Kill Bill' izakaya: stone floor, rows of wooden tables, the charcoal grill and counter across the back, raised horigotatsu tables, a soba maker by the door, a balcony round three sides under big paper lanterns; cooks, floor staff and diners by the hour (11:30-3:30).",
+      "code": "src/game/walkins/gonpachi.ts + src/game/walkins/Gonpachi3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "ichiran",
+      "area": "roppongi",
+      "ja": "一蘭 六本木店",
+      "en": "Ichiran Roppongi",
+      "kind": "restaurant",
+      "lat": 35.66423,
+      "lon": 139.73155,
+      "floors": "Stairs from the street to 2F",
+      "inside": "As in the mid-2010s (closed March 2022): ticket machine, lit free-seat board, two rows of solo booths with dividers facing bamboo blinds over the kitchen lane, order sheets; staff and customers around the clock.",
+      "code": "src/game/walkins/ichiran.ts + src/game/walkins/Ichiran3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "konbini",
+      "area": "roppongi",
+      "ja": "セブン-イレブン 六本木5丁目店",
+      "en": "7-Eleven Roppongi 5-chome",
+      "kind": "shop",
+      "place": "seven-eleven-crossing-south",
+      "floors": "1F",
+      "inside": "A standard 7-Eleven: register with the hot snack case and 7 Cafe coffee, onigiri and bento case, gondola shelves, drink fridges, ice cream chest, magazines along the window, Seven Bank ATM and copier; two clerks and shoppers by the hour, 24 hours.",
+      "code": "src/game/walkins/konbini.ts + src/game/walkins/Konbini3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "roastery",
+      "area": "ebisu",
+      "ja": "スターバックス リザーブ ロースタリー 東京",
+      "en": "Starbucks Reserve Roastery Tokyo",
+      "kind": "cafe",
+      "landmark": "starbucks-roastery",
+      "floors": "1F (upper floors seen through the atrium, closed)",
+      "inside": "The copper cask with cherry petals through a four-storey atrium, the long main bar, the roaster and bean pipes, Princi bakery, merchandise; partners in black aprons and a line, 7:00-23:00.",
+      "code": "src/game/walkins/roastery.ts + src/game/walkins/Roastery3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "yokocho",
+      "area": "ebisu",
+      "ja": "恵比寿横丁",
+      "en": "Ebisu Yokocho",
+      "kind": "bar",
+      "landmark": "ebisu-yokocho",
+      "floors": "1F, one covered alley",
+      "inside": "Eight little counters (meat sushi, seafood, yakitori, beef, oden, motsu, gyoza, standing bar) on both sides of a lantern-lit alley, beer-crate stools and fish-crate tables; masters behind each counter and a crowd that's packed from 19:00 to 2:00.",
+      "code": "src/game/walkins/yokocho.ts + src/game/walkins/Yokocho3D.tsx",
+      "status": "pr"
+    },
+    {
       "id": "frijoles",
       "area": "roppongi",
       "ja": "フリホーレス",

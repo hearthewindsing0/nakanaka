@@ -16,6 +16,7 @@ import { colorLayout, COLOR } from './interiors/color'
 import { tsiteLayout, TSITE } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { wanLayout, WAN } from './interiors/wan'
+import { WALKINS } from './walkins/places'
 import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
@@ -101,6 +102,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   tsite: { layout: tsiteLayout, info: TSITE },
   afuri: { layout: afuriLayout, info: AFURI },
   wan: { layout: wanLayout, info: WAN },
+  ...Object.fromEntries(WALKINS.map((w) => [w.id, { layout: w.layout, info: w.info }])),
   frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 

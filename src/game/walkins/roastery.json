@@ -1,0 +1,77 @@
+{
+  "id": "roastery",
+  "name": "スターバックス リザーブ ロースタリー 東京",
+  "nameEn": "Starbucks Reserve Roastery Tokyo",
+  "kind": "ロースタリー・カフェ",
+  "kindEn": "coffee roastery",
+  "floor": "1階",
+  "floorEn": "ground floor (the upper floors are closed in the game)",
+  "chip": "1F",
+  "address": "東京都目黒区青葉台2-19-23",
+  "hours": "7:00〜23:00",
+  "hoursEn": "7 am to 11 pm",
+  "door": {
+    "t": "スターバックス リザーブ ロースタリー",
+    "en": "Starbucks Reserve Roastery Tokyo",
+    "n": "The roastery by the Meguro River (目黒川, めぐろがわ), opened in February 2019: four floors by the architect Kengo Kuma (隈研吾), with a 17 m copper cask in the middle. 焙煎 (ばいせん) is roasting; the beans roasted here go to Starbucks Reserve stores across Japan."
+  },
+  "enter": "Walk in through the glass doors on the river side.",
+  "menu": [
+    ["リザーブ ドリップ", "Reserve drip coffee", 700],
+    ["カフェ ラテ", "Caffè latte", 850],
+    ["コールドブリュー", "Cold brew", 800],
+    ["桜ラテ（季節限定）", "Cherry blossom latte (seasonal)", 950],
+    ["コルネット", "Princi cornetto", 450],
+    ["フォカッチャ", "Princi focaccia", 700],
+    ["ティラミス", "Tiramisu", 750]
+  ],
+  "phrases": [
+    { "ja": "ホットのラテをトールで一つください。", "en": "One hot latte, tall, please." },
+    { "ja": "店内で飲みます。", "en": "I'll have it here." },
+    { "ja": "持ち帰りでお願いします。", "en": "To go, please." },
+    { "ja": "おすすめは何ですか？", "en": "What do you recommend?" }
+  ],
+  "signs": {
+    "bar": {
+      "t": "メインバー",
+      "en": "Main coffee bar",
+      "n": "The main bar under the cask. Order here and the baristas brew it in front of you: ドリップ (drip), サイフォン (siphon), エスプレッソ. 店内 (てんない) means to have it here, 持ち帰り (もちかえり) to take away."
+    },
+    "cask": {
+      "t": "キャスク",
+      "en": "The cask",
+      "n": "The copper cask (キャスク) is 17 m tall and holds freshly roasted beans to rest. It's covered in copper cherry petals (桜, さくら) made by hand, a nod to the cherry trees along the river."
+    },
+    "roaster": {
+      "t": "焙煎機",
+      "en": "Roaster",
+      "n": "焙煎機 (ばいせんき) is the roasting machine. Green beans (生豆, なままめ) go in; roasted beans travel through the pipes in the ceiling to the cask and the bars."
+    },
+    "princi": {
+      "t": "プリンチ",
+      "en": "Princi bakery",
+      "n": "Princi is an Italian bakery from Milan, baking in the roastery all day: コルネット (cornetto), フォカッチャ, ピッツァ. パン is bread, 焼きたて (やきたて) means freshly baked."
+    },
+    "merch": {
+      "t": "グッズ",
+      "en": "Merchandise",
+      "n": "グッズ (goods) is merchandise: mugs, tumblers, bags with the roastery's own designs, many sold only here (ここ限定, ここげんてい)."
+    },
+    "pickup": {
+      "t": "お受け取り",
+      "en": "Pick-up",
+      "n": "お受け取り (おうけとり) is where you pick up your order. They'll call your name or number: お待たせしました (sorry to keep you waiting)."
+    },
+    "upstairs": {
+      "t": "2F ティバーナ・3F アリビアモ",
+      "en": "Upstairs: tea bar, cocktail bar, lounge",
+      "n": "2F is the Teavana tea bar, 3F the Arriviamo cocktail bar, 4F the AMU lounge and a terrace over the river. 階段 (かいだん) stairs, エレベーター elevator. (Closed in the game for now.)"
+    }
+  },
+  "sources": [
+    "https://www.starbucks.co.jp/roastery/floor-1.html",
+    "https://www.starbucksreserve.com/locations/tokyo/highlights",
+    "https://stories.starbucks.co.jp/asia/stories/2019/top-10-things-to-know-about-the-starbucks-reserve-roastery-tokyo",
+    "https://soranews24.com/2019/03/01/starbucks-reserve-roastery-tokyo-a-visitors-guide-to-the-biggest-starbucks-in-the-world/"
+  ]
+}
