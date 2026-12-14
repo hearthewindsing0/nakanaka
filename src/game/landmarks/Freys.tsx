@@ -160,7 +160,7 @@ function paintFront(width: number, door: { a0: number; a1: number }) {
     g.addColorStop(1, '#5a4330')
     c.fillStyle = g
     c.fillRect(x0, py(top), x1 - x0, (top - sill) * PX)
-    e.fillStyle = 'rgba(255,214,160,0.55)'
+    e.fillStyle = 'rgba(255,220,170,0.8)'
     e.fillRect(x0, py(top), x1 - x0, (top - sill) * PX)
     // Stools in the window: cream legs, navy seats.
     for (let x = x0 + 22; x < x1 - 14; x += 34) {
@@ -348,7 +348,7 @@ function build(p: ShopPlan, uniforms: ReturnType<typeof seeThroughUniforms>): Bu
   const valance = bin.add(new THREE.MeshLambertMaterial({ map: awn.valance, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }))
   const out = 0.65
   const drop = 0.32
-  const AW = 3.45
+  const AW = 3.5
   const slope = Math.hypot(out, drop)
   const clothMesh = put(new THREE.PlaneGeometry(aw, slope), cloth, 0, -out / 2 - OUT, AW - drop / 2, Math.PI)
   clothMesh.rotateX(-Math.atan2(out, drop))
@@ -406,8 +406,8 @@ export function Freys({ map, tiles, focus, night }: { map: GameMap; tiles: MapTi
     uniforms.uCam.value.copy(camera.position)
   })
   useEffect(() => {
-    for (const m of built?.glow ?? []) m.emissiveIntensity = 0.2 + night * 0.7
-    for (const m of built?.neon ?? []) m.emissiveIntensity = 0.7 + night * 1.3
+    for (const m of built?.glow ?? []) m.emissiveIntensity = 0.25 + night * 1.0
+    for (const m of built?.neon ?? []) m.emissiveIntensity = 0.9 + night * 1.8
   }, [built, night])
   return built ? <primitive object={built.group} /> : null
 }

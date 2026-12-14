@@ -121,6 +121,18 @@
       "start": "880.4,1329.2",
       "status": "pr",
       "pr": 125
+    },
+    {
+      "id": "freys",
+      "area": "roppongi",
+      "ja": "フレイズ フェイマス ピッツェリア",
+      "en": "Frey's Famous Pizzeria",
+      "kind": "restaurant",
+      "landmark": "freys",
+      "floors": "1F, red door under the striped awning on the backstreet near Midtown",
+      "inside": "High counter with ten stools facing the black riveted steel wood-fired oven, kitchen bench with a lever espresso machine and marble for the dough, glass topping case, hand-written menu, two tables for four, window ledge. Pizzaiolo and counter staff; office lunch rush 12:00–13:20 and full again 19:00–21:00; the chef alone before and between services; shut Mondays.",
+      "code": "src/game/landmarks/Freys.tsx + src/game/interiors/freys.ts",
+      "status": "pr"
     }
-  ]
+]
 }

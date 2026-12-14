@@ -123,6 +123,7 @@
       "lat": 35.665159,
       "lon": 139.732602,
       "precision": "building",
+      "find": ["Fray's Famous Pizzeria"],
       "address": "港区六本木4-5-15 シティ六本木第一ビル 1F",
       "years": "2011-",
       "status": "open",

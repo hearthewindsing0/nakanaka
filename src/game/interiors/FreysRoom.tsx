@@ -280,7 +280,7 @@ export function FreysRoom({ it }: { it: Interior }) {
       wall: new THREE.MeshLambertMaterial({ map: tex.plaster }),
       glass: new THREE.MeshLambertMaterial({ color: '#b8ccd2', transparent: true, opacity: 0.28, side: THREE.DoubleSide }),
       red: new THREE.MeshLambertMaterial({ color: FREYS_RED }),
-      top: new THREE.MeshLambertMaterial({ color: '#d9b787' }),
+      top: new THREE.MeshLambertMaterial({ color: '#b98d5c' }),
       cream: new THREE.MeshLambertMaterial({ color: '#efe9dc' }),
       navy: new THREE.MeshLambertMaterial({ color: '#1f2a44' }),
       darkWood: new THREE.MeshLambertMaterial({ color: '#4a3020' }),

@@ -61,7 +61,7 @@ if (!phone) {
     ['12:30', 'tue', 'front-lunch'],
     ['20:00', 'sat', 'front-night'],
   ]) {
-    await go(`&at=${outside(-0.3, -3.2)}&time=${t}&day=${d}&dist=12&yaw=${yawFrom(0.15, -1)}`, 50000)
+    await go(`&at=${outside(-0.3, -3.2)}&time=${t}&day=${d}&dist=14&yaw=${yawFrom(0.15, -1)}`, 50000)
     await shot(label)
   }
   await go(`&at=${outside(1.6, -2.6)}&time=12:30&day=tue&dist=10&yaw=${yawFrom(-0.7, -1)}`, 45000)

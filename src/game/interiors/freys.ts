@@ -126,7 +126,7 @@ export function freysPlan(p: InteriorPlace): FreysPlan {
   if (tableBs.length) signs.push(['seats', inT(1.4), tableBs[0] - 0.2])
   // The restroom door on the back wall, table side.
   boxes.push({ kind: 'wc', a: inT(0.7), b: D - 0.06, ha: 0.45, hb: 0.06, h: 2.0 })
-  signs.push(['smoking', side * -0.2, 1.0])
+  signs.push(['smoking', inT(0.9), D - 1.6])
   signs.push(['exit', 0, 0.9])
   return {
     room,
