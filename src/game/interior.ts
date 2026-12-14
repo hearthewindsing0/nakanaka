@@ -14,6 +14,7 @@ import { ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
 import { tsiteLayout, TSITE } from './interiors/tsite'
+import { afuriLayout, AFURI } from './interiors/afuri'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -96,6 +97,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
   tsite: { layout: tsiteLayout, info: TSITE },
+  afuri: { layout: afuriLayout, info: AFURI },
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {
