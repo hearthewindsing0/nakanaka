@@ -318,7 +318,8 @@
       "inside": "Rent an apartment: the agent from Hinoki Real Estate (10:00–19:00, closed Wed) shows you unit 212, takes your application, phones the guarantor and goes through the real move-in costs (free in the game). The autolock and the flat's door only let you in while viewing or once you rent. Day-shift manager in the office.",
       "code": "src/game/walkins/residia.ts + Residia3D.tsx + rent.ts + RentPanel.tsx",
       "start": "1436.9,550.5,6.23",
-      "status": "pr"
+      "status": "pr",
+      "pr": 152
     }
 ]
 }
