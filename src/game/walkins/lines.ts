@@ -325,6 +325,65 @@ export const ONIBUS_STAFF: Bank = {
   ],
 }
 
+/** Agave's bartenders: unhurried, proud of the shelf. */
+export const AGAVE_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。カウンターへどうぞ。', 'Good evening. Please, have a seat at the counter.'),
+    L('いらっしゃいませ。お好きなお席へどうぞ。', 'Good evening. Sit wherever you like.'),
+    L('こんばんは。アガヴェへようこそ。', 'Good evening. Welcome to Agave.'),
+  ],
+  recommend: [
+    L('初めてでしたら、レポサドがおすすめです。まろやかですよ。', 'If it’s your first time, I’d recommend a reposado. It’s smooth.'),
+    L('飲み比べセットで、ブランコとレポサドとアネホを比べてみませんか？', 'How about a flight, to compare a blanco, a reposado and an añejo?'),
+    L('メスカルはスモーキーです。オレンジと一緒にどうぞ。', 'Mezcal is smoky. Have it with orange.'),
+    L('葉巻もございます。アネホと合わせるのが一番です。', 'We have cigars too. They go best with an añejo.'),
+  ],
+  directions: [
+    L('お手洗いは奥の右手でございます。', 'The restroom is at the back on the right.'),
+    L('葉巻は階段の下のヒュミドールにございます。', 'The cigars are in the humidor at the foot of the stairs.'),
+    L('六本木駅は、六本木通りを交差点の方へまっすぐです。', 'For Roppongi Station, go straight along Roppongi-dori toward the crossing.'),
+  ],
+  topic: [
+    L('テキーラとメスカルで、五百種類以上ございます。', 'Between tequila and mezcal, we have over five hundred.'),
+    L('テキーラは、ショットじゃなくて、ゆっくり味わうお酒なんです。', 'Tequila isn’t for shots. It’s for sipping slowly.'),
+    L('このサングリータと交互に飲むのが、メキシコ流です。', 'Sipping it in turn with this sangrita is the Mexican way.'),
+  ],
+  bye: [
+    L('ありがとうございました。お気をつけて。', 'Thank you very much. Take care.'),
+    L('ありがとうございます。階段、お足元にお気をつけください。', 'Thank you. Mind your step on the stairs.'),
+    L('またお待ちしております。', 'We hope to see you again.'),
+  ],
+}
+
+/** El Café Latino's staff: friendly, loud over the music, half Spanish. */
+export const LATINO_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！エントランス、ワンドリンク付きで千五百円です。', 'Welcome! Entry is fifteen hundred yen with a drink.'),
+    L('オラ！いらっしゃい！今日は楽しんでってね！', 'Hola! Welcome! Have fun tonight!'),
+    L('いらっしゃいませ。ダンスフロアは下ですよ。', 'Welcome. The dance floor is downstairs.'),
+  ],
+  recommend: [
+    L('モヒートが一番人気です！', 'The mojito is the most popular!'),
+    L('初めてなら、七時半からのレッスンに出るといいですよ。', 'If it’s your first time, join the lesson from seven thirty.'),
+    L('踊ったあとは、クバ・リブレで乾杯しましょう！', 'After dancing, let’s toast with a Cuba libre!'),
+  ],
+  directions: [
+    L('ダンスフロアは、その階段を下りたところです。', 'The dance floor is down those stairs.'),
+    L('お手洗いは地下の奥です。', 'The restroom is at the back downstairs.'),
+    L('ドリンクチケットは、どちらのバーでも使えます。', 'You can use the drink ticket at either bar.'),
+  ],
+  topic: [
+    L('サルサ、バチャータ、メレンゲ、全部かかりますよ。', 'We play salsa, bachata and merengue, all of it.'),
+    L('ここは誰でも誘っていいんです。一曲踊って、ありがとう、で終わり。', 'Here you can ask anyone. One song, a thank-you, and that’s it.'),
+    L('金曜と土曜は、朝の五時までやってます！', 'Fridays and Saturdays we’re open until five in the morning!'),
+  ],
+  bye: [
+    L('ありがとう！また踊りに来てね！', 'Thanks! Come dance again!'),
+    L('グラシアス！おやすみなさい！', 'Gracias! Good night!'),
+    L('ありがとうございました！気をつけて帰ってね。', 'Thank you! Get home safe.'),
+  ],
+}
+
 /** The Ritz-Carlton's staff: the hotel's formal, warm keigo
  *  (いらっしゃいませ, かしこまりました, ございます). */
 export const RITZ_STAFF: Bank = {
@@ -386,6 +445,30 @@ export const RITZ_BAR: Bank = {
 
 /** Customers' tips about the place they're in, by place. */
 export const WALKIN_RECOMMEND = {
+  tequila: {
+    polite: [
+      L('ここのテキーラ、本当に種類が多いんですよ。', 'They really have a huge range of tequila here.'),
+      L('アネホをストレートで飲むと、ブランデーみたいなんです。', 'An añejo neat tastes almost like brandy.'),
+      L('テキーラって、ゆっくり飲むとおいしいんですね。', 'Tequila is actually good when you sip it slowly.'),
+    ],
+    casual: [
+      L('ショットで一気、はここではダサいよ。ちびちび飲むの。', 'Slamming shots is lame here. You sip it.'),
+      L('メスカル飲んでみて。燻製みたいな味するから。', 'Try the mezcal. It tastes kind of smoked.'),
+      L('葉巻、一本だけ付き合ってよ。', 'Come on, keep me company for one cigar.'),
+    ],
+  },
+  salsa: {
+    polite: [
+      L('サルサは、レッスンに一回出ればすぐ踊れますよ。', 'With salsa, one lesson and you can dance.'),
+      L('ここは初心者にも、みんな優しいんです。', 'Everyone here is kind to beginners.'),
+      L('一曲、踊りませんか？', 'Would you like to dance one song?'),
+    ],
+    casual: [
+      L('ワン、ツー、スリー、ファイブ、シックス、セブン！簡単でしょ？', 'One, two, three, five, six, seven! Easy, right?'),
+      L('次の曲、バチャータだよ。一緒に踊ろう！', 'The next song’s a bachata. Let’s dance!'),
+      L('汗かいたー！モヒート飲みに行こう。', 'I’m all sweaty! Let’s go get a mojito.'),
+    ],
+  },
   izakaya: {
     polite: [
       L('ここ、キル・ビルのモデルになったお店なんですよ。', 'This is the place Kill Bill was modeled on.'),
@@ -518,10 +601,36 @@ export const WALKIN_RECOMMEND = {
 
 export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 
-export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest'
+export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest'
 
 /** Staff: their job, stock lines, what they talk about and know. */
 export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean }>> = {
+  agaveStaff: {
+    job: 'a bartender at Agave (アガヴェ), the tequila and cigar bar in the basement of the DM Building on Roppongi-dori (7-18-11 Roppongi), open since 1998. It is the mid-2010s. Calm, proud of the shelf, you help people choose',
+    bank: AGAVE_STAFF,
+    chatty: true,
+    topics: ['tequila and mezcal', 'cigars', 'Mexico'],
+    knows: [
+      'the shelf: about 450 tequilas and 120 mezcals; single pours from ¥800 to about ¥9,400; blanco (unaged), reposado (2 to 12 months in oak), añejo (over a year), extra añejo; a tasting flight of three about ¥2,500; each pour comes with sangrita (tomato, orange and chili chaser) and lime; margarita and paloma about ¥1,200; nachos and guacamole',
+      'tequila is from blue agave only, mostly from Jalisco; mezcal is any agave spirit, often pit-roasted so it is smoky, drunk with orange and worm salt',
+      'cigars from the humidor at the foot of the stairs (Cuban and Mexican, from about ¥2,000), cut and lit for you; smoking is allowed everywhere in the bar',
+      'the room: a long wooden counter with an agave plant in the middle, equipal chairs from Mexico, a copy of a Frida Kahlo portrait; about 50 seats',
+      'hours: 6:30 pm to 2 am, Fridays and Saturdays to 4 am; closed Sundays and holidays; Roppongi Station is a few minutes east along Roppongi-dori',
+    ],
+  },
+  latinoStaff: {
+    job: 'staff at El Café Latino (エル・カフェ・ラティーノ), the salsa bar in WIN Roppongi (3-15-24 Roppongi), a bar at street level and the bigger dance floor in the basement. It is the mid-2010s. Friendly and loud over the music, you mix in a little Spanish',
+    bank: LATINO_STAFF,
+    chatty: true,
+    topics: ['salsa and bachata', 'tonight’s party', 'Latin America'],
+    knows: [
+      'entry about ¥1,500 with one drink ticket, ¥2,000 with the lesson; the lesson from 7:30 pm (beginners welcome), then social dancing; Fridays and Saturdays a party until 5 am, other nights until midnight',
+      'drinks: mojito ¥900, Cuba libre ¥800, Corona ¥800, piña colada ¥900, tequila shot ¥600, soft drinks ¥500; the drink ticket works at either bar',
+      'the DJ plays salsa, bachata and merengue; anyone can ask anyone to dance, one song then thank you; no need to bring a partner',
+      'the dance floor is downstairs, the restrooms at the back of the basement',
+      'the crowd: Japanese salsa fans from beginners to very good, Latin Americans, people from everywhere',
+    ],
+  },
   gonpachiStaff: {
     job: 'floor staff at Gonpachi Nishi-Azabu (権八 西麻布), the big wooden izakaya at the Nishi-Azabu crossing that inspired the House of Blue Leaves fight in Kill Bill. It is the mid-2010s',
     bank: GONPACHI_STAFF,
@@ -685,6 +794,8 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
 
 /** Customers: what they're doing there, and which tips they give. */
 export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: WalkinTopic }>> = {
+  agaveGuest: { where: 'having tequila at Agave, the basement tequila and cigar bar on Roppongi-dori (mid-2010s), sipping slowly, maybe with a cigar, in an unhurried, talkative mood', about: 'tequila' },
+  latinoGuest: { where: 'out dancing salsa and bachata at El Café Latino in Roppongi (mid-2010s), warm and sociable, happy to show a beginner the basic step or ask the player to dance one song (nothing more than a dance)', about: 'salsa' },
   gonpachiGuest: { where: 'eating and drinking at Gonpachi Nishi-Azabu (the “Kill Bill” izakaya) with friends', about: 'izakaya' },
   ichiranGuest: { where: 'eating alone at Ichiran Roppongi in a solo ramen booth, not keen on long chats while the noodles go soft', about: 'tonkotsu' },
   konbiniShopper: { where: 'picking something up at the 7-Eleven at Roppongi Crossing', about: 'konbini' },
@@ -711,6 +822,8 @@ export const WALKIN_BANKS: { bank: Bank; older: boolean }[] = [
   { bank: YEBISU_STAFF, older: false },
   { bank: ASAKURA_STAFF, older: true },
   { bank: ONIBUS_STAFF, older: false },
+  { bank: AGAVE_STAFF, older: true },
+  { bank: LATINO_STAFF, older: false },
   { bank: RITZ_STAFF, older: false },
   { bank: RITZ_BAR, older: false },
 ]

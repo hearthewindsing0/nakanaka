@@ -1,0 +1,88 @@
+{
+  "id": "agave",
+  "name": "アガヴェ",
+  "nameEn": "Agave",
+  "kind": "テキーラバー",
+  "kindEn": "tequila and cigar bar",
+  "floor": "地下1階",
+  "floorEn": "basement 1",
+  "chip": "B1",
+  "address": "東京都港区六本木7-18-11 DMビル B1F",
+  "hours": "18:30〜翌2:00（金・土は翌4:00まで）日祝休み",
+  "hoursEn": "6:30 pm to 2 am, Fridays and Saturdays to 4 am; closed Sundays and holidays",
+  "door": {
+    "t": "AGAVE",
+    "en": "Agave",
+    "n": "Agave (アガヴェ) is a tequila bar down the stairs on Roppongi-dori, open since 1998, with around 450 tequilas and 120 mezcals (メスカル) behind the bar, and cigars (葉巻, はまき) to go with them. A single pour runs from ¥800 to over ¥9,000. Sip it slowly; this isn't a shots bar."
+  },
+  "enter": "Go down the red-lit stairs to the bar.",
+  "menu": [
+    ["テキーラ ブランコ", "Tequila blanco, unaged", 800],
+    ["テキーラ レポサド", "Tequila reposado, rested 2 to 12 months", 1200],
+    ["テキーラ アネホ", "Tequila añejo, aged over a year", 1600],
+    ["メスカル", "Mezcal, smoky agave spirit", 1400],
+    ["飲み比べセット", "Tasting flight of three", 2500],
+    ["サングリータ", "Sangrita, the spicy tomato chaser", 0],
+    ["マルガリータ", "Margarita", 1200],
+    ["パローマ", "Paloma, tequila and grapefruit", 1200],
+    ["葉巻", "A cigar from the humidor", 2000],
+    ["ナチョス", "Nachos", 900],
+    ["ワカモレ", "Guacamole", 1000]
+  ],
+  "phrases": [
+    { "ja": "おすすめのテキーラはありますか？", "en": "Is there a tequila you'd recommend?" },
+    { "ja": "ストレートでお願いします。", "en": "Straight, please." },
+    { "ja": "飲み比べセットをください。", "en": "A tasting flight, please." },
+    { "ja": "葉巻を見せてもらえますか？", "en": "Could I see the cigars?" },
+    { "ja": "お会計お願いします。", "en": "The bill, please." }
+  ],
+  "signs": {
+    "tequila": {
+      "t": "テキーラ",
+      "en": "Tequila",
+      "n": "テキーラ is made only from blue agave in Mexico. ブランコ (blanco) is unaged, レポサド (reposado) is rested in oak for months, アネホ (añejo) for over a year. In Japanese, ストレート means neat; ロック means on the rocks."
+    },
+    "mezcal": {
+      "t": "メスカル",
+      "en": "Mezcal",
+      "n": "メスカル (mezcal) is any agave spirit, often roasted in pits so it tastes smoky (スモーキー). Tequila is one kind of mezcal. Sip it with orange slices and sal de gusano (worm salt)."
+    },
+    "agave": {
+      "t": "竜舌蘭",
+      "en": "Agave plant",
+      "n": "竜舌蘭 (りゅうぜつらん, \"dragon tongue orchid\") is the Japanese name for the agave plant. Its heart, the piña, is roasted and fermented to make tequila. Most people just say アガベ."
+    },
+    "humidor": {
+      "t": "葉巻",
+      "en": "Cigars",
+      "n": "葉巻 (はまき) is a cigar; ヒュミドール is the humidor that keeps them. 吸う (すう) is to smoke: 葉巻を吸ってもいいですか？ (May I smoke a cigar?). Smoking was still allowed in bars like this in the mid-2010s."
+    },
+    "sangrita": {
+      "t": "サングリータ",
+      "en": "Sangrita",
+      "n": "サングリータ is a chaser of tomato, orange and chili sipped after tequila, a sip of each in turn. チェイサー (chaser) is the Japanese word for any drink you have alongside: water is 和らぎ水 (やわらぎみず)."
+    },
+    "lounge": {
+      "t": "ソファ席",
+      "en": "Lounge seats",
+      "n": "席 (せき) is a seat: カウンター席 at the bar, テーブル席 or ソファ席 at the tables. The low leather chairs are equipales from Mexico."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the restroom. トイレはどこですか？ (Where's the toilet?) works too."
+    },
+    "stairs": {
+      "t": "階段",
+      "en": "Stairs",
+      "n": "階段 (かいだん) are stairs. 地下 (ちか) is underground: this bar is on 地下1階 (B1)."
+    }
+  },
+  "sources": [
+    "https://tabelog.com/en/tokyo/A1307/A130701/13002079/",
+    "https://www.timeout.com/tokyo/bars-and-pubs/agave",
+    "https://www.timeout.jp/tokyo/ja/バー/六本木-アガヴェ",
+    "https://precious.jp/articles/-/7998",
+    "https://gurunavi.com/en/ggx8400/rst"
+  ]
+}
