@@ -5,7 +5,7 @@
 // people each visit.
 import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
-import { hashId } from '../passersby'
+import { CLAIRE as CLAIRE_LINES, hashId } from '../passersby'
 import { donkiPlan } from './donki'
 import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
@@ -93,6 +93,18 @@ function starbucks(it: Interior): Figure[] {
  *  at the end of the leg), people moving along the line (more at lunch),
  *  someone eating at the window, one at the counter past the register and
  *  two friends at a table. Closed (nobody) outside 11:00 to 21:00. */
+const CLAIRE: NonNullable<Figure['who']> = {
+  name: 'クレア',
+  nameEn: 'Claire',
+  age: 20,
+  occupation: 'student at Sophia University (上智大学) working part-time on the counter at Frijoles',
+  english: 'fluent',
+  chatty: true,
+  lines: CLAIRE_LINES,
+}
+const CLAIRE_JOB =
+  'Claire (クレア), on the register at Frijoles (フリホーレス), the burrito and taco place on the ground floor of the Piramide building in Roppongi, next to Roppongi Hills. You are 20, a student at Sophia University (上智大学, in Yotsuya) working here part-time (バイト). You grew up in the US and speak English like a native, with no accent at all, and you speak Japanese too. You are really friendly. The first time you meet someone you tell them they seem really cool (かっこいい!), and you mean it: you remember regulars, chat with everyone while you ring them up, and you are happy to help foreigners. With customers you start in Japanese, but switch to easy, natural American English whenever someone is struggling, then nudge them back to a little Japanese. It is the mid-2010s'
+
 function frijoles(it: Interior, now: Date): Figure[] {
   if (!frijolesOpen(now)) return []
   const plan = frijolesPlan(it.place)
@@ -108,7 +120,9 @@ function frijoles(it: Interior, now: Date): Figure[] {
   const spots: (Spot & { sit?: boolean })[] = [
     { key: 'staff-start', at: [at(0.15), behind], to: [at(0.15), 0], role: 'burritoStaff', female: false, look: tee },
     { key: 'staff-toppings', at: [legA - dir * 0.85, legMid], to: [legA + dir * 2, legMid], role: 'burritoStaff', female: true, look: tee },
-    { key: 'staff-register', at: [legA - dir * 0.8, reg], to: [legA + dir * 2, reg], role: 'burritoStaff', female: true, look: tee },
+    // Claire (Henry remembers her): on the register, really friendly, grew
+    // up in the US and speaks English without an accent.
+    { key: 'claire', at: [legA - dir * 0.8, reg], to: [legA + dir * 2, reg], role: 'burritoStaff', female: true, look: tee, who: CLAIRE, job: CLAIRE_JOB },
     { key: 'line-1', at: [at(0.15), cb - 0.95], to: [at(0.15), cb], role: 'diner', female: true },
     { key: 'pay', at: [legA + dir * 0.95, reg], to: [legA, reg], role: 'diner', female: false },
   ]

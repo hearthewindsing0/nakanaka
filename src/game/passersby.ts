@@ -15,7 +15,7 @@ import { styleOf, type SpeechStyle } from './speech-style'
 import type { Voice } from './voices'
 import { WALKIN_BANKS, WALKIN_GUEST, WALKIN_RECOMMEND, WALKIN_STAFF, type WalkinRole, type WalkinTopic } from './walkins/lines'
 
-type Bank = Approach['lines']
+export type Bank = Approach['lines']
 const L = (ja: string, en: string): ApproachLine => ({ ja, en })
 
 /** Polite: most adults talking to a stranger. */
@@ -728,6 +728,26 @@ export const BURRITO_STAFF: Bank = {
   bye: [
     L('ありがとうございました！ごゆっくりどうぞ。', 'Thank you! Enjoy your meal.'),
     L('ありがとうございます。また来てくださいね！', 'Thanks. Come again!'),
+  ],
+}
+
+/** Claire at Frijoles (Henry remembers her): grew up in the US, a
+ *  Sophia University student on the register, really friendly; when she
+ *  meets you she tells you you seem really cool (かっこいい). */
+export const CLAIRE: Bank = {
+  greet: [
+    L('いらっしゃいませ！わあ、なんかすごくかっこいいですね！', 'Welcome! Wow, you seem really cool!'),
+    L('こんにちは！クレアです。…え、かっこいい！初めてですか？', 'Hi! I’m Claire. …Oh, you look so cool! First time here?'),
+  ],
+  recommend: BURRITO_STAFF.recommend,
+  directions: BURRITO_STAFF.directions,
+  topic: [
+    L('私、上智の学生なんです。授業のあとにここでバイトしてます。', 'I’m a student at Sophia. I work here after class.'),
+    L('アメリカで育ったので、英語でも大丈夫ですよ。', 'I grew up in the States, so English is fine too.'),
+  ],
+  bye: [
+    L('ありがとうございました！また来てね！', 'Thank you! Come back soon!'),
+    L('ありがとう！じゃあ、またね！', 'Thanks! See you!'),
   ],
 }
 
@@ -1569,7 +1589,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
 /** Someone in a place you can walk into, or at the station: staff, who use
  *  shop keigo and know the place, or a customer, who keeps their own
  *  manner but talks about where they are. */
-export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }, job?: string): LifePerson {
+export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean; lines?: Bank }, job?: string): LifePerson {
   let p = passerby(id, seed, look, female)
   if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation, ...(who.voice ? { voice: who.voice } : {}) }
   const a = p.approach!
@@ -1586,12 +1606,14 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'pizzaiolo' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
+        openness: who?.chatty || role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'pizzaiolo' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' || role === 'rockStaff' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
+        // Someone with their own English (Claire at Frijoles grew up in the US).
+        ...(who?.english ? { english: who.english, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
         knows: staff.knows,
-        lines: staff.bank,
+        lines: who?.lines ?? staff.bank,
         ...(who?.slow ? { slow: true } : {}),
       },
     }
@@ -1653,6 +1675,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: TEACHER, voices: () => true },
   { bank: SCHOOL_OFFICE, voices: () => true },
   { bank: BURRITO_STAFF, voices: (v) => !v.older },
+  { bank: CLAIRE, voices: (v) => !!v.female && !v.older },
   { bank: STUDENT, voices: (v) => !v.older },
   { bank: COLOR_STAFF, voices: (v) => !v.older },
   { bank: AFURI_STAFF, voices: (v) => !v.older },
