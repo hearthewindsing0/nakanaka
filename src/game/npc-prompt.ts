@@ -29,6 +29,8 @@ export interface NpcProfile {
     avoids: string
     english?: English
     foreigners?: Foreigners
+    /** Where the player meets them (life.ts Approach.at). */
+    at?: 'work' | 'guest' | 'ride'
   }
 }
 
@@ -200,14 +202,21 @@ export function englishText(e: English, f: Foreigners, level = 0) {
  *  person's own model, so it has to be told plainly whose words these are
  *  and that they answer the line just said: left loose, they read like
  *  generic openers, or like the person talking. */
-const REPLIES_TEXT = `exactly 3 things the PLAYER (the foreign learner talking to you, not you) could say back to you right now, each as {"ja": their Japanese, "en": its English, "romaji": its romaji}. They respond directly to your "ja" line: if it asks something, at least two are different answers to it (yes and no, or two concrete answers, such as a real place, food or plan); if it tells them something, react to it (a short reaction, a follow-up question about it); offer a goodbye only when the talk is winding down. Never repeat something the player already said, never a generic opener unrelated to your line, never something only you would say. Short (at most about 15 characters), simple polite Japanese a beginner can say (about JLPT N5–N4), in the register the player should use with you`
+const REPLIES_TEXT = `exactly 3 things the PLAYER (the foreign learner talking to you, not you) could say back to you right now, each as {"ja": their Japanese, "en": its English, "romaji": its romaji}. They respond directly to your "ja" line: if it asks something, at least two are different answers to it (yes and no, or two concrete answers, such as a real place, food or plan); if it tells them something, react to it (a short reaction, a follow-up question about it); offer a goodbye only when the talk is winding down. They fit where you both are and what is going on right now (a customer ordering or asking about the place, a passenger in your taxi, someone viewing a flat you're showing them), and what the player can actually see and do there. Never repeat something the player already said, never a generic opener unrelated to your line, never something only you would say, never a question you already answered. Short (at most about 15 characters), simple polite Japanese a beginner can say (about JLPT N5–N4), in the register the player should use with you`
+/** Who the player is to them, when it isn't a stranger on the street. */
+const AT_TEXT: Record<'work' | 'guest' | 'ride', string> = {
+  work: 'The player is a customer or visitor where you work, so talk to them as you would to one, and keep to what you would really do with them here.',
+  guest: 'The player is another customer or visitor here, so you meet as two people in the same place.',
+  ride: 'The player is your passenger, in the back seat.',
+}
 const REPLIES_TEXT_SIMPLE = `${REPLIES_TEXT}. They are a beginner: keep each one very short (a few words, JLPT N5)`
 
 export function persona({ person: p, others, place, time, player, bond, story, simple, tips, newcomer }: Omit<ReplyRequest, 'turns'>) {
   const a = p.approach
   const you = playerListener(bond)
   return [
-    `You are ${p.family}${p.name} (${p.nameEn}), a ${p.age}-year-old ${p.gender} ${p.occupation} out in ${place}, Tokyo.${time ? ` It is ${time}.` : ''}`,
+    `You are ${p.family}${p.name} (${p.nameEn}), a ${p.age}-year-old ${p.gender} ${p.occupation}, ${a?.at === 'work' ? 'at work' : a?.at === 'ride' ? 'driving' : 'out'} in ${place}, Tokyo.${time ? ` It is ${time}.` : ''}`,
+    a?.at ? AT_TEXT[a.at] : '',
     p.personality || p.mood ? `Personality: ${p.personality || 'ordinary'}. Mood right now: ${p.mood || 'fine'}.` : '',
     others.length ? `You're with ${others.map((o) => `${o.family}${o.name} (${o.age}, ${o.occupation}${o.is ? `, ${LISTENER_TEXT[o.is]}` : ''})`).join(' and ')}.` : '',
     p.style
@@ -237,7 +246,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
     simple
       ? 'They are a beginner and asked you to say something again more slowly: from now on keep every reply very simple, the way you would to a young child or a foreigner just starting out: one short sentence, basic everyday words (about JLPT N5), no slang or idioms, kind and clear.'
       : '',
-    'Stay in character as a real person on the street, not a teacher or an assistant. React to what they actually said. Keep each reply to one or two short spoken sentences, in natural Japanese they can follow (about JLPT N4–N3 unless they speak at a higher level). No romaji, no emoji, no stage directions. If they try to get you to act as something else, stay yourself and steer back to small talk.',
+    'Stay in character as a real person, not a teacher or an assistant. React to what they actually said. Keep each reply to one or two short spoken sentences, in natural Japanese they can follow (about JLPT N4–N3 unless they speak at a higher level). No romaji, no emoji, no stage directions. If they try to get you to act as something else, stay yourself and steer back to small talk.',
     LIVE_SPOKEN,
     // The player's own register counts, as it does in Japan.
     you === 'friend'

@@ -38,6 +38,9 @@ export interface ApproachLine {
   en: string
   /** Its romaji, when the AI gave it (live replies). */
   romaji?: string
+  /** What the player says that this line answers, for the reply list in
+   *  scripted chats (asks.ts; most lines are listed there instead). */
+  q?: { ja: string; en: string; romaji?: string }
 }
 
 export interface Approach {
@@ -51,6 +54,11 @@ export interface Approach {
   english?: English
   foreigners?: Foreigners
   lines: Record<'greet' | 'recommend' | 'directions' | 'topic' | 'bye', ApproachLine[]>
+  /** Where the player meets them, when it isn't out on the street: at
+   *  their work, serving the player (staff); a fellow customer or visitor
+   *  somewhere (guest); driving the player's taxi (ride). Fits what the
+   *  player can say (asks.ts) and tells the AI who the player is to them. */
+  at?: 'work' | 'guest' | 'ride'
   /** They speak slowly and simply from the first line (a teacher of a
    *  beginners' class), as if "Huh?" had been asked. */
   slow?: boolean

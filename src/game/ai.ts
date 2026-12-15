@@ -50,7 +50,7 @@ export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], 
       mood,
       voice: voiceFor(p),
       style: styleOf(p),
-      approach: a && { openness: a.openness, register: a.register, topics: a.topics, knows: a.knows, avoids: a.avoids, ...englishOf(p) },
+      approach: a && { openness: a.openness, register: a.register, topics: a.topics, knows: a.knows, avoids: a.avoids, ...englishOf(p), ...(a.at && { at: a.at }) },
     },
     others: group
       .filter((g) => g.id !== p.id)

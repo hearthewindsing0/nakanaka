@@ -212,6 +212,7 @@ const PLAYER = /^[0-9a-f-]{36}$/
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max).trim() : '')
 const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : lo)
 const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.slice(0, n).map((x) => str(x, max)).filter(Boolean) : [])
+const AT = ['work', 'guest', 'ride'] as const
 const oneOf = <T extends string>(v: unknown, of: readonly T[]): T | undefined => (of.includes(v as T) ? (v as T) : undefined)
 
 function cleanStyle(v: unknown): SpeechStyle | undefined {
@@ -245,7 +246,9 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
     nameEn: str(p.nameEn, 40),
     age: num(p.age, 10, 100),
     gender: str(p.gender, 12),
-    occupation: str(p.occupation, 60),
+    // Long enough for who they are and what's going on (the agent showing
+    // flat 212, a clubber a few drinks in): cut short, the AI lost the scene.
+    occupation: str(p.occupation, 400),
     personality: str(p.personality, 300),
     mood: str(p.mood, 120),
     voice: typeof p.voice === 'string' && Object.hasOwn(VOICES, p.voice) ? p.voice : undefined,
@@ -255,11 +258,12 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
         ? {
             openness: str(a.openness, 20),
             register: str(a.register, 20),
-            topics: list(a.topics, 8, 60),
-            knows: list(a.knows, 8, 60),
+            topics: list(a.topics, 8, 100),
+            knows: list(a.knows, 10, 600),
             avoids: str(a.avoids, 200),
             english: oneOf(a.english, Object.keys(ENGLISH_TEXT) as English[]),
             foreigners: oneOf(a.foreigners, Object.keys(FOREIGNERS_TEXT) as Foreigners[]),
+            at: oneOf(a.at, AT),
           }
         : undefined,
   }
@@ -268,7 +272,7 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
     name: str(o?.name, 20),
     family: str(o?.family, 20),
     age: num(o?.age, 10, 100),
-    occupation: str(o?.occupation, 60),
+    occupation: str(o?.occupation, 200),
     is: oneOf(o?.is, LISTENERS),
   }))
   const turns: Turn[] = (Array.isArray(b?.turns) ? b.turns.slice(-16) : [])
