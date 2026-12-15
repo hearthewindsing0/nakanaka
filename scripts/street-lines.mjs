@@ -1,7 +1,7 @@
 // Everything a person can say when the player walks up to them, as
 // [voice, text] pairs: the passers-by's stock lines (src/game/passersby.ts,
 // each bank in the voices that can say it) and the "say that again" lines
-// (src/game/intent.ts) and the "you again" greetings (src/game/bonds.ts)
+// (src/game/intent.ts), the places people point you to (src/game/tips.ts) and the "you again" greetings (src/game/bonds.ts)
 // in every voice, the language school's English asides (src/game/lessons/), the
 // taxi drivers' lines (src/game/taxi/lines.ts), and
 // each written person's own
@@ -21,6 +21,7 @@ import { ANNOUNCER, allAnnouncements } from '../src/game/hibiya.ts'
 import { momentLines } from '../src/game/ride-moments.ts'
 import { lessonEnglish } from '../src/game/lessons/index.ts'
 import { taxiLines } from '../src/game/taxi/lines.ts'
+import { TIPS } from '../src/game/tips.ts'
 import { AREA } from './area.mjs'
 import { VOICES } from './voices.mjs'
 
@@ -36,6 +37,11 @@ export async function streetLines({ english = false } = {}) {
   for (const [voice, v] of Object.entries(VOICES)) {
     for (const { bank, voices } of BANKS) if (voices(v, voice)) for (const l of Object.values(bank).flat()) add(voice, l.ja)
     for (const l of [...NOT_CAUGHT, ...Object.values(AGAIN).flat(), ...Object.values(ENGLISH_LINES).flat()]) add(voice, l.ja)
+    // Pointing you to a place (tips.ts): polite in any voice, casual in the younger ones.
+    for (const t of TIPS) {
+      add(voice, t.line.polite.ja)
+      if (!v.older && voice !== '青山龍星') add(voice, t.line.casual.ja)
+    }
   }
   for (const a of allAnnouncements()) {
     add(ANNOUNCER, a.ja)

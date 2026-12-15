@@ -235,6 +235,9 @@ export interface CompassMark {
   label?: ReactNode
   /** Distance in meters, shown small. */
   dist?: number
+  /** Where you're headed (someone pointed the way): its label and distance
+   *  show under it, and it waits at the edge, arrowed, when it's behind you. */
+  goal?: boolean
 }
 
 const CARDINALS: [number, string][] = [
@@ -278,9 +281,24 @@ export function CompassStrip({ heading, marks = [], visible = true, width = 420,
       })}
       {marks.map((m) => {
         const px = x(m.bearing)
-        return px == null ? null : (
-          <div key={m.id} className="absolute top-0 flex -translate-x-1/2 flex-col items-center leading-none" style={{ left: px }}>
-            <span className="text-[1em]">{m.icon}</span>
+        if (px == null && !m.goal) return null
+        // Behind you: at the edge it's nearest, with an arrow to turn.
+        const d = Math.atan2(Math.sin(m.bearing - heading), Math.cos(m.bearing - heading))
+        const edge = px == null ? (d < 0 ? 'left' : 'right') : null
+        const left = px ?? (edge === 'left' ? width * 0.24 : width * 0.76)
+        return (
+          <div key={m.id} className="absolute top-0 flex -translate-x-1/2 flex-col items-center leading-none" style={{ left }}>
+            <span className={cn('text-[1em]', m.goal && 'text-[1.25em] drop-shadow-[0_0_6px_rgba(245,197,66,0.9)]')}>
+              {edge === 'left' && '◀ '}
+              {m.icon}
+              {edge === 'right' && ' ▶'}
+            </span>
+            {m.goal && (
+              <span className="mt-[0.15em] whitespace-nowrap text-[0.75em] font-semibold text-[#ffe08a]">
+                {m.label}
+                {m.dist != null && <span className="ml-1 font-normal text-white/80">{m.dist < 1000 ? `${Math.round(m.dist / 10) * 10} m` : `${(m.dist / 1000).toFixed(1)} km`}</span>}
+              </span>
+            )}
           </div>
         )
       })}

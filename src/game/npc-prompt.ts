@@ -75,6 +75,9 @@ export interface Reply {
   /** In a story beat: the ending the talk reached (a key from the
    *  request's story endings), else "". The game checks it. */
   ending: string
+  /** The place this reply points the player to (a tip id), else "". The
+   *  game checks it against the tips it sent. */
+  point: string
 }
 
 /** A story beat being played live (story/engine.ts): what this meeting is
@@ -101,6 +104,45 @@ export interface ReplyRequest {
   story?: StoryBrief
   /** The player said "Huh?" this chat: keep it simple (and it's voiced slowly). */
   simple?: boolean
+  /** Places nearby they could point the player to (tips.ts). */
+  tips?: TipBrief[]
+  /** What the person can tell about the player at a glance. */
+  newcomer?: Newcomer
+}
+
+/** A place nearby, as the person knows it (tips.ts tipsNear). */
+export interface TipBrief {
+  id: string
+  name: string
+  /** What a local would say about it. */
+  what: string
+  /** "about 120 m north-east, a 2-minute walk". */
+  where: string
+  /** "open now", or when it opens. */
+  open: string
+}
+
+/** The player seems new in town: just arrived, maybe no phone yet. */
+export interface Newcomer {
+  /** First day or so in the game. */
+  fresh: boolean
+  /** They have no Japanese phone yet. */
+  noPhone: boolean
+}
+
+/** The places part of the prompt: steer the player into the city like a
+ *  friendly local, and say which place a reply points to. */
+export function tipsText(tips: TipBrief[] | undefined, newcomer?: Newcomer) {
+  if (!tips?.length) return ''
+  return [
+    `Places you know around here (a local would happily point a newcomer to them):\n${tips.map((t) => `- [${t.id}] ${t.name}: ${t.what}. ${t.where}; ${t.open}.`).join('\n')}`,
+    'Like a friendly local, when the player mentions something they want or need (food, a drink, a phone, learning Japanese, meeting people, coffee, somewhere to go) or seems lost or new in town, suggest ONE of these that fits, in your own words and with a personal touch (you have been there; what you like about it, when it is best), and say roughly where it is the way people do (あっち, そこの角, 歩いて5分くらい). Only when it fits the conversation; never more than one place in a reply; if it is closed now, say when to go. When your reply recommends or points to one of these places, set "point" to its id (the word in square brackets), else "".',
+    newcomer?.fresh || newcomer?.noPhone
+      ? `The player looks like they just arrived in Tokyo${newcomer.noPhone ? ' and has no Japanese phone yet' : ''}. Early in the chat, if it fits, you might ask if they just got here${newcomer.noPhone && tips.some((t) => t.id === 'phone-shop') ? ', and whether they have a phone yet (if not, point them to the phone shop)' : ''}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 /** The story part of the prompt: steer toward the beat, and say which
@@ -161,7 +203,7 @@ export function englishText(e: English, f: Foreigners, level = 0) {
 const REPLIES_TEXT = `exactly 3 things the PLAYER (the foreign learner talking to you, not you) could say back to you right now, each as {"ja": their Japanese, "en": its English, "romaji": its romaji}. They respond directly to your "ja" line: if it asks something, at least two are different answers to it (yes and no, or two concrete answers, such as a real place, food or plan); if it tells them something, react to it (a short reaction, a follow-up question about it); offer a goodbye only when the talk is winding down. Never repeat something the player already said, never a generic opener unrelated to your line, never something only you would say. Short (at most about 15 characters), simple polite Japanese a beginner can say (about JLPT N5–N4), in the register the player should use with you`
 const REPLIES_TEXT_SIMPLE = `${REPLIES_TEXT}. They are a beginner: keep each one very short (a few words, JLPT N5)`
 
-export function persona({ person: p, others, place, time, player, bond, story, simple }: Omit<ReplyRequest, 'turns'>) {
+export function persona({ person: p, others, place, time, player, bond, story, simple, tips, newcomer }: Omit<ReplyRequest, 'turns'>) {
   const a = p.approach
   const you = playerListener(bond)
   return [
@@ -188,6 +230,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
       : '',
     bondText(bond, player),
     storyText(story),
+    story ? '' : tipsText(tips, newcomer),
     englishText(a?.english ?? 'little', a?.foreigners ?? 'neutral', bond?.level),
     `Their words reach you through speech recognition, so they may be garbled or missing particles: guess the likely meaning, and if you really can't tell, ask them to say it again the way a real person would.`,
     `When they don't know how to say something they may switch to English, and the speech recognition (listening for Japanese) can turn English into odd katakana or nonsense Japanese: work out what they meant, which may be English, and react as you really would with your English. When they used English, the tip gives the natural Japanese way to say it, and "suggest" is that Japanese for them to try.`,
@@ -202,7 +245,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
       : `Notice how politely the player speaks to you. Japanese speakers expect ${p.age >= 40 || /police|officer|clerk|staff|hotel|bank/i.test(p.occupation) ? 'polite です/ます speech from a stranger, especially to someone like you' : 'polite です/ます speech from a stranger, though someone your age may not mind casual speech'}. If they're too casual or rude for the situation, react as a real person would: a little cooler or taken aback (you still answer), and the tip gives the polite way to say it. If they're stiffly formal while you're being casual, you can tease them gently or tell them they can relax (タメ口でいいよ). If they're appropriately polite, just answer; mirror them a little if they switch to casual and you're the casual type.`,
     'Be a real person, not a saint: you can joke, tease, flirt a little if it suits you, get annoyed, or brush them off. Keep it free of explicit sexual content, hate and graphic violence.',
     a?.openness === 'busy' ? 'You are in a hurry: after a couple of exchanges, excuse yourself and go.' : 'If the chat runs its course or they say goodbye, say goodbye naturally.',
-    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "replies": ${simple ? REPLIES_TEXT_SIMPLE : REPLIES_TEXT}, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else "")${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ''}}`,
+    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "replies": ${simple ? REPLIES_TEXT_SIMPLE : REPLIES_TEXT}, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else "")${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ''}${tips?.length && !story ? ', "point": the id of the place this reply recommends or points to (else "")' : ''}}`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -232,7 +275,7 @@ export function chatMessages(turns: Turn[]) {
  *  the history (their earlier lines are plain Japanese) and answers in plain
  *  text, which parseReply can't read: the player saw "They didn't catch
  *  that" on every other line. */
-export function replySchema(story?: StoryBrief) {
+export function replySchema(story?: StoryBrief, tips?: TipBrief[]) {
   const s = { type: 'string' }
   const properties: Record<string, unknown> = {
     ja: s,
@@ -255,6 +298,8 @@ export function replySchema(story?: StoryBrief) {
     suggest_en: s,
   }
   if (story?.endings.length) properties.ending = s
+  // Held to the places it was told about, or "".
+  else if (tips?.length) properties.point = { type: 'string', enum: ['', ...tips.map((t) => t.id)] }
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
 }
 
@@ -299,5 +344,6 @@ export function parseReply(text: string, lenient = false): Reply {
       .filter((r) => r.ja)
       .slice(0, 3),
     ending: str(j.ending).slice(0, 40),
+    point: str(j.point).replace(/^\[|\]$/g, '').slice(0, 40),
   }
 }

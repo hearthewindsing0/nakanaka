@@ -300,7 +300,13 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
             .filter((e) => /^[a-z0-9-]+$/.test(e.key) && e.when),
         }
       : undefined
-  return { person, others, turns, place: str(b?.place, 40) || 'Roppongi', time: str(b?.time, 60), player: str(b?.player, 30) || undefined, bond, story, simple: b?.simple === true }
+  // Places nearby they could point the player to (tips.ts).
+  const tips = (Array.isArray(b?.tips) ? b.tips.slice(0, 8) : [])
+    .map((t) => ({ id: str(t?.id, 30), name: str(t?.name, 60), what: str(t?.what, 300), where: str(t?.where, 80), open: str(t?.open, 40) }))
+    .filter((t) => /^[a-z0-9-]+$/.test(t.id) && t.name)
+  const nc = b?.newcomer
+  const newcomer = nc && typeof nc === 'object' ? { fresh: nc.fresh === true, noPhone: nc.noPhone === true } : undefined
+  return { person, others, turns, place: str(b?.place, 80) || 'Roppongi', time: str(b?.time, 60), player: str(b?.player, 30) || undefined, bond, story, simple: b?.simple === true, tips: tips.length ? tips : undefined, newcomer }
 }
 
 const daily = (env: AiEnv) => {
@@ -459,7 +465,7 @@ export function modelRequest(r: ReplyRequest) {
     system: [{ type: 'text' as const, text: persona({ ...r, time: '' }), cache_control: { type: 'ephemeral' as const } }],
     messages,
     // Always the reply's JSON, however the history reads (replySchema).
-    output_config: { format: { type: 'json_schema' as const, schema: replySchema(r.story) } },
+    output_config: { format: { type: 'json_schema' as const, schema: replySchema(r.story, r.tips) } },
   }
 }
 
@@ -645,6 +651,8 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     let reply
     try {
       reply = parseReply(text)
+      // Only a place it was told about.
+      if (reply.point && !r.tips?.some((t) => t.id === reply.point)) reply.point = ''
     } catch {
       // The AI answered, but not with a reply: usually someone writing the
       // person's details or their lines to push it off its job. That reply

@@ -10,7 +10,7 @@ import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from 
 import type { AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
-import { againLine, bondOf, LEVEL_NAME, levelOf, meet, TONE } from './bonds'
+import { againLine, allBonds, bondOf, LEVEL_NAME, levelOf, meet, TONE } from './bonds'
 import { ENGLISH_BADGE, ENGLISH_LINES, englishAnswer, englishOf } from './english'
 import type { Dict } from './dict'
 import { chatView, inputLock } from './input'
@@ -30,6 +30,9 @@ import { usePrefs } from '../state/prefs'
 import { useBag } from '../state/bag'
 import { styleOf } from './speech-style'
 import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
+import { tokyoWeekMinute } from './hours'
+import type { Newcomer, TipBrief } from './npc-prompt'
+import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 
 // Walking up to someone: a "Join the conversation" prompt (Space, or tap
 // it), then they greet you and you talk back. Say it out loud (hold Space, or
@@ -71,7 +74,8 @@ function liveOpeners(c: Chat): Fit[] {
   const answer = GREET_ANSWERS.find(([re]) => re.test(c.line.ja))?.[1]
   const known = (bondOf(c.person.id)?.met ?? 0) > 0
   const chat: Fit = known ? REPLIES[2] : { ja: '今日は何をしているんですか？', en: 'What are you up to today?', romaji: 'Kyō wa nani o shite iru n desu ka?' }
-  return [...(answer ? [answer] : []), REPLIES[0], chat, ...(answer ? [] : [REPLIES[1]])]
+  const need = needReply(c)
+  return [...(answer ? [answer] : []), need ?? REPLIES[0], chat, ...(answer ? [] : [need ? REPLIES[0] : REPLIES[1]])]
 }
 
 /** After swapping numbers (or not): what you'd say to that. */
@@ -184,6 +188,72 @@ export interface Chat {
   /** Their live line is being said, and the rest of the reply (English,
    *  romaji, what you could say next) is still on its way. */
   partial?: boolean
+  /** Places nearby they could point you to (tips.ts), worked out once
+   *  when the chat starts so the prompt stays the same (and cached). */
+  tips?: TipHere[]
+  newcomer?: Newcomer
+  /** The place their latest line pointed you to. */
+  pointed?: string
+}
+
+/** The game's clock (App.tsx sets the offset for ?time and ?day). */
+const gameWeek = () => tokyoWeekMinute(new Date(Date.now() + tipsWorld.offset))
+
+/** What a stranger can tell about you: new in town, no phone yet. */
+function newcomerNow(): Newcomer {
+  const met = Object.values(allBonds()).filter((b) => b.met > 0).length
+  return { fresh: met < 3, noPhone: !useBag.getState().items.phone }
+}
+
+/** The places worth bringing up from where they stand (not in a story). */
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
+  const at = near.spots()[0] ?? near.where()
+  const newcomer = newcomerNow()
+  if (!at) return { tips: [], newcomer }
+  const { day, minute } = gameWeek()
+  const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
+  return { tips: tipsNear(at, day, minute, { keep }), newcomer }
+}
+
+/** The places as the prompt has them. */
+const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
+  tips?.map((t) => ({ id: t.id, name: `${t.en} (${t.ja})`, what: t.pitch, where: tipDistance(t), open: t.open ? 'open now' : `closed now, opens ${t.opens}` }))
+
+/** They point you somewhere: the compass shows the way until you're there. */
+function pointed(c: Chat, id: string | undefined) {
+  const tip = id ? c.tips?.find((t) => t.id === id) : undefined
+  if (!tip) return undefined
+  pointTo(tip, `${c.person.family}${c.person.name}`)
+  return tip.id
+}
+
+/** Without live AI: a place you named, or one for what you're after. */
+function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line: ApproachLine } | null {
+  if (!c.tips?.length) return null
+  const named = namedIn(said, c.tips)
+  let need = needOf(said)
+  if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
+    // "Anything you'd recommend?": what fits the hour.
+    const { minute } = gameWeek()
+    need = minute >= 660 && minute < 840 ? 'lunch' : minute >= 1020 || minute < 240 ? 'drinks' : minute < 660 ? 'coffee' : 'hungry'
+  }
+  const tip = named ?? (need ? pickFor(need, c.tips) : null)
+  const t = tip && tipById(tip.id)
+  if (!tip || !t) return null
+  return { tip, line: casualOf(c.person) ? t.line.casual : t.line.polite }
+}
+
+/** Something you might be after, for the reply buttons: a phone first if
+ *  you have none, else what fits the hour. */
+function needReply(c: Chat): Fit | null {
+  if (!c.tips?.length) return null
+  const has = (n: Need) => c.tips!.some((t) => t.needs.includes(n))
+  if (c.newcomer?.noPhone && has('phone')) return { ja: '携帯を買いたいんですが、どこがいいですか？', en: 'I want to get a phone. Where’s good?', romaji: 'Keitai o kaitai n desu ga, doko ga ii desu ka?' }
+  const { minute } = gameWeek()
+  if (minute >= 660 && minute < 840 && has('lunch')) return { ja: 'おなかがすきました。お昼はどこがいいですか？', en: 'I’m hungry. Where’s good for lunch?', romaji: 'Onaka ga sukimashita. Ohiru wa doko ga ii desu ka?' }
+  if ((minute >= 1080 || minute < 180) && has('friends')) return { ja: '友達を作りたいです。いいお店、ありますか？', en: 'I want to make friends. Know a good place?', romaji: 'Tomodachi o tsukuritai desu. Ii omise, arimasu ka?' }
+  if (has('learn')) return { ja: '日本語を勉強したいです。', en: 'I want to study Japanese.', romaji: 'Nihongo o benkyō shitai desu.' }
+  return null
 }
 
 const lineFor = (p: LifePerson, step: Step, turn: number): ApproachLine => {
@@ -225,7 +295,7 @@ export function startChat(near: Approachable | null) {
     return
   }
   const line = againLine(near.person, turn) ?? lineFor(near.person, 'greet', turn)
-  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...(near.person.approach?.slow || usePrefs.getState().slow ? { slow: true } : {}) })
+  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...chatTips(near), ...(near.person.approach?.slow || usePrefs.getState().slow ? { slow: true } : {}) })
 }
 
 /** The reply choices in a story beat, right now. */
@@ -527,6 +597,9 @@ export function Approach({
     }
     // Scripted: the nearest stock reply gets their line for it.
     const scripted = (now: Chat, out: Out | null = now.out): Chat => {
+      // Something you're after, or a place you named: they point the way.
+      const tipped = scriptedTip(now, ja, stock)
+      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'asking where to go' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id) }
       const intent = stock ?? matchIntent(ja)
       const step: Step = intent ?? 'again'
       const line = lineFor(now.person, step, turn)
@@ -544,7 +617,7 @@ export function Approach({
           const on = beat.choices.find((ch) => beat.beat.nodes[ch.to])
           if (on) setChat((now) => (now?.story ? { ...now, story: { ...now.story, node: on.to } } : now))
         }
-        const ctx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow }
+        const ctx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow, ...(!beat && { tips: tipBriefs(c.tips), newcomer: c.newcomer }) }
         const r = ai
           ? await reply.mutateAsync({ ai, person: c.person, group: c.group, turns: log, ctx })
           : await game.mutateAsync({
@@ -565,7 +638,7 @@ export function Approach({
               said: (line) =>
                 setChat((now) =>
                   now && now.person.id === c.person.id && now.thinking
-                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', replies: undefined, easy: undefined, live: true }
+                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', replies: undefined, easy: undefined, live: true, pointed: undefined }
                     : now,
                 ),
             })
@@ -596,6 +669,7 @@ export function Approach({
                 easy: r.easy ? { of: r.ja, ja: r.easy, en: r.easyEn, romaji: r.easyRomaji || undefined, sig: r.easySig } : undefined,
                 out: null,
                 live: true,
+                pointed: pointed(now, r.point),
               }
             : now,
         )
@@ -824,6 +898,7 @@ export function Approach({
   const tryRomaji = chat.suggest ? chat.suggestHelp?.romaji || toRomaji(chat.suggest, dict) : null
   // Waiting on them: their answer, or the rest of it.
   const busy = chat.thinking || !!chat.partial
+  const pointedTip = chat.pointed ? chat.tips?.find((t) => t.id === chat.pointed) : undefined
   const offer = !busy && chat.offer?.of === chat.line.ja ? chat.offer.mode : null
   // Slow mode on: no "Huh?" (they already speak slowly), just "English?".
   // English mode on: no "English?" (it's already showing).
@@ -905,6 +980,12 @@ export function Approach({
         />
       )}
       {!compact && huhButton}
+      {/* They pointed you somewhere: it's on the compass now. */}
+      {pointedTip && !chat.thinking && (
+        <p className={cn('self-start px-3 py-1 text-[0.85em]', compact ? 'mx-auto rounded-full bg-black/35 text-white/90 backdrop-blur-sm' : 'corner-sm bg-paper text-ink drop-hard-sm')}>
+          📍 <b>{pointedTip.ja}</b> · {pointedTip.m < 1000 ? `${Math.round(pointedTip.m / 10) * 10} m` : `${(pointedTip.m / 1000).toFixed(1)} km`} · on your compass
+        </p>
+      )}
       {chat.suggest && !bye && !chat.thinking && (
         <button
           type="button"

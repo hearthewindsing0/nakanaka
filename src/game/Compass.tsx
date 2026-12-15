@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { CompassStrip, type CompassMark } from '../ui'
+import { CompassStrip, toast, type CompassMark } from '../ui'
 import { view } from './input'
 import type { Discovery } from './map'
+import { clearGuide, GUIDE_MS, GUIDE_REACHED, useGuide } from './tips'
 
 /**
  * The clean screen's map: a compass strip along the top that shows while
@@ -26,10 +27,33 @@ export function Compass({ focus, marks, visible }: { focus: { current: { x: numb
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [visible, focus])
+  // Where someone pointed you: always on the strip, first.
+  const guide = useGuide((g) => g.guide)
+  const goal: CompassMark[] = guide
+    ? [{ id: `goal:${guide.id}`, bearing: Math.atan2(guide.x - state.x, -(guide.y - state.y)), icon: '📍', label: guide.ja, dist: Math.hypot(guide.x - state.x, guide.y - state.y), goal: true }]
+    : []
   const near: CompassMark[] = marks
     .map((d) => ({ d, dist: Math.hypot(d.x - state.x, d.y - state.y) }))
     .sort((a, b) => a.dist - b.dist)
     .slice(0, 3)
     .map(({ d, dist }) => ({ id: d.id, bearing: Math.atan2(d.x - state.x, -(d.y - state.y)), icon: '✨', label: d.ja, dist }))
-  return <CompassStrip heading={state.heading} marks={near} visible={visible} width={Math.min(420, Math.round(innerWidth * 0.6))} />
+  return <CompassStrip heading={state.heading} marks={[...near, ...goal]} visible={visible} width={Math.min(420, Math.round(innerWidth * 0.6))} />
+}
+
+/** Watches for getting where someone pointed you (or the pointer going
+ *  stale), and says so. */
+export function GuideWatch({ focus }: { focus: { current: { x: number; y: number } } }) {
+  const guide = useGuide((g) => g.guide)
+  useEffect(() => {
+    if (!guide) return
+    const timer = window.setInterval(() => {
+      const f = focus.current
+      if (Math.hypot(guide.x - f.x, guide.y - f.y) < GUIDE_REACHED) {
+        clearGuide()
+        toast({ kind: 'celebrate', title: `${guide.ja}に着きました`, body: `You found ${guide.en}, the place ${guide.by} told you about.`, duration: 6000 })
+      } else if (Date.now() - guide.at > GUIDE_MS) clearGuide()
+    }, 500)
+    return () => window.clearInterval(timer)
+  }, [guide, focus])
+  return null
 }

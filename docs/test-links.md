@@ -72,6 +72,22 @@ browser. To start a storyline over, open the link in a **private window**.
 | Starbucks Reserve Roastery | Partners in black aprons, the line | 7:00–23:00 | [inside](https://staging.nakanaka.app/?area=ebisu&at=341.7,334.5,5.88&time=10:00&life=10:00) | Copper cask, main bar, Princi bakery. |
 | Ebisu Yokocho | A master behind each of eight counters, diners | 17:00–5:00 | [inside](https://staging.nakanaka.app/?area=ebisu&at=1511.6,1510.1,6.2&time=21:00&life=21:00) | Lantern-lit alley of tiny counters. |
 
+## Locals point you to places
+
+Walk up to anyone on the street and say what you're after: they recommend a
+place nearby that's open, and a 📍 with its name and distance goes on your
+compass until you get there. With live AI they bring it up in their own words
+(and may ask a newcomer if they have a phone yet); without it, the stock line
+for that place. List of places and what each is good for: `src/game/tips.ts`.
+
+| Say | Try it at | They point you to |
+|---|---|---|
+| おなかがすきました | [ALMOND, Mon lunch](https://staging.nakanaka.app/?at=1063,970&time=12:30&life=12:30&day=mon) | Frijoles |
+| 携帯を買いたいんですが | [ALMOND, Tue afternoon](https://staging.nakanaka.app/?at=1063,970&time=15:00&life=15:00&day=tue) | the SoftBank shop on the crossing |
+| 友達を作りたいです | [ALMOND, Fri night](https://staging.nakanaka.app/?at=1063,970&time=21:00&life=21:00&day=fri) | a bar (Ant 'n Bee, BrewDog...) |
+| 日本語を勉強したいです | [ALMOND, Mon lunch](https://staging.nakanaka.app/?at=1063,970&time=12:30&life=12:30&day=mon) | UJS Language Institute |
+| フリホーレスはどこですか？ | anywhere | that place, by name |
+
 ## Storylines
 
 Each storyline is a few meetings ("beats") with one person. Walk up to them

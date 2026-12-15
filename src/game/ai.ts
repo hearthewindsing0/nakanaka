@@ -15,7 +15,7 @@ import { loadAvatar } from './avatar'
 import { briefFor } from './bonds'
 import { englishOf } from './english'
 import type { LifePerson } from './life'
-import { chatMessages, parseReply, persona, type Reply, type ReplyRequest, type StoryBrief, type Turn } from './npc-prompt'
+import { chatMessages, parseReply, persona, type Newcomer, type Reply, type ReplyRequest, type StoryBrief, type TipBrief, type Turn } from './npc-prompt'
 import { listenerFrom, styleOf } from './speech-style'
 import { voiceFor } from './voices'
 import { useTalkSettings } from '../state/talk'
@@ -29,6 +29,9 @@ export interface ReplyCtx {
   story?: StoryBrief
   /** The player said "Huh?": keep it simple from now on. */
   simple?: boolean
+  /** Places nearby they could point the player to (tips.ts). */
+  tips?: TipBrief[]
+  newcomer?: Newcomer
 }
 
 /** What the prompt needs to play this person (npc-prompt.ts). */
@@ -62,6 +65,8 @@ export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], 
     bond: briefFor(p),
     story: ctx.story,
     simple: ctx.simple || undefined,
+    tips: ctx.tips?.length ? ctx.tips : undefined,
+    newcomer: ctx.newcomer,
   }
 }
 
