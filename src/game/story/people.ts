@@ -2,6 +2,7 @@ import type { Look } from '../character'
 import type { LifePerson } from '../life'
 import { barPerson, hashId, roomPerson } from '../passersby'
 import { TAKO_ID } from './takosan'
+import { MIHAIL_ID } from './tout'
 import { LINH_ID } from './linh'
 
 // The people the stories are about: written by hand, not from the life
@@ -34,7 +35,7 @@ export function linhPerson(): LifePerson {
 }
 
 /** How someone looks for a beat: at work or not. */
-export const storyLook = (id: string, atWork: boolean): Look => (id === LINH_ID ? (atWork ? LINH_WORK : LINH_LOOK) : LINH_LOOK)
+export const storyLook = (id: string, atWork: boolean): Look => (id === LINH_ID ? (atWork ? LINH_WORK : LINH_LOOK) : id === MIHAIL_ID ? MIHAIL_LOOK : LINH_LOOK)
 
 let tako: LifePerson | null = null
 
@@ -59,6 +60,30 @@ export function takoPerson(look: Look): LifePerson {
   return tako
 }
 
+let mihail: LifePerson | null = null
+const MIHAIL_LOOK: Look = { shirt: '#1b1f27', pants: '#1b1f27', skin: '#f2c9a0', hair: '#3b2a20', bag: '#111111', backpack: false, longHair: false, height: 1.06 }
+
+/** Mihail, the tout outside Kamasutra. */
+export function mihailPerson(): LifePerson {
+  if (mihail) return mihail
+  const p = roomPerson(MIHAIL_ID, hashId(MIHAIL_ID), MIHAIL_LOOK, 'clubGuest', false, {
+    name: 'ミハイル',
+    nameEn: 'Mihail',
+    age: 31,
+    occupation: 'street tout on Gaien-Higashi-dori for Kamasutra, a buy-me-a-drink club on a 4th floor; from Moldova, three years in Tokyo',
+  })
+  mihail = {
+    ...p,
+    gender: 'male',
+    personality: 'big charm, quick jokes, a little desperate; owes the club’s owner money and is sometimes ashamed of the job',
+    mood: 'hustling',
+    speech: 'Perfect tourist English and street Japanese, casual and a bit rough; switches to Japanese, impressed, when a foreigner uses it',
+    style: { ...p.style!, register: 'casual', dialect: 'standard', slang: 2 },
+    approach: { ...p.approach!, openness: 'chatty', register: 'casual', english: 'fluent', foreigners: 'welcoming', topics: ['the bar upstairs', 'Roppongi nights', 'Moldova'], knows: ['every club on the strip', 'the koban at the crossing'] },
+  }
+  return mihail
+}
+
 export function storyPerson(id: string): LifePerson | null {
-  return id === LINH_ID ? linhPerson() : null
+  return id === LINH_ID ? linhPerson() : id === MIHAIL_ID ? mihailPerson() : null
 }
