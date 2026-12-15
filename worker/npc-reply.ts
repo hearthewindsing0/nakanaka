@@ -49,7 +49,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { FREE_ACCOUNT, FREE_GUEST, FREE_PER_IP, PER_MINUTE, type AiAllowance } from '../src/game/free-ai'
 import { ENGLISH_TEXT, FOREIGNERS_TEXT, type English, type Foreigners } from '../src/game/english'
-import { chatMessages, parseReply, persona, replySchema, type NpcProfile, type ReplyRequest, type Turn } from '../src/game/npc-prompt'
+import { chatMessages, parseReply, persona, replySchema, SPANISH, type NpcProfile, type ReplyRequest, type Turn } from '../src/game/npc-prompt'
 import { AI_REPLY_YEN } from '../src/game/shop'
 import { DIALECTS, LISTENERS, REGISTERS, type Listener, type Register, type SpeechStyle } from '../src/game/speech-style'
 import {
@@ -76,7 +76,7 @@ import { sessionUser, type AuthEnv, type SessionUser } from './auth'
 import { refund, spend, userCard, type CardEnv } from './card'
 import { count, giveBack, minute, prune, take, takeMany, tokyoDay, tokyoHour, tokyoWeek, type Counter } from './usage'
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices'
-import { elevenSpeak } from './elevenlabs'
+import { elevenSpeak, isSpanish } from './elevenlabs'
 import { signLine } from './say'
 import { MAX_BYTES, transcribe } from './hear'
 import { SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
@@ -167,7 +167,7 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
     }
     if (!room) return { note: 'daily cap' }
     const mp3 = await Promise.race([
-      elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined),
+      elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined, isSpanish(text) ? 'es' : 'ja'),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
     later(data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))
@@ -263,6 +263,7 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
             avoids: str(a.avoids, 200),
             english: oneOf(a.english, Object.keys(ENGLISH_TEXT) as English[]),
             foreigners: oneOf(a.foreigners, Object.keys(FOREIGNERS_TEXT) as Foreigners[]),
+            spanish: oneOf(a.spanish, SPANISH),
             at: oneOf(a.at, AT),
           }
         : undefined,
@@ -544,7 +545,7 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   // while the checks below run, instead of in a trip of its own before.
   const tape = typeof body?.audio === 'string' && typeof body?.audioType === 'string' ? { b64: body.audio, type: body.audioType.split(';')[0].trim() } : null
   if (tape && tape.b64.length > (MAX_BYTES * 4) / 3 + 4) return json({ error: 'too long' }, 413)
-  const hearing = tape ? transcribe(env, a.net.narrow, fromBase64(tape.b64), tape.type).catch(() => ({ error: 'hearing failed', status: 502 })) : null
+  const hearing = tape ? transcribe(env, a.net.narrow, fromBase64(tape.b64), tape.type, r.person.approach?.spanish ? ['en', 'es'] : ['en']).catch(() => ({ error: 'hearing failed', status: 502 })) : null
   if (Math.random() < 0.005) later(prune(env.DB))
 
   // Both at once: one wait for the database instead of two.

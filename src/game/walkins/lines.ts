@@ -4,6 +4,7 @@
 // apart from passersby.ts so new places don't all edit the same lines;
 // passersby.ts spreads these in. Types only from there (no cycle).
 import type { ApproachLine, Approach } from '../life'
+import type { Spanish } from '../npc-prompt'
 
 type Bank = Approach['lines']
 const L = (ja: string, en: string): ApproachLine => ({ ja, en })
@@ -331,11 +332,13 @@ export const AGAVE_STAFF: Bank = {
     L('いらっしゃいませ。カウンターへどうぞ。', 'Good evening. Please, have a seat at the counter.'),
     L('いらっしゃいませ。お好きなお席へどうぞ。', 'Good evening. Sit wherever you like.'),
     L('こんばんは。アガヴェへようこそ。', 'Good evening. Welcome to Agave.'),
+    L('ブエナス・ノーチェス！いらっしゃいませ。どうぞ、こちらへ。', '¡Buenas noches! Welcome. Right this way.'),
   ],
   recommend: [
     L('初めてでしたら、レポサドがおすすめです。まろやかですよ。', 'If it’s your first time, I’d recommend a reposado. It’s smooth.'),
     L('飲み比べセットで、ブランコとレポサドとアネホを比べてみませんか？', 'How about a flight, to compare a blanco, a reposado and an añejo?'),
     L('メスカルはスモーキーです。オレンジと一緒にどうぞ。', 'Mezcal is smoky. Have it with orange.'),
+    L('乾杯は、スペイン語で「サルー」って言うんですよ。サルー！', 'In Spanish, cheers is “salud.” ¡Salud!'),
     L('葉巻もございます。アネホと合わせるのが一番です。', 'We have cigars too. They go best with an añejo.'),
   ],
   directions: [
@@ -352,6 +355,7 @@ export const AGAVE_STAFF: Bank = {
     L('ありがとうございました。お気をつけて。', 'Thank you very much. Take care.'),
     L('ありがとうございます。階段、お足元にお気をつけください。', 'Thank you. Mind your step on the stairs.'),
     L('またお待ちしております。', 'We hope to see you again.'),
+    L('ありがとうございました。アスタ・ルエゴ！', 'Thank you very much. ¡Hasta luego! (See you later!)'),
   ],
 }
 
@@ -380,6 +384,7 @@ export const LATINO_STAFF: Bank = {
   bye: [
     L('ありがとう！また踊りに来てね！', 'Thanks! Come dance again!'),
     L('グラシアス！おやすみなさい！', 'Gracias! Good night!'),
+    L('ノス・ベモス！また来週ね！', '¡Nos vemos! See you next week!'),
     L('ありがとうございました！気をつけて帰ってね。', 'Thank you! Get home safe.'),
   ],
 }
@@ -674,11 +679,12 @@ export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest' | 'estateAgent' | 'buildingManager' | 'resident'
 
 /** Staff: their job, stock lines, what they talk about and know. */
-export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean }>> = {
+export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean; spanish?: Spanish }>> = {
   agaveStaff: {
     job: 'a bartender at Agave (アガヴェ), the tequila and cigar bar in the basement of the DM Building on Roppongi-dori (7-18-11 Roppongi), open since 1998. It is the mid-2010s. Calm, proud of the shelf, you help people choose',
     bank: AGAVE_STAFF,
     chatty: true,
+    spanish: 'fluent',
     topics: ['tequila and mezcal', 'cigars', 'Mexico'],
     knows: [
       'the shelf: about 450 tequilas and 120 mezcals; single pours from ¥800 to about ¥9,400; blanco (unaged), reposado (2 to 12 months in oak), añejo (over a year), extra añejo; a tasting flight of three about ¥2,500; each pour comes with sangrita (tomato, orange and chili chaser) and lime; margarita and paloma about ¥1,200; nachos and guacamole',
@@ -692,6 +698,7 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
     job: 'staff at El Café Latino (エル・カフェ・ラティーノ), the salsa bar in WIN Roppongi (3-15-24 Roppongi), a bar at street level and the bigger dance floor in the basement. It is the mid-2010s. Friendly and loud over the music, you mix in a little Spanish',
     bank: LATINO_STAFF,
     chatty: true,
+    spanish: 'fluent',
     topics: ['salsa and bachata', 'tonight’s party', 'Latin America'],
     knows: [
       'entry about ¥1,500 with one drink ticket, ¥2,000 with the lesson; the lesson from 7:30 pm (beginners welcome), then social dancing; Fridays and Saturdays a party until 5 am, other nights until midnight',

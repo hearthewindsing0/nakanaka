@@ -256,3 +256,18 @@ describe('a live reply', () => {
     expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
   })
 })
+
+describe('Spanish speakers', () => {
+  it('keeps who speaks Spanish, tells the model, and voices Spanish lines as Spanish', async () => {
+    const { cleanRequest } = await import('./npc-reply')
+    const { isSpanish } = await import('./elevenlabs')
+    const { persona } = await import('../src/game/npc-prompt')
+    const r = cleanRequest({ person: { id: 'room:agave:bartender-2', name: 'マリアナ', approach: { openness: 'chatty', register: 'keigo', topics: [], knows: [], avoids: '', spanish: 'native' } }, turns: [{ who: 'player', ja: 'Hola, ¿hablas español?' }] })
+    expect(r?.person.approach?.spanish).toBe('native')
+    expect(cleanRequest({ person: { id: 'x', name: 'ユキ', approach: { openness: 'chatty', register: 'keigo', topics: [], knows: [], avoids: '', spanish: 'klingon' } }, turns: [{ who: 'player', ja: 'Hola, ¿hablas español?' }] })?.person.approach?.spanish).toBeUndefined()
+    expect(JSON.stringify(persona(r!))).toContain('answer in Spanish')
+    expect(isSpanish('¡Claro! Te recomiendo un reposado, es muy suave.')).toBe(true)
+    expect(isSpanish('レポサドがおすすめです。¡Salud!')).toBe(false)
+    expect(isSpanish('Good evening, welcome.')).toBe(false)
+  })
+})

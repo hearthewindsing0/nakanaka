@@ -271,6 +271,8 @@ export interface Spot {
   dance?: boolean | number
   /** A cigar or a drink in hand. */
   hold?: Hold
+  /** Who they are, where it's set (Figure.who). */
+  who?: Figure['who']
   /** A high stool: how much higher than a chair, in m. */
   lift?: number
 }
@@ -300,6 +302,7 @@ export function castFrom(it: Interior, spots: Spot[]): Figure[] {
       ...(s.job ? { job: s.job } : {}),
       ...(s.dance ? { dance: s.dance } : {}),
       ...(s.hold ? { hold: s.hold } : {}),
+      ...(s.who ? { who: s.who } : {}),
       ...(s.lift ? { lift: s.lift } : {}),
     })
   }

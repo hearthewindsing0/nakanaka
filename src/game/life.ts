@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Look } from './character'
 import type { English, Foreigners } from './english'
+import type { Spanish } from './npc-prompt'
 import type { SpeechStyle } from './speech-style'
 import { walkPhase, walkSignal } from './signals'
 import type { Caption, Conversation } from './talk'
@@ -53,6 +54,8 @@ export interface Approach {
    *  (english.ts; made up from who they are when not written). */
   english?: English
   foreigners?: Foreigners
+  /** They speak Spanish too (npc-prompt.ts spanishText). */
+  spanish?: Spanish
   lines: Record<'greet' | 'recommend' | 'directions' | 'topic' | 'bye', ApproachLine[]>
   /** Where the player meets them, when it isn't out on the street: at
    *  their work, serving the player (staff); a fellow customer or visitor
