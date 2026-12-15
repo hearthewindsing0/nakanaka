@@ -338,6 +338,9 @@ export const lifeLive = {
   /** How far behind their day each person is after stopping to talk to
    *  the player: seconds, as of a moment (ms). */
   late: new Map<string, { s: number; at: number }>(),
+  /** Where each of the area's people is drawn now (LifePeople.tsx): their
+   *  day's spot plus any step aside to pass someone. */
+  drawn: new Map<string, { x: number; y: number }>(),
 }
 
 /** After a chat they pick up their walk where they stopped, then walk a
@@ -444,7 +447,7 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
           group,
           spots: () => {
             const now = life ? whereabouts(life, tokyoMinute(new Date())) : []
-            return group.map((p) => now.find((w) => w.person.id === p.id) ?? b).map((w) => ({ x: w.x, y: w.y }))
+            return group.map((p) => lifeLive.drawn.get(p.id) ?? now.find((w) => w.person.id === p.id) ?? b).map((w) => ({ x: w.x, y: w.y }))
           },
           outing: b.outing,
           walking: b.walking,
