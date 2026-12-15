@@ -5,6 +5,8 @@ import { UMBRELLAS, crowdAttributes, crowdDepthMaterial, crowdGeometry, crowdMat
 import { KIND_NAMES, lookOf, mixAt, mostOf, placeOf, type CrowdKind, type StreetTime } from './crowd-mix'
 import { lifeLive, streetLive } from './life'
 import { inReach } from './lod'
+import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies, type Dodge } from './bodies'
+import { T } from './tiles'
 import { tileGroundAt, type MapTile } from './map'
 import { passerby } from './passersby'
 import { MODELED_RANGE, people } from './people3d/mode'
@@ -43,6 +45,8 @@ interface Walker {
   dir: 1 | -1
   speed: number
   side: number // lateral offset
+  /** Stepping aside to pass people (bodies.ts), on top of `side`. */
+  dodge: Dodge
   phase: number // walk cycle
   look: Look
   female: boolean
@@ -229,6 +233,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         dir: rand() < 0.5 ? 1 : -1,
         speed: who.speed,
         side: (rand() - 0.5) * 1.2,
+        dodge: newDodge(),
         phase: rand() * Math.PI * 2,
         look: who.look,
         female: who.female,
@@ -319,8 +324,9 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
   const standKey = useRef('')
   const standSet = useRef(new Set<string>())
 
-  useFrame((_, dtRaw) => {
+  useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
+    tickBodies(state.clock.elapsedTime)
     // Modeled people preview: the nearest passers-by (and anyone you stop
     // to talk to) are drawn as modeled people instead of instances.
     const modeled = people.mode === 'modeled'
@@ -354,6 +360,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         let df = Math.atan2(f.x - w.x, f.y - w.y) - w.facing
         df = Math.atan2(Math.sin(df), Math.cos(df))
         w.facing += df * Math.min(1, dt * 6)
+        addBody(w.id, w.x, w.y, BODY_R * w.look.height)
         p.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
         q.setFromAxisAngle(up, w.facing)
         // A modeled person stands in for them while you talk (below).
@@ -363,8 +370,8 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         continue
       }
       // Back and forth along their stretch; the turns past the tile's edge
-      // are out of sight.
-      w.d += w.speed * w.dir * dt
+      // are out of sight. Slower while waiting for room to pass someone.
+      w.d += w.speed * w.dodge.slow * w.dir * dt
       if (w.d > w.hi) {
         w.d = w.hi
         w.dir = -1
@@ -380,10 +387,26 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       const f = (w.d - w.len[s - 1]) / segLen
       const dx = (w.line[a + 2] - w.line[a]) / segLen
       const dy = (w.line[a + 3] - w.line[a + 1]) / segLen
-      const x = w.line[a] + dx * segLen * f - dy * w.side
-      const y = w.line[a + 1] + dy * segLen * f + dx * w.side
+      const lx = w.line[a] + dx * segLen * f
+      const ly = w.line[a + 1] + dy * segLen * f
+      // Near the player, on this tile (past its edge they're out of
+      // sight): step round people and poles (bodies.ts).
+      const r = BODY_R * w.look.height
+      const onTile = lx >= tile.x0 && lx < tile.x1 && ly >= tile.y0 && ly < tile.y1
+      const steering = onTile && Math.abs(lx - pl.x) < STEER_RANGE && Math.abs(ly - pl.y) < STEER_RANGE
+      if (steering) {
+        const ox = lx - dy * (w.side + w.dodge.o)
+        const oy = ly + dx * (w.side + w.dodge.o)
+        steer(w.dodge, w.id, ox, oy, dx * w.dir, dy * w.dir, -dy, dx, w.speed, r, dt, (ddx, ddy) => walkable(tile, ox + ddx, oy + ddy, ox, oy) && !obstacleHit(ox + ddx, oy + ddy, r, false))
+      } else {
+        w.dodge.o = 0
+        w.dodge.slow = 1
+      }
+      const x = lx - dy * (w.side + w.dodge.o)
+      const y = ly + dx * (w.side + w.dodge.o)
+      if (steering) addBody(w.id, x, y, r, undefined, dx * w.dir * w.speed * w.dodge.slow, dy * w.dir * w.speed * w.dodge.slow, true)
       // Walk cycle, like the player's: about one stride a second.
-      w.phase += dt * w.speed * 4
+      w.phase += dt * w.speed * w.dodge.slow * 4
       w.x = x
       w.y = y
       w.facing = Math.atan2(dx * w.dir, dy * w.dir)
@@ -395,7 +418,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         if (d < MODELED_RANGE + (shown.has(w.id) ? 3 : 0)) close.push([d, w])
         if (shown.has(w.id)) continue
       }
-      const swing = Math.sin(w.phase) * 0.45
+      const swing = Math.sin(w.phase) * 0.45 * Math.min(1, w.dodge.slow * 1.5)
       const bob = Math.abs(Math.cos(w.phase)) * 0.04
       p.set(x, tileGroundAt(tile, x, y) + bob, y)
       q.setFromAxisAngle(up, w.facing)
@@ -447,6 +470,22 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
   )
 }
 
+/** Somewhere a passer-by can step to: not a wall, a tree or water, and not
+ *  off the curb into the road unless they're already walking on it. */
+function walkable(tile: MapTile, x: number, y: number, fromX: number, fromY: number) {
+  const at = (px: number, py: number) => {
+    const cx = Math.floor(px / tile.cell) - tile.gx
+    const cy = Math.floor(py / tile.cell) - tile.gy
+    if (cx < 0 || cy < 0 || cx >= tile.gridW || cy >= tile.gridH) return -1
+    return tile.grid[cy * tile.gridW + cx]
+  }
+  const c = at(x, y)
+  if (c === -1) return true
+  if (c === T.BUILDING || c === T.WATER || c === T.TREE || c === T.VOID) return false
+  if (c === T.ROAD && at(fromX, fromY) !== T.ROAD) return false
+  return true
+}
+
 /** A passer-by near you, or one you stopped to talk to, as a modeled
  *  person (people3d/). */
 function StandIn({ w, tile }: { w: Walker; tile: MapTile }) {
@@ -458,7 +497,8 @@ function StandIn({ w, tile }: { w: Walker; tile: MapTile }) {
     if (g.current) g.current.rotation.y = w.facing
   })
   const state = (): PersonState => {
-    if (!lifeLive.paused.has(w.id)) return 'walk'
+    // (Standing, waiting for room to get past someone.)
+    if (!lifeLive.paused.has(w.id)) return w.dodge.slow < 0.25 ? null : 'walk'
     const sp = lifeLive.speaking
     return sp?.outing === 'player' && sp.person === w.id ? 'speak' : 'listen'
   }

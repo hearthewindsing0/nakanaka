@@ -17,10 +17,16 @@ import { standUp } from './ride-seat'
 import { carToMap, taxiLive, useTaxi } from './taxi/ride'
 import { classSeat } from './lessons/classroom'
 import { stepLifts } from './elevator'
+import { addBody, carHit, obstacleHit, personBlocks, tickBodies } from './bodies'
 
 const WALK_SPEED = 4.5 // m/s
 const RUN_SPEED = 9
 const RADIUS = 0.3
+/** Talking with someone, you stand about this far from them (meters,
+ *  center to center): close enough to talk, not in their face. */
+const TALK_NEAR = 0.95
+const TALK_AT = 1.2
+const TALK_FAR = 1.75
 const CAMERA_PITCH = (54 * Math.PI) / 180
 /** On a platform: a low camera, at about eye height over the player's
  *  shoulder, looking a little down. */
@@ -69,7 +75,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
   const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -187,14 +193,73 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
   }
 
+  /** While talking: which way to step (unit x, y) and how far it is, to
+   *  stand at a normal distance from the people you're talking with, or
+   *  null if you're there. */
+  const talkSpot = (px: number, py: number, going: boolean) => {
+    const people = chatView.people
+    if (!chatView.on || !people.length || rideView.on) return null
+    // Where to stand: the nearest spot at TALK_AT from the one you're
+    // closest to (alone), or on the edge of the group's ring, and never
+    // closer than TALK_NEAR to anyone in it.
+    let gx = 0
+    let gy = 0
+    for (const p of people) {
+      gx += p.x / people.length
+      gy += p.y / people.length
+    }
+    let tx: number
+    let ty: number
+    if (people.length === 1) {
+      const p = people[0]
+      const d = Math.hypot(px - p.x, py - p.y)
+      if (!going && d >= TALK_NEAR && d <= TALK_FAR) return null
+      const ux = d > 0.05 ? (px - p.x) / d : Math.sin(s.current.heading + Math.PI)
+      const uy = d > 0.05 ? (py - p.y) / d : Math.cos(s.current.heading + Math.PI)
+      tx = p.x + ux * TALK_AT
+      ty = p.y + uy * TALK_AT
+    } else {
+      let ring = 0
+      for (const p of people) ring = Math.max(ring, Math.hypot(p.x - gx, p.y - gy))
+      const d = Math.hypot(px - gx, py - gy)
+      const nearest = Math.min(...people.map((p) => Math.hypot(px - p.x, py - p.y)))
+      if (!going && nearest >= TALK_NEAR && nearest <= TALK_FAR + 0.4 && d >= ring * 0.8) return null
+      const ux = d > 0.05 ? (px - gx) / d : 1
+      const uy = d > 0.05 ? (py - gy) / d : 0
+      const r = Math.max(ring + 0.35, TALK_AT)
+      tx = gx + ux * r
+      ty = gy + uy * r
+      // Clear of each of them.
+      for (let k = 0; k < 3; k++)
+        for (const p of people) {
+          const e = Math.hypot(tx - p.x, ty - p.y)
+          if (e < TALK_AT && e > 0.01) {
+            tx = p.x + ((tx - p.x) / e) * TALK_AT
+            ty = p.y + ((ty - p.y) / e) * TALK_AT
+          }
+        }
+    }
+    const dx = tx - px
+    const dy = ty - py
+    const d = Math.hypot(dx, dy)
+    // Once you're stepping, all the way there.
+    if (d < 0.06) return null
+    return { x: dx / d, y: dy / d, d }
+  }
+
   /** One step: on the street, or underground once you've gone down an
    *  exit's stairs. */
   const tryMove = (nx: number, ny: number) => {
     const f = focus.current
     if (ug) ug.street = (x, y) => (isBlocked(map, x, y) ? null : groundAt(map, x, y))
+    // Other people, cars and street furniture are in the way too, except
+    // when you're walked somewhere (arriving, getting into a taxi): that
+    // path is planned clear of the walls, and people step aside for it.
+    const solid = !autopilot.path.length
     if (f.under && ug) {
       const at = ug.standCircle(nx, ny, f.z ?? 0, RADIUS)
       if (!at) return
+      if (solid && personBlocks(f.x, f.y, nx, ny, RADIUS, f.z ?? 0)) return
       // Through a ticket gate: tap the IC card, if there's a reader.
       const gate = ug.onGate && ug.gateCrossing(f.x, f.y, nx, ny, at.z)
       if (gate && !ug.onGate!(gate.station, gate.inward)) return
@@ -205,6 +270,13 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       return
     }
     if (circleBlocked(map, nx, ny, RADIUS)) return
+    if (solid) {
+      // Poles, benches, guard rails; cars (not the cab you're getting
+      // into); and people.
+      if (obstacleHit(nx, ny, RADIUS) && !obstacleHit(f.x, f.y, RADIUS)) return
+      if (carHit(taxiLive.sim?.cars, nx, ny, RADIUS, (c) => !!c.ours) && !carHit(taxiLive.sim?.cars, f.x, f.y, RADIUS, (c) => !!c.ours)) return
+      if (personBlocks(f.x, f.y, nx, ny, RADIUS)) return
+    }
     const g = groundAt(map, nx, ny)
     if (ug) {
       const z = ug.exitStairsAt(nx, ny, g)
@@ -222,10 +294,12 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     f.z = g
   }
 
-  useFrame((_, dtRaw) => {
+  useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
     const st = s.current
     const f = focus.current
+    tickBodies(state.clock.elapsedTime)
+    const was = { x: f.x, y: f.y }
     let [ix, iy] = input.vector()
     // Sitting on the train: a push of the stick stands you up.
     if (rideLive.seat != null) {
@@ -264,19 +338,41 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
         iy = dy / d
       }
     }
-    const target = ix || iy ? (input.running() && !auto ? RUN_SPEED : auto ? WALK_SPEED * 0.75 : WALK_SPEED) : 0
+    // Talking with someone: step to a normal talking distance (back a
+    // step if you walked right up into them, in a little if you stopped
+    // a way off), still facing them.
+    if (!chatView.on) st.talkStuck = 0
+    // (Not if something's in the way: then where you are will do.)
+    const talkStep = !auto && !seat && rideLive.seat == null && !(ix || iy) && st.talkStuck < 0.5 ? talkSpot(f.x, f.y, st.talking) : null
+    st.talking = !!talkStep
+    if (talkStep) {
+      ix = talkStep.x
+      iy = talkStep.y
+    }
+    const target = ix || iy ? (talkStep ? WALK_SPEED * 0.3 * Math.min(1, talkStep.d / 0.25 + 0.3) : input.running() && !auto ? RUN_SPEED : auto ? WALK_SPEED * 0.75 : WALK_SPEED) : 0
     st.speed = damp(st.speed, target, 14, dt)
 
     if (ix || iy) {
-      // Turn smoothly toward the input direction.
+      // Turn smoothly toward the input direction (not when stepping to
+      // talk: you keep facing them).
       const want = Math.atan2(ix, iy)
       let diff = want - st.heading
       diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-      st.heading += diff * (1 - Math.exp(-18 * dt))
+      if (!talkStep) st.heading += diff * (1 - Math.exp(-18 * dt))
       const step = st.speed * dt
       // Move each axis on its own so the player slides along walls.
       tryMove(f.x + ix * step, f.y)
       tryMove(f.x, f.y + iy * step)
+    }
+
+    if (talkStep) st.talkStuck = Math.hypot(f.x - was.x, f.y - was.y) < 0.05 * dt ? st.talkStuck + dt : 0
+
+    // Your body, for everyone else to step round, and the people who
+    // don't put their own in (talking pairs, people in bars and shops).
+    if (!(rideView.on && rideView.amount > 0.3)) addBody('player', f.x, f.y, RADIUS, f.under ? (f.z ?? 0) : undefined, (f.x - was.x) / dt, (f.y - was.y) / dt)
+    for (const [k, list] of streetLive) {
+      if (k.startsWith('crowd:')) continue
+      for (const w of list()) if (Math.abs(w.x - f.x) < 40 && Math.abs(w.y - f.y) < 40) addBody(w.id, w.x, w.y, undefined, w.z)
     }
 
     // Talking to someone: turn to face them (the middle of their group).

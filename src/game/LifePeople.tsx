@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
-import { groundAt, type GameMap } from './map'
+import { groundAt, isBlocked, type GameMap } from './map'
+import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies } from './bodies'
 import { lifeLive, tokyoMinute, whereabouts, type Life, type LifePerson, type Whereabouts } from './life'
 import { Person, type PersonState } from './Talkers'
 import { streetPeople } from './traffic'
@@ -56,18 +57,24 @@ function Walker({
   const group = useRef<THREE.Group>(null)
   const smooth = useRef<{ x: number; y: number; facing: number } | null>(null)
   const at = useRef<Whereabouts | null>(null)
-  useFrame((_, dt) => {
+  // Stepping aside to pass people (bodies.ts), across the way they face.
+  const dodge = useRef(newDodge()).current
+  const r = BODY_R * (person.look.height ?? 1)
+  useFrame((state, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05)
     const g = group.current
     if (!g) return
+    tickBodies(state.clock.elapsedTime)
     // Stopped to talk to the player: stay put and face them.
     if (lifeLive.paused.has(person.id) && smooth.current) {
       const s = smooth.current
       const f = focus.current
-      let df = Math.atan2(f.x - s.x, f.y - s.y) - s.facing
+      let df = Math.atan2(f.x - g.position.x, f.y - g.position.z) - s.facing
       df = Math.atan2(Math.sin(df), Math.cos(df))
       s.facing += df * Math.min(1, dt * 6)
       g.rotation.y = s.facing
       g.visible = true
+      addBody(person.id, g.position.x, g.position.z, r)
       if (at.current) at.current = { ...at.current, walking: false }
       return
     }
@@ -76,6 +83,8 @@ function Walker({
     g.visible = !!w
     if (!w) {
       smooth.current = null
+      dodge.o = 0
+      lifeLive.drawn.delete(person.id)
       return
     }
     // Ease toward where they should be, so the 10 Hz updates don't step.
@@ -86,8 +95,23 @@ function Walker({
     let df = w.facing - s.facing
     df = Math.atan2(Math.sin(df), Math.cos(df))
     s.facing += df * Math.min(1, dt * 6)
-    g.position.set(s.x, groundAt(map, s.x, s.y), s.y)
+    // Walking near the player: step round people and poles; standing
+    // with their group: stay where they are.
+    const fx = Math.sin(s.facing)
+    const fy = Math.cos(s.facing)
+    const f = focus.current
+    const near = Math.abs(s.x - f.x) < STEER_RANGE && Math.abs(s.y - f.y) < STEER_RANGE
+    if (w.walking && near) {
+      const ox = s.x + fy * dodge.o
+      const oy = s.y - fx * dodge.o
+      steer(dodge, person.id, ox, oy, fx, fy, fy, -fx, 1.3, r, dt, (dx, dy) => !isBlocked(map, ox + dx, oy + dy) && !obstacleHit(ox + dx, oy + dy, r, false))
+    } else dodge.o *= Math.max(0, 1 - dt * 2)
+    const x = s.x + fy * dodge.o
+    const y = s.y - fx * dodge.o
+    g.position.set(x, groundAt(map, x, y), y)
     g.rotation.y = s.facing
+    if (near) addBody(person.id, x, y, r, undefined, w.walking ? fx * 1.3 * dodge.slow : 0, w.walking ? fy * 1.3 * dodge.slow : 0, w.walking)
+    lifeLive.drawn.set(person.id, { x, y })
   })
   const state = (): PersonState => {
     const w = at.current

@@ -75,10 +75,15 @@ browser. To start a storyline over, open the link in a **private window**.
 ## Storylines
 
 Each storyline is a few meetings ("beats") with one person. Walk up to them
-and talk (💬 over their head) while they're there. Beat 1 of each can be
-reached from a link; later beats depend on a meet-up made in the beat before
-it, and **meet-up windows use the real date**, so a link alone can't open
-them yet.
+and talk (💬 over their head) while they're there.
+
+Every beat has a link. The links use `beat=<storyline>:<beat>`, which jumps
+the storyline to that beat and puts the person there right away, whatever
+the time, weekday or meet-up the beat would normally wait for. Add
+`flags=a,b` to set what happened earlier (some beats open differently).
+Once that beat ends, the storyline carries on as normal and is saved in your
+browser. Without `beat=`, a beat only happens in its real time window, and
+later beats wait for the meet-up from the beat before (on the real date).
 
 ### Linh: the night-shift konbini clerk
 
@@ -88,8 +93,8 @@ English to help a beginner.
 
 | Beat | Where | When (Tokyo) | Link | What you do |
 |---|---|---|---|---|
-| 1. Break time | Outside the 7-Eleven (crossing, north) †, in her green striped uniform | 18:00–23:00, not Wednesdays | [go](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00) | Trade stories about learning Japanese. If you have a phone you swap LINE; if not, she tells you to get one (SoftBank shop across the crossing). Friendly ends set a study date. |
-| 2. Study date | At a table inside Starbucks Tokyo Midtown | from the next day, 14:00–17:00, for about two days | needs beat 1 first | Study together. Then the arc waits for beat 3 (not written yet). |
+| 1. Break time | Outside the 7-Eleven (crossing, north) †, in her green striped uniform | 18:00–23:00, not Wednesdays | [first meeting](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break) · [she remembers you](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break&flags=met) | Trade stories about learning Japanese. If you have a phone you swap LINE; if not, she tells you to get one (SoftBank shop across the crossing). Friendly ends set a study date. |
+| 2. Study date | At a table inside Starbucks Tokyo Midtown † | from the next day, 14:00–17:00, for about two days | [go](https://staging.nakanaka.app/?at=1121.5,685.8&time=15:00&life=15:00&beat=linh:study) | Walk in and find her at a table. Study together. Then the arc waits for beat 3 (not written yet). |
 
 ### Tako-san: the bartender at Ant 'n Bee
 
@@ -98,8 +103,8 @@ English, slow simple Japanese and big gestures.
 
 | Beat | Where | When (Tokyo) | Link | What you do |
 |---|---|---|---|---|
-| 1. First pint | Behind the bar at Ant 'n Bee | any time the bar's open (17:00–6:00) | [go](https://staging.nakanaka.app/?at=1118.6,1035.1,14.33&time=21:00&life=21:00) | Order with her help, learn 乾杯 and おすすめ. She mentions the new keg on Thursday, which sets the meet-up. |
-| 2. Keg night | Ant 'n Bee | the next Thursday, 17:00–2:00 | needs beat 1 first | Try the new keg. Then the arc waits for beat 3 (not written yet). |
+| 1. First pint | Behind the bar at Ant 'n Bee | any time the bar's open (17:00–6:00) | [first visit](https://staging.nakanaka.app/?at=1118.6,1035.1,14.33&time=21:00&life=21:00&beat=takosan:pint) · [she remembers you](https://staging.nakanaka.app/?at=1118.6,1035.1,14.33&time=21:00&life=21:00&beat=takosan:pint&flags=met) | Order with her help, learn 乾杯 and おすすめ. She mentions the new keg on Thursday, which sets the meet-up. |
+| 2. Keg night | Ant 'n Bee | the next Thursday, 17:00–2:00 | [go](https://staging.nakanaka.app/?at=1118.6,1035.1,14.33&day=thu&time=21:00&life=21:00&beat=takosan:keg) | Try the new keg. Then the arc waits for beat 3 (not written yet). |
 
 ### Mihail: the street tout outside Kamasutra
 
@@ -108,10 +113,10 @@ perfect tourist English, owes the club's owner money.
 
 | Beat | Where | When (Tokyo) | Link | What you do |
 |---|---|---|---|---|
-| 1. The pitch | On the street outside Kamasutra | 20:00–2:00 | [go](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00) | He pitches a ¥1,000 beer upstairs. He hands you a flyer either way. Follow him up, or walk off and he pitches you again on another (real) day. |
-| 2. Inside | Kamasutra, 4F: **Camila** waits by the elevator | while the club's open (20:00–5:00) | same link, then ride the elevator | Camila angles for lady drinks and champagne. Read the menu, splurge, or refuse. |
-| 3. The bill | The man in the black suit at the register by the elevator | right after beat 2 | same visit | A padded bill (¥28,000, or ¥86,000 with champagne). Pay (card charged, capped at ¥8,000), argue it line by line down to ¥3,500, or threaten the police (free, but he shoves you). |
-| 4. Back on the street | Outside Kamasutra | another night, at least 6 hours after the bill | needs beat 3 first | Mihail reacts to how you handled it, then opens up about his debt over a chu-hi. Then the arc waits (next beat not written yet). |
+| 1. The pitch | On the street outside Kamasutra | 20:00–2:00 | [first pitch](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:pitch) · [he's pitched you before](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:pitch&flags=met) | He pitches a ¥1,000 beer upstairs. He hands you a flyer either way. Follow him up, or walk off and he pitches you again on another (real) day. |
+| 2. Inside | Kamasutra, 4F: **Camila** waits by the elevator | while the club's open (20:00–5:00) | [go](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:inside&flags=met,followed), then ride the elevator | Camila angles for lady drinks and champagne. Read the menu, splurge, or refuse. |
+| 3. The bill | The man in the black suit at the register by the elevator | right after beat 2 | [the ¥28,000 bill](https://staging.nakanaka.app/?at=1354.2,1271.5&time=23:00&life=23:00&beat=tout:bill&flags=met,followed) · [the ¥86,000 champagne bill](https://staging.nakanaka.app/?at=1354.2,1271.5&time=23:00&life=23:00&beat=tout:bill&flags=met,followed,champagne), then ride the elevator | A padded bill (¥28,000, or ¥86,000 with champagne). Pay (card charged, capped at ¥8,000), argue it line by line down to ¥3,500, or threaten the police (free, but he shoves you). |
+| 4. Back on the street | Outside Kamasutra | another night, at least 6 hours after the bill | [you paid](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:street&flags=met,followed,paid) · [you argued it down](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:street&flags=met,followed,argued) · [you called the police](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00&beat=tout:street&flags=met,followed,police) | Mihail reacts to how you handled it, then opens up about his debt over a chu-hi. Then the arc waits (next beat not written yet). |
 
 ## Rides
 
@@ -132,6 +137,8 @@ Add these to any link (`&name=value`).
 | `yaw=deg` | Turns the camera (0 = north up). | `yaw=90` |
 | `dist=m` | Camera distance. | `dist=12` |
 | `time`, `life`, `day` | See [The clock](#the-clock-in-one-line). | `day=sat&time=01:00&life=01:00` |
+| `beat=story:beat` | Jumps a storyline to that beat; the person is there right away. Storylines: `linh` (break, study), `takosan` (pint, keg), `tout` (pitch, inside, bill, street). | `beat=tout:bill` |
+| `flags=a,b` | With `beat=`: what already happened in that storyline (e.g. `met`, `champagne`, `police`). | `beat=tout:street&flags=met,police` |
 | `weather=` | Forces weather: `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `rain`, `snow`, `storm` (or a WMO code). | `weather=rain` |
 | `month=1`…`12` | Season for the trees (cherry blossom in 4, autumn leaves in 11). | `month=4` |
 | `crowd=` | Crowd density multiplier. | `crowd=1.5` |
@@ -158,8 +165,10 @@ use them by hand.
 - **New walk-in:** add it to `data/places/walk-ins.json` with a tested
   `start`, then add a row above: who's there, hours, a link at a good time,
   what you do.
-- **New named person or storyline beat:** add the person, place, time window
-  and what you do. If the beat needs a meet-up from the beat before, say so.
+- **New named person or storyline beat:** add the person, place, time window,
+  what you do, and a `beat=<storyline>:<beat>` link (with `flags=` for each
+  way the beat can open). New storylines go in the `beat=` row of Test
+  settings too.
 - **New URL parameter:** add it to [Test settings](#test-settings).
 - To turn a latitude/longitude into map meters, use the projection in
   `scripts/build-map.mjs` (`proj`) with the area's `areas/<id>.json`, or read

@@ -38,12 +38,29 @@ interface StoryState {
 export const useStory = create<StoryState>(() => ({ arcs: {}, loaded: false }))
 const saved = store<ArcState>('story')
 
+// ?beat=tout:bill (arc:beat) jumps an arc to that beat, for testing: the
+// person is there right away, whatever the time, the weekday or the meet-up
+// the beat would wait for. &flags=champagne,met sets the arc's flags (some
+// beats open differently on them). Only the beat you jump to is forced;
+// once it ends the arc carries on as normal (and is saved as usual).
+export const FORCED_BEAT = (() => {
+  if (typeof location === 'undefined') return null
+  const q = new URLSearchParams(location.search)
+  const m = /^([a-z0-9-]+):([a-z0-9-]+)$/.exec(q.get('beat') ?? '')
+  const arc = m && ARCS.find((a) => a.id === m[1])
+  if (!m || !arc?.beats[m[2]]) return null
+  return { arc: arc.id, beat: m[2], flags: (q.get('flags') ?? '').split(',').filter(Boolean) }
+})()
+
 export const storyReady = (async () => {
+  let arcs: Record<string, ArcState> = {}
   try {
-    useStory.setState({ arcs: Object.fromEntries(await saved.all()), loaded: true })
+    arcs = Object.fromEntries(await saved.all())
   } catch {
-    useStory.setState({ loaded: true })
+    // Nothing saved (or no IndexedDB): start fresh.
   }
+  if (FORCED_BEAT) arcs = { ...arcs, [FORCED_BEAT.arc]: { beat: FORCED_BEAT.beat, flags: FORCED_BEAT.flags, done: [], updated: Date.now() } }
+  useStory.setState({ arcs, loaded: true })
 })()
 
 function save(id: string, s: ArcState) {
@@ -71,6 +88,8 @@ export function beatOf(arc: Arc): Beat | null {
 export function liveBeat(arc: Arc, now = Date.now()): Beat | null {
   const b = beatOf(arc)
   if (!b) return null
+  // Jumped to with ?beat=: there now, whatever the clock says.
+  if (FORCED_BEAT?.arc === arc.id && FORCED_BEAT.beat === b.id) return b
   const s = arcState(arc)
   // Played already today: come back another day.
   const last = s.done.at(-1)
