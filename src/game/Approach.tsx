@@ -1268,7 +1268,9 @@ function CompactTalkRow({
           aria-label={keyboard ? 'Hide the text box' : 'Type instead'}
           title={keyboard ? 'Hide the text box' : 'Type instead'}
           className={cn(
-            'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
+            // Same height as the button beside it: the wide talk button, or the text box.
+            'grid shrink-0 place-items-center rounded-full transition-colors',
+            typing ? 'size-10' : 'size-12',
             keyboard ? 'bg-white/85 text-sumi' : 'bg-white/8 text-white/70 hover:bg-white/20 hover:text-white',
           )}
         >
