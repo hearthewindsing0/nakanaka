@@ -1,3 +1,4 @@
+import { isAloft } from './game/walkins/ritz'
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
@@ -625,7 +626,10 @@ export default function App() {
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
-  const bg = under ? UNDERGROUND_BG : sky.background
+  // Up in the Ritz-Carlton's 45th-floor lounge: the city's out there
+  // (drawn below), under the real sky.
+  const aloft = !!inside && isAloft(inside, z)
+  const bg = under && !aloft ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
   const readable = riding || onTrain
@@ -739,10 +743,10 @@ export default function App() {
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         <color attach="background" args={[bg]} />
-        <fog attach="fog" args={[bg, under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
+        <fog attach="fog" args={[bg, aloft ? 520 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under} distance={distance} />
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} distance={distance} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
           {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
@@ -775,7 +779,7 @@ export default function App() {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
-        {phase !== 'create' && <PostFx night={under ? 0.4 : sky.night} />}
+        {phase !== 'create' && <PostFx night={under && !aloft ? 0.4 : sky.night} />}
       </Canvas>
       <RideFade />
 

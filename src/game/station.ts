@@ -2,7 +2,7 @@
 // platforms) joined by sloped ramps (stairs, escalators), and exit stairs
 // that start on the street. See scripts/stations.mjs for how they're built.
 import type { Flat } from './map'
-import type { Interior } from './interior'
+import type { Interior, Vista } from './interior'
 import type { Lift } from './elevator'
 
 export interface StationFloor {
@@ -379,6 +379,8 @@ export class Underground {
   cabinets: ReturnType<typeof gateBoxes> = []
   /** Elevators in walk-in places (elevator.ts). */
   lifts: Lift[] = []
+  /** Big windows to look out of (interior.ts). */
+  vistas: Vista[] = []
   readonly stations: Station[]
   readonly interiors: Interior[]
   /** Rows of ticket-gate lanes, with which side is inside the gates
@@ -419,6 +421,7 @@ export class Underground {
       this.ramps.push(...it.ramps)
       this.cabinets.push(...it.blocks)
       this.lifts.push(...(it.lifts ?? []))
+      this.vistas.push(...(it.vistas ?? []))
     }
   }
 
@@ -562,6 +565,12 @@ export class Underground {
       const l = inCar(c, x, y, z)
       if (l) return { space: c, ...l }
     }
+    return null
+  }
+
+  /** The big window you're standing at, if any: for the low camera. */
+  vistaAt(x: number, y: number, z: number) {
+    for (const v of this.vistas) if (Math.abs(v.z - z) < 0.5 && inPoly(v.p, x, y)) return v
     return null
   }
 

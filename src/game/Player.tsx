@@ -342,11 +342,17 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     // along the car, kept inside it.
     const car = f.under && rideLive.on && rideLive.space && rideLive.train ? rideLive.space : null
     const plat = onPlat ?? (car ? { station: rideLive.train!.station, frame: { i: rideLive.train!.track, ux: car.dx, uy: car.dy } } : null)
-    const key = plat ? `${plat.station.id}:${plat.frame.i}` : seat ? `seat:${seat.x},${seat.y}` : null
+    // At a big window (the sky lounge): eye level too, looking out.
+    const vista = !plat && !seat && f.under && ug ? ug.vistaAt(f.x, f.y, f.z ?? 0) : null
+    const key = plat ? `${plat.station.id}:${plat.frame.i}` : seat ? `seat:${seat.x},${seat.y}` : vista ? `vista:${vista.ox.toFixed(2)},${vista.oy.toFixed(2)}` : null
     if (key !== onPlatform.current) {
       onPlatform.current = key
+      if (vista) {
+        const want = Math.atan2(-vista.ox, -vista.oy)
+        view.target = view.yaw + Math.atan2(Math.sin(want - view.yaw), Math.cos(want - view.yaw))
+      }
       // In a seat: the camera at eye level behind you, toward the board.
-      if (seat) {
+      else if (seat) {
         const want = seat.heading + Math.PI
         view.target = view.yaw + Math.atan2(Math.sin(want - view.yaw), Math.cos(want - view.yaw))
       } else if (plat) {
@@ -356,7 +362,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
         view.target = Math.abs(turns[0] - view.yaw) < Math.abs(turns[1] - view.yaw) ? turns[0] : turns[1]
       }
     }
-    const eye = !!plat || !!seat
+    const eye = !!plat || !!seat || !!vista
     platformView.on = eye
     platformView.amount = placed.current ? damp(platformView.amount, eye ? 1 : 0, 4, dt) : eye ? 1 : 0
     const k = platformView.amount
@@ -411,7 +417,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
           break
         }
       }
-    } else if ((plat || seat) && ug) {
+    } else if ((plat || seat || vista) && ug) {
       for (let d = 1.5; d <= back0; d += 0.5) {
         if (!ug.inHall(f.x + Math.sin(view.yaw) * d, f.y + Math.cos(view.yaw) * d, f.z ?? 0)) {
           back0 = Math.max(1.5, d - 0.6)
