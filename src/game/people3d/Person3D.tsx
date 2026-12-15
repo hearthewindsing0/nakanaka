@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { HEIGHT_SCALE, tuneBones, type Avatar } from '../avatar'
 import { STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
+import { makeHeld, stepSmoke, type Hold } from './hold'
 import { EXPRESSIONS, MOUTH_KEYS, VISEMES, type Clip, type Expression, type FaceKey } from './expressions'
 
 // A modeled person: one rigged body from public/characters/base.glb with
@@ -73,6 +74,9 @@ export interface PersonProps {
    *  and then playing with her hair, reaching out to touch your arm, or
    *  laughing. Laid over whatever clip plays, like `sit`. */
   flirt?: boolean
+  /** Something in the right hand (hold.ts): a cigar, smoking it now and
+   *  then, or a drink to sip. Not while dancing. */
+  hold?: Hold
 }
 
 export interface Dance {
@@ -392,6 +396,9 @@ function vowelsOf(kana: string): FaceKey[] {
 /** Top-level parts in the model (Blender object names). */
 const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
 
+/** Props in hand are drawn bigger than life, like the chibi hands. */
+const PROP_SCALE = 1.7
+const holdV = { hp: new THREE.Vector3(), fp: new THREE.Vector3(), s: new THREE.Vector3(), tip: new THREE.Vector3() }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 /** The model's side-to-side axis (it faces +z), and a chair's seat height. */
 const SIDE = new THREE.Vector3(1, 0, 0)
@@ -414,7 +421,7 @@ const SEAT_H = 0.47
 /** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
 const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry, flirt = false }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -543,6 +550,16 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
   // Each flirt starts at her own point in the loop.
   const flirtSeed = useMemo(() => Math.random() * 14, [])
+  // The cigar or drink, and when they lift it.
+  const held = useMemo(() => (hold ? makeHeld(hold) : null), [hold])
+  const sipSeed = useMemo(() => Math.random() * 20, [])
+  const sipW = useRef(0)
+  useEffect(() => {
+    if (!held) return
+    root.add(held.group)
+    root.add(held.smoke)
+    return () => held.dispose()
+  }, [held, root])
 
   const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
   useFrame(({ clock }, dtRaw) => {
@@ -600,7 +617,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     // the clip's pose back first (or the bends pile up).
     const seat = seated.current
     for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
-    const bending = sit || flirt || !!dance
+    const bending = sit || flirt || !!dance || !!held
     if (!bending) seat.bent.clear()
     let inv: THREE.Quaternion | null = null
     // Turn a bone by `angle` about an axis of the model's own (SIDE bends
@@ -738,6 +755,42 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         turn(bone('RightArm'), -0.9 - 0.15 * pump)
         turn(bone('RightForeArm'), -0.5)
         turn(bone('Head'), 0.12 * pump)
+      }
+    }
+    // Holding a cigar or a drink: forearm up, hand by the chest; now and
+    // then a puff or a sip, the hand to the mouth (not mid-sentence).
+    const holding = !!held && !dance && !flirt && speed <= 0.15
+    if (held) held.group.visible = held.smoke.visible = holding
+    if (holding && held) {
+      const P = 10 + (sipSeed % 6)
+      const u = (t + sipSeed) % P
+      const ease = (x: number) => x * x * (3 - 2 * x)
+      const lift = u < 0.7 ? ease(u / 0.7) : u < 2.2 ? 1 : u < 2.9 ? 1 - ease((u - 2.2) / 0.7) : 0
+      sipW.current = damp(sipW.current, talking ? 0 : lift, 14, dt)
+      const w = sipW.current
+      const bone = (n: string) => boneMap.get(n)
+      turn(bone('RightArm'), -0.35 - 0.55 * w)
+      turn(bone('RightArm'), 0.12 + 0.3 * w, FWD)
+      turn(bone('RightForeArm'), -1.35 - 0.85 * w)
+      if (held.tip === null) turn(bone('Head'), -0.18 * w)
+      // Into the palm, upright whatever the hand's doing.
+      root.updateMatrixWorld(true)
+      const hand = bone('RightHand')
+      const fore = bone('RightForeArm')
+      if (hand && fore) {
+        const v = holdV
+        const hp = hand.getWorldPosition(v.hp)
+        const dir = fore.getWorldPosition(v.fp).sub(hp).negate().normalize()
+        const s = root.getWorldScale(v.s).x
+        hp.addScaledVector(dir, 0.045 * PERSON_SCALE)
+        held.group.position.copy(root.worldToLocal(hp))
+        held.group.scale.setScalar((PROP_SCALE * PERSON_SCALE) / s)
+        held.group.quaternion.identity()
+        if (held.tip) {
+          held.group.updateMatrixWorld(true)
+          held.tip.getWorldPosition(v.tip)
+          stepSmoke(held, root.worldToLocal(v.tip), 1 / s, dt, t)
+        }
       }
     }
     root.position.y = 0.79 * (legs - 1) * k - seat.drop

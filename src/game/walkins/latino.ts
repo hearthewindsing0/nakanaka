@@ -19,6 +19,7 @@ import type { Interior, InteriorPlace } from '../interior'
 import data from './latino.json'
 import { castFrom, findHost, frontOf, layoutOf, tokyoTime, uniform, type Box, type Plan, type Rect, type Seat, type Spot } from './kit'
 import type { Figure } from '../interiors/people'
+import type { Hold } from '../people3d/hold'
 
 export const LATINO = data
 
@@ -145,6 +146,9 @@ export function latinoTime(date: Date): LatinoTime {
 /** Whether the band is on (the music's playing) at this time. */
 export const latinoOpen = (now: Date) => latinoTime(now) !== 'closed'
 
+/** A drink between songs: mojitos, beer, a Cuba libre on the rocks. */
+const latinoHold = (h: number): Hold => (h < 0.45 ? 'cocktail' : h < 0.8 ? 'beer' : 'rocks')
+
 /** The bar staff, the door, the DJ; at the lesson a teacher before lines of
  *  students doing the basic step; later couples dancing all over the floor
  *  and waiting on the bench, a crowd at both bars. */
@@ -169,7 +173,7 @@ export function latinoCast(it: Interior, now: Date): Figure[] {
   plan.seats
     .filter((s) => s.where === 'bar1')
     .forEach((s, i) => {
-      if (rnd(i + 3) < upShare) spots.push({ key: `bar1-${i}`, at: s.at, to: s.to, role: 'latinoGuest', female: i % 2 === 1, sit: true, lift: 0.3, group: `u${Math.floor(i / 2)}` })
+      if (rnd(i + 3) < upShare) spots.push({ key: `bar1-${i}`, at: s.at, to: s.to, role: 'latinoGuest', female: i % 2 === 1, sit: true, lift: 0.3, group: `u${Math.floor(i / 2)}`, hold: latinoHold(rnd(i + 7)) })
     })
   const W = dance.a1 - dance.a0
   const H = dance.b1 - dance.b0
@@ -205,10 +209,10 @@ export function latinoCast(it: Interior, now: Date): Figure[] {
   plan.seats
     .filter((s) => s.where === 'bench')
     .forEach((s, i) => {
-      if (rnd(i + 51) < benchShare) spots.push({ key: `bench-${i}`, at: s.at, to: s.to, y, role: 'latinoGuest', female: rnd(i + 61) < 0.55, sit: true, group: s.g })
+      if (rnd(i + 51) < benchShare) spots.push({ key: `bench-${i}`, at: s.at, to: s.to, y, role: 'latinoGuest', female: rnd(i + 61) < 0.55, sit: true, group: s.g, hold: latinoHold(rnd(i + 67)) })
     })
   if (when !== 'happy')
     for (let k = 0, b = bar2.b0 + 0.4; b < bar2.b1 - 0.2; b += 0.9, k++)
-      if (rnd(k + 81) < (when === 'peak' ? 0.85 : 0.5)) spots.push({ key: `bar2-${k}`, at: [bar2.a - 0.65, b], to: [bar2.a, b], y, role: 'latinoGuest', female: k % 2 === 0, group: `d${Math.floor(k / 2)}` })
+      if (rnd(k + 81) < (when === 'peak' ? 0.85 : 0.5)) spots.push({ key: `bar2-${k}`, at: [bar2.a - 0.65, b], to: [bar2.a, b], y, role: 'latinoGuest', female: k % 2 === 0, group: `d${Math.floor(k / 2)}`, hold: latinoHold(rnd(k + 87)) })
   return castFrom(it, spots)
 }
