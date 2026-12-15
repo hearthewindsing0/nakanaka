@@ -144,7 +144,7 @@ export function Karuta({ game, rivalName, say, english, onDone }: { game: Game; 
           )
         })}
       </div>
-      <p className="rounded-full bg-black/45 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm">Listen, then slap the card the sentence is about before {rivalName} does (click, tap, or its number).</p>
+      <p className="max-w-[80%] rounded-full bg-black/45 px-3 py-0.5 text-center text-[0.8em] text-white/85 backdrop-blur-sm">Listen, then slap the card before {rivalName} does</p>
     </div>
   )
 }

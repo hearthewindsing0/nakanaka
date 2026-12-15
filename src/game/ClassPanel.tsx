@@ -53,6 +53,10 @@ function whoSays(c: SchoolClass, who: string): Who {
   return { key: who, label: s.family ? `${s.family}さん` : s.name.split('・')[0], person: voiceOf(s, who) }
 }
 
+/** A choice list over the classroom: on a dark pane, since the room is
+ *  bright and white. */
+const LIST = 'pointer-events-auto w-[min(32rem,100%)] rounded-xl bg-black/50 p-1 backdrop-blur-sm'
+
 /** How long a line stays up when nobody can be heard saying it. */
 const readMs = (text: string) => Math.min(9000, 1600 + text.length * 140)
 
@@ -267,7 +271,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
       </div>
       {chapters.length > 1 && (
         <div className="flex max-w-full flex-wrap items-center justify-center gap-1 text-[0.72em]">
-          <span className="text-white/60 [text-shadow:0_1px_2px_#000]">Chapters</span>
+          <span className="hidden text-white/60 [text-shadow:0_1px_2px_#000] sm:inline">Chapters</span>
           {chapters.map((c, k) => {
             const here = phase !== 'resume' && phase !== 'end' && chapterStart(lesson, i) === c.i
             const past = phase === 'end' || (phase !== 'resume' && c.i < chapterStart(lesson, i))
@@ -324,7 +328,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
           autoFocus
           numbered
           subtle
-          className="pointer-events-auto w-[min(32rem,100%)]"
+          className={LIST}
           items={[
             { label: `Pick up where you left off ▸`, hint: resumeCh ? `${resumeCh.ja} · ${resumeCh.en}` : undefined, onSelect: () => go(holds(lesson.steps[resumeAt]?.if) ? resumeAt : after(resumeAt)) },
             { label: 'Start from the beginning', hint: lesson.title, onSelect: () => go(0) },
@@ -332,7 +336,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
         />
       )}
       {phase === 'ask' && step?.ask && (
-        <ChoiceList key={`ask:${lesson.id}:${i}`} autoFocus numbered subtle className="pointer-events-auto w-[min(32rem,100%)]" items={step.ask.map((c) => ({ label: <span lang="ja">{withName(c.ja, you.name, you.nameEn)}</span>, hint: english ? withName(c.en, you.name, you.nameEn) : undefined }))} onChoose={answer} />
+        <ChoiceList key={`ask:${lesson.id}:${i}`} autoFocus numbered subtle className={LIST} items={step.ask.map((c) => ({ label: <span lang="ja">{withName(c.ja, you.name, you.nameEn)}</span>, hint: english ? withName(c.en, you.name, you.nameEn) : undefined }))} onChoose={answer} />
       )}
       {phase === 'speak' && step?.speak && <SpeakCard key={`speak:${lesson.id}:${i}`} line={step.speak} also={step.speak.also} name={you.name} nameEn={you.nameEn} dict={dict} furigana={furigana} english={english} onWord={onWord} onDone={answered} />}
       {phase === 'game' && step?.game && <Karuta key={`game:${lesson.id}:${i}`} game={step.game} rivalName={whoSays(cls, step.game.rival).label} say={sayAs} english={english} onDone={next} />}
@@ -368,7 +372,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
           autoFocus
           numbered
           subtle
-          className="pointer-events-auto w-[min(32rem,100%)]"
+          className={LIST}
           items={[
             { label: '✋ はい！ Raise your hand', hint: 'Ask the teacher anything about today’s lesson (a live chat)', onSelect: raiseHand },
             { label: <span lang="ja">大丈夫です。</span>, hint: 'No questions: go on', onSelect: noQuestions },
@@ -381,7 +385,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
           autoFocus
           numbered
           subtle
-          className="pointer-events-auto w-[min(32rem,100%)]"
+          className={LIST}
           items={[
             ...openHomework().map((h) => ({ label: `📓 Homework: ${h.en}`, hint: 'Out in the city. The teacher will ask next class.', onSelect: () => {} })),
             {
