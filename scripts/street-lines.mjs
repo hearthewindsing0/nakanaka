@@ -21,6 +21,7 @@ import { ANNOUNCER, allAnnouncements } from '../src/game/hibiya.ts'
 import { momentLines } from '../src/game/ride-moments.ts'
 import { lessonLines } from '../src/game/lessons/index.ts'
 import { taxiLines } from '../src/game/taxi/lines.ts'
+import { rentLines } from '../src/game/walkins/rent.ts'
 import { AREA } from './area.mjs'
 import { VOICES } from './voices.mjs'
 
@@ -46,6 +47,8 @@ export async function streetLines({ english = false } = {}) {
   for (const [voice, text] of lessonLines()) add(voice, text)
   // The taxi drivers (and the car navigation), each in their own voice.
   for (const [voice, text] of taxiLines()) add(voice, text)
+  // The letting agent at Residia, showing the flat and signing you up.
+  for (const [voice, text] of rentLines()) add(voice, text)
   const people = `public/life/${AREA.id}/people.json`
   if (existsSync(people)) {
     for (const p of JSON.parse(await readFile(people, 'utf8')).people) {

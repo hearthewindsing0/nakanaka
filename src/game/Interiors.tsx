@@ -18,6 +18,7 @@ import { HardRockRoom } from './interiors/HardRockRoom'
 import { cafeTime } from './interiors/hardrock'
 import { walkIn } from './walkins/places'
 import { WalkInRoom } from './walkins/Scenes'
+import { useHome } from '../state/home'
 import { pubTime } from './interiors/brewdog'
 import { WanRoom } from './interiors/WanRoom'
 import { shopTime as petShopTime } from './interiors/wan'
@@ -637,11 +638,13 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
   const w = walkIn(it.id)
-  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'freys' ? pizzaTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : it.id === 'frijoles' ? `${frijolesOpen(now)}${frijolesRush(now)}` : ''
+  // Residia's agent goes up to the flat when a viewing starts.
+  const home = useHome((s) => (it.id === 'residia' ? `${s.viewing}${!!s.rented}` : ''))
+  const bucket = w ? w.bucket(now) + home : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'freys' ? pizzaTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : it.id === 'frijoles' ? `${frijolesOpen(now)}${frijolesRush(now)}` : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
   // Feria's floors are drawn one at a time; so are the people on them.
-  const show = useMemo(() => (it.id === 'feria' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
+  const show = useMemo(() => (it.id === 'feria' || it.id === 'residia' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} show={show} />
 }
 
@@ -702,7 +705,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <CutWalls><WalkInRoom it={it} /></CutWalls>
+                <CutWalls><WalkInRoom it={it} focus={focus} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>

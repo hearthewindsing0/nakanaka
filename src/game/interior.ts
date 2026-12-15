@@ -69,6 +69,23 @@ export interface InteriorLayout {
   signs: StationSign[]
   /** Elevators (elevator.ts). */
   lifts?: Lift[]
+  /** Locked doors (an autolock, a flat's front door): asked as you walk
+   *  through, like a ticket gate (see station.ts lanes). */
+  locks?: InteriorLock[]
+}
+
+/** A locked door: a lane across the doorway, like a row of ticket gates.
+ *  (ax, ay) runs along the doorway; `paid` is the inside: +1 or -1 along
+ *  (-ay, ax). Its id goes to Underground.onGate as the 'station'. */
+export interface InteriorLock {
+  id: string
+  x: number
+  y: number
+  ax: number
+  ay: number
+  w: number
+  z: number
+  paid: number
 }
 
 /** What the HUD says about a place. */
