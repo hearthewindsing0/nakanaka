@@ -536,6 +536,8 @@ export interface SayHow {
  * ahead of time), else their VOICEVOX clip, else the browser's own voice.
  */
 export async function speak(text: string, p: LifePerson | null, onEnd?: () => void, how: SayHow = {}) {
+  // Stage directions in （…） are read, not said.
+  text = text.replace(/（[^）]*）/g, ' ').trim()
   voiceLog?.(`speak "${text.slice(0, 12)}" ${p ? voiceFor(p) : 'no voice'}`)
   hush()
   const mine = ++turn

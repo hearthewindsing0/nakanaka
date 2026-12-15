@@ -28,7 +28,7 @@ import { toRomaji } from './romaji'
 import { usePrefs } from '../state/prefs'
 import { useBag } from '../state/bag'
 import { styleOf } from './speech-style'
-import { ARCS, arcOf, finishBeat, liveBeat, storyBrief, storyCtx } from './story/engine'
+import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
 
 // Walking up to someone: a "Join the conversation" prompt (Space, or tap
 // it), then they greet you and you talk back. Say it out loud (hold Space, or
@@ -210,9 +210,9 @@ export function startChat(near: Approachable | null) {
   const turn = Math.floor(Math.random() * 3)
   // Someone who knows you says so.
   // Someone in a story, at their beat: the beat's talk instead.
-  const arc = arcOf(near.person.id)
-  const beat = arc && liveBeat(arc)
-  if (arc && beat) {
+  const found = arcFor(near.person.id)
+  if (found) {
+    const { arc, beat } = found
     const node = typeof beat.start === 'string' ? beat.start : beat.start(storyCtx(arc))
     const say = beat.nodes[node].say
     setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line: say, turn, log: [{ who: 'npc', ja: say.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, story: { arc: arc.id, beat: beat.id, node, tone: 0 } })

@@ -1,20 +1,34 @@
 import { create } from 'zustand'
 import { store } from '../store'
 import { addText, setPlan, usePhone } from '../../state/phone'
-import { useBag } from '../../state/bag'
+import { give, useBag } from '../../state/bag'
+import { payAtShop } from '../card'
 import { bondOf, meet } from '../bonds'
 import { tokyoMinute } from '../life'
 import type { Arc, ArcState, Beat, Outcome, StoryCtx } from './types'
 import type { StoryBrief } from '../npc-prompt'
 import { LINH_ARC } from './linh'
 import { TAKO_ARC } from './takosan'
+import { TOUT_ARC } from './tout'
 
 // The story engine: which beat of each arc you're on, whether that person
 // is where the beat happens right now, and what an ending changes. Kept in
 // IndexedDB (store.ts) like the bonds and the phone.
 
-export const ARCS: Arc[] = [LINH_ARC, TAKO_ARC]
+export const ARCS: Arc[] = [LINH_ARC, TAKO_ARC, TOUT_ARC]
 export const arcOf = (person: string) => ARCS.find((a) => a.person === person)
+
+/** Who a beat is played with. */
+export const beatWho = (arc: Arc, beat: Beat) => beat.who ?? arc.person
+
+/** The arc with a beat to play with this person right now, and the beat. */
+export function arcFor(person: string, now = Date.now()): { arc: Arc; beat: Beat } | null {
+  for (const arc of ARCS) {
+    const beat = liveBeat(arc, now)
+    if (beat && beatWho(arc, beat) === person) return { arc, beat }
+  }
+  return null
+}
 
 interface StoryState {
   arcs: Record<string, ArcState>
@@ -92,7 +106,9 @@ export function finishBeat(arc: Arc, beat: Beat, key: string, tone: number, who:
   const s = arcState(arc)
   const phone = !!useBag.getState().items.phone
   const contact = !!o.contact && phone
-  meet(arc.person, { warmth: tone + (o.warmth ?? 0), facts: o.fact ? [o.fact] : [], who, contact })
+  meet(beatWho(arc, beat), { warmth: tone + (o.warmth ?? 0), facts: o.fact ? [o.fact] : [], who, contact })
+  if (o.give) give(o.give)
+  if (o.pay?.length) void payAtShop(o.pay)
   const next: ArcState = {
     beat: o.next ?? s.beat,
     flags: [...new Set([...s.flags, ...(o.flags ?? [])])],
