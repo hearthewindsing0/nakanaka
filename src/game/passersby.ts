@@ -1614,6 +1614,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
         topics: staff.topics,
         knows: staff.knows,
         lines: who?.lines ?? staff.bank,
+        at: 'work' as const,
         ...(who?.slow ? { slow: true } : {}),
       },
     }
@@ -1623,7 +1624,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       age: who?.age ?? p.age,
       // Textbook Japanese: no dialect, slang or pet endings.
       style: { ...p.style!, register: 'polite', dialect: 'standard', slang: 0, endings: [], fillers: ['えーと'], self: '私', swears: false, toward: undefined },
-      approach: { ...a, openness: 'chatty', register: 'polite', english: 'conversational', foreigners: 'welcoming', topics: ['learning Japanese', 'the JLPT', 'life in Tokyo', 'home'], knows: ['the school', 'the teachers', 'cheap places to eat near Roppongi-itchome'], lines: STUDENT },
+      approach: { ...a, openness: 'chatty', register: 'polite', english: 'conversational', foreigners: 'welcoming', topics: ['learning Japanese', 'the JLPT', 'life in Tokyo', 'home'], knows: ['the school', 'the teachers', 'cheap places to eat near Roppongi-itchome'], lines: STUDENT, at: 'guest' },
     }
   const g = GUEST[role]!
   const recs = GUEST_RECOMMEND[g.about]
@@ -1633,12 +1634,12 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       ...p,
       age: 20 + (seed % 15),
       occupation: `${p.occupation}, ${g.where}`,
-      approach: { ...a, openness: 'chatty', lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite } },
+      approach: { ...a, openness: 'chatty', lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite }, at: 'guest' },
     }
   return {
     ...p,
     occupation: `${p.occupation}, ${job ?? g.where}`,
-    approach: { ...a, openness: a.openness === 'busy' && role !== 'rider' ? 'polite-brief' : a.openness, lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite } },
+    approach: { ...a, openness: a.openness === 'busy' && role !== 'rider' ? 'polite-brief' : a.openness, lines: { ...a.lines, recommend: a.register === 'casual' ? recs.casual : recs.polite }, at: 'guest' },
   }
 }
 
