@@ -1569,7 +1569,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
 /** Someone in a place you can walk into, or at the station: staff, who use
  *  shop keigo and know the place, or a customer, who keeps their own
  *  manner but talks about where they are. */
-export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }, job?: string): LifePerson {
+export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean }, job?: string): LifePerson {
   let p = passerby(id, seed, look, female)
   if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation, ...(who.voice ? { voice: who.voice } : {}) }
   const a = p.approach!
@@ -1586,9 +1586,11 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'pizzaiolo' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
+        openness: who?.chatty || role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'pizzaiolo' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' || role === 'rockStaff' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
+        // Someone with their own English (Claire at Frijoles grew up in the US).
+        ...(who?.english ? { english: who.english, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
         knows: staff.knows,
         lines: staff.bank,

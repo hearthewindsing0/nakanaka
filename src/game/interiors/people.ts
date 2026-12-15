@@ -24,7 +24,7 @@ export interface Figure {
   /** Their job, where it isn't the role's usual one. */
   job?: string
   /** Who they are, where it's set (the language school's students). */
-  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
   /** How much higher the seat is than a chair's (a high stool), in m. */
