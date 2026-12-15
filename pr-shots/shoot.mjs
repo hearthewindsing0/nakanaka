@@ -1,4 +1,4 @@
-// One-off: Agave + El Café Latino screenshots (pr-shots workflow), round 2. Removed before review. (v2)
+// One-off: Agave + El Café Latino screenshots (pr-shots workflow), round 3: cigars and drinks. Removed before review.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
 const SET = process.argv[2] ?? 'desktop'
@@ -58,42 +58,30 @@ say('agave door', JSON.stringify(door))
 if (door) {
   const f = frame(door)
   if (!phone) {
-    await go(`&at=${f.out(1.5, -2.5)}&time=22:00&day=fri&dist=11&yaw=${f.yaw(0.3, -1)}`, 45000)
-    await shot('agave-front-night-v2', 'agave')
-    await go(`&at=${f.inn(0, 7, -3)}&time=22:00&day=fri&dist=12&yaw=${f.yaw(0, -1)}`, 50000)
-    await shot('agave-inside-friday-10pm-v2', 'agave')
-    await go(`&at=${f.inn(2.2, 11, -3)}&time=22:00&day=fri&dist=8&yaw=${f.yaw(-1, -0.3)}`, 45000)
-    await shot('agave-bar-and-bottles-v2', 'agave')
-    await go(`&at=${f.inn(-2, 12, -3)}&time=19:00&day=tue&dist=9&yaw=${f.yaw(1, -0.5)}`, 45000)
-    await shot('agave-lounge-early-v2', 'agave')
+    await go(`&at=${f.inn(1.6, 9.5, -3)}&time=22:00&day=fri&dist=4&yaw=${f.yaw(-1, -0.6)}`, 50000)
+    await shot('agave-counter-cigars-and-tequila', 'agave')
+    await sleep(4000)
+    await shot('agave-counter-a-few-seconds-later', 'agave')
+    await go(`&at=${f.inn(-1.5, 12.5, -3)}&time=22:00&day=fri&dist=4.5&yaw=${f.yaw(1, -0.5)}`, 45000)
+    await shot('agave-lounge-close', 'agave')
+    await sleep(5000)
+    await shot('agave-lounge-a-few-seconds-later', 'agave')
   } else {
-    await go(`&at=${f.inn(0, 8, -3)}&time=22:00&day=fri&dist=12&yaw=${f.yaw(0, -1)}`, 50000)
-    await shot('phone-agave-inside-v2', 'agave')
+    await go(`&at=${f.inn(1.6, 9.5, -3)}&time=22:00&day=fri&dist=5&yaw=${f.yaw(-1, -0.6)}`, 50000)
+    await shot('phone-agave-counter', 'agave')
   }
 }
 
 // --- El Café Latino ----------------------------------------------------
-await go(`&at=1292.5,1169.5&time=20:00&day=wed&dist=16`, 60000)
-door = await doorOf('latino')
-say('latino door', JSON.stringify(door))
-if (door) {
-  const f = frame(door)
-  const room = door.room ?? { a0: -3.5, a1: 3.5, depth: 9 }
-  say('latino room', JSON.stringify(room))
-  if (!phone) {
-    await go(`&at=${f.out(-1.0, -2.5)}&time=21:30&day=sat&dist=11&yaw=${f.yaw(-0.3, -1)}`, 45000)
-    await shot('latino-front-night-v2', 'latino')
-    await go(`&at=${f.inn(0.5, 3)}&time=21:30&day=sat&dist=10&yaw=${f.yaw(0, -1)}`, 45000)
-    await shot('latino-bar-upstairs-v2', 'latino')
-    await go(`&at=${f.inn(1.5, 7, -3.4)}&time=20:00&day=wed&dist=12&yaw=${f.yaw(0, -1)}`, 50000)
-    await shot('latino-lesson-wednesday-8pm-v2', 'latino')
-    await go(`&at=${f.inn(1.5, 6.5, -3.4)}&time=23:30&day=sat&dist=12&yaw=${f.yaw(0.2, -1)}`, 50000)
-    await shot('latino-dance-floor-saturday-1130pm-v2', 'latino')
-    await go(`&at=${f.inn(2.5, 8, -3.4)}&time=23:30&day=sat&dist=6&yaw=${f.yaw(-1, -0.4)}`, 45000)
-    await shot('latino-couples-close-up-v2', 'latino')
-  } else {
-    await go(`&at=${f.inn(1.5, 6.5, -3.4)}&time=23:30&day=sat&dist=12&yaw=${f.yaw(0.2, -1)}`, 50000)
-    await shot('phone-latino-dance-floor-v2', 'latino')
+if (!phone) {
+  await go(`&at=1292.5,1169.5&time=23:30&day=sat&dist=16`, 60000)
+  door = await doorOf('latino')
+  if (door) {
+    const f = frame(door)
+    await go(`&at=${f.inn(1.0, 7.5, -3.4)}&time=23:30&day=sat&dist=5&yaw=${f.yaw(-1, -0.5)}`, 50000)
+    await shot('latino-downstairs-bar-drinks', 'latino')
+    await go(`&at=${f.inn(0.5, 3)}&time=21:30&day=sat&dist=5&yaw=${f.yaw(0, -1)}`, 45000)
+    await shot('latino-upstairs-bar-drinks', 'latino')
   }
 }
 await browser.close()
