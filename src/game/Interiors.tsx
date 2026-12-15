@@ -637,8 +637,9 @@ function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<
   const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'freys' ? pizzaTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
-  // Feria's floors are drawn one at a time; so are the people on them.
-  const show = useMemo(() => (it.id === 'feria' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
+  // Feria's floors (and El Café Latino's) are drawn one at a time; so are
+  // the people on them.
+  const show = useMemo(() => (it.id === 'feria' || it.id === 'latino' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
   return <RoomPeople src={`room:${it.id}`} figures={cast} focus={focus} show={show} />
 }
 
@@ -699,7 +700,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <CutWalls><WalkInRoom it={it} /></CutWalls>
+                <CutWalls><WalkInRoom it={it} focus={focus} now={now} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
