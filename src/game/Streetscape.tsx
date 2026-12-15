@@ -498,8 +498,21 @@ export function Streetscape({ tile, clip, height, cell, night }: { tile: MapTile
   // cross at the gaps, at the crossings and junctions, like everyone else.
   useEffect(() => {
     const segs: number[] = []
+    // Only the part on this tile: that's the part it draws (a neighbor's
+    // roads can leave a run unbroken where this tile has a gap).
+    const on = (x: number, y: number) => x >= tile.x0 && x < tile.x1 && y >= tile.y0 && y < tile.y1
     const add = (runs: Flat[], half: number) => {
-      for (const run of runs) for (let i = 0; i + 3 < run.length; i += 2) segs.push(run[i], run[i + 1], run[i + 2], run[i + 3], half)
+      for (const run of runs)
+        for (let i = 0; i + 3 < run.length; i += 2) {
+          const n = Math.max(1, Math.ceil(Math.hypot(run[i + 2] - run[i], run[i + 3] - run[i + 1])))
+          for (let k = 0; k < n; k++) {
+            const ax = run[i] + ((run[i + 2] - run[i]) * k) / n
+            const ay = run[i + 1] + ((run[i + 3] - run[i + 1]) * k) / n
+            const bx = run[i] + ((run[i + 2] - run[i]) * (k + 1)) / n
+            const by = run[i + 1] + ((run[i + 3] - run[i + 1]) * (k + 1)) / n
+            if (on((ax + bx) / 2, (ay + by) / 2)) segs.push(ax, ay, bx, by, half)
+          }
+        }
     }
     add(bits.rails, 0.06)
     add(bits.hedges, 0.48)

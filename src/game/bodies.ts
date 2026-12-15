@@ -413,3 +413,6 @@ export function overlaps(x: number, y: number, rad: number) {
   })
   return { pairs, people, list }
 }
+
+/** For testing (dev hook): each set of fixed obstacles, and its size. */
+export const obstacleSets = () => [...sets].map(([k, s]) => `${k}: ${s.circles.length / 3} round, ${s.segs.length / 5} long`)
