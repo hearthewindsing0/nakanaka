@@ -29,13 +29,14 @@ export const DEPTH = 3.0
 export const ROOM_H = 3.2
 
 /** The DM Building (DMビル) by the shrine, on the north side of
- *  Roppongi-dori. Roppongi map meters. */
+ *  Roppongi-dori (its front faces +y on the map, the road). Roppongi map
+ *  meters. */
 const WHERE = { poi: /^DMビル$/, pin: { roppongi: [776.0, 922.0] as [number, number] }, r: 10 }
 
 export function agaveFront(map: GameMap | null, tiles: MapTile[]) {
   if (!map) return null
   const host = findHost(map, tiles, WHERE)
-  return host ? frontOf(map, host, { id: 'agave', mainStreet: true, at: 0.35, maxHalf: 5, maxDepth: 16, minLen: 5 }) : null
+  return host ? frontOf(map, host, { id: 'agave', facing: [0, 1], at: 0.5, maxHalf: 5, maxDepth: 16, minLen: 5 }) : null
 }
 
 export const agaveDoor = (map: GameMap | null, tiles: MapTile[]) => agaveFront(map, tiles)?.door ?? null

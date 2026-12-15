@@ -726,9 +726,9 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         turn(bone('Hips'), 0.16 * side * step, FWD)
         turn(bone('Spine'), -0.12 * side * step, FWD)
         for (const [s, k] of [['Left', 1], ['Right', -1]] as const) {
-          turn(bone(`${s}Arm`), -0.55 - 0.1 * step)
-          turn(bone(`${s}Arm`), k * 0.3, FWD)
-          turn(bone(`${s}ForeArm`), -1.3)
+          turn(bone(`${s}Arm`), -0.3 - 0.1 * step)
+          turn(bone(`${s}Arm`), -k * 0.15, FWD)
+          turn(bone(`${s}ForeArm`), -0.9)
         }
       } else {
         // The DJ: a hand holding the headphones to one ear, the other on

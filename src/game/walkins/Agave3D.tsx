@@ -447,10 +447,10 @@ export function AgaveRoom({ it }: { it: Interior }) {
         )
       })}
       {/* The portrait on the lounge wall; the red neon ring at the back. */}
-      <mesh position={[room.a0 + 0.04, y + 1.75, (room.b0 + D) / 2]} rotation-y={Math.PI / 2} material={mats.portrait}>
+      <mesh position={[room.a0 + 0.13, y + 1.75, (room.b0 + D) / 2]} rotation-y={Math.PI / 2} material={mats.portrait}>
         <planeGeometry args={[0.9, 1.12]} />
       </mesh>
-      <mesh position={[room.a0 + 2.2, y + 2.1, D - 0.06]} material={mats.neon}>
+      <mesh position={[room.a0 + 2.2, y + 2.1, D - 0.16]} material={mats.neon}>
         <torusGeometry args={[0.32, 0.03, 8, 40]} />
       </mesh>
       {/* Little lamps over the bar. */}

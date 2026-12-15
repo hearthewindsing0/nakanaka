@@ -241,7 +241,7 @@ function parquetTex() {
 
 /** Party lights: a string of colored bulbs from (a0, b0) to (a1, b1). */
 function Bulbs({ a0, b0, a1, b1, y, mats }: { a0: number; b0: number; a1: number; b1: number; y: number; mats: THREE.Material[] }) {
-  const n = Math.max(2, Math.round(Math.hypot(a1 - a0, b1 - b0) / 0.45))
+  const n = Math.max(2, Math.round(Math.hypot(a1 - a0, b1 - b0) / 0.7))
   return (
     <group>
       {Array.from({ length: n }, (_, i) => {
@@ -478,7 +478,9 @@ export function LatinoRoom({ it, focus, now }: { it: Interior; focus?: React.Ref
         // Things downstairs go with the lower floor's visibility.
         return by < -1 ? <LowerOnly key={i} lower={lower}>{node}</LowerOnly> : <UpperOnly key={i} upper={upper}>{node}</UpperOnly>
       })}
-      <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => (s.y ?? 0) === 0) }} data={LATINO.signs} h={1.9} colors={['#1b1420', '#ffffff', '#ff5c8a']} />
+      <UpperOnly upper={upper}>
+        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => (s.y ?? 0) === 0) }} data={LATINO.signs} h={1.9} colors={['#1b1420', '#ffffff', '#ff5c8a']} />
+      </UpperOnly>
       <LowerOnly lower={lower}>
         <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => (s.y ?? 0) < 0) }} data={LATINO.signs} h={2.0} colors={['#1b1420', '#ffffff', '#3ef0ff']} />
       </LowerOnly>
