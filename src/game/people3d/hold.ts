@@ -39,7 +39,7 @@ export function makeHeld(hold: Hold): Held {
     const c = new THREE.Group()
     c.rotation.set(-Math.PI / 2 + 0.25, 0, 0.5)
     group.add(c)
-    const leaf = new THREE.MeshLambertMaterial({ color: '#6b4423' })
+    const leaf = new THREE.MeshLambertMaterial({ color: '#4f3019' })
     mesh(new THREE.CylinderGeometry(0.012, 0.011, 0.15, 10), leaf, [0, 0.03, 0], c)
     mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.014, 10), new THREE.MeshLambertMaterial({ color: '#c8a03a' }), [0, -0.02, 0], c)
     const ember = mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.008, 10), new THREE.MeshBasicMaterial({ color: '#ff6a1a' }), [0, 0.108, 0], c)
@@ -85,7 +85,7 @@ export function makeHeld(hold: Hold): Held {
     const geo = new THREE.SphereGeometry(1, 8, 6)
     geos.push(geo)
     for (let i = 0; i < SMOKE; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: '#d8d8d8', transparent: true, opacity: 0, depthWrite: false })
+      const mat = new THREE.MeshBasicMaterial({ color: '#eeeeee', transparent: true, opacity: 0, depthWrite: false })
       mats.push(mat)
       const m = new THREE.Mesh(geo, mat)
       m.visible = false
@@ -126,10 +126,10 @@ export function stepSmoke(h: Held, at: THREE.Vector3, up: number, dt: number, t:
       continue
     }
     m.visible = true
-    const r = (0.012 + 0.05 * a) * up
+    const r = (0.01 + 0.035 * a) * up
     m.scale.setScalar(r)
-    tmp.set(Math.sin(t * 0.9 + p.drift) * 0.05 * a * up, 0.45 * a * up, Math.cos(t * 0.7 + p.drift) * 0.04 * a * up)
+    tmp.set(Math.sin(t * 0.9 + p.drift) * 0.05 * a * up, 0.35 * a * up, Math.cos(t * 0.7 + p.drift) * 0.04 * a * up)
     m.position.copy(p.from).add(tmp)
-    ;(m.material as THREE.MeshBasicMaterial).opacity = 0.32 * Math.sin(Math.PI * Math.min(1, a * 1.15)) * (1 - a)
+    ;(m.material as THREE.MeshBasicMaterial).opacity = 0.26 * Math.sin(Math.PI * Math.min(1, a * 1.15)) * (1 - a)
   }
 }

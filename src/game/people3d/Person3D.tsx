@@ -396,6 +396,8 @@ function vowelsOf(kana: string): FaceKey[] {
 /** Top-level parts in the model (Blender object names). */
 const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
 
+/** Props in hand are drawn bigger than life, like the chibi hands. */
+const PROP_SCALE = 1.7
 const holdV = { hp: new THREE.Vector3(), fp: new THREE.Vector3(), s: new THREE.Vector3(), tip: new THREE.Vector3() }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 /** The model's side-to-side axis (it faces +z), and a chair's seat height. */
@@ -782,7 +784,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         const s = root.getWorldScale(v.s).x
         hp.addScaledVector(dir, 0.045 * PERSON_SCALE)
         held.group.position.copy(root.worldToLocal(hp))
-        held.group.scale.setScalar(PERSON_SCALE / s)
+        held.group.scale.setScalar((PROP_SCALE * PERSON_SCALE) / s)
         held.group.quaternion.identity()
         if (held.tip) {
           held.group.updateMatrixWorld(true)
