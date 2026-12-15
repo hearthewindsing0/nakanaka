@@ -5,6 +5,7 @@ import { drape, ribbonsGeometry, type HeightFn } from './geometry'
 import { tileGroundAt, type Flat, type MapTile } from './map'
 import { offsetLine } from './traffic'
 import { toyLift } from './Toy'
+import { removeObstacles, setObstacles } from './bodies'
 
 // The things that make a Tokyo street read as Tokyo, built from the road
 // network alone so every area gets them:
@@ -493,6 +494,19 @@ function tactileMaterial() {
 
 export function Streetscape({ tile, clip, height, cell, night }: { tile: MapTile; clip: THREE.Plane[]; height: HeightFn; cell: number; night: number }) {
   const bits = useMemo(() => streetBits(tile), [tile])
+  // The guard pipes and planters can't be walked through (bodies.ts):
+  // cross at the gaps, at the crossings and junctions, like everyone else.
+  useEffect(() => {
+    const segs: number[] = []
+    const add = (runs: Flat[], half: number) => {
+      for (const run of runs) for (let i = 0; i + 3 < run.length; i += 2) segs.push(run[i], run[i + 1], run[i + 2], run[i + 3], half)
+    }
+    add(bits.rails, 0.06)
+    add(bits.hedges, 0.48)
+    const k = `rails:${tile.col}:${tile.row}`
+    setObstacles(k, [], segs)
+    return () => removeObstacles(k)
+  }, [bits, tile])
   return (
     <group>
       <Markings tile={tile} bits={bits} clip={clip} height={height} cell={cell} />
