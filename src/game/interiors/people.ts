@@ -5,6 +5,7 @@ import type { Avatar } from '../avatar'
 import type { Hold } from '../people3d/hold'
 import type { Interior } from '../interior'
 import type { Bank, Role } from '../passersby'
+import type { Spanish } from '../npc-prompt'
 import { inPoly } from '../station'
 
 /** Someone in a place, in map meters. */
@@ -25,7 +26,7 @@ export interface Figure {
   /** Their job, where it isn't the role's usual one. */
   job?: string
   /** Who they are, where it's set (the language school's students). */
-  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean; lines?: Bank }
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; spanish?: Spanish; chatty?: boolean; lines?: Bank }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
   /** Busy (a class in session): no walking up to them for a chat. */

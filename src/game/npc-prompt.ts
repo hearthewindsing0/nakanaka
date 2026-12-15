@@ -29,6 +29,8 @@ export interface NpcProfile {
     avoids: string
     english?: English
     foreigners?: Foreigners
+    /** They speak Spanish too (life.ts Approach.spanish). */
+    spanish?: Spanish
     /** Where the player meets them (life.ts Approach.at). */
     at?: 'work' | 'guest' | 'ride'
   }
@@ -184,6 +186,21 @@ export function bondText(bond: BondBrief | undefined, player?: string) {
   return lines.filter(Boolean).join(' ')
 }
 
+/** How well someone speaks Spanish: their first language, or learned
+ *  well (years in Latin America or Spain, or every night at the bar). */
+export type Spanish = 'native' | 'fluent'
+export const SPANISH: readonly Spanish[] = ['native', 'fluent']
+
+/** Spanish speakers (the staff at Agave and El Café Latino): a word of it
+ *  now and then, and all Spanish for a player who speaks it. */
+export function spanishText(s: Spanish) {
+  return [
+    s === 'native' ? 'Spanish is your first language; you speak Japanese well after years in Tokyo, with the odd Spanish word slipping in.' : 'You also speak good Spanish, learned over years in Latin America and with the Latin crowd here.',
+    'At work you speak Japanese, with a Spanish word now and then where it is natural (hola, gracias, ¡salud!, ¡vamos!, ¿qué tal?).',
+    'If the player speaks Spanish, or asks if you do, light up and answer in Spanish: then "ja" is exactly what you say aloud in Spanish, "romaji" and "easy_romaji" are that Spanish as written, "easy" a simpler Spanish line, and "en" its English. Their Spanish reaches you through speech recognition listening for Japanese, English and Spanish, so guess what they meant. Every so often offer them the Japanese for what they just said (in "suggest", with its romaji and English) and switch back to Japanese if they do.',
+  ].join(' ')
+}
+
 /** What they do when the player uses English or asks for help in it. */
 export function englishText(e: English, f: Foreigners, level = 0) {
   const intro = `Your English: ${ENGLISH_TEXT[e]}. With foreigners you are ${FOREIGNERS_TEXT[f]}.`
@@ -241,6 +258,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
     storyText(story),
     story ? '' : tipsText(tips, newcomer),
     englishText(a?.english ?? 'little', a?.foreigners ?? 'neutral', bond?.level),
+    a?.spanish ? spanishText(a.spanish) : '',
     `Their words reach you through speech recognition, so they may be garbled or missing particles: guess the likely meaning, and if you really can't tell, ask them to say it again the way a real person would.`,
     `When they don't know how to say something they may switch to English, and the speech recognition (listening for Japanese) can turn English into odd katakana or nonsense Japanese: work out what they meant, which may be English, and react as you really would with your English. When they used English, the tip gives the natural Japanese way to say it, and "suggest" is that Japanese for them to try.`,
     simple

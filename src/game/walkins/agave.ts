@@ -167,7 +167,19 @@ export function agaveCast(it: Interior, now: Date): Figure[] {
   }
   const lane = (bar.front + bar.back) / 2 + 0.1
   spots.push({ key: 'bartender-1', at: [lane, bar.b0 + 1.6], to: [bar.front, bar.b0 + 1.6], y, role: 'agaveStaff', female: false, look: black })
-  spots.push({ key: 'bartender-2', at: [lane, bar.b1 - 1.8], to: [bar.front, bar.b1 - 1.8], y, role: 'agaveStaff', female: when !== 'early', look: black, job: 'a bartender at Agave in Roppongi who looks after the humidor and loves talking cigars as much as tequila' })
+  // The second bartender grew up in Jalisco, where tequila comes from.
+  const mx = when !== 'early'
+  spots.push({
+    key: 'bartender-2',
+    at: [lane, bar.b1 - 1.8],
+    to: [bar.front, bar.b1 - 1.8],
+    y,
+    role: 'agaveStaff',
+    female: mx,
+    look: black,
+    who: mx ? { name: 'マリアナ', nameEn: 'Mariana', age: 34, occupation: 'bartender at Agave', spanish: 'native', english: 'conversational' } : { name: 'ハビエル', nameEn: 'Javier', age: 41, occupation: 'bartender at Agave', spanish: 'native', english: 'conversational' },
+    job: `${mx ? 'Mariana (マリアナ)' : 'Javier (ハビエル)'}, a bartender at Agave in Roppongi who looks after the humidor and loves talking cigars as much as tequila. You grew up in Guadalajara, Jalisco, where tequila comes from, and came to Tokyo about ten years ago; you speak warm, good Japanese with a little accent, and Spanish is your own language`,
+  })
   const share = when === 'early' ? 0.3 : when === 'evening' ? 0.75 : 0.55
   // At the counter: alone or in twos.
   plan.seats

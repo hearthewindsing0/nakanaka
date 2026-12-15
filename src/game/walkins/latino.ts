@@ -162,10 +162,10 @@ export function latinoCast(it: Interior, now: Date): Figure[] {
   const tee = uniform('#111114', '#111114')
   const spots: Spot[] = []
   const lane1 = (bar1.b + D - 0.5) / 2 + 0.1
-  spots.push({ key: 'bartender-1', at: [(bar1.a0 + bar1.a1) / 2 + 0.3, lane1], to: [(bar1.a0 + bar1.a1) / 2 + 0.3, bar1.b - 1], role: 'latinoStaff', female: false, look: tee, ...(when === 'closed' ? { job: 'the bartender at El Café Latino, the salsa bar in Roppongi, setting up before opening at 6 pm' } : {}) })
+  spots.push({ key: 'bartender-1', at: [(bar1.a0 + bar1.a1) / 2 + 0.3, lane1], to: [(bar1.a0 + bar1.a1) / 2 + 0.3, bar1.b - 1], role: 'latinoStaff', female: false, look: tee, who: { name: 'ディエゴ', nameEn: 'Diego', age: 31, occupation: 'bartender at El Café Latino', spanish: 'native', english: 'conversational' }, job: `Diego (ディエゴ), the bartender at El Café Latino, the salsa bar in Roppongi${when === 'closed' ? ', setting up before opening at 6 pm' : ''}. You are from Lima, Peru, have lived in Tokyo for eight years and speak easy, cheerful Japanese; Spanish is your own language and you love a chance to use it` })
   if (when === 'closed') return castFrom(it, spots)
   spots.push({ key: 'door', at: [room.a1 - 0.45, 1.4], to: [0, 1.4], role: 'latinoStaff', female: true, look: tee, job: 'on the door at El Café Latino in Roppongi, taking the ¥1,500 entry (one drink included, ¥2,000 with the lesson) and handing out drink tickets, and happy to tell people what is on tonight' })
-  spots.push({ key: 'dj', at: [dj.a, CD - 0.55], to: [dj.a, dance.b0], y, role: 'latinoStaff', female: false, dance: 3, look: uniform('#2a1f3a', '#16161a'), job: 'the DJ at El Café Latino in Roppongi, playing salsa, bachata and merengue for the dancers from the booth at the back of the basement floor' })
+  spots.push({ key: 'dj', at: [dj.a, CD - 0.55], to: [dj.a, dance.b0], y, role: 'latinoStaff', female: false, dance: 3, look: uniform('#2a1f3a', '#16161a'), who: { name: 'ルイス', nameEn: 'Luis', age: 38, occupation: 'DJ at El Café Latino', spanish: 'native', english: 'little' }, job: 'Luis (ルイス), the DJ at El Café Latino in Roppongi, playing salsa, bachata and merengue for the dancers from the booth at the back of the basement floor. You are from Caracas, Venezuela, married a Japanese woman and have lived in Tokyo for fifteen years; your Japanese is fluent but casual, and you shout over the music' })
   if (when !== 'happy') spots.push({ key: 'bartender-2', at: [bar2.a + 0.6, (bar2.b0 + bar2.b1) / 2], to: [bar2.a - 1, (bar2.b0 + bar2.b1) / 2], y, role: 'latinoStaff', female: true, look: tee })
   const rnd = (i: number) => Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5) % 1
   // Upstairs at the bar.
@@ -180,7 +180,7 @@ export function latinoCast(it: Interior, now: Date): Figure[] {
   const ma = (dance.a0 + dance.a1) / 2
   if (when === 'lesson') {
     // The teacher at the front by the DJ, facing two lines of students.
-    spots.push({ key: 'teacher', at: [ma, dance.b1 - 0.3], to: [ma, dance.b0], y, role: 'latinoStaff', female: true, dance: 6, look: uniform('#c2185b', '#141414'), job: 'the salsa teacher at El Café Latino in Roppongi, leading the beginners’ lesson on the basement dance floor: the basic step (quick, quick, slow), the cross-body lead and a right turn, counting “one, two, three… five, six, seven” in Spanish, English and Japanese. You came to Japan from Colombia years ago and teach in friendly Japanese mixed with a little English and Spanish' })
+    spots.push({ key: 'teacher', at: [ma, dance.b1 - 0.3], to: [ma, dance.b0], y, role: 'latinoStaff', female: true, dance: 6, look: uniform('#c2185b', '#141414'), who: { name: 'ダニエラ', nameEn: 'Daniela', age: 36, occupation: 'salsa teacher at El Café Latino', spanish: 'native', english: 'conversational' }, job: 'Daniela (ダニエラ), the salsa teacher at El Café Latino in Roppongi, leading the beginners’ lesson on the basement dance floor: the basic step (quick, quick, slow), the cross-body lead and a right turn, counting “one, two, three… five, six, seven” in Spanish, English and Japanese. You came to Japan from Colombia years ago and teach in friendly Japanese mixed with a little English and Spanish' })
     let n = 0
     for (let row = 0; row < 2; row++)
       for (let a = dance.a0 + 0.6; a < dance.a1 - 0.5; a += 1.1) {

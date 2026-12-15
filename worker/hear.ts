@@ -54,7 +54,7 @@ const extOf = (type: string) => (type.includes('mp4') || type.includes('aac') ||
  * reply endpoint, which takes the recording with the reply request
  * (worker/npc-reply.ts) so hearing and answering are one trip for the game.
  */
-export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type: string): Promise<{ text: string } | { error: string; status: number }> {
+export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type: string, also: string[] = ['en']): Promise<{ text: string } | { error: string; status: number }> {
   if (!env.ELEVENLABS_API_KEY) return { error: 'off', status: 503 }
   if (!/^(audio|video)\//.test(type)) return { error: 'not audio', status: 415 }
   if (!body.byteLength) return { error: 'empty', status: 400 }
@@ -76,7 +76,7 @@ export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type
   form.append('file', new Blob([body], { type }), `turn.${extOf(type)}`)
   form.append('language_code', 'ja')
   // Repeated once per language (a JSON list isn't accepted).
-  form.append('secondary_language_codes', 'en')
+  for (const l of also) form.append('secondary_language_codes', l)
   form.append('tag_audio_events', 'false')
   form.append('diarize', 'false')
   try {
