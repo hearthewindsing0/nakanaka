@@ -13,10 +13,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { crowdAttributes, crowdGeometry, crowdMaterial, packColor, randomLook, type Look } from './character'
 import { cameraNudge } from './input'
-import { HIBIYA, HIBIYA_COLOUR, ROPPONGI, terminus } from './hibiya'
+import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, ROPPONGI, isOpen, leg, metersBetween, passedBetween, terminus } from './hibiya'
+import { arrival, arrived } from './travel'
+import { sitDown } from './ride-seat'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { hashId, passerby, roomPerson } from './passersby'
-import { changeTrains, rideActions, useCarFolk, boardTrain, passengersAt, rideAt, rideLive, rushOf, seatsOf, SEAT_ACROSS, standingOf, useRide, fullness, type Passenger, type RideTrain } from './ride'
+import { trackFor, changeTrains, rideActions, useCarFolk, boardTrain, passengersAt, rideAt, rideLive, rushOf, seatsOf, SEAT_ACROSS, standingOf, useRide, fullness, type Passenger, type RideTrain } from './ride'
 import { AISLE, carLocal, carPoint, inCar, platformFrames, type CarSpace, type Underground } from './station'
 import { nameBoardTexture, FONT, type TrainClock } from './Stations'
 import { Person, lookFor, FEMALE } from './Talkers'
@@ -27,6 +29,10 @@ const DAY = 86400
 const JST = 9 * 3600
 /** Game-clock ms for a Tokyo day and second. */
 const msOf = (day: number, sec: number) => (day * DAY + sec - JST) * 1000
+
+/** Riding in from Naka-meguro after loading Roppongi: when the train set
+ *  off (game ms), till it has pulled in. */
+let comingIn: { t0: number; seat?: number } | null = null
 
 /** How far past the platform's end the train really drives before the
  *  tunnel takes over (its back clear of the platform). */
@@ -153,6 +159,63 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
       })
     return () => {
       rideActions.back = () => {}
+    }
+  }, [hib, clock, focus])
+
+  // Back from Naka-meguro on the Hibiya Line: you're on the train, sitting
+  // down, a little under a minute out of Roppongi. It pulls in for real at
+  // the platform for Kita-senju (the end of the line while the rest is
+  // closed), and you step off.
+  useEffect(() => {
+    if (!hib) return
+    if (arrival()?.how === 'hibiya') {
+      arrived()
+      const l = leg(metersBetween(NAKAMEGURO, ROPPONGI))
+      comingIn = { t0: Date.now() + clock.offset - Math.max(0, l.seconds - 60) * 1000 }
+    }
+    // (Again when the station's rebuilt as the walk-in places load: the
+    // same train, as far along as it's got.)
+    if (!comingIn) return
+    const f = focus.current
+    const track = trackFor(hib.station, 1)
+    if (!f || track < 0) return
+    const ms = Date.now() + clock.offset
+    const l = leg(metersBetween(NAKAMEGURO, ROPPONGI))
+    const t0 = comingIn.t0
+    if (ms > t0 + l.seconds * 1000 - 4000) return void (comingIn = null)
+    const base = boardTrain(hib.station, track, ms, ms, 0, hib.home(track))
+    const tr: RideTrain = {
+      ...base,
+      id: `${base.id}:from-nakameguro`,
+      dir: 1,
+      segs: [{ kind: 'run', from: NAKAMEGURO, to: ROPPONGI, leg: l, t0, t1: t0 + l.seconds * 1000 }],
+      car: Math.floor(base.cars / 2),
+    }
+    const space = spaceOf(tr, 0, 0)
+    // Rebuilt: the same seat as before.
+    const wasSeat = comingIn.seat ?? null
+    rideLive.train = tr
+    rideLive.on = true
+    rideLive.away = true
+    rideLive.space = space
+    // Sitting down, on the side away from the platform.
+    const seats = seatsOf(tr, tr.car)
+    const mine = wasSeat ?? Math.max(0, seats.findIndex((q) => !q.priority && q.side !== tr.homeSide))
+    const was = { x: f.x, y: f.y }
+    const [cx, cy] = carPoint(space, -tr.half + tr.car * tr.carLen + tr.carLen / 2, 0)
+    f.x = cx
+    f.y = cy
+    f.z = space.z
+    f.under = true
+    rideLive.seat = null
+    if (seats.length) sitDown(f, mine)
+    comingIn.seat = mine
+    cameraNudge.x += f.x - was.x
+    cameraNudge.y += f.y - was.y
+    prevS.current = { id: tr.id, s: 0 }
+    if (wasSeat == null) {
+      useRide.setState({ fade: 1 })
+      window.setTimeout(() => useRide.setState({ fade: 0 }), 900)
     }
   }, [hib, clock, focus])
 
@@ -998,12 +1061,19 @@ function Outside() {
     let at = -1
     let x = 0
     if (now.seg.kind === 'dwell') at = now.at
-    else if (now.togo < 260 && now.seg.to !== ROPPONGI) {
-      at = now.seg.to
-      x = now.togo
-    } else if (now.s < 260 && now.seg.from !== ROPPONGI) {
-      at = now.seg.from
-      x = -now.s
+    else {
+      // The stations along this run: the one it left, the closed ones it
+      // runs straight through, and the one it stops at. The nearest within
+      // reach is drawn (not Roppongi's: that one is real).
+      const run = now.seg
+      const near = [run.from, ...passedBetween(run.from, run.to), run.to]
+        .map((i) => ({ i, x: metersBetween(run.from, i) - now.s }))
+        .filter((c) => c.i !== ROPPONGI && Math.abs(c.x) < 260)
+        .sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[0]
+      if (near) {
+        at = near.i
+        x = near.x
+      }
     }
     const side = at >= 0 ? (HIBIYA[at].doors === 'L' ? -1 : 1) : 0
     if (at !== (stop?.at ?? -1) || (stop && stop.dir !== tr.dir)) setStop(at >= 0 ? { at, side, dir: tr.dir } : null)
@@ -1063,7 +1133,7 @@ function Outside() {
           </group>
         ))}
       </group>
-      <group ref={station}>{stop && <FarPlatform at={stop.at} side={stop.side} dir={stop.dir} />}</group>
+      <group ref={station}>{stop && <FarPlatform key={stop.at} at={stop.at} side={stop.side} dir={stop.dir} />}</group>
     </group>
   )
 }
@@ -1075,6 +1145,10 @@ function FarPlatform({ at, side, dir }: { at: number; side: number; dir: 1 | -1 
   const tr = rideLive.train!
   const half = tr.half
   const here = HIBIYA[at]
+  // Closed for maintenance: nobody waiting, barriers and work lights.
+  const closed = !isOpen(at)
+  const notice = useMemo(() => (closed ? closedTexture() : null), [closed])
+  useEffect(() => () => notice?.dispose(), [notice])
   const next = HIBIYA[at + dir] ?? null
   const prev = HIBIYA[at - dir] ?? null
   const board = useMemo(() => {
@@ -1091,12 +1165,17 @@ function FarPlatform({ at, side, dir }: { at: number; side: number; dir: 1 | -1 
       edge: new THREE.MeshLambertMaterial({ color: '#f2c230' }),
       tile: new THREE.MeshLambertMaterial({ color: '#e9e6de' }),
       band: new THREE.MeshLambertMaterial({ color: HIBIYA_COLOUR }),
-      ceiling: new THREE.MeshLambertMaterial({ color: '#f5f4ef', emissive: '#ffffff', emissiveIntensity: 0.25 }),
+      ceiling: new THREE.MeshLambertMaterial({ color: '#f5f4ef', emissive: '#ffffff', emissiveIntensity: closed ? 0.05 : 0.25 }),
+      stripe: new THREE.MeshLambertMaterial({ color: '#f2c230', emissive: '#3a2a00' }),
+      black: new THREE.MeshLambertMaterial({ color: '#1d1d1d' }),
+      sheet: new THREE.MeshLambertMaterial({ color: '#cfd3d6' }),
+      work: new THREE.MeshBasicMaterial({ color: '#ffd9a0' }),
+      notice: new THREE.MeshBasicMaterial({ map: notice ?? undefined }),
       light: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
       screen: new THREE.MeshLambertMaterial({ color: '#cfd6de', transparent: true, opacity: 0.85 }),
       board: new THREE.MeshBasicMaterial({ map: board }),
     }),
-    [board],
+    [board, closed, notice],
   )
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats])
   const s = side
@@ -1121,7 +1200,7 @@ function FarPlatform({ at, side, dir }: { at: number; side: number; dir: 1 | -1 
     const mtx: THREE.Matrix4[] = []
     const looks: Look[] = []
     for (const d of tr.doors) {
-      if (r() < 0.45) continue
+      if (closed || r() < 0.45) continue
       const n = 1 + Math.floor(r() * 3)
       for (let k = 0; k < n; k++) {
         const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s > 0 ? Math.PI : 0)
@@ -1130,7 +1209,7 @@ function FarPlatform({ at, side, dir }: { at: number; side: number; dir: 1 | -1 
       }
     }
     return { mtx, looks }
-  }, [at, tr, s])
+  }, [at, tr, s, closed])
   const crowd = useMemo(() => {
     const g = crowdGeometry(0.5)
     const a = crowdAttributes(Math.max(1, folk.looks.length))
@@ -1191,8 +1270,83 @@ function FarPlatform({ at, side, dir }: { at: number; side: number; dir: 1 | -1 
         </mesh>
       ))}
       {folk.looks.length > 0 && <instancedMesh ref={folkMesh} args={[crowd.g, crowd.m, folk.looks.length]} frustumCulled={false} />}
+      {closed && (
+        <group>
+          {/* Work sheeting over the back wall, a line of striped barriers
+              behind the platform doors, work lamps, and the notice. */}
+          <mesh material={mats.sheet} position={[0, 1.6, z1 - s * 0.2]}>
+            <boxGeometry args={[2 * half, 3.2, 0.05]} />
+          </mesh>
+          {Array.from({ length: Math.floor(half / 2.5) * 2 }, (_, i) => {
+            const bx = -half + 1.25 + i * 2.5
+            return (
+              <group key={i} position={[bx, 0, s * 3.1]}>
+                <mesh material={i % 2 ? mats.stripe : mats.black} position={[0, 0.85, 0]}>
+                  <boxGeometry args={[2.2, 0.18, 0.06]} />
+                </mesh>
+                <mesh material={i % 2 ? mats.black : mats.stripe} position={[0, 0.5, 0]}>
+                  <boxGeometry args={[2.2, 0.14, 0.06]} />
+                </mesh>
+                <mesh material={mats.black} position={[-1.05, 0.5, 0]}>
+                  <boxGeometry args={[0.08, 1, 0.3]} />
+                </mesh>
+              </group>
+            )
+          })}
+          {Array.from({ length: Math.floor(half / 12) * 2 }, (_, i) => (
+            <mesh key={i} material={mats.work} position={[-half + 12 + i * 12, 2.6, z1 - s * 0.35]}>
+              <boxGeometry args={[0.5, 0.3, 0.1]} />
+            </mesh>
+          ))}
+          {[-0.3, 0.32].map((k) => (
+            <mesh key={k} material={mats.notice} position={[half * k, 1.55, s * 3.2]} rotation-y={s > 0 ? Math.PI : 0}>
+              <planeGeometry args={[2.6, 1.3]} />
+            </mesh>
+          ))}
+        </group>
+      )}
     </group>
   )
+}
+
+/** The notice at a closed station: 工事のため閉鎖中. */
+function closedTexture() {
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 256
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fdfdf8'
+  g.fillRect(0, 0, 512, 256)
+  // Yellow and black edge.
+  for (let i = -2; i < 40; i++) {
+    g.fillStyle = i % 2 ? '#f2c230' : '#1d1d1d'
+    g.beginPath()
+    g.moveTo(i * 28, 0)
+    g.lineTo(i * 28 + 28, 0)
+    g.lineTo(i * 28 + 8, 22)
+    g.lineTo(i * 28 - 20, 22)
+    g.fill()
+    g.beginPath()
+    g.moveTo(i * 28, 234)
+    g.lineTo(i * 28 + 28, 234)
+    g.lineTo(i * 28 + 8, 256)
+    g.lineTo(i * 28 - 20, 256)
+    g.fill()
+  }
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillStyle = '#c8102e'
+  g.font = `900 64px ${FONT}`
+  g.fillText('工事中', 256, 78)
+  g.fillStyle = '#1d1d1d'
+  g.font = `700 30px ${FONT}`
+  g.fillText('この駅は工事のため閉鎖中です', 256, 140)
+  g.font = `600 22px ${FONT}`
+  g.fillText('Closed for maintenance', 256, 186)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  return t
 }
 
 export { FEMALE, lookFor }

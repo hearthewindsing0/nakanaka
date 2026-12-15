@@ -5,7 +5,8 @@
 // the buttons to sit, stand and ride back to Roppongi.
 import { useEffect, useRef, useState } from 'react'
 import { ChoiceList, Subtitle, cn } from '../ui'
-import { DOORS_CLOSING, HIBIYA, MANNERS, ROPPONGI, terminus, type Announcement } from './hibiya'
+import { DOORS_CLOSING, HIBIYA, MANNERS, NAKAMEGURO, ROPPONGI, terminus, type Announcement } from './hibiya'
+import { leaveAtNakameguro } from './travel'
 import { announceChime, doorChime, hushRide, playClip, rideRumble, rideVolume, sayLine } from './ride-sound'
 import { elderMoment, getOffMoment, maternityMoment, phoneMoment, whereMoment, whichWayMoment, type Moment, type MomentChoice, type MomentLine } from './ride-moments'
 import { ANNOUNCER } from './hibiya'
@@ -369,7 +370,10 @@ export function useRideDirector({ focus, talk, muted, chatting, offset }: { focu
         legs++
       }
       // The end of the line: everyone off; you take the next one back.
-      if (now.seg.kind === 'dwell' && now.at === terminus(tr.dir) && now.t > 9) rideActions.back()
+      // At Naka-meguro that's where you were going: off, and out.
+      if (now.seg.kind === 'dwell' && now.at === terminus(tr.dir) && now.at === NAKAMEGURO) {
+        if (now.t > 30 && useRide.getState().fade === 0) leaveAtNakameguro((v) => useRide.setState({ fade: v }))
+      } else if (now.seg.kind === 'dwell' && now.at === terminus(tr.dir) && now.t > 9) rideActions.back()
       if (live.current.chatting) return
       maybeMoment()
       if (!convOn && !momentOn && now.seg.kind === 'run' && now.t > 6 && now.t < 8 && legs >= 1) void startConversation()
@@ -514,6 +518,12 @@ export function RideHud({
             <span lang="ja">座る</span>
             <span className="text-[0.8em] text-paper-dim">Sit down</span>
             {!coarse && <span className="rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">J</span>}
+          </button>
+        )}
+        {away && atStation && ui.at === NAKAMEGURO && (
+          <button type="button" className={chip} onClick={() => leaveAtNakameguro((v) => useRide.setState({ fade: v }))}>
+            <span lang="ja">中目黒で降りる</span>
+            <span className="text-[0.8em] text-paper-dim">Get off at Naka-meguro and go out</span>
           </button>
         )}
         {away && atStation && ui.at !== ROPPONGI && (

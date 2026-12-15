@@ -12,6 +12,7 @@ import type { Figure } from './interiors/people'
 import type { RiderSource } from './riders'
 import { patternedMaterial } from './patterns'
 import { clockText, departures, nextDepartures, tokyoNow, type Timetable } from './trains'
+import { closedNote, platformClosed } from './closures'
 import { rideLive } from './ride'
 
 // The stations, drawn as a cutaway: floors, low walls, stairs and
@@ -820,6 +821,8 @@ export function boardRows(station: Station, platform: number, clock: TrainClock,
  *  is wrong (運転見合わせ...). Null when all is normal or there's no live
  *  data. */
 export function liveNote(station: Station, platform: number, clock: TrainClock): { ja: string; en: string } | null {
+  const closed = closedNote(station, platform)
+  if (closed) return closed
   const line = clock.timetable?.live?.lines[station.id]
   if (!line) return null
   const next = station.platforms[platform]?.next ?? ''
@@ -875,6 +878,13 @@ interface LedLine {
 function ledLines(station: Station, platform: number, rows: ReturnType<typeof boardRows>, phase: number, note: { ja: string; en: string } | null): LedLine[] {
   const p = station.platforms[platform]
   const en = phase % 2 === 1
+  // Closed for maintenance: no trains, and why.
+  if (!rows.length && platformClosed(station, platform))
+    return [
+      { parts: [{ t: en ? 'No service' : '運休', c: LED.label, x: 4, en }] },
+      { parts: [{ t: en ? 'Maintenance works' : '工事のため', c: LED.to, x: 4, en }] },
+      { parts: [{ t: note ? (en ? note.en : note.ja) : '', c: LED.ticker, x: 2, en }], scroll: true },
+    ]
   if (rows[0]?.done) {
     const r = rows[0]
     return [

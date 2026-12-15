@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChoiceList, Subtitle, cn } from '../../ui'
 import { jaSegments, pickWord, type WordPick } from '../JaText'
 import type { Dict } from '../dict'
@@ -17,7 +18,7 @@ import { pointAt } from '../traffic'
 import type { Focus } from '../World'
 import type { GameMap } from '../map'
 import { LET_ME_OUT, NAVI, NAVI_VOICE, SCENES, SET, fareLine, type Beat, type Dest, type Driver, type Line, type Reply, type Scene } from './lines'
-import { cancelHail, carToMap, curbNear, destsFrom, driverPerson, fareItem, getIn, getOut, goTo, hail, startMeter, stopSoon, taxiLive, useTaxi } from './ride'
+import { cancelHail, carToMap, curbNear, destsFrom, driveAway, driverPerson, fareItem, getIn, getOut, goTo, hail, startMeter, stopSoon, taxiLive, useTaxi } from './ride'
 
 // What you see and say on a taxi ride. On the pavement by a road, standing
 // still: a small "hail a taxi" chip (X). The taxi pulls up and opens its
@@ -304,36 +305,47 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
     }
 
     const run = async () => {
-      // Seated, door closing: where to?
-      await sleep(700)
-      await say('driver', SET.greet[Math.floor(Math.random() * SET.greet.length)])
-      const car = taxiLive.car!
-      const options = destsFrom(car.x, car.y)
-      let target: Dest | null = null
-      while (!target) {
-        const d = options[await ask(options.map((o) => ({ ja: o.ja, en: o.en })), true)]
-        await say('me', d.ask)
-        // The driver plans the way while they answer.
-        const going = goTo(d)
-        for (const l of d.ok) await say('driver', l)
-        if (await going) target = d
-        else await say('driver', { ja: 'すみません、そちらはちょっと分からないですね…', en: 'Sorry, I’m not sure how to get there…' })
+      const resumed = useTaxi.getState().resumed
+      let target: Dest | null = resumed ? useTaxi.getState().dest : null
+      let meters = useTaxi.getState().meters
+      if (resumed && target) {
+        // Back on the map after the long middle of the ride: nearly there.
+        setStage('ride')
+        await sleep(1200)
+        await say('driver', SET.almost[0])
+      } else {
+        // Seated, door closing: where to?
+        await sleep(700)
+        await say('driver', SET.greet[Math.floor(Math.random() * SET.greet.length)])
+        const car = taxiLive.car!
+        const options = destsFrom(car.x, car.y)
+        while (!target) {
+          const d = options[await ask(options.map((o) => ({ ja: o.ja, en: o.en })), true)]
+          await say('me', d.ask)
+          // The driver plans the way while they answer.
+          const going = goTo(d)
+          for (const l of d.ok) await say('driver', l)
+          if (await going) target = d
+          else await say('driver', { ja: 'すみません、そちらはちょっと分からないですね…', en: 'Sorry, I’m not sure how to get there…' })
+        }
+        startMeter(hour)
+        setStage('ride')
+        meters = useTaxi.getState().meters
+        if (meters < 650 && !target.away) await beat(SET.short)
+        await beat(target.extra)
+        await say('driver', SET.belt[0])
+        // Some ask how you'd like to go.
+        if (meters > 900 && !target.away && Math.random() < driver.chatty * 0.5) {
+          const r = await beat(SET.route)
+          if (r?.does) await goTo(target, r.does)
+        }
+        if (driver.navi) await say('navi', NAVI.start)
       }
-      startMeter(hour)
-      setStage('ride')
-      const meters = useTaxi.getState().meters
-      if (meters < 650) await beat(SET.short)
-      await beat(target.extra)
-      await say('driver', SET.belt[0])
-      // Some ask how you'd like to go.
-      if (meters > 900 && Math.random() < driver.chatty * 0.5) {
-        const r = await beat(SET.route)
-        if (r?.does) await goTo(target, r.does)
-      }
-      if (driver.navi) await say('navi', NAVI.start)
+      if (!target) return
 
       // On the way: the scenes, with quiet between, and the navigation.
-      const scenes = pickScenes(driver, hour, month, rain, meters)
+      // (Picked up again near the end: just the last stretch.)
+      const scenes = resumed ? [] : pickScenes(driver, hour, month, rain, target.away ? 4000 : meters)
       const beats = scenes.flatMap((s) => s.beats.map((b, k) => ({ b, first: k === 0 })))
       let quietUntil = Date.now() + 3000 + Math.random() * 3000
       let told = -1
@@ -343,7 +355,13 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
         check()
         if (stopAsked.current) break
         const left = remaining()
-        if (left < 95) break
+        // Off the edge of the map: the rest of the way happens in the next
+        // area (the screen fades, and the ride picks up there).
+        if (target.away && left < 40) {
+          driveAway(target)
+          return
+        }
+        if (left < 95 && !target.away) break
         if (live.current.chatting) continue
         const t = driver.navi ? turnAhead() : null
         if (t && t.leg !== told) {
@@ -351,12 +369,12 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
           await say('navi', t.way === 'right' ? NAVI.right : NAVI.left)
           continue
         }
-        if (driver.navi && !endTold && left < 170) {
+        if (driver.navi && !endTold && left < 170 && !target.away) {
           endTold = true
           await say('navi', NAVI.end)
           continue
         }
-        if (Date.now() < quietUntil || !beats.length || left < 200) continue
+        if (Date.now() < quietUntil || !beats.length || (left < 200 && !target.away)) continue
         const next = beats.shift()!
         const r = await beat(next.b)
         if (r?.does) await goTo(target, r.does)
@@ -442,6 +460,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
 
   return (
     <div className="flex w-full flex-col items-center gap-2">
+      <AwayFade />
       {/* The meter, small, up with the line being said. */}
       <div className="pointer-events-auto rounded-full bg-black/35 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm tabular-nums">
         <span lang="ja" className={cn('mr-1.5 font-semibold', meterOn ? 'text-[#7ef0a0]' : 'text-[#ffd27a]')}>
@@ -495,13 +514,35 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
   )
 }
 
+/** Driving off the map to another area: black, and how long it took. */
+function AwayFade() {
+  const away = useTaxi((s) => s.away)
+  return createPortal(
+    <div
+      className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-1 bg-black text-white transition-opacity duration-1000"
+      style={{ opacity: away ? 1 : 0 }}
+    >
+      {away && (
+        <>
+          <span lang="ja" className="text-[1.6em] tracking-widest">
+            {away.ja}
+          </span>
+          <span className="text-[0.95em] text-white/60">{away.en}</span>
+        </>
+      )}
+    </div>,
+    document.body,
+  )
+}
+
 /** Where to: the places a driver knows, as a compact grid (1-9 on the
  *  keyboard), so the view out of the windscreen stays clear. */
 function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; onChoose: (i: number) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      const n = Number(e.key)
+      // 1-9, and 0 for the tenth.
+      const n = e.key === '0' ? 10 : Number(e.key)
       if (n >= 1 && n <= items.length) {
         e.preventDefault()
         onChoose(n - 1)
@@ -523,7 +564,7 @@ function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; on
             onClick={() => onChoose(i)}
             className="flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1.5 text-left text-white backdrop-blur-sm hover:bg-black/65"
           >
-            <span className="w-4 shrink-0 text-center text-[0.75em] text-white/50 tabular-nums">{i + 1}</span>
+            <span className="w-4 shrink-0 text-center text-[0.75em] text-white/50 tabular-nums">{i < 9 ? i + 1 : i === 9 ? 0 : ''}</span>
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[0.95em]" lang="ja">
                 {d.ja}

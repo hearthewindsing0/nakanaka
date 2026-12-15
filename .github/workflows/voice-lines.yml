@@ -34,6 +34,7 @@ on:
       - src/game/intent.ts
       - src/game/voices.ts
       - src/game/taxi/lines.ts
+      - src/game/hibiya.ts
       - src/onboarding/prologue/script.ts
       - worker/elevenlabs.ts
       - scripts/street-lines.mjs

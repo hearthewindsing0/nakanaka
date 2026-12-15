@@ -14,7 +14,9 @@ import type { Car, Network, RouteLeg, Traffic, Way } from '../traffic'
 import { autopilot, rideView, view } from '../input'
 import type { Avatar } from '../avatar'
 import { CRAWL, fareOf, FLAG_YEN, isNight } from './fare'
-import { DESTS, DRIVER_BANK, DRIVERS, type Dest, type Driver } from './lines'
+import { DESTS, DESTS_BY_AREA, DRIVER_BANK, DRIVERS, type Dest, type Driver } from './lines'
+import { AREA_ID } from '../area'
+import { travel, type TaxiCarry } from '../travel'
 import { halfWidth, nearestRoad, planRoute, routeLength, routeNetwork, type Prefer } from './route'
 
 export type Phase =
@@ -47,9 +49,14 @@ export interface TaxiState {
   note: string | null
   /** Counts each raised hand (the player waves; Player.tsx). */
   wave: number
+  /** Picked up again after the off-map middle of a ride from another
+   *  area: the talk starts near the end. */
+  resumed: boolean
+  /** Driving off the map: the screen fades to the caption. */
+  away: { ja: string; en: string } | null
 }
 
-export const useTaxi = create<TaxiState>(() => ({ phase: 'idle', driver: null, dest: null, fare: FLAG_YEN, meterOn: false, arrived: false, meters: 0, note: null, wave: 0 }))
+export const useTaxi = create<TaxiState>(() => ({ phase: 'idle', driver: null, dest: null, fare: FLAG_YEN, meterOn: false, arrived: false, meters: 0, note: null, wave: 0, resumed: false, away: null }))
 
 /** What changes every frame, outside React. */
 export const taxiLive = {
@@ -287,13 +294,17 @@ export function getIn() {
   const s = doorSpot(car)
   useTaxi.setState({ phase: 'boarding' })
   autopilot.path = [[s.x, s.y]]
-  autopilot.done = () => {
-    autopilot.done = undefined
-    rideView.on = true
-    rideView.base = view.yaw
-    useTaxi.setState({ phase: 'aboard', arrived: false })
-    window.setTimeout(() => (taxiLive.doorTo = 0), 1100)
-  }
+  autopilot.done = seatedInCab
+}
+
+/** In the back seat, the door closing behind you. */
+function seatedInCab() {
+  autopilot.done = undefined
+  autopilot.path = []
+  rideView.on = true
+  rideView.base = view.yaw
+  useTaxi.setState({ phase: 'aboard', arrived: false })
+  window.setTimeout(() => (taxiLive.doorTo = 0), 1100)
 }
 
 /** Off to `dest`: plan from where the taxi stands, and the meter starts. */
@@ -373,7 +384,7 @@ export function getOut(focus: { current: { x: number; y: number; z?: number; und
       window.setTimeout(() => {
         taxiLive.sim?.setFree(car)
         if (taxiLive.car === car) taxiLive.car = null
-        useTaxi.setState({ phase: 'idle', driver: null, dest: null, arrived: false })
+        useTaxi.setState({ phase: 'idle', driver: null, dest: null, arrived: false, resumed: false })
       }, 1400)
     }, 1600)
   }, 900)
@@ -425,13 +436,75 @@ export function tickTaxi(dt: number, focus: { current: { x: number; y: number; z
   }
 }
 
+/** The places drivers know on this map. */
+export const areaDests = () => DESTS_BY_AREA[AREA_ID] ?? []
+
 /** Destinations worth a ride from here (not just round the corner). */
 export function destsFrom(x: number, y: number) {
-  return DESTS.filter((d) => Math.hypot(d.at[0] - x, d.at[1] - y) > 180)
+  return areaDests().filter((d) => d.away || Math.hypot(d.at[0] - x, d.at[1] - y) > 180)
+}
+
+/** Off the edge of the map, on the way to another area: the meter goes
+ *  on for the stretch in between, and the next map picks the ride up. */
+export function driveAway(dest: Dest) {
+  const st = useTaxi.getState()
+  if (!dest.away || !st.driver) return
+  const carry: TaxiCarry = {
+    driver: st.driver.id,
+    dest: dest.away.to,
+    meters: Math.round(taxiLive.meters + dest.away.meters),
+    crawlS: Math.round(taxiLive.crawlS + dest.away.crawl),
+    night: taxiLive.night,
+    minutes: dest.away.minutes,
+  }
+  useTaxi.setState({ away: { ja: `${dest.away.minutes}分後…`, en: `${dest.away.minutes} minutes later…` } })
+  window.setTimeout(() => travel(dest.away!.area, { how: 'taxi', taxi: carry }), 1400)
+}
+
+/** In the back seat on arriving from another area: a cab a few hundred
+ *  meters short of where you're going, the meter as it was, on its way. */
+export async function resumeRide(map: GameMap, carry: TaxiCarry): Promise<boolean> {
+  const sim = taxiLive.sim
+  const dest = areaDests().find((d) => d.id === carry.dest)
+  const driver = DRIVERS.find((d) => d.id === carry.driver) ?? DRIVERS[0]
+  if (!sim || !dest) return false
+  const [x, y] = dest.at
+  const net = await routeNetwork(map, x - 420, y - 420, x + 420, y + 420, 0)
+  const to = nearestRoad(net, x, y, 160)
+  if (!to) return false
+  const left = to.side > 0
+  const dir: 1 | -1 = to.way.oneway ? 1 : left ? 1 : -1
+  const curbSide: 1 | -1 = to.way.oneway ? (left ? 1 : -1) : 1
+  const d = Math.max(6, Math.min(to.way.total - 6, to.d))
+  const best = pickStart(net, sim, to.way, d, dir, x, y, 170, 340, 200, 480, false) ?? pickStart(net, sim, to.way, d, dir, x, y, 80, 420, 90, 700, false)
+  if (!best) return false
+  const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide)
+  if (!car) return false
+  taxiLive.car = car
+  taxiLive.door = taxiLive.doorTo = 0
+  taxiLive.meters = carry.meters
+  taxiLive.crawlS = carry.crawlS
+  taxiLive.night = carry.night
+  taxiLive.lastOdo = car.odo
+  rideView.on = true
+  rideView.base = view.yaw = view.target = car.heading + Math.PI
+  useTaxi.setState({
+    phase: 'aboard',
+    driver,
+    dest,
+    meterOn: true,
+    arrived: false,
+    fare: fareOf(carry.meters, carry.crawlS, carry.night),
+    meters: routeLength(best.plan),
+    resumed: true,
+    note: null,
+    away: null,
+  })
+  return true
 }
 
 // For test scripts and the console while developing.
 if (import.meta.env.DEV)
   Object.assign(((window as unknown as { japango: object }).japango ??= {}), {
-    taxi: { live: taxiLive, state: useTaxi, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS },
+    taxi: { live: taxiLive, state: useTaxi, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS, driveAway, resumeRide, seatedInCab },
   })
