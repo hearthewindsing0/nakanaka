@@ -30,6 +30,7 @@ import { usePrefs } from '../state/prefs'
 import { useBag } from '../state/bag'
 import { styleOf } from './speech-style'
 import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
+import { answersTo, askFor } from './asks'
 
 // Walking up to someone: a "Join the conversation" prompt (Space, or tap
 // it), then they greet you and you talk back. Say it out loud (hold Space, or
@@ -55,23 +56,40 @@ const REPLIES: { step: Step; ja: string; en: string; romaji: string }[] = [
 
 type Fit = { ja: string; en: string; romaji?: string; step?: Step }
 
-/** A first reply to their greeting, when it asks or says something you'd
- *  answer before anything else (a compliment, "sightseeing?"). */
-const GREET_ANSWERS: [RegExp, Fit][] = [
-  [/上手|じょうず|すごい|話せる|はなせる/, { ja: 'ありがとうございます！まだ勉強中です。', en: 'Thank you! I’m still learning.', romaji: 'Arigatō gozaimasu! Mada benkyō-chū desu.' }],
-  [/観光|かんこう/, { ja: 'はい、観光です！', en: 'Yes, I’m sightseeing!', romaji: 'Hai, kankō desu!' }],
-  [/困|こま|どうし|何か|なにか|探し|さがし|どうした/, { ja: 'ちょっと聞いてもいいですか？', en: 'Can I ask you something?', romaji: 'Chotto kiite mo ii desu ka?' }],
-]
+/** The stock replies, worded for this person and what they're about to
+ *  say (asks.ts): each asks the question their next line of that kind
+ *  answers. Answers first when their line asked you something. */
+function stockReplies(c: Chat): Fit[] {
+  const p = c.person
+  const next = c.turn + 1
+  const known = (bondOf(p.id)?.met ?? 0) > 0
+  const at = p.approach?.at ?? 'street'
+  const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
+  const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
+  const asks: Fit[] = REPLIES.map((r) => (r.step === 'recommend' || r.step === 'directions' || r.step === 'topic' ? { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step } : r))
+  return [...answers, ...asks]
+}
+
+/** Which kind of line they just said, to answer it with the next of the
+ *  same kind (the konbini clerk's next question). */
+function stepOfLine(c: Chat): Step {
+  return c.step === 'recommend' || c.step === 'directions' || c.step === 'topic' || c.step === 'bye' ? c.step : 'recommend'
+}
 
 /** Live chats, before their AI has written replies that fit (the greeting
- *  is scripted): an answer to the greeting when it needs one, then a couple
- *  of ways to start. Small talk with a stranger isn't "how have you been"
- *  (that's for people you know). */
+ *  is scripted): an answer to the greeting when it needs one, then the
+ *  questions that fit who they are and where you are (asks.ts). */
 function liveOpeners(c: Chat): Fit[] {
-  const answer = GREET_ANSWERS.find(([re]) => re.test(c.line.ja))?.[1]
-  const known = (bondOf(c.person.id)?.met ?? 0) > 0
-  const chat: Fit = known ? REPLIES[2] : { ja: '今日は何をしているんですか？', en: 'What are you up to today?', romaji: 'Kyō wa nani o shite iru n desu ka?' }
-  return [...(answer ? [answer] : []), REPLIES[0], chat, ...(answer ? [] : [REPLIES[1]])]
+  const p = c.person
+  const known = (bondOf(p.id)?.met ?? 0) > 0
+  const at = p.approach?.at ?? 'street'
+  const answers: Fit[] = answersTo(c.line, { greeting: c.step === 'greet', live: true }).slice(0, 2)
+  const ask = (step: 'recommend' | 'directions' | 'topic'): Fit => askFor(step, lineFor(p, step, c.turn + 1), at, known)
+  // On the street, small talk before asking the way; at someone's work,
+  // what you'd ask staff.
+  const order = at === 'street' || at === 'guest' ? (['recommend', 'topic', 'directions'] as const) : (['recommend', 'directions', 'topic'] as const)
+  const asks = order.map(ask).filter((a, i, all) => all.findIndex((b) => b.ja === a.ja) === i)
+  return [...answers, ...asks].slice(0, 3)
 }
 
 /** After swapping numbers (or not): what you'd say to that. */
@@ -788,7 +806,10 @@ export function Approach({
   const p = chat.person
   const bye = chat.step === 'bye'
   // With a phone, ask to swap numbers (until you have, or they've said no).
-  const replies = canSwap && !chat.contact && !bondOf(chat.person.id)?.contact && !chat.log.some((t) => t.who === 'player' && t.ja === NUMBER_ASK.ja) ? [...REPLIES, NUMBER_ASK] : REPLIES
+  const canAsk = canSwap && !chat.contact && !bondOf(chat.person.id)?.contact && !chat.log.some((t) => t.who === 'player' && t.ja === NUMBER_ASK.ja)
+  // Worded for who they are and what they'll say next (asks.ts).
+  const stock = stockReplies(chat)
+  const replies: Fit[] = canAsk ? [...stock, NUMBER_ASK] : stock
   const choose = (i: number) => void say(replies[i].ja, replies[i].step)
   const send = () => {
     const t = typed.trim()
@@ -808,10 +829,13 @@ export function Approach({
   // Until their first answer (the greeting is scripted), a few openers
   // that fit it. Never the last line's replies under a new line: while the
   // rest of a streamed reply comes in, they wait (pending).
-  const swap = replies.length > REPLIES.length ? [NUMBER_ASK] : []
+  const swap = canAsk ? [NUMBER_ASK] : []
   const pending = live && !!chat.partial
   const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
-  const shown = compact && !more ? [0, 2, 4, ...(replies.length > REPLIES.length ? [REPLIES.length] : [])] : replies.map((_, i) => i)
+  // Compact: answers to what they asked, then a recommendation, small talk
+  // and goodbye; "more" for the rest.
+  const lead = stock.length - REPLIES.length
+  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), lead, lead + 2, lead + 4, ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
   // "Huh?": said again (with furigana), then its English.

@@ -100,6 +100,7 @@ export function driverPerson(d: Driver, dest: Dest | null): LifePerson {
       knows: ['every road in Minato ward', 'Roppongi, Akasaka and Azabu', `that you are riding in the back seat of the taxi they are driving${dest ? `, on the way to ${dest.en} (${dest.ja})` : ''}`, 'taxi fares (¥500 for the first km, ¥100 per 232 m, 20% more from 22:00 to 5:00)'],
       avoids: 'taking their eyes off the road',
       lines: DRIVER_BANK,
+      at: 'ride',
     },
   }
 }
