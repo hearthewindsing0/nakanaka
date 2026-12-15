@@ -7,12 +7,13 @@ import { tokyoMinute } from '../life'
 import type { Arc, ArcState, Beat, Outcome, StoryCtx } from './types'
 import type { StoryBrief } from '../npc-prompt'
 import { LINH_ARC } from './linh'
+import { TAKO_ARC } from './takosan'
 
 // The story engine: which beat of each arc you're on, whether that person
 // is where the beat happens right now, and what an ending changes. Kept in
 // IndexedDB (store.ts) like the bonds and the phone.
 
-export const ARCS: Arc[] = [LINH_ARC]
+export const ARCS: Arc[] = [LINH_ARC, TAKO_ARC]
 export const arcOf = (person: string) => ARCS.find((a) => a.person === person)
 
 interface StoryState {
@@ -61,6 +62,16 @@ export function liveBeat(arc: Arc, now = Date.now()): Beat | null {
   const last = s.done.at(-1)
   if (last?.beat === b.id && sameTokyoDay(last.at, now)) return null
   return b.when(tokyoNow(now), s) ? b : null
+}
+
+const H = 3600_000
+/** Midnight Tokyo time on the day of `now` (ms). */
+export const tokyoMidnight = (now: number) => Math.floor((now + 9 * H) / (24 * H)) * 24 * H - 9 * H
+
+/** Is the arc's meet-up open now (set, and inside its window)? */
+export function planOpen(s: ArcState, now: number) {
+  const p = s.plan ? usePhone.getState().plans[s.plan] : undefined
+  return !!p && p.status === 'set' && p.from <= now && p.to > now
 }
 
 export const sameTokyoDay = (a: number, b: number) => Math.floor((a + 9 * 3600_000) / 86_400_000) === Math.floor((b + 9 * 3600_000) / 86_400_000)
