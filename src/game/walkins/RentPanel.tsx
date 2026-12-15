@@ -12,8 +12,9 @@ import { setChat, useChat } from '../../state/chat'
 import { startChat } from '../Approach'
 import { usePrefs } from '../../state/prefs'
 import { toRomaji } from '../romaji'
-import { moveOut, setViewing, signLease, useHome } from '../../state/home'
-import { RESIDIA, residiaHours, residiaWhere } from './residia'
+import { moveOut, setStop, setViewing, signLease, useHome } from '../../state/home'
+import { autopilot, chatView } from '../input'
+import { RESIDIA, residiaHours, residiaWhere, tourWalk, type TourStop } from './residia'
 import { AGENT_VOICE, SCRIPT, type BeatId, type Choice, type Line } from './rent'
 
 // Renting a flat at Residia (rent.ts has the script). Inside the building
@@ -21,6 +22,14 @@ import { AGENT_VOICE, SCRIPT, type BeatId, type Choice, type Line } from './rent
 // talks you through it, a line at a time, with choices to answer. The
 // tour waits until you're up in unit 212. Leave the building and it's off.
 // Once it's yours, the card says so (and lets you give notice).
+
+/** Starters for your own questions on the viewing (the live chat's own
+ *  suggestions take over once she answers). */
+const VIEWING_ASKS = [
+  { ja: '家賃は少し下がりますか？', en: 'Could the rent come down a little?', romaji: 'Yachin wa sukoshi sagarimasu ka?' },
+  { ja: '近くにスーパーはありますか？', en: 'Is there a supermarket nearby?', romaji: 'Chikaku ni sūpā wa arimasu ka?' },
+  { ja: 'いつから住めますか？', en: 'When could I move in?', romaji: 'Itsu kara sumemasu ka?' },
+]
 
 const SRC = 'room:residia'
 const AGENT_ID = `${SRC}:agent`
@@ -90,11 +99,15 @@ function Costs({ english }: { english: boolean }) {
 }
 
 /** The viewing and the contract, line by line. */
-function Viewing({ start, where, dict, furigana, english, muted, onWord, onDone }: { start: BeatId; where: string; dict: Dict | null; furigana: boolean; english: boolean; muted: boolean; onWord: (w: WordPick) => void; onDone: () => void }) {
-  const fresh = (beat: BeatId): Run => {
+function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWord, onDone }: { start: BeatId; it: Interior; x: number; y: number; where: string; dict: Dict | null; furigana: boolean; english: boolean; muted: boolean; onWord: (w: WordPick) => void; onDone: () => void }) {
+  const fresh = (beat: BeatId, again = false): Run => {
     const b = SCRIPT[beat]
-    return { beat, lines: b.say.map((line) => ({ line })), k: 0, then: b.ask ? 'ask' : (b.next ?? 'end'), fresh: true }
+    // Back to the same question after an answer: "anything else?".
+    const say = again && b.again ? b.again : b.say
+    return { beat, lines: say.map((line) => ({ line })), k: 0, then: b.ask ? 'ask' : (b.next ?? 'end'), fresh: true }
   }
+  // Questions already asked (and answered) aren't offered again.
+  const [asked, setAsked] = useState<string[]>([])
   const [run, setRun] = useState<Run>(() => fresh(start))
   const job = useRef('')
   const you = useMemo(me, [])
@@ -103,9 +116,57 @@ function Viewing({ start, where, dict, furigana, english, muted, onWord, onDone 
   const beat = SCRIPT[run.beat]
   const waiting = beat.where === 'unit' && where !== 'unit' && run.fresh && run.k === 0
   const said = run.lines[run.k]
+  // On the tour, each room in turn: she goes ahead to it, you walk over
+  // to look with her, then she tells you about it.
+  const [at, setAt] = useState<TourStop | null>(null)
+  const pos = useRef({ x, y })
+  pos.current = { x, y }
+  const stop = !waiting ? said?.line.stop : undefined
+  const walking = !!stop && at !== stop
+  useEffect(() => {
+    if (!stop || at === stop) return
+    setStop(stop)
+    const w = tourWalk(it, pos.current.x, pos.current.y, stop)
+    autopilot.path = w.path
+    autopilot.done = () => {
+      autopilot.done = undefined
+      setAt(stop)
+    }
+  }, [stop, at, it])
+  // While she's talking with you, the camera comes down over your shoulder
+  // to her (walls in between hidden), as in any conversation; not while
+  // you're on your way (up to the flat, or to the next room).
+  const facing = !waiting && !walking && !chatting
+  useEffect(() => {
+    if (!facing) return
+    const her = () => streetLive.get(SRC)?.().find((w) => w.id === AGENT_ID)
+    const place = () => {
+      const a = her()
+      if (a) chatView.people = [{ x: a.x, y: a.y }]
+    }
+    place()
+    chatView.speaker = 0
+    chatView.uiTop = 0.55
+    chatView.uiLeft = 0
+    chatView.uiRight = 1
+    chatView.on = chatView.people.length > 0
+    // She may still be stepping into place.
+    const t = window.setInterval(place, 500)
+    return () => {
+      window.clearInterval(t)
+      chatView.on = false
+    }
+  }, [facing, at, run.beat])
+  useEffect(
+    () => () => {
+      autopilot.path = []
+      autopilot.done = undefined
+    },
+    [],
+  )
   // Each line in turn, then what comes after.
   useEffect(() => {
-    if (waiting || chatting) return
+    if (waiting || chatting || walking) return
     if (said) {
       let off = false
       const t0 = Date.now()
@@ -132,13 +193,14 @@ function Viewing({ start, where, dict, furigana, english, muted, onWord, onDone 
       if (!useHome.getState().rented) setViewing(false)
       onDone()
     }
-    else setRun(fresh(run.then))
+    else setRun(fresh(run.then, run.then === run.beat))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, waiting, chatting])
+  }, [run, waiting, chatting, walking])
   useEffect(() => () => hush(), [])
   const choose = (c: Choice) => {
     if (c.job) job.current = c.job
     const next = c.go ?? beat.next ?? 'end'
+    if (next === run.beat) setAsked((a) => [...a, c.ja])
     setRun({ beat: run.beat, lines: [{ me: true, line: c }, ...(c.then ?? []).map((line) => ({ line }))], k: 0, then: next, fresh: false })
   }
   const askLive = () => {
@@ -148,9 +210,17 @@ function Viewing({ start, where, dict, furigana, english, muted, onWord, onDone 
     const near: Approachable = { person, group: [person], walking: false, z: a.z, spots: () => [{ x: a.x, y: a.y }], where: () => ({ x: a.x, y: a.y }) }
     startChat(near)
     const line = { ja: 'はい、何でも聞いてくださいね。', en: 'Sure, ask me anything.' }
-    setChat((c) => c && { ...c, line, log: [{ who: 'npc', ja: line.ja }] })
+    // Things you might ask about a flat, not the street's small talk.
+    setChat((c) => c && { ...c, line, log: [{ who: 'npc', ja: line.ja }], replies: VIEWING_ASKS })
   }
   if (chatting) return null
+  // On the way to the next room: she says it when you're both there.
+  if (walking)
+    return (
+      <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.85em] text-white/85">
+        <span lang="ja">森さんについて行く…</span> Following Mori-san to the next room
+      </div>
+    )
   if (waiting)
     return (
       <div className="corner pointer-events-auto max-w-full self-center bg-ink/75 px-3.5 py-2 text-paper backdrop-blur-sm drop-hard-sm">
@@ -161,7 +231,7 @@ function Viewing({ start, where, dict, furigana, english, muted, onWord, onDone 
   const showing = said ?? run.lines[run.lines.length - 1]
   const asking = !said && run.then === 'ask'
   const items = [
-    ...(beat.ask ?? []).map((c) => ({ label: <span lang="ja">{c.ja}</span>, hint: english ? c.en : undefined, onSelect: () => choose(c) })),
+    ...(beat.ask ?? []).filter((c) => !asked.includes(c.ja)).map((c) => ({ label: <span lang="ja">{c.ja}</span>, hint: english ? c.en : undefined, onSelect: () => choose(c) })),
     ...(beat.live ? [{ label: '💬 Ask your own question', hint: 'A live chat with Mori-san', onSelect: askLive }] : []),
   ]
   return (
@@ -228,6 +298,9 @@ export function RentPanel({ it, x, y, z, now, dict, furigana, english, muted, co
     return (
       <Viewing
         start="hello"
+        it={it}
+        x={x}
+        y={y}
         where={where}
         dict={dict}
         furigana={furigana}

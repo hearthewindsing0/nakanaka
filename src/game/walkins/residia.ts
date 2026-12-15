@@ -74,7 +74,15 @@ export interface ResidiaPlan extends Plan {
   walls: Box[]
   /** Where people stand. */
   spots: Record<'agentLobby' | 'agentUnit' | 'manager' | 'mail' | 'sofa' | 'lift' | 'lobbyTalk', [number, number]>
+  /** The viewing's stops in unit 212: where Mori-san stands to show each
+   *  room, and where you stand to look at it with her. */
+  stops: Record<TourStop, { agent: [number, number]; you: [number, number] }>
+  /** The unit's hall (a), between the genkan (b1) and the living room (b0):
+   *  the way between the stops. */
+  hallWay: { a: number; b0: number; b1: number }
 }
+
+export type TourStop = 'genkan' | 'ldk' | 'kitchen' | 'bath' | 'bedroom' | 'window'
 
 const R = (a0: number, a1: number, b0: number, b1: number): Rect => ({ a0: Math.min(a0, a1), a1: Math.max(a0, a1), b0, b1 })
 
@@ -243,6 +251,15 @@ export function residiaPlan(p: InteriorPlace): ResidiaPlan {
       lift: [S(-1.2), 14.2],
       lobbyTalk: [S(1.9), 11.0],
     },
+    stops: {
+      genkan: { agent: [S(5.35), 12.4], you: [S(4.95), 11.2] },
+      ldk: { agent: [S(3.1), 4.5], you: [S(4.9), 6.2] },
+      kitchen: { agent: [S(4.6), 6.6], you: [S(4.2), 5.0] },
+      bath: { agent: [S(4.75), 8.1], you: [S(4.6), 6.3] },
+      bedroom: { agent: [S(3.4), 11.3], you: [S(4.95), 11.35] },
+      window: { agent: [S(4.0), 4.1], you: [S(4.4), 5.7] },
+    },
+    hallWay: { a: S(4.95), b0: 6.8, b1: 12.3 },
   }
 }
 
@@ -305,7 +322,7 @@ export function residiaHours(date: Date): ResidiaTime {
 export function residiaTime(date: Date) {
   const h = residiaHours(date)
   const home = useHome.getState()
-  return `${h.agent ? 'a' : ''}${h.manager ? 'm' : ''}${h.when}:${home.viewing ? 'v' : ''}${home.rented ? 'r' : ''}`
+  return `${h.agent ? 'a' : ''}${h.manager ? 'm' : ''}${h.when}:${home.viewing ? 'v' : ''}${home.rented ? 'r' : ''}${home.stop ?? ''}`
 }
 
 /** The letting agent: always the same person. */
@@ -360,12 +377,43 @@ export function residiaCast(it: Interior, now: Date): Figure[] {
     else out.push(f)
   }
   if (h.agent || home.viewing) {
-    const at = home.viewing ? P.agentUnit : P.agentLobby
-    const to: [number, number] = home.viewing ? [P.agentUnit[0] + 1.8 * S, 9] : [0, 6]
+    const stop = home.viewing && home.stop ? plan.stops[home.stop as TourStop] : null
+    const at = stop ? stop.agent : home.viewing ? P.agentUnit : P.agentLobby
+    const to: [number, number] = stop ? stop.you : home.viewing ? [P.agentUnit[0] + 1.8 * S, 9] : [0, 6]
     const [agent] = castFrom(it, [{ key: 'agent', at, to, y: home.viewing ? FLOOR_H : 0, role: 'estateAgent', female: true, look: suit, job: AGENT_JOB }])
     if (agent) out.push({ ...agent, who: AGENT })
   }
   return out
+}
+
+/** The walk to a stop of the viewing, in map meters: into the hall, along
+ *  it, and on to where you stand there. Also where she is, to face. */
+export function tourWalk(it: Interior, x: number, y: number, stop: TourStop) {
+  const plan = residiaPlan(it.place)
+  const toMap = frameOf(it.place)
+  const [a, b] = toLocalOf(it, x, y)
+  const { you, agent } = plan.stops[stop]
+  const w = plan.hallWay
+  const clamp = (v: number) => Math.min(w.b1, Math.max(w.b0, v))
+  const path: [number, number][] = []
+  // Already beside it (in the same room): straight there.
+  if (Math.hypot(a - you[0], b - you[1]) > 1.2) {
+    path.push(toMap(w.a, clamp(b)))
+    path.push(toMap(w.a, clamp(you[1])))
+  }
+  path.push(toMap(you[0], you[1]))
+  return { path, agent: toMap(agent[0], agent[1]) }
+}
+
+/** Map meters to the place's own frame (a along the front, b in). */
+function toLocalOf(it: Interior, x: number, y: number): [number, number] {
+  const p = it.place
+  const len = Math.hypot(p.ux, p.uy) || 1
+  const ux = p.ux / len
+  const uy = p.uy / len
+  const dx = x - p.x
+  const dy = y - p.y
+  return [dx * ux + dy * uy, -dx * uy + dy * ux]
 }
 
 /** Unit 212's spots in map meters (for tests and the panel). */

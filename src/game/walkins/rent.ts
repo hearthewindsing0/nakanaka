@@ -8,9 +8,14 @@
 // 2026-12-15). RentPanel.tsx plays it; the agent's lines are voiced ahead
 // of time (rentLines, for scripts/street-lines.mjs).
 
+import type { TourStop } from './residia'
+
 export interface Line {
   ja: string
   en: string
+  /** On the viewing: the room she shows you with this line (you both
+   *  walk there first). */
+  stop?: TourStop
 }
 
 export interface Choice extends Line {
@@ -45,6 +50,8 @@ export interface Beat {
   /** Where you need to be for it to play (the flat, for the tour). */
   where?: 'unit'
   say: Line[]
+  /** Said instead when you come back to this beat (after an answer). */
+  again?: Line[]
   ask?: Choice[]
   /** Shown with it. */
   card?: 'costs' | 'free' | 'phone'
@@ -89,18 +96,19 @@ export const SCRIPT: Record<BeatId, Beat> = {
   tour: {
     where: 'unit',
     say: [
-      L('どうぞ、お上がりください。靴はここで脱いでくださいね。', 'Come on in. Please take your shoes off here.'),
-      L('こちらがリビングです。約9畳で、北東向きなので、朝は明るいですよ。', 'This is the living room. About 9 mats, and it faces north-east, so it’s bright in the morning.'),
-      L('キッチンは二口コンロで、食洗機も付いています。', 'The kitchen has two burners, and a dishwasher too.'),
-      L('お風呂とトイレは別々です。追い焚きと浴室乾燥もありますよ。', 'The bath and toilet are separate. There’s reheating and a bathroom dryer.'),
-      L('寝室は約3.5畳です。少し狭いですが、クローゼットがあります。', 'The bedroom is about 3.5 mats. A little small, but there’s a closet.'),
-      L('エアコンは付いていますが、冷蔵庫と洗濯機はご自分でご用意ください。', 'The air conditioner comes with it, but you’ll need your own fridge and washing machine.'),
+      { ...L('どうぞ、お上がりください。靴はここで脱いでくださいね。', 'Come on in. Please take your shoes off here.'), stop: 'genkan' },
+      { ...L('こちらがリビングです。約9畳で、北東向きなので、朝は明るいですよ。', 'This is the living room. About 9 mats, and it faces north-east, so it’s bright in the morning.'), stop: 'ldk' },
+      { ...L('キッチンは二口コンロで、食洗機も付いています。', 'The kitchen has two burners, and a dishwasher too.'), stop: 'kitchen' },
+      { ...L('お風呂とトイレは別々です。追い焚きと浴室乾燥もありますよ。', 'The bath and toilet are separate. There’s reheating and a bathroom dryer.'), stop: 'bath' },
+      { ...L('寝室は約3.5畳です。少し狭いですが、クローゼットがあります。', 'The bedroom is about 3.5 mats. A little small, but there’s a closet.'), stop: 'bedroom' },
+      { ...L('エアコンは付いていますが、冷蔵庫と洗濯機はご自分でご用意ください。', 'The air conditioner comes with it, but you’ll need your own fridge and washing machine.'), stop: 'window' },
     ],
     next: 'questions',
   },
   questions: {
     where: 'unit',
     say: [L('何かご質問はありますか？', 'Do you have any questions?')],
+    again: [L('他に何かありますか？', 'Anything else?')],
     ask: [
       { ...L('ペットは飼えますか？', 'Can I keep a pet?'), then: [L('小型のペットなら、一匹まで相談できますよ。', 'One small pet is negotiable.')], go: 'questions' },
       { ...L('駅まで何分ですか？', 'How many minutes to the station?'), then: [L('赤坂駅まで歩いて6分、六本木駅まで7分です。', 'Six minutes’ walk to Akasaka Station, seven to Roppongi.')], go: 'questions' },
@@ -222,7 +230,7 @@ export const SCRIPT: Record<BeatId, Beat> = {
 export function rentLines(): [string, string][] {
   const out: [string, string][] = []
   for (const b of Object.values(SCRIPT)) {
-    for (const l of b.say) out.push([AGENT_VOICE, l.ja])
+    for (const l of [...b.say, ...(b.again ?? [])]) out.push([AGENT_VOICE, l.ja])
     for (const c of b.ask ?? []) for (const l of c.then ?? []) out.push([AGENT_VOICE, l.ja])
   }
   return out

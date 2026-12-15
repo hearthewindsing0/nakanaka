@@ -22,6 +22,9 @@ interface HomeState {
   viewing: boolean
   /** The last time a locked door stopped you (ms), for the hint. */
   locked: number
+  /** Where in the flat Mori-san is showing you round (walkins/residia.ts
+   *  TourStop), while viewing. */
+  stop: string | null
 }
 
 const check = (v: unknown): Lease | undefined => {
@@ -29,11 +32,12 @@ const check = (v: unknown): Lease | undefined => {
   return l && typeof l.unit === 'string' && typeof l.since === 'string' ? { unit: l.unit, since: l.since, job: typeof l.job === 'string' ? l.job : '' } : undefined
 }
 
-export const useHome = create<HomeState>()(persist(() => ({ rented: null, viewing: false, locked: 0 }), keptIn<HomeState>({ rented: json('nakanaka.home', check) })))
+export const useHome = create<HomeState>()(persist(() => ({ rented: null, viewing: false, locked: 0, stop: null }), keptIn<HomeState>({ rented: json('nakanaka.home', check) })))
 
-export const setViewing = (viewing: boolean) => useHome.setState({ viewing })
-export const signLease = (lease: Lease) => useHome.setState({ rented: lease, viewing: false })
-export const moveOut = () => useHome.setState({ rented: null, viewing: false })
+export const setViewing = (viewing: boolean) => useHome.setState(viewing ? { viewing } : { viewing, stop: null })
+export const setStop = (stop: string | null) => useHome.setState({ stop })
+export const signLease = (lease: Lease) => useHome.setState({ rented: lease, viewing: false, stop: null })
+export const moveOut = () => useHome.setState({ rented: null, viewing: false, stop: null })
 
 /** May the player walk through this locked door (inward: into the lobby,
  *  or into the flat)? Out is always open: the doors open from inside. */
