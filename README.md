@@ -22,6 +22,9 @@ The map, dictionary, conversations and sounds aren't in git: `bun run dev`
 loads any it doesn't find in `public/` from the live site, so there is
 nothing to download first. See [Where the data lives](#where-the-data-lives).
 
+Testing? [docs/test-links.md](docs/test-links.md) has ready-to-click links to
+every walk-in place, named person and storyline, with the URL parameters.
+
 Move with the arrow keys or WASD, hold Shift to run, scroll or press +/− to
 zoom, and press M for the full map. On a phone, use the on-screen arrows.
 

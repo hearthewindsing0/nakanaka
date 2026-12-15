@@ -26,6 +26,8 @@ import { schoolTime } from './interiors/ujs'
 import { clubTime } from './interiors/kamasutra'
 import { KamasutraRoom } from './interiors/KamasutraRoom'
 import { UjsRoom } from './interiors/UjsRoom'
+import { FrijolesRoom } from './interiors/FrijolesRoom'
+import { frijolesOpen, frijolesRush } from './interiors/frijoles'
 import { ColorRoom } from './interiors/ColorRoom'
 import { colorCrowdStep, colorMode } from './interiors/color'
 import { FeriaRoom } from './interiors/FeriaRoom'
@@ -37,6 +39,7 @@ import { r2Dj, r2Time } from './interiors/r2'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
+import { takoPerson } from './story/people'
 import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
@@ -349,7 +352,7 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
     const figures = who.map((w) => {
       const [x, y] = toMap(it.place, w.at[0], w.at[1])
       let person: LifePerson | null = null
-      return { id: w.id, x, y, z: it.z, walking: false, group: w.group, person: () => (person ??= barPerson(w.id, hashId(w.id), w.look, w.staff, w.female)) }
+      return { id: w.id, x, y, z: it.z, walking: false, group: w.group, person: () => (person ??= w.staff ? takoPerson(w.look) : barPerson(w.id, hashId(w.id), w.look, w.staff, w.female)) }
     })
     streetLive.set(key, () => figures)
     return () => {
@@ -634,7 +637,7 @@ function AntNBeeFront({ glow }: { glow: boolean }) {
  *  redone when that changes. */
 function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<Focus>; now: Date }) {
   const w = walkIn(it.id)
-  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'freys' ? pizzaTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : ''
+  const bucket = w ? w.bucket(now) : it.id === 'ujs' ? schoolTime(now) : it.id === 'kamasutra' ? clubTime(now) : it.id === 'brewdog' ? pubTime(now) : it.id === 'afuri' ? ramenTime(now) : it.id === 'wan' ? petShopTime(now) : it.id === 'freys' ? pizzaTime(now) : it.id === 'color' ? `${colorMode(now)}${colorCrowdStep(now)}` : it.id === 'tsite' ? tsiteBucket(now) : it.id === 'feria' ? `${feriaTime(now)}${feriaCrowd(now)}` : it.id === 'shamrock' ? shamrockTime(now) : it.id === 'r2' ? `${r2Time(now)}${r2Dj(now)}` : it.id === 'hardrock' ? cafeTime(now) : it.id === 'frijoles' ? `${frijolesOpen(now)}${frijolesRush(now)}` : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo(() => (w ? w.cast(it, now) : castOf(it, now)), [it, bucket])
   // Feria's floors are drawn one at a time; so are the people on them.
@@ -699,7 +702,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <CutWalls><WalkInRoom it={it} now={now} /></CutWalls>
+                <CutWalls><WalkInRoom it={it} focus={focus} night={night} now={now} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>
@@ -754,6 +757,15 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><UjsRoom it={it} now={now} focus={focus} /></CutWalls>
+              </group>
+              <PlacePeople it={it} focus={focus} now={now} />
+            </group>
+          ) : null
+        if (it.id === 'frijoles')
+          return under ? (
+            <group key={it.id}>
+              <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
+                <CutWalls><FrijolesRoom it={it} /></CutWalls>
               </group>
               <PlacePeople it={it} focus={focus} now={now} />
             </group>

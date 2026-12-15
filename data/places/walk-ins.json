@@ -374,6 +374,33 @@
       "inside": "Order at the window outside; inside the espresso bar, brick wall and Diedrich roaster, steep stairs to a white room with a window bar over the Toyoko Line tracks and small tables; 9:00-18:00.",
       "code": "src/game/walkins/onibus.ts + src/game/walkins/Onibus3D.tsx",
       "status": "pr"
+    },
+    {
+      "id": "frijoles",
+      "area": "roppongi",
+      "ja": "フリホーレス",
+      "en": "Frijoles",
+      "kind": "food",
+      "place": "frijoles",
+      "floors": "1F of the Piramide building, door on the courtyard",
+      "inside": "Burrito line (order, fillings, toppings, pay) with three staff, the kitchen and menu board, window seats, one table; terrace tables outside. Open 11:00–21:00, nobody inside after hours.",
+      "code": "src/game/landmarks/Frijoles.tsx + src/game/interiors/frijoles.ts",
+      "start": "934.5,1055.8",
+      "status": "pr",
+      "pr": 120
+    },
+    {
+      "id": "ritz",
+      "area": "roppongi",
+      "ja": "ザ・リッツ・カールトン東京 ザ・ロビーラウンジ＆バー",
+      "en": "The Ritz-Carlton, Tokyo: The Lobby Lounge & Bar (45F)",
+      "kind": "bar",
+      "landmark": "ritz",
+      "floors": "Entrance hall 1F, express elevator to the 45th floor",
+      "inside": "As in the mid-2010s: doorman and flowers in the ground-floor hall, the express elevator up, then the 45th-floor lobby: front desk, The Lobby Lounge along double-height windows (honey wood pillars, cream and plum armchairs, glass lanterns, afternoon tea, piano, a singer at night) and The Bar (marble counter, lit bottles). The city all round: walk up to the glass for an eye-level view of Tokyo Tower, the skyline, the Skytree and Mount Fuji.",
+      "code": "src/game/walkins/ritz.ts + src/game/walkins/Ritz3D.tsx",
+      "status": "pr",
+      "start": "1218.66,608.01"
     }
   ]
 }

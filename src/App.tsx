@@ -1,3 +1,4 @@
+import { isAloft } from './game/walkins/ritz'
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
@@ -37,6 +38,7 @@ import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
 import { ujsDoor } from './game/landmarks/Ujs'
+import { frijolesDoor } from './game/landmarks/Frijoles'
 import { kamasutraDoor } from './game/landmarks/Kamasutra'
 import { brewdogDoor } from './game/landmarks/BrewDog'
 import { freysDoor } from './game/landmarks/Freys'
@@ -61,6 +63,7 @@ import { ORDER_SPOT, toLocal } from './game/interiors/antnbee'
 import { Talkers } from './game/Talkers'
 import { LifePeople } from './game/LifePeople'
 import { streetLive, useApproachable, useLifeTalk } from './game/life'
+import { obstacleHit, obstacleSets, overlaps } from './game/bodies'
 import { Approach, startChat } from './game/Approach'
 import { ApproachMarker } from './game/ApproachMarker'
 import { VOICES, credit } from './game/voices'
@@ -81,7 +84,7 @@ import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, nextReading, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSlow, nextReading, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { Prologue } from './onboarding/prologue/Prologue'
@@ -143,7 +146,7 @@ export default function App() {
   // In development, expose where you are for testing (screenshots, scripts).
   if (import.meta.env.DEV) (window as unknown as { __focus: typeof focus }).__focus = focus
   // For poking at the player from the console while developing.
-  if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view })
+  if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view, overlaps, obstacleHit, obstacleSets })
   const [bigMap, setBigMap] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
@@ -228,6 +231,7 @@ export default function App() {
   // The people of the area going about their day.
   const life = useQuery(lifeQuery(AREA_ID)).data ?? null
   const english = usePrefs((s) => s.english)
+  const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
   const soundCredits = useSoundCredits()
@@ -331,6 +335,7 @@ export default function App() {
       if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
+      if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
       // (C swaps shoulders while talking: see input.ts.)
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
@@ -450,7 +455,7 @@ export default function App() {
   // as Don Quijote's ground floor. Kept as a string so the underground is
   // only rebuilt when one appears or changes.
   const landmarkDoors = useMemo(() => {
-    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles)].filter(Boolean))
+    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
@@ -624,10 +629,13 @@ export default function App() {
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
-  const bg = under ? UNDERGROUND_BG : sky.background
+  // Up in the Ritz-Carlton's 45th-floor lounge: the city's out there
+  // (drawn below), under the real sky.
+  const aloft = !!inside && isAloft(inside, z)
+  const bg = under && !aloft ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = riding || onTrain
+  const readable = riding || onTrain || seated
       ? null
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
@@ -738,13 +746,13 @@ export default function App() {
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         <color attach="background" args={[bg]} />
-        <fog attach="fog" args={[bg, under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
+        <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under} distance={distance} />
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} distance={distance} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
-          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
+          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} outdoorLight={aloft} />}
           {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under} />}
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
@@ -774,7 +782,7 @@ export default function App() {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
-        {phase !== 'create' && <PostFx night={under ? 0.4 : sky.night} />}
+        {phase !== 'create' && <PostFx night={under && !aloft ? 0.4 : sky.night} />}
       </Canvas>
       <RideFade />
 
@@ -1159,7 +1167,8 @@ export default function App() {
               ]}
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
-                { id: 'english', icon: 'EN', label: 'English', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
+                { id: 'english', icon: 'EN', label: 'English mode', note: english ? 'on' : 'off', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
+                { id: 'slow', icon: '🐢', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
                 { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },

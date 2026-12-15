@@ -49,7 +49,7 @@ for (const d of map.discoveries ?? []) {
 // Shop words the game shows next to places (src/game/hours.ts, App.tsx).
 for (const p of map.pois ?? []) add(p.cu)
 // Places you can walk into (src/game/interiors/).
-for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'color', 'tsite', 'afuri', 'wan', 'feria', 'shamrock', 'r2', 'hardrock', 'freys']) {
+for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'color', 'tsite', 'afuri', 'wan', 'feria', 'shamrock', 'r2', 'hardrock', 'freys', 'frijoles']) {
   const it = JSON.parse(await readFile(`src/game/interiors/${f}.json`, 'utf8'))
   for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
   for (const b of it.beers ?? []) add(b.ja), add(b.brewery), add(b.pref)
@@ -61,7 +61,7 @@ for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'col
   for (const s of Object.values(it.signs)) add(s.t)
   for (const t of it.pops ?? []) add(t)
   for (const b of it.breeds ?? []) add(b.ja), add(b.color)
-  for (const m of [...(it.menu ?? []), ...(it.drinks ?? []), ...(it.options ?? [])]) add(Array.isArray(m) ? m[0] : m.ja)
+  for (const m of [...(it.menu ?? []), ...(it.fillings ?? []), ...(it.drinks ?? []), ...(it.options ?? [])]) add(Array.isArray(m) ? m[0] : m.ja)
   for (const t of it.sizes ?? []) add(t)
   if (it.board) for (const t of [it.board.title, it.board.homework, ...it.board.lines.map((l) => l[0]), ...it.board.words.map((w) => w[0])]) add(t)
 }
@@ -80,7 +80,14 @@ for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho']) {
 for (const f of ['n5', 'n4', 'n3', 'n2n1']) {
   for (const l of JSON.parse(await readFile(`src/game/lessons/${f}.json`, 'utf8')).lessons) {
     for (const t of [l.title, l.point, l.board.title, ...l.board.lines.map((x) => x[0]), ...l.board.words.map((w) => w[0])]) add(t)
-    for (const st of l.steps) for (const t of [st.ja, st.right?.ja, st.wrong?.ja, ...(st.ask ?? []).map((a) => a.ja)]) if (t) add(t.replace(/\{[a-zA-Z]+\}/g, ''))
+    for (const st of l.steps) {
+      const g = st.game
+      const r = st.roleplay
+      const lines = [st, st.right, st.wrong, st.speak, ...(st.speak?.also ?? []).map((ja) => ({ ja })), ...(st.ask ?? [])]
+      if (g) lines.push(...g.cards, ...g.rounds, ...g.rivalWins, ...g.youWin, ...g.wrongCard, g.won, g.lost, g.tied)
+      if (r) lines.push(r.open, r.good, r.miss, ...r.hints, ...(r.starts ?? []))
+      for (const x of lines) if (x?.ja) add(x.ja.replace(/\{[a-zA-Z]+\}/g, ''))
+    }
   }
 }
 for (const t of ['営業中', '準備中', '本日', '本日定休日', '24時間営業']) add(t)

@@ -149,8 +149,13 @@
         },
         {
           "who": "teacher",
-          "ja": "宿題です。自己紹介を三回、声に出して練習してください。",
-          "en": "Homework: practise your self-introduction out loud three times."
+          "ja": "宿題です。町で、だれかに「はじめまして」と自己紹介してみてください。",
+          "en": "Homework: out in town, introduce yourself to someone with はじめまして.",
+          "homework": {
+            "id": "hw-n5-1",
+            "en": "Introduce yourself to someone in the city with はじめまして",
+            "check": "はじめまして"
+          }
         },
         {
           "who": "teacher",
@@ -168,8 +173,8 @@
       "id": "n5-2",
       "title": "いっしょに行きませんか",
       "titleEn": "Inviting someone",
-      "point": "〜ませんか・〜ましょう",
-      "pointEn": "...masen ka? (won't you...?) and ...mashō (let's...)",
+      "point": "〜ませんか・〜ましょう・〜はちょっと…",
+      "pointEn": "...masen ka? (won't you...?), ...mashō (let's...), and saying no with ...wa chotto...",
       "board": {
         "title": "第6課　いっしょに行きませんか",
         "lines": [
@@ -186,6 +191,10 @@
             "Sorry, today is a bit…"
           ],
           [
+            "また今度。",
+            "Next time."
+          ],
+          [
             "〜ませんか → 〜ましょう",
             "Won't you…? → Let's…"
           ]
@@ -196,80 +205,65 @@
             "えいが"
           ],
           [
-            "日曜日",
-            "にちようび"
-          ],
-          [
             "今晩",
             "こんばん"
+          ],
+          [
+            "週末",
+            "しゅうまつ"
+          ],
+          [
+            "美術館",
+            "びじゅつかん"
+          ],
+          [
+            "今度",
+            "こんど"
           ]
         ]
       },
       "steps": [
         {
           "who": "teacher",
-          "ja": "おはようございます。今日は「さそいかた」を勉強します。",
-          "en": "Good morning. Today we'll learn how to invite someone."
-        },
-        {
-          "who": "teacher",
-          "ja": "「〜ませんか」は、ていねいなさそいかたです。",
-          "en": "〜ませんか is the polite way to invite someone."
-        },
-        {
-          "who": "teacher",
-          "ja": "いっしょに映画を見ませんか。",
-          "en": "Would you like to see a film together?"
-        },
-        {
-          "who": "teacher",
-          "ja": "みなさん、言ってください。いっしょに映画を見ませんか。",
-          "en": "Everyone, say it: いっしょに映画を見ませんか。"
+          "ja": "みなさん、おはようございます。",
+          "en": "Good morning, everyone.",
+          "chapter": "朝のあいさつ",
+          "chapterEn": "Warm-up"
         },
         {
           "who": "class",
-          "ja": "いっしょに映画を見ませんか。",
-          "en": "Would you like to see a film together?"
+          "ja": "おはようございます。",
+          "en": "Good morning."
         },
         {
           "who": "teacher",
-          "ja": "答えは「いいですね。見ましょう。」",
-          "en": "The answer: いいですね。見ましょう。 (Sounds good, let's.)"
+          "ja": "今日も元気ですか。",
+          "en": "Is everyone well today?"
+        },
+        {
+          "who": "class",
+          "ja": "はい、元気です。",
+          "en": "Yes, we're well."
         },
         {
           "who": "teacher",
-          "ja": "でも、行きたくないときは？「ちょっと…」と言います。「いいえ」は言いません。",
-          "en": "But when you don't want to go? Say ちょっと…. You don't say いいえ."
-        },
-        {
-          "who": "teacher",
-          "ja": "王さん、張さんをさそってください。",
-          "en": "Wang, please invite Zhang."
-        },
-        {
-          "who": "wang",
-          "ja": "張さん、日曜日、いっしょに渋谷へ行きませんか。",
-          "en": "Zhang, would you like to go to Shibuya with me on Sunday?"
-        },
-        {
-          "who": "zhang",
-          "ja": "いいですね。行きましょう。",
-          "en": "Sounds good. Let's go."
-        },
-        {
-          "who": "teacher",
-          "ja": "すばらしい！じゃあ、エミリーさん、陳さんを。",
-          "en": "Great! Now Emily, invite Chen."
-        },
-        {
-          "who": "emily",
-          "ja": "陳さん、いっしょにラーメンを食べませんか。",
-          "en": "Chen, would you like to have ramen together?"
+          "ja": "あれ？陳さんがいませんね。",
+          "en": "Huh? Chen isn't here."
         },
         {
           "who": "chen",
-          "ja": "いいえ、食べません。",
-          "en": "No, I won't eat it."
+          "ja": "すみません！おそくなりました！",
+          "en": "Sorry! I'm late!"
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん、おはようございます。また、コンビニのアルバイトですか。",
+          "en": "Morning, Chen. Your konbini job again?"
+        },
+        {
+          "who": "chen",
+          "ja": "はい…。きのうの夜、アルバイトでした。ねむいです…。",
+          "en": "Yes… I worked last night. I'm sleepy…"
         },
         {
           "who": "class",
@@ -278,42 +272,852 @@
         },
         {
           "who": "teacher",
-          "ja": "陳さん、ちょっとつめたいですね。「すみません、今日はちょっと…」がいいですよ。",
-          "en": "Chen, that's a bit cold. すみません、今日はちょっと… is better."
-        },
-        {
-          "who": "chen",
-          "ja": "すみません、今日はちょっと…。",
-          "en": "Sorry, today's a bit... (not good)."
+          "ja": "がんばってください。じゃあ、すわってください。",
+          "en": "Hang in there. OK, take a seat."
         },
         {
           "who": "teacher",
-          "ja": "{name}さん、わたしが聞きます。今晩、いっしょにカラオケに行きませんか。",
-          "en": "{nameEn}, I'll ask you. Would you like to go to karaoke together tonight?",
+          "ja": "{name}さん、宿題の自己紹介、町でしましたね。どうでしたか。",
+          "en": "{nameEn}, you did the self-introduction homework out in town. How was it?",
+          "if": "did:hw-n5-1",
           "ask": [
             {
-              "ja": "いいですね。行きましょう。",
-              "en": "Sounds good. Let's go.",
+              "ja": "たのしかったです。",
+              "en": "It was fun.",
               "ok": true
             },
             {
-              "ja": "すみません、今晩はちょっと…。",
-              "en": "Sorry, tonight's a bit... (no).",
+              "ja": "ちょっとはずかしかったです。",
+              "en": "It was a little embarrassing.",
               "ok": true
             },
             {
-              "ja": "いいえ、行きます。",
-              "en": "No, I'll go."
+              "ja": "ドキドキしました。",
+              "en": "My heart was pounding.",
+              "ok": true
             }
           ],
           "right": {
-            "ja": "はい、とても自然です！",
-            "en": "Yes, very natural!"
+            "ja": "そうですか！外で日本語を使うのが、いちばんの勉強ですよ。",
+            "en": "Really! Using Japanese out there is the best study there is."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、宿題の自己紹介、町でできましたか。",
+          "en": "{nameEn}, did you manage the self-introduction homework out in town?",
+          "if": "set:hw-n5-1&!did:hw-n5-1",
+          "ask": [
+            {
+              "ja": "すみません、まだです。",
+              "en": "Sorry, not yet.",
+              "ok": true
+            },
+            {
+              "ja": "はい、しました！",
+              "en": "Yes, I did!"
+            }
+          ],
+          "right": {
+            "ja": "だいじょうぶですよ。今日の帰りに、やってみてくださいね。",
+            "en": "That's OK. Try it on your way home today."
           },
           "wrong": {
-            "ja": "あれ？「いいえ」と「行きます」はいっしょに使いません。「いいですね。行きましょう。」ですね。",
-            "en": "Huh? いいえ and 行きます don't go together. Say いいですね。行きましょう。"
+            "ja": "ほんとうですか？（笑）じゃあ、今度、話を聞かせてくださいね。",
+            "en": "Really? (laughs) Then tell me all about it next time."
           }
+        },
+        {
+          "who": "teacher",
+          "ja": "週末、何をしましたか。王さん。",
+          "en": "What did you do at the weekend? Wang?"
+        },
+        {
+          "who": "wang",
+          "ja": "図書館で勉強しました。",
+          "en": "I studied at the library."
+        },
+        {
+          "who": "teacher",
+          "ja": "えらいですね。張さんは？",
+          "en": "Good for you. Zhang?"
+        },
+        {
+          "who": "zhang",
+          "ja": "えっと…、ゲームをしました。土曜日も、日曜日も。",
+          "en": "Um… I played games. Saturday and Sunday."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(Laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "李さんは？",
+          "en": "Li?"
+        },
+        {
+          "who": "li",
+          "ja": "アニメを見ました。十時間！",
+          "en": "I watched anime. Ten hours!"
+        },
+        {
+          "who": "teacher",
+          "ja": "十時間！？目は大丈夫ですか。",
+          "en": "Ten hours?! Are your eyes OK?"
+        },
+        {
+          "who": "li",
+          "ja": "大丈夫です！",
+          "en": "They're fine!"
+        },
+        {
+          "who": "teacher",
+          "ja": "エミリーさんは？",
+          "en": "Emily?"
+        },
+        {
+          "who": "emily",
+          "ja": "面接の練習をしました。来週、日本の会社の面接があります。",
+          "en": "I practised for an interview. Next week I have an interview at a Japanese company."
+        },
+        {
+          "who": "teacher",
+          "ja": "そうですか！がんばってくださいね。",
+          "en": "Really! Good luck."
+        },
+        {
+          "who": "emily",
+          "ja": "ありがとうございます。ドキドキします。",
+          "en": "Thank you. I'm nervous."
+        },
+        {
+          "who": "teacher",
+          "ja": "じゃあ、先週の復習です。",
+          "en": "OK, a review of last week.",
+          "chapter": "復習",
+          "chapterEn": "Review"
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、質問です。「はじめまして」のあとで、何と言いますか。",
+          "en": "{nameEn}, a question. After はじめまして, what do you say?",
+          "ask": [
+            {
+              "ja": "{name}です。どうぞよろしくお願いします。",
+              "en": "I'm {nameEn}. Pleased to meet you.",
+              "ok": true
+            },
+            {
+              "ja": "いただきます。",
+              "en": "Thank you for the food."
+            },
+            {
+              "ja": "おやすみなさい。",
+              "en": "Good night."
+            }
+          ],
+          "right": {
+            "ja": "はい、そうです。よく覚えていますね。",
+            "en": "Yes, that's it. You remember it well."
+          },
+          "wrong": {
+            "ja": "うーん、ちがいますね（笑）。「はじめまして。〜です。よろしくお願いします。」ですよ。",
+            "en": "Hmm, not that (laughs). It's はじめまして。〜です。よろしくお願いします。"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "では、今日の勉強です。今日は「さそいかた」です。",
+          "en": "Now, today's lesson. Today it's how to invite someone.",
+          "chapter": "新しい文法",
+          "chapterEn": "New grammar"
+        },
+        {
+          "who": "teacher",
+          "ja": "",
+          "en": "さそう means to invite. Today: how to invite someone, how to say yes, and how to say no without ever saying no.",
+          "lang": "en"
+        },
+        {
+          "who": "teacher",
+          "ja": "エミリーさん、ちょっと手伝ってください。",
+          "en": "Emily, could you help me for a moment?"
+        },
+        {
+          "who": "emily",
+          "ja": "はい。",
+          "en": "Sure."
+        },
+        {
+          "who": "teacher",
+          "ja": "みなさん、見てください。",
+          "en": "Everyone, watch."
+        },
+        {
+          "who": "teacher",
+          "ja": "エミリーさん、今晩、いっしょにカラオケに行きませんか。",
+          "en": "Emily, won't you come to karaoke with me tonight?"
+        },
+        {
+          "who": "emily",
+          "ja": "カラオケですか。いいですね。行きましょう！",
+          "en": "Karaoke? Sounds good. Let's go!"
+        },
+        {
+          "who": "teacher",
+          "ja": "ありがとう！…はい、これが今日の文です。",
+          "en": "Thank you! …Right, that's today's sentence."
+        },
+        {
+          "who": "teacher",
+          "ja": "「行きませんか」。「行きます」の「ます」を、「ませんか」にします。",
+          "en": "行きませんか: take the ます of 行きます and make it ませんか."
+        },
+        {
+          "who": "teacher",
+          "ja": "行きます、行きませんか。食べます、食べませんか。見ます、見ませんか。",
+          "en": "行きます, 行きませんか. 食べます, 食べませんか. 見ます, 見ませんか."
+        },
+        {
+          "who": "teacher",
+          "ja": "「ません」は、ふつう「ノー」ですね。でも、「ませんか」は、さそうときのことばです。",
+          "en": "ません usually means \"no\", right? But ませんか is what you say when you invite someone."
+        },
+        {
+          "who": "teacher",
+          "ja": "",
+          "en": "It looks negative, like \"won't you go?\", but it's the warm, polite way to invite. It leaves the other person room to say no.",
+          "lang": "en"
+        },
+        {
+          "who": "teacher",
+          "ja": "答えは、「いいですね。〜ましょう」。",
+          "en": "The answer is いいですね。〜ましょう."
+        },
+        {
+          "who": "teacher",
+          "ja": "行きましょう。食べましょう。見ましょう。",
+          "en": "Let's go. Let's eat. Let's watch."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、質問です。人をさそうとき、どちらがいいですか。「いっしょに行きますか」、「いっしょに行きませんか」。",
+          "en": "{nameEn}, a question. When you invite someone, which is better: いっしょに行きますか, or いっしょに行きませんか?",
+          "ask": [
+            {
+              "ja": "「行きませんか」です。",
+              "en": "行きませんか.",
+              "ok": true
+            },
+            {
+              "ja": "「行きますか」です。",
+              "en": "行きますか."
+            },
+            {
+              "ja": "どちらでもいいです。",
+              "en": "Either is fine."
+            }
+          ],
+          "right": {
+            "ja": "そうです！「行きますか」は、ただの質問。「行きませんか」は、さそいです。",
+            "en": "That's right! 行きますか is just a question. 行きませんか is an invitation."
+          },
+          "wrong": {
+            "ja": "おしい！「行きますか」は、ただの質問ですね。さそうときは、「行きませんか」です。",
+            "en": "Close! 行きますか is just a question. When you invite someone, it's 行きませんか."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "では、練習しましょう。わたしが言います。みなさん、くりかえしてください。",
+          "en": "Now let's practise. I'll say it; everyone repeat after me.",
+          "chapter": "練習",
+          "chapterEn": "Practice"
+        },
+        {
+          "who": "teacher",
+          "ja": "いっしょに映画を見ませんか。",
+          "en": "Won't you watch a movie with me?"
+        },
+        {
+          "who": "class",
+          "ja": "いっしょに映画を見ませんか。",
+          "en": "Won't you watch a movie with me?"
+        },
+        {
+          "who": "teacher",
+          "ja": "ラーメンを食べませんか。",
+          "en": "Won't you have some ramen?"
+        },
+        {
+          "who": "class",
+          "ja": "ラーメンを食べませんか。",
+          "en": "Won't you have some ramen?"
+        },
+        {
+          "who": "teacher",
+          "ja": "いっしょにコーヒーを飲みませんか。",
+          "en": "Won't you have a coffee with me?"
+        },
+        {
+          "who": "class",
+          "ja": "いっしょにコーヒーを飲みませんか。",
+          "en": "Won't you have a coffee with me?"
+        },
+        {
+          "who": "teacher",
+          "ja": "じゃあ、一人ずつ。{name}さん、どうぞ。",
+          "en": "Now one at a time. {nameEn}, go ahead.",
+          "speak": {
+            "ja": "いっしょにコーヒーを飲みませんか。",
+            "en": "Won't you have a coffee with me?"
+          },
+          "right": {
+            "ja": "いいですね！発音も、とてもきれいです。",
+            "en": "Nice! Your pronunciation is lovely, too."
+          },
+          "wrong": {
+            "ja": "だいじょうぶですよ。「の・み・ま・せ・ん・か」。あとで練習してくださいね。",
+            "en": "That's OK. No-mi-ma-se-n-ka. Practise it later."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "次は、ことばを変えます。「テニス」と「します」。陳さん。",
+          "en": "Next, we change the words. テニス and します. Chen."
+        },
+        {
+          "who": "chen",
+          "ja": "えっと…、いっしょにテニスをしましょうか。",
+          "en": "Um… shall we play tennis together?"
+        },
+        {
+          "who": "teacher",
+          "ja": "おしい！それもいいですけど、今日は「しませんか」ですよ。",
+          "en": "Close! That works too, but today it's しませんか."
+        },
+        {
+          "who": "chen",
+          "ja": "いっしょにテニスをしませんか。",
+          "en": "Won't you play tennis with me?"
+        },
+        {
+          "who": "teacher",
+          "ja": "はい、いいですね。",
+          "en": "Yes, good."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、「日曜日」と「買い物に行きます」。",
+          "en": "{nameEn}: 日曜日 (Sunday) and 買い物に行きます (go shopping).",
+          "speak": {
+            "ja": "日曜日、いっしょに買い物に行きませんか。",
+            "en": "Won't you go shopping with me on Sunday?",
+            "also": [
+              "日曜日にいっしょに買い物に行きませんか。",
+              "いっしょに日曜日買い物に行きませんか。"
+            ]
+          },
+          "right": {
+            "ja": "パーフェクトです！",
+            "en": "Perfect!"
+          },
+          "wrong": {
+            "ja": "「日曜日、いっしょに買い物に行きませんか」。長いですね。だいじょうぶ、少しずつ。",
+            "en": "日曜日、いっしょに買い物に行きませんか. It's long, isn't it. Don't worry, bit by bit."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "今度は、答えの練習です。わたしがさそいます。みなさんは、「いいですね。〜ましょう」。",
+          "en": "Now let's practise answering. I'll invite you; you all say いいですね。〜ましょう."
+        },
+        {
+          "who": "teacher",
+          "ja": "いっしょに映画を見ませんか。",
+          "en": "Won't you watch a movie with me?"
+        },
+        {
+          "who": "class",
+          "ja": "いいですね。見ましょう。",
+          "en": "Sounds good. Let's watch it."
+        },
+        {
+          "who": "teacher",
+          "ja": "今晩、いっしょに晩ごはんを食べませんか。",
+          "en": "Won't you have dinner with me tonight?"
+        },
+        {
+          "who": "class",
+          "ja": "いいですね。食べましょう。",
+          "en": "Sounds good. Let's eat."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん。週末、いっしょに美術館に行きませんか。",
+          "en": "{nameEn}. Won't you come to an art museum with me this weekend?",
+          "speak": {
+            "ja": "いいですね。行きましょう。",
+            "en": "Sounds good. Let's go.",
+            "also": [
+              "いいですね、行きましょう！",
+              "はい、行きましょう。"
+            ]
+          },
+          "right": {
+            "ja": "やった！じゃあ、土曜日に…あ、冗談ですよ（笑）。",
+            "en": "Yay! Then Saturday… ah, just kidding (laughs)."
+          },
+          "wrong": {
+            "ja": "「いいですね。行きましょう」ですよ。",
+            "en": "It's いいですね。行きましょう."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "さあ、ゲームの時間です！",
+          "en": "Right, it's game time!",
+          "chapter": "ゲーム：かるた",
+          "chapterEn": "Game: karuta"
+        },
+        {
+          "who": "class",
+          "ja": "やったー！",
+          "en": "Yay!"
+        },
+        {
+          "who": "teacher",
+          "ja": "かるたをします。机の上に、カードがあります。わたしが文を読みます。そのカードを、早く取ってください。",
+          "en": "We'll play karuta. There are cards on your desk. I'll read a sentence; grab the card it's about, fast."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さんは、李さんとです。李さん、かるたは強いですよ。",
+          "en": "{nameEn}, you're with Li. Li is good at karuta, you know."
+        },
+        {
+          "who": "li",
+          "ja": "{name}さん、負けませんよ！",
+          "en": "{nameEn}, I won't lose!"
+        },
+        {
+          "who": "teacher",
+          "ja": "では、はじめます。よく聞いてくださいね。",
+          "en": "Let's begin. Listen carefully.",
+          "game": {
+            "rival": "li",
+            "cards": [
+              {
+                "ja": "映画",
+                "en": "movie",
+                "icon": "🎬"
+              },
+              {
+                "ja": "カラオケ",
+                "en": "karaoke",
+                "icon": "🎤"
+              },
+              {
+                "ja": "ラーメン",
+                "en": "ramen",
+                "icon": "🍜"
+              },
+              {
+                "ja": "花見",
+                "en": "cherry blossoms",
+                "icon": "🌸"
+              },
+              {
+                "ja": "買い物",
+                "en": "shopping",
+                "icon": "🛍️"
+              },
+              {
+                "ja": "テニス",
+                "en": "tennis",
+                "icon": "🎾"
+              },
+              {
+                "ja": "コーヒー",
+                "en": "coffee",
+                "icon": "☕"
+              },
+              {
+                "ja": "美術館",
+                "en": "art museum",
+                "icon": "🖼️"
+              }
+            ],
+            "rounds": [
+              {
+                "ja": "土曜日、いっしょにカラオケに行きませんか。",
+                "en": "Won't you come to karaoke with me on Saturday?",
+                "card": 1
+              },
+              {
+                "ja": "新しい映画がありますよ。いっしょに見ませんか。",
+                "en": "There's a new movie out. Won't you see it with me?",
+                "card": 0
+              },
+              {
+                "ja": "おなかがすきましたね。ラーメンを食べに行きませんか。",
+                "en": "I'm hungry. Won't you go for ramen?",
+                "card": 2
+              },
+              {
+                "ja": "さくらがきれいですね。公園で花見をしませんか。",
+                "en": "The cherry blossoms are lovely. Won't you come for hanami in the park?",
+                "card": 3
+              },
+              {
+                "ja": "駅の前の喫茶店で、ちょっと飲みませんか。あそこのは、おいしいですよ。",
+                "en": "Won't you have a drink at the café by the station? Theirs is delicious.",
+                "card": 6
+              },
+              {
+                "ja": "六本木で、きれいな絵を見ませんか。",
+                "en": "Won't you come and see some beautiful paintings in Roppongi?",
+                "card": 7
+              },
+              {
+                "ja": "ラケットがありますか。じゃあ、いっしょにしませんか。",
+                "en": "Have you got a racket? Then won't you play with me?",
+                "card": 5
+              },
+              {
+                "ja": "渋谷で、新しい服を買いませんか。",
+                "en": "Won't you buy some new clothes in Shibuya?",
+                "card": 4
+              }
+            ],
+            "rivalWins": [
+              {
+                "ja": "はい！",
+                "en": "Got it!"
+              },
+              {
+                "ja": "取りました！",
+                "en": "Mine!"
+              },
+              {
+                "ja": "やった！",
+                "en": "Yes!"
+              },
+              {
+                "ja": "はいっ！これです！",
+                "en": "Here! This one!"
+              }
+            ],
+            "youWin": [
+              {
+                "ja": "{name}さん、早い！",
+                "en": "{nameEn}, fast!"
+              },
+              {
+                "ja": "はい、正解！",
+                "en": "Yes, correct!"
+              },
+              {
+                "ja": "おお、いいですね！",
+                "en": "Ooh, nice!"
+              },
+              {
+                "ja": "すごい！",
+                "en": "Amazing!"
+              }
+            ],
+            "wrongCard": [
+              {
+                "ja": "あっ、おてつきです！",
+                "en": "Oops, wrong card!"
+              },
+              {
+                "ja": "ちがいますよ！",
+                "en": "That's not it!"
+              }
+            ],
+            "won": {
+              "ja": "すごい！勝ちましたね！李さんに勝つ人は、はじめてですよ。",
+              "en": "Amazing! You won! You're the first person to beat Li."
+            },
+            "lost": {
+              "ja": "李さんの勝ちです！でも、いい勝負でしたね。",
+              "en": "Li wins! But that was a good match."
+            },
+            "tied": {
+              "ja": "引き分けです！二人とも、すごいですね。",
+              "en": "It's a draw! You're both amazing."
+            }
+          }
+        },
+        {
+          "who": "li",
+          "ja": "楽しかったです！もう一回、したいです！",
+          "en": "That was fun! I want to play again!"
+        },
+        {
+          "who": "teacher",
+          "ja": "また今度ね（笑）。",
+          "en": "Another time (laughs)."
+        },
+        {
+          "who": "teacher",
+          "ja": "さて、さそわれたとき、行きたくない…。どうしますか。",
+          "en": "Now, when you're invited but don't want to go… what do you do?",
+          "chapter": "ことわりかた",
+          "chapterEn": "Saying no"
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん、エミリーさんがさそいます。答えてください。",
+          "en": "Chen, Emily will invite you. Answer her."
+        },
+        {
+          "who": "emily",
+          "ja": "陳さん、いっしょにラーメンを食べませんか。",
+          "en": "Chen, won't you have ramen with me?"
+        },
+        {
+          "who": "chen",
+          "ja": "いいえ、食べません。",
+          "en": "No, I won't."
+        },
+        {
+          "who": "class",
+          "ja": "（笑）",
+          "en": "(Laughter)"
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん…。ちょっと、つめたいですね。",
+          "en": "Chen… that's a bit cold."
+        },
+        {
+          "who": "chen",
+          "ja": "えっ、でも、きのうもラーメンを食べました…。",
+          "en": "Huh? But I had ramen yesterday too…"
+        },
+        {
+          "who": "teacher",
+          "ja": "日本語では、「いいえ、行きません」は、あまり言いません。",
+          "en": "In Japanese, people don't often say いいえ、行きません (no, I won't go)."
+        },
+        {
+          "who": "teacher",
+          "ja": "そういうときは、「すみません、ちょっと…」と言います。",
+          "en": "At times like that you say すみません、ちょっと…"
+        },
+        {
+          "who": "teacher",
+          "ja": "「ちょっと…」のあとは、言いません。それで、わかります。",
+          "en": "You don't say what comes after ちょっと… That's enough to be understood."
+        },
+        {
+          "who": "teacher",
+          "ja": "",
+          "en": "That trailing ちょっと… is the whole answer. Nobody finishes the sentence, and everyone understands it means no.",
+          "lang": "en"
+        },
+        {
+          "who": "teacher",
+          "ja": "それから、「また今度」。今度は行きたいです、という気持ちです。",
+          "en": "And また今度: \"next time\", meaning you'd like to go another time."
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん、もう一度。",
+          "en": "Chen, once more."
+        },
+        {
+          "who": "emily",
+          "ja": "陳さん、いっしょにラーメンを食べませんか。",
+          "en": "Chen, won't you have ramen with me?"
+        },
+        {
+          "who": "chen",
+          "ja": "すみません、今日はちょっと…。また今度。",
+          "en": "Sorry, today's a bit… Next time."
+        },
+        {
+          "who": "emily",
+          "ja": "そうですか。じゃあ、また今度。",
+          "en": "I see. Next time, then."
+        },
+        {
+          "who": "teacher",
+          "ja": "はい、完璧です！",
+          "en": "Yes, perfect!"
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、わたしがさそいますから、ことわってください。",
+          "en": "{nameEn}, I'll invite you, so turn me down."
+        },
+        {
+          "who": "teacher",
+          "ja": "明日の朝六時、いっしょに走りませんか。",
+          "en": "Won't you go running with me at six tomorrow morning?",
+          "ask": [
+            {
+              "ja": "すみません、明日はちょっと…。",
+              "en": "Sorry, tomorrow's a bit…",
+              "ok": true
+            },
+            {
+              "ja": "いいえ、走りません。",
+              "en": "No, I won't run."
+            },
+            {
+              "ja": "いいですね。走りましょう。",
+              "en": "Sounds good. Let's run."
+            }
+          ],
+          "right": {
+            "ja": "はい、上手なことわりかたです。…わたしも、六時はちょっと…（笑）。",
+            "en": "Yes, a well-mannered no. …Six is a bit… for me too (laughs)."
+          },
+          "wrong": {
+            "ja": "うーん、ことわるときは、「すみません、明日はちょっと…」がいいですよ。",
+            "en": "Hmm, to say no, すみません、明日はちょっと… is best."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "では、ペアワークです。{name}さんは、エミリーさんとペアです。",
+          "en": "Now, pair work. {nameEn}, you're with Emily.",
+          "chapter": "ペアワーク",
+          "chapterEn": "Pair work"
+        },
+        {
+          "who": "teacher",
+          "ja": "エミリーさんを、週末、何かにさそってください。「〜ませんか」を使ってくださいね。",
+          "en": "Invite Emily to something this weekend. Use 〜ませんか.",
+          "roleplay": {
+            "with": "emily",
+            "goal": "Invite Emily to do something with you this weekend, using 〜ませんか. She may be busy one day, so find a day that works and agree on a plan with 〜ましょう.",
+            "scene": "Your classmate, the player, is going to invite you to do something this weekend, practising today's grammar (〜ませんか to invite, 〜ましょう to agree, すみません、〜はちょっと… to say no). You're busy on Saturday (practising for your job interview at a Japanese company next week) but free on Sunday. If they suggest Saturday, turn it down politely (すみません、土曜日はちょっと…) and offer Sunday instead. Say yes to anything reasonable with いいですね。〜ましょう, and settle a time and a place together. If they're stuck, help them along with the 〜ませんか pattern. Speak simple beginner です/ます Japanese, like a real N5 classmate.",
+            "open": {
+              "ja": "{name}さん、よろしくお願いします！じゃあ、どうぞ。",
+              "en": "{nameEn}, nice to work with you! Go ahead."
+            },
+            "check": "ませんか|ましょう",
+            "hints": [
+              {
+                "ja": "週末、いっしょに〜に行きませんか。",
+                "en": "Won't you go to … with me this weekend?"
+              },
+              {
+                "ja": "じゃあ、日曜日はどうですか。",
+                "en": "Then how about Sunday?"
+              },
+              {
+                "ja": "いいですね。〜ましょう。",
+                "en": "Sounds good. Let's …"
+              }
+            ],
+            "starts": [
+              {
+                "ja": "週末、いっしょに映画を見ませんか。",
+                "en": "Won't you see a movie with me this weekend?"
+              },
+              {
+                "ja": "土曜日、いっしょにカラオケに行きませんか。",
+                "en": "Won't you come to karaoke with me on Saturday?"
+              },
+              {
+                "ja": "日曜日、六本木でランチを食べませんか。",
+                "en": "Won't you have lunch in Roppongi on Sunday?"
+              }
+            ],
+            "good": {
+              "ja": "{name}さん、聞いていましたよ。「ませんか」、とても自然でした！",
+              "en": "{nameEn}, I was listening. Your ませんか sounded really natural!"
+            },
+            "miss": {
+              "ja": "{name}さん、楽しそうでしたね。でも、次は「〜ませんか」も使ってみてくださいね。",
+              "en": "{nameEn}, that looked fun. But next time, try using 〜ませんか too."
+            }
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "はい、そこまでです。みなさん、上手でしたよ。",
+          "en": "OK, time's up. You were all very good."
+        },
+        {
+          "who": "teacher",
+          "ja": "最後に…。張さん、さっきから、何か言いたそうですね。",
+          "en": "One last thing… Zhang, you've looked like you want to say something for a while now.",
+          "chapter": "おわりに",
+          "chapterEn": "Wrap-up"
+        },
+        {
+          "who": "zhang",
+          "ja": "え？あ、いえ…。あの…、王さん。",
+          "en": "What? Oh, no… Um… Wang."
+        },
+        {
+          "who": "wang",
+          "ja": "はい？",
+          "en": "Yes?"
+        },
+        {
+          "who": "zhang",
+          "ja": "あの…、日曜日、いっしょに…図書館で勉強しませんか。",
+          "en": "Um… on Sunday, won't you… study at the library with me?"
+        },
+        {
+          "who": "class",
+          "ja": "おおー！",
+          "en": "Ooooh!"
+        },
+        {
+          "who": "wang",
+          "ja": "すみません、日曜日はちょっと…。",
+          "en": "Sorry, Sunday's a bit…"
+        },
+        {
+          "who": "zhang",
+          "ja": "あ…、そうですか…。",
+          "en": "Oh… I see…"
+        },
+        {
+          "who": "wang",
+          "ja": "でも、土曜日はどうですか。",
+          "en": "But how about Saturday?"
+        },
+        {
+          "who": "class",
+          "ja": "おおおー！",
+          "en": "Oooooh!"
+        },
+        {
+          "who": "zhang",
+          "ja": "は、はい！土曜日、勉強しましょう！",
+          "en": "Y-yes! Let's study on Saturday!"
+        },
+        {
+          "who": "teacher",
+          "ja": "よかったですね、張さん。今日の文法、完璧です（笑）。",
+          "en": "Good for you, Zhang. Today's grammar, perfectly done (laughs)."
+        },
+        {
+          "who": "teacher",
+          "ja": "では、宿題です。町で、だれかを「〜ませんか」でさそってみてください。お店の人でも、町の人でも、いいですよ。",
+          "en": "Now, homework. Out in town, try inviting someone with 〜ませんか. Someone in a shop, someone on the street, anyone.",
+          "homework": {
+            "id": "hw-n5-2",
+            "en": "Invite someone in the city with 〜ませんか",
+            "check": "ませんか"
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "",
+          "en": "Really do it: walk up to anyone in the city and invite them somewhere with ～ませんか. I'll ask how it went next class.",
+          "lang": "en"
         },
         {
           "who": "teacher",
@@ -323,20 +1127,26 @@
         },
         {
           "who": "teacher",
-          "ja": "宿題です。ともだちを三人、何かにさそう文を書いてください。",
-          "en": "Homework: write three sentences inviting a friend to something."
-        },
-        {
-          "who": "teacher",
-          "ja": "今日はここまで。おつかれさまでした。",
+          "ja": "今日はここまでです。おつかれさまでした。",
           "en": "That's all for today. Good work."
         },
         {
           "who": "class",
           "ja": "ありがとうございました。",
           "en": "Thank you."
+        },
+        {
+          "who": "chen",
+          "ja": "…先生、ねむいです。",
+          "en": "…Teacher, I'm sleepy."
+        },
+        {
+          "who": "teacher",
+          "ja": "陳さん、帰って寝てください（笑）。",
+          "en": "Chen, go home and sleep (laughs)."
         }
-      ]
+      ],
+      "minutes": 20
     },
     {
       "id": "n5-3",
@@ -384,6 +1194,58 @@
           "who": "teacher",
           "ja": "おはようございます。今日は「あります」と「います」です。",
           "en": "Good morning. Today it's あります and います."
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、宿題、しましたね。町で、だれかをさそいましたね。どうでしたか。",
+          "en": "{nameEn}, you did the homework. You invited someone in town. How did it go?",
+          "if": "did:hw-n5-2",
+          "ask": [
+            {
+              "ja": "「いいですね」と言いました！",
+              "en": "They said いいですね!",
+              "ok": true
+            },
+            {
+              "ja": "「ちょっと…」と言いました。",
+              "en": "They said ちょっと…",
+              "ok": true
+            },
+            {
+              "ja": "ドキドキしました。",
+              "en": "I was so nervous.",
+              "ok": true
+            }
+          ],
+          "right": {
+            "ja": "そうですか！本当にさそいましたね。すばらしいです。",
+            "en": "Really! You actually invited someone. Wonderful."
+          }
+        },
+        {
+          "who": "teacher",
+          "ja": "{name}さん、宿題の「〜ませんか」、町でできましたか。",
+          "en": "{nameEn}, did you manage the 〜ませんか homework in town?",
+          "if": "set:hw-n5-2&!did:hw-n5-2",
+          "ask": [
+            {
+              "ja": "すみません、まだです。",
+              "en": "Sorry, not yet.",
+              "ok": true
+            },
+            {
+              "ja": "はい、しました！",
+              "en": "Yes, I did!"
+            }
+          ],
+          "right": {
+            "ja": "だいじょうぶですよ。今日の帰りに、やってみてくださいね。",
+            "en": "That's OK. Try it on your way home today."
+          },
+          "wrong": {
+            "ja": "ほんとうですか？（笑）じゃあ、今度、話を聞かせてくださいね。",
+            "en": "Really? (laughs) Then tell me all about it next time."
+          }
         },
         {
           "who": "teacher",

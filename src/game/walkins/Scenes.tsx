@@ -13,10 +13,13 @@ import { UnitFront, UnitRoom } from './Unit3D'
 import { YebisuFront, YebisuRoom } from './Yebisu3D'
 import { AsakuraFront, AsakuraRoom } from './Asakura3D'
 import { OnibusFront, OnibusRoom } from './Onibus3D'
+import { RitzFront, RitzRoom } from './Ritz3D'
 
 type FrontProps = { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }
 
-const ROOMS: Record<string, (p: { it: Interior; now: Date }) => React.JSX.Element> = {
+type RoomProps = { it: Interior; focus?: React.RefObject<Focus>; night?: boolean; now: Date }
+
+const ROOMS: Record<string, (p: RoomProps) => React.JSX.Element> = {
   gonpachi: GonpachiRoom,
   ichiran: IchiranRoom,
   konbini: KonbiniRoom,
@@ -27,15 +30,16 @@ const ROOMS: Record<string, (p: { it: Interior; now: Date }) => React.JSX.Elemen
   yebisu: YebisuRoom,
   asakura: AsakuraRoom,
   onibus: OnibusRoom,
+  ritz: RitzRoom,
 }
 
-const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront]
+const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront]
 
 export const hasRoom = (id: string) => id in ROOMS
 
-export function WalkInRoom({ it, now }: { it: Interior; now: Date }) {
-  const Room = ROOMS[it.id]
-  return Room ? <Room it={it} now={now} /> : null
+export function WalkInRoom(props: RoomProps) {
+  const Room = ROOMS[props.it.id]
+  return Room ? <Room {...props} /> : null
 }
 
 export function WalkInFronts(props: FrontProps) {
