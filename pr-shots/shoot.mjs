@@ -1,4 +1,4 @@
-// One-off: Agave + El Café Latino screenshots (pr-shots workflow), round 2. Removed before review.
+// One-off: Agave + El Café Latino screenshots (pr-shots workflow), round 2. Removed before review. (v2)
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices } from 'playwright'
 const SET = process.argv[2] ?? 'desktop'
