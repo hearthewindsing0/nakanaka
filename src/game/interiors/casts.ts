@@ -96,7 +96,7 @@ function starbucks(it: Interior): Figure[] {
 const CLAIRE: NonNullable<Figure['who']> = {
   name: 'クレア',
   nameEn: 'Claire',
-  age: 26,
+  age: 23,
   occupation: 'counter staff at Frijoles',
   english: 'fluent',
   chatty: true,
