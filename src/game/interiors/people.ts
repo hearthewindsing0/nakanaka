@@ -2,6 +2,7 @@
 // station staff and RoomPeople.tsx, which draws them.
 import type { Look } from '../character'
 import type { Avatar } from '../avatar'
+import type { Hold } from '../people3d/hold'
 import type { Interior } from '../interior'
 import type { Bank, Role } from '../passersby'
 import { inPoly } from '../station'
@@ -40,6 +41,8 @@ export interface Figure {
   /** Dancing (a club's floor): bobs to the beat and sways; a number picks
    *  the moves (Person3D Dance style: 3 is the DJ). */
   dance?: boolean | number
+  /** A cigar or a drink in hand (people3d/hold.ts). */
+  hold?: Hold
 }
 
 /** Turn local (a, b) meters from a place's door into map meters. */
