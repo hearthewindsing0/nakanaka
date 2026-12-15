@@ -46,6 +46,10 @@ export interface Script {
   whyReply: Record<Why, Line>
   askLevel: Line
   levelReply: Record<Level, Line>
+  /** Tokyo has so much to do: said just before the montage of it
+   *  (Montage.tsx). Japanese for fluent players. */
+  tokyo: Line
+  tokyoJa: Line
   /** A pointer toward your first goal. */
   handoff: Record<Why, Line>
   /** The last line, as the scene ends (Japanese for fluent players). */
@@ -74,6 +78,8 @@ export const PLANE: Script = {
     getby: { en: 'Oh, nice! Then don’t let people switch to English on you. Make them talk Japanese.', expression: 'laughing' },
     fluent: { en: 'Wow, you’re good! Shall we talk in Japanese, then?', ja: 'えっ、上手ですね！じゃあ、日本語で話しましょうか。', romaji: 'E, jōzu desu ne! Jā, nihongo de hanashimashō ka.', expression: 'surprised' },
   },
+  tokyo: { en: 'You’re going to love it. There’s so much to do in Tokyo. Bars, clubs, classes, ramen at two in the morning, friends you haven’t met yet…', expression: 'happy' },
+  tokyoJa: { en: 'Tokyo has so much to do. Drinking, dancing, eating… you’ll never be bored.', ja: '東京は楽しいことがいっぱいありますよ。飲んだり、踊ったり、食べたり…退屈しませんよ。', romaji: 'Tōkyō wa tanoshii koto ga ippai arimasu yo. Nondari, odottari, tabetari… taikutsu shimasen yo.', expression: 'happy' },
   handoff: {
     study: { en: 'There’s a little language school in Roppongi, UJS. They do trial lessons in the afternoon. You should go!' },
     friend: { en: 'Are you meeting in Roppongi? Then it’s ALMOND, by the crossing. Everybody meets at ALMOND.' },
@@ -105,6 +111,8 @@ export const TAXI: Script = {
     getby: { en: 'Oh! Then you don’t need my English. But I like to practise, OK?', expression: 'laughing' },
     fluent: { en: 'Oh, amazing! Japanese it is, then.', ja: 'おお、すごい！じゃあ、日本語でいきましょう。', romaji: 'Ō, sugoi! Jā, nihongo de ikimashō.', expression: 'surprised' },
   },
+  tokyo: { en: 'Tokyo, my friend… every night, a new adventure! Drinking, dancing, karaoke, ramen at three in the morning. So much to do!', expression: 'laughing' },
+  tokyoJa: { en: 'In Tokyo, every night is an adventure! Drink, dance, eat!', ja: '東京はね、毎晩が冒険ですよ！飲んで、踊って、食べて！', romaji: 'Tōkyō wa ne, maiban ga bōken desu yo! Nonde, odotte, tabete!', expression: 'laughing' },
   handoff: {
     study: { en: 'Language school? There’s one near Roppongi-itchome. UJS. My niece went there.' },
     friend: { en: 'Your friend says meet at ALMOND? Everybody meets at ALMOND. Pink building, you can’t miss it.' },
@@ -118,7 +126,7 @@ export const TAXI: Script = {
 export const SCRIPTS: Record<PrologueId, Script> = { plane: PLANE, taxi: TAXI }
 
 /** One step of the conversation. */
-export type Step = { kind: 'line'; line: Line } | { kind: 'ask'; q: 'why' | 'level'; line: Line } | { kind: 'end' }
+export type Step = { kind: 'line'; line: Line } | { kind: 'ask'; q: 'why' | 'level'; line: Line } | { kind: 'montage' } | { kind: 'end' }
 
 /** The conversation so far, given the answers so far: it stops at the
  *  next unanswered question. */
@@ -130,6 +138,8 @@ export function stepsFor(s: Script, why: Why | null, level: Level | null): Step[
   out.push({ kind: 'ask', q: 'level', line: s.askLevel })
   if (!level) return out
   out.push({ kind: 'line', line: s.levelReply[level] })
+  out.push({ kind: 'line', line: level === 'fluent' ? s.tokyoJa : s.tokyo })
+  out.push({ kind: 'montage' })
   out.push({ kind: 'line', line: s.handoff[why] })
   out.push({ kind: 'line', line: level === 'fluent' ? s.lastJa : s.last })
   out.push({ kind: 'end' })
@@ -138,7 +148,7 @@ export function stepsFor(s: Script, why: Why | null, level: Level | null): Step[
 
 /** Every line a prologue can say: what the Worker may voice (worker/say.ts). */
 export const PROLOGUE_LINES: { voice: string; text: string; lang: 'en' | 'ja' }[] = Object.values(SCRIPTS).flatMap((s) => {
-  const all = [...s.intro, s.askWhy, ...Object.values(s.whyReply), s.askLevel, ...Object.values(s.levelReply), ...Object.values(s.handoff), s.last, s.lastJa]
+  const all = [...s.intro, s.askWhy, ...Object.values(s.whyReply), s.askLevel, ...Object.values(s.levelReply), s.tokyo, s.tokyoJa, ...Object.values(s.handoff), s.last, s.lastJa]
   return all.map((l) => (l.ja ? { voice: s.speaker.voice, text: l.ja, lang: 'ja' as const } : { voice: s.speaker.voice, text: l.en, lang: 'en' as const }))
 })
 

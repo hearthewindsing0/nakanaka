@@ -6,6 +6,7 @@ import { ChoiceList, Subtitle, UiRoot, cn } from '../../ui'
 import type { LifePerson } from '../../game/life'
 import { hush, speak, unlockVoice } from '../../game/speech'
 import { usePrefs } from '../../state/prefs'
+import { Montage } from './Montage'
 import { PlaneScene } from './PlaneScene'
 import { TaxiScene } from './TaxiScene'
 import { LOOK, dragLook, newCue } from './cue'
@@ -121,7 +122,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   // Say each line once; move on (once) when it's been said and read.
   // Keyed on the step's place and words, not on object identity, so
   // nothing else re-renders a line into being said again.
-  const stepKey = step ? `${at}:${step.kind}:${step.kind === 'end' ? '' : spoken(step.line)}` : ''
+  const stepKey = step ? `${at}:${step.kind}:${'line' in step ? spoken(step.line) : ''}` : ''
   useEffect(() => {
     const c = cue.current
     const step = stepsRef.current[at]
@@ -132,6 +133,12 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
       c.look = 'out'
       const t = window.setTimeout(() => finish(answers.current), 7000)
       return () => window.clearTimeout(t)
+    }
+    if (step.kind === 'montage') {
+      // The montage plays over the scene (below) and moves on when done.
+      c.talking = false
+      c.look = 'out'
+      return
     }
     const line = step.line
     c.look = 'them'
@@ -176,7 +183,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   // Click, tap or Space: on to the next line.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.key === ' ' || e.key === 'Enter') && step?.kind === 'line') {
+      if ((e.key === ' ' || e.key === 'Enter') && (step?.kind === 'line' || step?.kind === 'montage')) {
         e.preventDefault()
         hush()
         cue.current.talking = false
@@ -208,12 +215,13 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
     }
   }
 
-  const line = step && step.kind !== 'end' ? step.line : null
+  const line = step && 'line' in step ? step.line : null
+  const montage = step?.kind === 'montage'
   const options = step?.kind === 'ask' && !mine ? (step.q === 'why' ? WHY_OPTIONS : LEVEL_OPTIONS) : null
 
   return (
     <div className="absolute inset-0 bg-black">
-      <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
+      <Canvas shadows dpr={[1, 1.75]} frameloop={montage ? 'never' : 'always'} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
         {kind === 'plane' ? <PlaneScene cue={cue} /> : <TaxiScene cue={cue} />}
         {/* A film look: lights bloom, the corners darken, a little grain. */}
         {!/[?&]fx=0/.test(location.search) && <EffectComposer multisampling={LOW_POWER ? 0 : 4}>
@@ -222,6 +230,8 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
           <Noise opacity={0.035} premultiply />
         </EffectComposer>}
       </Canvas>
+      {/* "So much to do in Tokyo": the montage, over the paused scene. */}
+      {montage && <Montage onEnd={next} muted={muted} romaji={reading === 'romaji'} />}
       {/* Letterbox bars, for the film look. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[7%] bg-black" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[7%] bg-black" />
@@ -251,7 +261,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
             const d = drag.current
             drag.current = null
             // A tap (not a drag) skips to the next line.
-            if (d && d.moved < 8 && step?.kind === 'line') {
+            if (d && d.moved < 8 && (step?.kind === 'line' || step?.kind === 'montage')) {
               hush()
               cue.current.talking = false
               next()

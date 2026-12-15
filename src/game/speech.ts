@@ -486,6 +486,10 @@ export function warmClip(text: string, p: LifePerson, how: SayHow) {
   if (ctx) void clip(clipUrl(voiceFor(p), text, how))
 }
 
+/** The Web Audio context the first tap unlocked (null before it): other
+ *  sounds that start later, away from any tap, can play through it on iOS. */
+export const tappedAudio = () => ctx
+
 /** On the first tap or key: unlock sound for lines that come later. */
 export function unlockVoice() {
   if (unlocked) return
