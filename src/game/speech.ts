@@ -344,11 +344,11 @@ if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('
 const said = new Set<SpeechSynthesisUtterance>()
 
 /** The browser's own voice: the last resort, pitched to roughly fit. */
-function systemVoice(text: string, p: LifePerson | null, onEnd?: () => void, slow = false) {
+function systemVoice(text: string, p: LifePerson | null, onEnd?: () => void, slow = false, en = false) {
   if (typeof speechSynthesis === 'undefined') return onEnd?.()
   const u = new SpeechSynthesisUtterance(text)
-  u.lang = 'ja-JP'
-  const v = pickVoice()
+  u.lang = en ? 'en-US' : 'ja-JP'
+  const v = en ? speechSynthesis.getVoices().find((x) => x.lang.startsWith('en')) : pickVoice()
   if (v) u.voice = v
   // One system voice for everyone, so pitch and pace tell people apart.
   const female = p?.gender?.startsWith('f')
@@ -527,6 +527,8 @@ export interface SayHow {
   sig?: string
   /** The player's own line (what they picked or typed), in their voice. */
   me?: boolean
+  /** In English (the prologue): the browser's English voice if no clip. */
+  en?: boolean
 }
 
 /**
@@ -583,7 +585,7 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
     if (await play(clipUrl(voice, text, how))) return
     // No slow clip: the browser's voice, slowly, rather than the usual pace.
     if (how.slow) {
-      if (mine === turn) systemVoice(text, p, onEnd, true)
+      if (mine === turn) systemVoice(text, p, onEnd, true, how.en)
       return
     }
   }
@@ -593,7 +595,7 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
     }
     if (mine === turn && (await play(`${BASE}${clipPath(voice, text)}`))) return
   }
-  if (mine === turn) systemVoice(text, p, onEnd, how.slow)
+  if (mine === turn) systemVoice(text, p, onEnd, how.slow, how.en)
 }
 voiceLog?.(`voice log on · speechSynthesis ${typeof speechSynthesis !== 'undefined' ? 'yes' : 'no'}`)
 

@@ -84,6 +84,9 @@ import { useChat } from './state/chat'
 import { setEnglish, setHelp, setMuted, nextReading, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
+import { Prologue } from './onboarding/prologue/Prologue'
+import { GOALS } from './onboarding/prologue/script'
+import { goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
 import { TrainRide } from './game/TrainRide'
@@ -103,7 +106,7 @@ const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'p
 
 /** Onboarding, then the game: the title over the turning city, the
  *  character creator, walking up out of the station, then playing. */
-type Phase = 'title' | 'create' | 'arrive' | 'play'
+type Phase = 'title' | 'prologue' | 'create' | 'arrive' | 'play'
 
 /** No walk-in places (yet): one array, so it doesn't change each render. */
 const NO_INTERIORS: Interior[] = []
@@ -133,7 +136,7 @@ export default function App() {
   })
   const phaseRef = useRef(phase)
   phaseRef.current = phase
-  const onboarding = phase === 'title' || phase === 'create'
+  const onboarding = phase === 'title' || phase === 'prologue' || phase === 'create'
   // Closer in for the walk up out of the station.
   const distance = phase === 'title' ? TITLE_DIST : phase === 'arrive' ? Math.min(playDistance, 22) : playDistance
   const focus = useRef<Focus>({ x: 0, y: 0 })
@@ -316,7 +319,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       // Typing a name, or still on the title or in the creator.
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (phaseRef.current === 'title' || phaseRef.current === 'create') return
+      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') return
       // Ctrl/Cmd +/− would zoom the whole page (and shrink the map and info
       // boxes with it); zoom the camera instead.
       const zoomKey = ['+', '=', '-', '_', '0'].includes(e.key)
@@ -351,7 +354,7 @@ export default function App() {
     // pinch arrives as a wheel event with ctrlKey set; it has to be stopped
     // in a non-passive listener or the browser zooms the page out.
     const onWheel = (e: WheelEvent) => {
-      if (phaseRef.current === 'title' || phaseRef.current === 'create') {
+      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') {
         if (e.ctrlKey) e.preventDefault()
         return
       }
@@ -516,7 +519,7 @@ export default function App() {
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
     map, focus, under, when, night: sky.night, rain: sky.rain,
-    muted: muted || phase === 'create',
+    muted: muted || phase === 'create' || phase === 'prologue',
     duck: chatting || riding || onTrain || (!!caption && caption.clear > 0),
     credits: soundCredits,
   })
@@ -557,11 +560,28 @@ export default function App() {
     setUnder(false)
     setPhase('play')
   }
+  /** On the street for the first time: welcome, then the first goal the
+   *  prologue set (state/start.ts). */
+  const welcome = (a: Avatar) => {
+    askAfterArriving()
+    toast({ kind: 'celebrate', title: 'ようこそ、六本木へ！', body: `Welcome to Roppongi, ${a.kana}さん (${a.name}-san)`, duration: 6000 })
+    const start = useStart.getState().start
+    if (start?.why && !start.goalShown) {
+      const goal = GOALS[start.why]
+      window.setTimeout(() => toast({ kind: 'info', title: goal.title, body: goal.body, duration: 9000 }), 6500)
+      goalShown()
+    }
+  }
   /** A new character: save it, and walk up out of the station. */
   const arrive = (a: Avatar) => {
     saveAvatarEverywhere(a)
     const scene = arrivalPath(map, ug)
-    if (!scene) return play()
+    // The taxi prologue drops you at the crossing: no walk up the stairs.
+    if (!scene || useStart.getState().start?.prologue === 'taxi') {
+      play()
+      welcome(a)
+      return
+    }
     focus.current = { x: scene.start.x, y: scene.start.y, z: scene.start.z, under: true }
     // Camera behind the player, looking up the stairs.
     view.yaw = view.target = Math.atan2(-scene.ux, -scene.uy)
@@ -572,8 +592,7 @@ export default function App() {
       // Turn round to the usual first view (ALMOND, in Roppongi).
       if (AREA_ID === 'roppongi') view.target = Math.PI
       setPhase('play')
-      askAfterArriving()
-      toast({ kind: 'celebrate', title: 'ようこそ、六本木へ！', body: `Welcome to Roppongi, ${a.kana}さん (${a.name}-san)`, duration: 6000 })
+      welcome(a)
     }
     setPos({ x: scene.start.x, y: scene.start.y })
     setUnder(true)
@@ -709,7 +728,7 @@ export default function App() {
     >
       <Canvas
         // Paused behind the creator (it has its own small scene).
-        frameloop={phase === 'create' ? 'never' : 'always'}
+        frameloop={phase === 'create' || phase === 'prologue' ? 'never' : 'always'}
         shadows
         camera={{ fov: 38, near: 0.5, far: 2000 }}
         gl={{ antialias: true, localClippingEnabled: true }}
@@ -767,7 +786,7 @@ export default function App() {
           scale={hud.scale}
           width={hud.width}
           height={hud.height}
-          onStart={() => setPhase('create')}
+          onStart={() => setPhase('prologue')}
           onContinue={play}
           signIn={account.status === 'guest' && !avatar ? <AccountPanel reason="returning" /> : null}
           accounts={account.status === 'guest' ? knownAccounts().map((a) => ({ email: a.email, via: VIA[a.method] })) : []}
@@ -776,6 +795,18 @@ export default function App() {
             if (!a) return null
             const r = await resumeAccount(a)
             return r === 'sent' ? `📬 We emailed a sign-in link to ${email}. Open it on this device.` : r
+          }}
+        />
+      )}
+      {phase === 'prologue' && (
+        <Prologue
+          kind={prologueToPlay()}
+          scale={hud.scale}
+          width={hud.width}
+          height={hud.height}
+          onDone={(a) => {
+            setStart({ prologue: prologueToPlay(), ...a })
+            setPhase('create')
           }}
         />
       )}
