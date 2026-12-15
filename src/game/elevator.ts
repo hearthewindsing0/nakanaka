@@ -20,6 +20,9 @@ export interface Lift {
   b0: number
   b1: number
   stops: number[]
+  /** Meters a second once moving (a hotel's express car is quick);
+   *  default about 3 m (a floor) in 1.1 s. */
+  speed?: number
 }
 
 type Phase = 'idle' | 'closing' | 'moving' | 'opening'
@@ -75,7 +78,7 @@ export function stepLifts(lifts: Lift[], f: { x: number; y: number; z?: number; 
         state.t = 0
       }
     } else if (state.phase === 'moving') {
-      const dur = 1.2 + (PER_FLOOR * Math.abs(state.to - state.from)) / 3
+      const dur = 1.2 + (l.speed ? Math.abs(state.to - state.from) / l.speed : (PER_FLOOR * Math.abs(state.to - state.from)) / 3)
       const k = Math.min(1, state.t / dur)
       f.z = state.from + (state.to - state.from) * ease(k)
       liftView[l.id] = { z: f.z, open: 0, riding: true, to: state.to }

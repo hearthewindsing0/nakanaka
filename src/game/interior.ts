@@ -72,6 +72,9 @@ export interface InteriorLayout {
   /** Locked doors (an autolock, a flat's front door): asked as you walk
    *  through, like a ticket gate (see station.ts lanes). */
   locks?: InteriorLock[]
+  /** Spots by a big window (map polygon, floor height) where the camera
+   *  comes down to eye level and looks out (ox, oy: outward, map). */
+  vistas?: Vista[]
 }
 
 /** A locked door: a lane across the doorway, like a row of ticket gates.
@@ -86,6 +89,13 @@ export interface InteriorLock {
   w: number
   z: number
   paid: number
+}
+
+export interface Vista {
+  p: number[]
+  z: number
+  ox: number
+  oy: number
 }
 
 /** What the HUD says about a place. */

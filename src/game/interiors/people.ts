@@ -27,6 +27,8 @@ export interface Figure {
   who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean; lines?: Bank }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
+  /** Busy (a class in session): no walking up to them for a chat. */
+  quiet?: boolean
   /** How much higher the seat is than a chair's (a high stool), in m. */
   lift?: number
   /** Dressed for work, over the look's own clothes (a club's hostesses). */

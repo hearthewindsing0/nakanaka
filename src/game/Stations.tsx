@@ -1122,7 +1122,7 @@ function ExitHoods({ stations }: { stations: Station[] }) {
 }
 
 /** All the map's stations. `under`: the player is down in one. */
-export function Stations({ ug, focus, under, clock, riders }: { ug: Underground; focus: React.RefObject<Focus>; under: boolean; clock: TrainClock; riders?: RiderSource | null }) {
+export function Stations({ ug, focus, under, clock, riders, outdoorLight = false }: { ug: Underground; focus: React.RefObject<Focus>; under: boolean; clock: TrainClock; riders?: RiderSource | null; outdoorLight?: boolean }) {
   const { pieces, mats } = useStationPieces(ug.stations, ug)
   useEffect(
     () => () => {
@@ -1173,7 +1173,9 @@ export function Stations({ ug, focus, under, clock, riders }: { ug: Underground;
         ug.stations.map((s) => <Riders key={s.id} station={s} src={riders} timetable={clock.timetable} offset={clock.offset} focus={focus} show={under} />)}
       {!under && <ExitHoods stations={ug.stations} />}
       </group>
-      {under && <ambientLight intensity={0.6} color="#f4f6ff" />}
+      {/* Indoor light underground; not up in a sky lounge, where the
+          day (or night) outside lights the room. */}
+      {under && !outdoorLight && <ambientLight intensity={0.6} color="#f4f6ff" />}
     </>
   )
 }

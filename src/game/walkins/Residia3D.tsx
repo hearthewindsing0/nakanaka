@@ -213,7 +213,7 @@ function Landing({ plan, y, doors, idx, wall, steel }: { plan: ResidiaPlan; y: n
   )
 }
 
-export function ResidiaRoom({ it, focus }: { it: Interior; focus: React.RefObject<Focus> }) {
+export function ResidiaRoom({ it, focus }: { it: Interior; focus?: React.RefObject<Focus> }) {
   const plan = useMemo(() => residiaPlan(it.place), [it.place])
   const rented = useHome((s) => !!s.rented)
   const viewing = useHome((s) => s.viewing)
@@ -384,8 +384,8 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus: React.RefObjec
     }
   }, [it.place])
   useFrame((_, dt) => {
-    const f = focus.current
-    const rel = (f.z ?? it.z) - it.z
+    const f = focus?.current
+    const rel = (f?.z ?? it.z) - it.z
     if (floors.current[0]) floors.current[0].visible = rel < 2.4
     if (floors.current[1]) floors.current[1].visible = rel > 0.6
     const v = liftView.residia
@@ -402,7 +402,7 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus: React.RefObjec
     }
     // The autolock doors and the flat's door swing open as you come up to
     // them, if they'll let you in (out is always open).
-    const [a, b] = toLocal(f.x, f.y)
+    const [a, b] = f ? toLocal(f.x, f.y) : [99, 99]
     const nearLock = rel < 1 && Math.abs(a) < 2 && Math.abs(b - plan.lockB) < 1.6 && (open || b > plan.lockB)
     const nearUnit = rel > 2 && Math.abs(a - plan.unitDoor.a) < 1.4 && Math.abs(b - plan.unit.b1) < 1.4 && (open || b < plan.unit.b1)
     const k = 1 - Math.exp(-8 * dt)
@@ -574,10 +574,10 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus: React.RefObjec
 }
 
 /** Hides the ground floor's plaques when you're upstairs. */
-function ShowFloor0({ floors, focus, z }: { floors: React.RefObject<(THREE.Group | null)[]>; focus: React.RefObject<Focus>; z: number }) {
+function ShowFloor0({ floors, focus, z }: { floors: React.RefObject<(THREE.Group | null)[]>; focus?: React.RefObject<Focus>; z: number }) {
   useFrame(() => {
     const g = floors.current[2]
-    if (g) g.visible = (focus.current.z ?? z) - z < 2.4
+    if (g) g.visible = (focus?.current.z ?? z) - z < 2.4
   })
   return null
 }

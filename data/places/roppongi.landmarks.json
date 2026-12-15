@@ -281,6 +281,22 @@
         "https://en.jal.japantravel.com/tokyo/frijoles-in-roppongi/1118",
         "https://tabelog.com/en/tokyo/A1307/A130701/13123514/"
       ]
+    },
+    {
+      "id": "ritz",
+      "ja": "ザ・リッツ・カールトン東京",
+      "en": "The Ritz-Carlton, Tokyo (The Lobby Lounge & Bar, 45F)",
+      "life": "bar",
+      "lat": 35.666489,
+      "lon": 139.731541,
+      "model": "src/game/walkins/Ritz3D.tsx",
+      "interior": "src/game/walkins/ritz.ts",
+      "note": "The hotel in the top floors of Midtown Tower (9-7-1 Akasaka, 2007). Entrance hall on the ground floor on the garden side, express elevator to the 45th-floor lobby: the front desk, The Lobby Lounge along the windows (afternoon tea, live piano, a singer at night) and The Bar, with the city all round. As in the mid-2010s. You can walk in.",
+      "sources": [
+        "https://www.ritzcarlton.com/en/hotels/japan/tokyo/dining/the-bar",
+        "https://trulytokyo.com/the-ritz-carlton-tokyo-the-lobby-lounge-bar/",
+        "https://bento.com/rev/2904.html"
+      ]
     }
   ]
 }

@@ -10,6 +10,7 @@ import { ROASTERY, roasteryCast, roasteryDoor, roasteryLayout, roasteryTime } fr
 import { YOKOCHO, yokochoCast, yokochoDoor, yokochoLayout, yokochoTime } from './yokocho'
 import { ICHIRAN, ichiranCast, ichiranDoor, ichiranLayout, ichiranTime } from './ichiran'
 import { RESIDIA, residiaCast, residiaDoor, residiaLayout, residiaTime } from './residia'
+import { RITZ, ritzBucket, ritzCast, ritzDoor, ritzLayout } from './ritz'
 
 export interface WalkIn {
   id: string
@@ -40,6 +41,7 @@ export const WALKINS: WalkIn[] = [
   { id: 'roastery', info: info(ROASTERY), layout: roasteryLayout, door: roasteryDoor, cast: roasteryCast, bucket: roasteryTime },
   { id: 'yokocho', info: info(YOKOCHO), layout: yokochoLayout, door: yokochoDoor, cast: yokochoCast, bucket: yokochoTime },
   { id: 'residia', info: info(RESIDIA), layout: residiaLayout, door: residiaDoor, cast: residiaCast, bucket: residiaTime },
+  { id: 'ritz', info: info(RITZ), layout: ritzLayout, door: ritzDoor, cast: ritzCast, bucket: ritzBucket },
 ]
 
 export const walkIn = (id: string) => WALKINS.find((w) => w.id === id)
