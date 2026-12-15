@@ -9,14 +9,36 @@
       "kind": "station",
       "station": "六本木",
       "lines": [
-        { "ref": "H04", "ja": "日比谷線", "en": "Hibiya Line", "colour": "#9ca3a8" },
-        { "ref": "E23", "ja": "大江戸線", "en": "Ōedo Line", "colour": "#b6007a" }
+        {
+          "ref": "H04",
+          "ja": "日比谷線",
+          "en": "Hibiya Line",
+          "colour": "#9ca3a8"
+        },
+        {
+          "ref": "E23",
+          "ja": "大江戸線",
+          "en": "Ōedo Line",
+          "colour": "#b6007a"
+        }
       ],
       "lat": 35.6631,
       "lon": 139.7317,
       "floors": "B1 gates and passages, Hibiya platforms on B2, Ōedo passage B4, platforms B5 (for Daimon) and B7 (for Tochōmae)",
       "inside": "Ticket gates, exits, station staff, platforms with timetabled trains and riders you can talk to.",
-      "exits": ["1a", "1b", "1c", "2", "3", "4a", "4b", "5", "6", "7", "8"],
+      "exits": [
+        "1a",
+        "1b",
+        "1c",
+        "2",
+        "3",
+        "4a",
+        "4b",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
       "code": "scripts/stations.mjs (built with the map)",
       "status": "live"
     },
@@ -293,6 +315,67 @@
       "status": "pr"
     },
     {
+      "id": "grub",
+      "area": "ebisu",
+      "ja": "グッド・オネスト・グラブ",
+      "en": "Good Honest Grub",
+      "kind": "restaurant",
+      "place": "good-honest-grub",
+      "floors": "1F (mid-2010s; closed around 2020)",
+      "inside": "Henry's breakfast spot: red walls and a striped wall, green bay window full of plants, black leather booths, red bentwood chairs, chalkboard specials, farm vegetable crates by the register; servers and the Canadian chef, weekday lunch and dinner, weekend brunch.",
+      "code": "src/game/walkins/grub.ts + src/game/walkins/Grub3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "unit",
+      "area": "ebisu",
+      "ja": "代官山UNIT",
+      "en": "UNIT Daikanyama",
+      "kind": "club",
+      "place": "unit",
+      "floors": "B2 hall (entered straight from the street; B1 UNICE and B3 SALOON closed)",
+      "inside": "Black live house with a light oak floor, wide low stage, line arrays and light trusses, drink counter, lockers, door desk; a band in the evening, a DJ at weekend club nights, crew by day.",
+      "code": "src/game/walkins/unit.ts + src/game/walkins/Unit3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "yebisu",
+      "area": "ebisu",
+      "ja": "YEBISU BREWERY TOKYO",
+      "en": "YEBISU BREWERY TOKYO",
+      "kind": "museum",
+      "landmark": "yebisu-brewery",
+      "floors": "B1 hall (entered straight from Garden Place)",
+      "inside": "The copper brew kettle, the brewery behind glass, the gold-lit taproom bar and tables, the museum wall and cases, the gift shop and the tiled Ebisu; brewer, bartenders, a tour group on the hour; closed Tuesdays.",
+      "code": "src/game/walkins/yebisu.ts + src/game/walkins/Yebisu3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "asakura",
+      "area": "ebisu",
+      "ja": "旧朝倉家住宅",
+      "en": "Kyu Asakura House",
+      "kind": "museum",
+      "landmark": "kyu-asakura-house",
+      "floors": "1F (upstairs closed)",
+      "inside": "Shoes off in the stone genkan, step up onto polished wood, tatami rooms behind shoji and fusuma, tokonoma with a scroll, the glass-doored engawa over the garden with moss, a stone lantern and maples; attendant and volunteer guide; closed Mondays.",
+      "code": "src/game/walkins/asakura.ts + src/game/walkins/Asakura3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "onibus",
+      "area": "ebisu",
+      "ja": "オニバスコーヒー 中目黒店",
+      "en": "ONIBUS COFFEE Nakameguro",
+      "kind": "cafe",
+      "lat": 35.6428,
+      "lon": 139.6985,
+      "floors": "1F stairs past the bar, 2F seating (late 2010s, roaster still downstairs)",
+      "inside": "Order at the window outside; inside the espresso bar, brick wall and Diedrich roaster, steep stairs to a white room with a window bar over the Toyoko Line tracks and small tables; 9:00-18:00.",
+      "code": "src/game/walkins/onibus.ts + src/game/walkins/Onibus3D.tsx",
+      "status": "pr"
+    },
+    {
       "id": "frijoles",
       "area": "roppongi",
       "ja": "フリホーレス",
@@ -334,5 +417,5 @@
       "status": "pr",
       "start": "1218.66,608.01"
     }
-]
+  ]
 }

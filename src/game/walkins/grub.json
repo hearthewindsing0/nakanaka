@@ -1,0 +1,68 @@
+{
+  "id": "grub",
+  "name": "グッド・オネスト・グラブ",
+  "nameEn": "Good Honest Grub",
+  "kind": "カナダ料理・ブランチ",
+  "kindEn": "Canadian home cooking and brunch",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都渋谷区東2-20-8",
+  "hours": "ランチ 11:30〜15:00／ディナー 18:00〜22:30／土日祝ブランチ 10:30〜16:30",
+  "hoursEn": "Lunch 11:30 to 3, dinner 6 to 10:30; weekend and holiday brunch 10:30 to 4:30",
+  "door": {
+    "t": "Good Honest Grub",
+    "en": "Canadian breakfast and brunch",
+    "n": "A Canadian-run restaurant in an old house on a quiet street between Ebisu and Shibuya (1999 to about 2020; this is the mid-2010s). Eggs benedict, the Lumber Jack plate, carrot cake, vegetables from the owners' own farm near Mt Fuji. ブランチ is brunch; 予約 (よやく) is a reservation, needed at the weekend."
+  },
+  "enter": "Step up onto the deck and in through the French doors.",
+  "menu": [
+    ["エッグベネディクト", "Eggs benedict", 1500],
+    ["ランバージャック", "The Lumber Jack: eggs, bacon, sausage, pancakes", 1800],
+    ["フリッタータ", "Frittata with farm vegetables", 1400],
+    ["野菜のラザニア", "Vegetable lasagna", 1500],
+    ["ローストターキー", "Roast turkey plate", 1800],
+    ["キャロットケーキ", "Carrot cake", 600],
+    ["スムージー", "Smoothie", 700],
+    ["コーヒー（おかわり自由）", "Coffee, free refills", 400]
+  ],
+  "phrases": [
+    { "ja": "二人です。予約していません。", "en": "Two of us. We don't have a reservation." },
+    { "ja": "エッグベネディクトをお願いします。", "en": "Eggs benedict, please." },
+    { "ja": "コーヒーのおかわり、いいですか？", "en": "Could I get a coffee refill?" },
+    { "ja": "お会計、別々でもいいですか？", "en": "Can we pay separately?" }
+  ],
+  "signs": {
+    "specials": {
+      "t": "本日のおすすめ",
+      "en": "Today's specials",
+      "n": "本日 (ほんじつ) is today, おすすめ is a recommendation. Chalkboard specials change with whatever came from the farm: 季節の野菜 (きせつのやさい), seasonal vegetables."
+    },
+    "veg": {
+      "t": "とれたて野菜",
+      "en": "Fresh from the farm",
+      "n": "とれたて means just picked. These crates come from the owners' farm at the foot of Mt Fuji (富士山のふもと). 無農薬 (むのうやく) means grown without pesticides."
+    },
+    "register": {
+      "t": "お会計",
+      "en": "Pay here",
+      "n": "In Japan you usually pay at the register (レジ) by the door, not at the table: お会計お願いします (the bill, please). No tipping (チップ) here, even at a Canadian place."
+    },
+    "booth": {
+      "t": "ブース席",
+      "en": "Booth seats",
+      "n": "席 (せき) is a seat. ブース席 is a booth, テーブル席 a table, 窓際 (まどぎわ) by the window: 窓際の席、空いてますか？ (is there a window seat free?)"
+    },
+    "brunch": {
+      "t": "週末ブランチ",
+      "en": "Weekend brunch",
+      "n": "Brunch (ブランチ) became a Tokyo weekend ritual in the 2000s, with lines outside the popular places. 並ぶ (ならぶ) is to line up; 何分待ちですか？ is how long is the wait?"
+    }
+  },
+  "sources": [
+    "https://en.japantravel.com/tokyo/good-honest-grub-restaurant/15579",
+    "https://www.timeout.com/tokyo/restaurants/good-honest-grub",
+    "https://metropolisjapan.com/don-foley/",
+    "https://slolab.net/ (2015 interior photos)"
+  ]
+}

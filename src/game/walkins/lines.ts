@@ -159,6 +159,172 @@ export const YOKOCHO_MASTER: Bank = {
   ],
 }
 
+/** Good Honest Grub's servers: friendly, used to foreign regulars,
+ *  polite casual Japanese. */
+export const GRUB_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！何名様ですか？', 'Welcome! How many of you?'),
+    L('おはようございます！お好きな席へどうぞ。', 'Good morning! Sit wherever you like.'),
+    L('いらっしゃいませ。ご予約のお名前は？', 'Welcome. What name is the reservation under?'),
+  ],
+  recommend: [
+    L('初めてでしたら、エッグベネディクトがおすすめです。', 'If it’s your first time, I’d go for the eggs benedict.'),
+    L('お腹すいてたら、ランバージャックですね。量がすごいですよ。', 'If you’re hungry, the Lumber Jack. It’s a huge plate.'),
+    L('キャロットケーキ、シェフの自慢なんです。', 'The carrot cake is the chef’s pride and joy.'),
+    L('今日の野菜は、富士山のふもとの農場から来てます。', 'Today’s vegetables came from the farm at the foot of Mt Fuji.'),
+  ],
+  directions: [
+    L('お手洗いは、奥の左です。', 'The restroom is at the back on the left.'),
+    L('恵比寿駅も渋谷駅も、歩いて十二分くらいです。', 'Ebisu and Shibuya stations are both about twelve minutes on foot.'),
+    L('お会計は入口のレジでお願いします。', 'Please pay at the register by the door.'),
+  ],
+  topic: [
+    L('シェフはカナダのニューファンドランド出身なんですよ。', 'The chef is from Newfoundland, in Canada.'),
+    L('週末のブランチは、いつも並ぶんです。', 'There’s always a line for weekend brunch.'),
+    L('コーヒーはおかわり自由です。', 'Coffee refills are free.'),
+  ],
+  bye: [
+    L('ありがとうございました！また来てくださいね。', 'Thank you! Come again.'),
+    L('ありがとうございます！よい週末を！', 'Thank you! Have a nice weekend!'),
+    L('お気をつけて！', 'Take care!'),
+  ],
+}
+
+/** UNIT's bar and door crew: quick, casual, shouting over the music. */
+export const UNIT_STAFF: Bank = {
+  greet: [
+    L('こんばんは！チケットお願いします。', 'Evening! Your ticket, please.'),
+    L('ドリンク代、六百円です。', 'The drink charge is 600 yen.'),
+    L('いらっしゃい！何にします？', 'Hey! What’ll it be?'),
+  ],
+  recommend: [
+    L('ドリンクチケットなら、ビールかハイボールですね。', 'With a drink ticket, beer or highball.'),
+    L('今日のトリ、めっちゃいいですよ。', 'Tonight’s headliner is really good.'),
+    L('前の方、まだ空いてますよ。', 'There’s still room near the front.'),
+  ],
+  directions: [
+    L('ロッカーは入ってすぐ右です。', 'The lockers are just inside on the right.'),
+    L('トイレは階段の横です。', 'The toilets are next to the stairs.'),
+    L('再入場は、手のスタンプ見せてください。', 'To come back in, just show the stamp on your hand.'),
+  ],
+  topic: [
+    L('ここ、音がいいって有名なんですよ。', 'This place is known for its sound.'),
+    L('上のカフェと、下のバーもあるんです。', 'There’s a café upstairs and a bar downstairs too.'),
+    L('週末はライブのあと、朝までクラブです。', 'At the weekend it’s a club after the show, until morning.'),
+  ],
+  bye: [
+    L('ありがとうございましたー！', 'Thanks a lot!'),
+    L('楽しんで！', 'Enjoy!'),
+    L('気をつけて帰ってね！', 'Get home safe!'),
+  ],
+}
+
+/** A musician at UNIT: friendly, a bit wired before or after the set. */
+export const UNIT_PLAYER: Bank = {
+  greet: [
+    L('あ、どうも！来てくれてありがとう！', 'Oh, hi! Thanks for coming!'),
+    L('こんばんは！今日、初めて？', 'Evening! First time seeing us?'),
+  ],
+  recommend: [
+    L('三曲目、新曲なんで聴いてください。', 'The third song is a new one, so have a listen.'),
+    L('物販でTシャツ売ってるんで、よかったら！', 'We’re selling T-shirts at the merch table, if you like!'),
+  ],
+  directions: [L('物販は入口の横です。', 'Merch is next to the entrance.'), L('終わったら、ちょっと話しましょう！', 'Let’s chat after the show!')],
+  topic: [
+    L('UNITでやるの、ずっと夢だったんです。', 'Playing UNIT was always a dream.'),
+    L('次は大阪と名古屋を回ります。', 'Next we’re touring Osaka and Nagoya.'),
+  ],
+  bye: [L('ありがとう！楽しんでいって！', 'Thanks! Enjoy the show!'), L('またライブで会いましょう！', 'See you at the next show!')],
+}
+
+/** YEBISU BREWERY staff: polished hospitality Japanese. */
+export const YEBISU_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。YEBISU BREWERY TOKYOへようこそ。', 'Welcome to YEBISU BREWERY TOKYO.'),
+    L('いらっしゃいませ。ご注文はお決まりですか？', 'Welcome. Have you decided what you’d like?'),
+    L('こんにちは。ツアーのご予約の方ですか？', 'Hello. Are you here for a tour booking?'),
+  ],
+  recommend: [
+    L('ここで造ったビールが飲めるのは、ここだけなんです。', 'This is the only place you can drink the beer brewed here.'),
+    L('飲み比べセットで、いろいろ試してみてください。', 'Try a few with the tasting flight.'),
+    L('黒ビールがお好きなら、プレミアムブラックをどうぞ。', 'If you like dark beer, try the Premium Black.'),
+  ],
+  directions: [
+    L('ショップは入口の横でございます。', 'The shop is next to the entrance.'),
+    L('お手洗いはミュージアムの奥にございます。', 'The restrooms are past the museum.'),
+    L('恵比寿駅へは、動く歩道で五分ほどです。', 'Ebisu Station is about five minutes on the moving walkway.'),
+  ],
+  topic: [
+    L('ヱビスビールは、1890年にここで生まれたんです。', 'Yebisu beer was born here in 1890.'),
+    L('恵比寿という駅の名前も、このビールから来ているんですよ。', 'Even the station’s name, Ebisu, comes from this beer.'),
+    L('この仕込釜で、麦汁を煮るんです。', 'This kettle is where the wort is boiled.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお越しくださいませ。', 'Thank you. Please come again.'),
+    L('ありがとうございます。お気をつけてお帰りください。', 'Thank you. Have a safe trip home.'),
+    L('乾杯の思い出を、ぜひまた！', 'Come back for another toast!'),
+  ],
+}
+
+/** The Asakura House's attendant and guide: gentle, polite, a little
+ *  old-fashioned. */
+export const ASAKURA_STAFF: Bank = {
+  greet: [
+    L('こんにちは。大人の方は五百円です。', 'Hello. Adults are 500 yen.'),
+    L('ようこそ。靴は脱いで、こちらの棚にどうぞ。', 'Welcome. Please take off your shoes and put them on this shelf.'),
+    L('いらっしゃいませ。スリッパはございませんので、靴下でお願いします。', 'Welcome. There are no slippers, so please go in your socks.'),
+  ],
+  recommend: [
+    L('縁側から見るお庭が、いちばんきれいですよ。', 'The garden is most beautiful from the veranda.'),
+    L('秋は紅葉がすばらしいんです。', 'The autumn leaves are wonderful.'),
+    L('お庭も、ぜひ歩いてみてください。', 'Do take a walk around the garden too.'),
+  ],
+  directions: [
+    L('順路はこちらの廊下からです。', 'The route starts down this corridor.'),
+    L('かばんは前に持ってくださいね。', 'Please carry your bag in front of you.'),
+    L('畳のへりは踏まないようにお願いします。', 'Please try not to step on the edges of the tatami.'),
+  ],
+  topic: [
+    L('この家は大正八年、1919年に建てられました。', 'This house was built in Taisho 8, 1919.'),
+    L('関東大震災にも戦争にも耐えたんですよ。', 'It survived the Great Kanto Earthquake and the war.'),
+    L('この床の間の柱は、とてもいい木なんです。', 'The pillar of this alcove is very fine wood.'),
+  ],
+  bye: [
+    L('ありがとうございました。お気をつけて。', 'Thank you. Take care.'),
+    L('またぜひ、季節を変えていらしてください。', 'Please come again in another season.'),
+    L('靴、お忘れなく。', 'Don’t forget your shoes.'),
+  ],
+}
+
+/** ONIBUS COFFEE's baristas: relaxed, warm, coffee-nerd casual. */
+export const ONIBUS_STAFF: Bank = {
+  greet: [
+    L('こんにちは！ご注文どうぞ。', 'Hi! What can I get you?'),
+    L('いらっしゃいませ。店内ですか、お持ち帰りですか？', 'Welcome. For here or to go?'),
+    L('おはようございます！ホットとアイス、どちらにしますか？', 'Morning! Hot or iced?'),
+  ],
+  recommend: [
+    L('今日のハンドドリップは、エチオピアがおすすめです。', 'For pour-over today, I’d go for the Ethiopian.'),
+    L('ラテ、ミルクとの相性がいい豆を使ってます。', 'The latte uses beans that go great with milk.'),
+    L('浅煎りなので、フルーティーですよ。', 'It’s a light roast, so it’s fruity.'),
+  ],
+  directions: [
+    L('二階の席、空いてますよ。階段が急なので気をつけて。', 'There are seats upstairs. The stairs are steep, so be careful.'),
+    L('お隣の公園のベンチもいいですよ。', 'The benches in the park next door are nice too.'),
+    L('中目黒駅は、線路沿いに五分くらいです。', 'Naka-Meguro Station is about five minutes along the tracks.'),
+  ],
+  topic: [
+    L('二階は電車が通ると、窓がちょっと揺れるんです。', 'Upstairs the windows shake a little when a train goes by.'),
+    L('奥の焙煎機で、毎日焼いてるんですよ。', 'We roast every day on the machine in the back.'),
+    L('もとは古い民家だったんです。', 'It used to be an old house.'),
+  ],
+  bye: [
+    L('ありがとうございました！', 'Thank you!'),
+    L('いってらっしゃい！', 'Have a good one!'),
+    L('また来てくださいね。', 'Come again.'),
+  ],
+}
+
 /** The Ritz-Carlton's staff: the hotel's formal, warm keigo
  *  (いらっしゃいませ, かしこまりました, ございます). */
 export const RITZ_STAFF: Bank = {
@@ -346,6 +512,66 @@ export const WALKIN_RECOMMEND = {
       L('乾杯しよう！かんぱーい！', 'Let’s toast! Cheers!'),
     ],
   },
+  grub: {
+    polite: [
+      L('エッグベネディクト、本当においしいですよ。', 'The eggs benedict is really good.'),
+      L('野菜が新鮮で、体にやさしいんです。', 'The vegetables are fresh and it’s all very wholesome.'),
+      L('キャロットケーキは絶対食べてください。', 'You have to have the carrot cake.'),
+    ],
+    casual: [
+      L('ここ来ると、カナダの朝ごはんって感じするよね。', 'Coming here feels like a Canadian breakfast.'),
+      L('量多いから、シェアしてもいいかも。', 'The plates are huge, so maybe share.'),
+      L('コーヒーおかわりできるの、最高。', 'Free coffee refills are the best.'),
+    ],
+  },
+  livehouse: {
+    polite: [
+      L('ロッカーに荷物を入れてから行くといいですよ。', 'Put your stuff in a locker before you go in.'),
+      L('このバンド、ライブがすごくいいんです。', 'This band is amazing live.'),
+      L('ここは音がいいので、後ろでも楽しめますよ。', 'The sound here is good, so you can enjoy it from the back too.'),
+    ],
+    casual: [
+      L('前行こうよ、前！', 'Let’s go up front!'),
+      L('アンコール、絶対あるよ。', 'There’ll definitely be an encore.'),
+      L('終わったら物販寄ってこう。', 'Let’s hit the merch table after.'),
+    ],
+  },
+  yebisu: {
+    polite: [
+      L('ここでしか飲めないビールがあるんですよ。', 'There’s beer you can only drink here.'),
+      L('ツアー、日本語ですけど楽しいですよ。', 'The tour is in Japanese, but it’s fun.'),
+      L('ショップのグラス、おみやげにいいですよ。', 'The glasses in the shop make good souvenirs.'),
+    ],
+    casual: [
+      L('飲み比べ、どれが好きだった？', 'Which one did you like in the tasting flight?'),
+      L('昼から飲めるの、最高だね。', 'Drinking from noon is the best.'),
+      L('恵比寿って、ビールの名前から来てるんだって。', 'Apparently Ebisu is named after the beer.'),
+    ],
+  },
+  asakura: {
+    polite: [
+      L('縁側に座って、お庭を眺めるのがおすすめです。', 'I’d recommend sitting on the veranda and looking at the garden.'),
+      L('代官山に、こんな静かな場所があるなんて驚きました。', 'I was surprised there’s such a quiet place in Daikanyama.'),
+      L('紅葉の季節に、また来たいですね。', 'I’d like to come back in the autumn leaf season.'),
+    ],
+    casual: [
+      L('畳、気持ちいいね。', 'The tatami feels so nice.'),
+      L('ここ、時間がゆっくり流れてる感じ。', 'Time feels slower here.'),
+      L('靴下、穴あいてなくてよかった。', 'Glad my socks don’t have holes.'),
+    ],
+  },
+  onibus: {
+    polite: [
+      L('ここのラテ、すごくおいしいですよ。', 'The latte here is really good.'),
+      L('二階の窓から電車が見えるんです。', 'You can see the trains from the upstairs window.'),
+      L('豆も買えるので、おみやげにいいですよ。', 'You can buy beans too; they make a good souvenir.'),
+    ],
+    casual: [
+      L('外のベンチで飲むのも気持ちいいよ。', 'Drinking it on the bench outside is nice too.'),
+      L('電車通ると、ちょっと揺れるでしょ。', 'It shakes a bit when a train goes by, right?'),
+      L('春は隣の公園の桜がきれいなんだよ。', 'In spring the cherry trees in the park next door are lovely.'),
+    ],
+  },
   ritz: {
     polite: [
       L('窓際の席は、早めに埋まってしまうんですよ。', 'The window seats fill up early, you know.'),
@@ -362,7 +588,7 @@ export const WALKIN_RECOMMEND = {
 
 export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 
-export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'estateAgent' | 'buildingManager' | 'resident'
+export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'estateAgent' | 'buildingManager' | 'resident'
 
 /** Staff: their job, stock lines, what they talk about and know. */
 export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean }>> = {
@@ -450,6 +676,73 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
       'the toilet (shared, halfway down the alley) and the way to Ebisu Station (east exit, 2 minutes)',
     ],
   },
+  grubStaff: {
+    job: 'a server at Good Honest Grub (グッド・オネスト・グラブ), the Canadian-run breakfast, brunch and home-cooking restaurant in an old house at 2-20-8 Higashi, Shibuya, halfway between Ebisu and Shibuya. It is the mid-2010s',
+    bank: GRUB_STAFF,
+    chatty: true,
+    topics: ['the food', 'the farm', 'brunch'],
+    knows: [
+      'the menu: eggs benedict ¥1,500, the Lumber Jack (eggs, bacon, sausage, pancakes) ¥1,800, frittata, vegetable lasagna, roast turkey, Mexican bean wrap, carrot cake ¥600, shakes and smoothies; lunch sets come with vegetable soup, dessert and coffee or tea; coffee refills are free',
+      'the vegetables come from the owners’ own farm at the foot of Mt Fuji',
+      'hours: weekday lunch 11:30 to 3 (walk-ins welcome), dinner 6 to 10:30 (reservation), weekend and holiday brunch 10:30 to 4:30 (reservation, and there is usually a line)',
+      'the chef is a Canadian from Newfoundland who opened it in 1999; Thanksgiving turkey dinners in the autumn',
+      'the restroom (at the back) and the way to Ebisu or Shibuya Station (about 12 minutes either way)',
+    ],
+  },
+  unitStaff: {
+    job: 'staff at UNIT (代官山UNIT), the live house and club for about 600 people three floors under The House building by Daikanyama Station',
+    bank: UNIT_STAFF,
+    topics: ['tonight’s show', 'the venue', 'music'],
+    knows: [
+      'how it works: tickets bought ahead or at the door (当日券), a ¥600 drink charge for one drink ticket, coin lockers by the entrance, a hand stamp for re-entry; standing only',
+      'drinks: draft beer, highball, gin and tonic, soft drinks, about ¥600 to ¥700',
+      'the floors: B1 the café and lounge UNICE, B2 this hall, B3 the small bar SALOON with a chandelier; Japanese indie bands and touring acts in the evening, club nights at the weekend until 5 am',
+      'the way to Daikanyama Station (2 minutes), Naka-Meguro (5) and Ebisu (7)',
+    ],
+  },
+  unitPlayer: {
+    job: 'a musician playing UNIT tonight',
+    bank: UNIT_PLAYER,
+    chatty: true,
+    topics: ['the band', 'tonight’s set', 'touring'],
+    knows: ['your band’s songs and the new single, the merch table by the entrance, the tour coming up after Tokyo', 'that playing UNIT, a respected mid-sized live house, is a big step for an indie band'],
+  },
+  yebisuStaff: {
+    job: 'staff at YEBISU BREWERY TOKYO, the brewery, taproom and museum in the basement of Sapporo’s head office at Yebisu Garden Place, on the site where Yebisu beer was first brewed in 1890 (reopened April 2024)',
+    bank: YEBISU_STAFF,
+    chatty: true,
+    topics: ['the beer', 'Yebisu’s history', 'the tour'],
+    knows: [
+      'the beers: Yebisu Infinity and other beers brewed here (only served here), classic Yebisu and Premium Black; pints around ¥1,000, a tasting flight around ¥1,500, beer snacks',
+      'admission to the museum and taproom is free; the guided tour "YEBISU the JOURNEY" is about 45 minutes, ¥1,800, in Japanese, booked ahead online; numbered tickets when it’s busy',
+      'history: Japan Beer Brewery began brewing Yebisu here in 1890; a freight station for the beer became Ebisu Station, which gave the neighborhood its name; the brewery moved out in 1988 and Garden Place opened in 1994',
+      'Ebisu is one of the Seven Lucky Gods, with a fishing rod and a sea bream; the old kana ヱ in ヱビス',
+      'hours: weekdays noon to 8, weekends and holidays 11 to 7, closed Tuesdays; the shop by the entrance; the moving walkway (Skywalk) to Ebisu Station',
+    ],
+  },
+  asakuraStaff: {
+    job: 'staff at the Kyu Asakura House (旧朝倉家住宅), the 1919 wooden house of Torajiro Asakura in Daikanyama, an Important Cultural Property open to the public',
+    bank: ASAKURA_STAFF,
+    topics: ['the house', 'the garden', 'manners in a Japanese house'],
+    knows: [
+      'tickets: adults ¥500, children ¥50; shoes off in the genkan, no slippers, socks only; bags carried in front; photos fine, no tripods',
+      'the house: built 1919 (Taisho 8) for Torajiro Asakura, rice merchant and chairman of the Tokyo prefectural assembly; survived the 1923 earthquake and the war; later a government guesthouse; Important Cultural Property 2004; about 10 rooms open, the 12½-mat reception room with its tokonoma, the large room, the cedar rooms (杉の間), a tea room, a western-style room',
+      'the garden: a stroll garden on the slope with stone lanterns, moss, azaleas in spring and maples in autumn (best in late November)',
+      'hours: 10 to 6 (to 4:30 November to February), closed Mondays and over New Year; Daikanyama Station is 5 minutes away, T-Site is next door',
+    ],
+  },
+  onibusStaff: {
+    job: 'a barista at ONIBUS COFFEE Nakameguro, the little two-storey wooden coffee stand by the Tokyu Toyoko Line tracks, opened in 2016. It is the late 2010s',
+    bank: ONIBUS_STAFF,
+    chatty: true,
+    topics: ['coffee', 'the shop', 'Naka-Meguro'],
+    knows: [
+      'the menu: espresso ¥450, latte ¥550, pour-over (V60) single origins ¥550, iced coffee, carrot cake, beans to take home',
+      'you order at the window outside; seats upstairs (window bar, small tables) and the bench under the vines; the park with cherry trees next door',
+      'the Diedrich roaster in the back; light, fruity roasts; beans from farms the owner visits',
+      'hours: 9 to 6 every day; Naka-Meguro Station and the Meguro River are about five minutes away',
+    ],
+  },
   ritzStaff: {
     job: 'staff at The Ritz-Carlton, Tokyo, in the top floors of Midtown Tower (9-7-1 Akasaka). You speak the hotel’s formal, warm keigo. It is the mid-2010s',
     bank: RITZ_STAFF,
@@ -494,6 +787,11 @@ export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: Wa
   roasteryGuest: { where: 'visiting the Starbucks Reserve Roastery Tokyo in Naka-Meguro', about: 'roastery' },
   resident: { where: 'living at Residia Roppongi Hinokichokoen, an apartment building in Akasaka near Hinokicho Park', about: 'residia' },
   yokochoGuest: { where: 'drinking at a crowded counter in Ebisu Yokocho, a couple of drinks in and in a sociable mood', about: 'yokocho' },
+  grubGuest: { where: 'having breakfast or brunch at Good Honest Grub, the Canadian place in an old house between Ebisu and Shibuya', about: 'grub' },
+  unitGuest: { where: 'at a show at UNIT in Daikanyama, standing on the floor waiting for the band, a drink ticket in hand', about: 'livehouse' },
+  yebisuGuest: { where: 'drinking freshly brewed beer at YEBISU BREWERY TOKYO in Yebisu Garden Place', about: 'yebisu' },
+  asakuraGuest: { where: 'visiting the Kyu Asakura House in Daikanyama in socks, quietly enjoying the tatami rooms and the garden', about: 'asakura' },
+  onibusGuest: { where: 'drinking coffee upstairs at ONIBUS COFFEE Nakameguro by the train tracks', about: 'onibus' },
   ritzGuest: { where: 'having a drink or afternoon tea in The Lobby Lounge & Bar at The Ritz-Carlton, Tokyo, on the 45th floor of Midtown Tower, with the whole city spread out below the windows; dressed up a little', about: 'ritz' },
 }
 
@@ -504,6 +802,12 @@ export const WALKIN_BANKS: { bank: Bank; older: boolean }[] = [
   { bank: KONBINI_CLERK, older: true },
   { bank: ROASTERY_STAFF, older: false },
   { bank: YOKOCHO_MASTER, older: true },
+  { bank: GRUB_STAFF, older: false },
+  { bank: UNIT_STAFF, older: false },
+  { bank: UNIT_PLAYER, older: false },
+  { bank: YEBISU_STAFF, older: false },
+  { bank: ASAKURA_STAFF, older: true },
+  { bank: ONIBUS_STAFF, older: false },
   { bank: RITZ_STAFF, older: false },
   { bank: RITZ_BAR, older: false },
   { bank: AGENT_STAFF, older: false },
