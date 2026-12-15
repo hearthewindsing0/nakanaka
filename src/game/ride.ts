@@ -11,7 +11,7 @@
 import { create } from 'zustand'
 import type { Look } from './character'
 import { randomLook } from './character'
-import { HIBIYA, ROPPONGI, along, arriving, dwell, leg, legMeters, nextStop, terminus, type Announcement, type Dir, type Leg } from './hibiya'
+import { HIBIYA, ROPPONGI, along, arriving, dwell, leg, metersBetween, nextStop, stopAfter, terminus, type Announcement, type Dir, type Leg } from './hibiya'
 import type { CarSpace, Station } from './station'
 import { carCount, carPoint, doorOpenings } from './station'
 import { LOW_POWER } from './quality'
@@ -141,10 +141,27 @@ function extend(tr: RideTrain, ms: number, rush: boolean) {
     const last = tr.segs[tr.segs.length - 1]
     if (last.t1 > ms + 1000) return
     if (last.kind === 'dwell') {
-      if (last.at === terminus(tr.dir)) return
-      const l = leg(legMeters(last.at, tr.dir))
-      tr.segs.push({ kind: 'run', from: last.at, to: last.at + tr.dir, leg: l, t0: last.t1, t1: last.t1 + l.seconds * 1000 })
-    } else tr.segs.push({ kind: 'dwell', at: last.to, t0: last.t1, t1: last.t1 + dwell(last.to, rush) * 1000 })
+      // The end of the line. At Roppongi (trains from Naka-meguro go no
+      // further while the rest is closed), it empties and pulls out of
+      // service (回送) toward the closed stations.
+      const outOfService = last.at === terminus(tr.dir) && last.at === ROPPONGI
+      if (last.at === terminus(tr.dir) && !outOfService) return
+      // Not with you still on board: it waits, doors open, till you're off.
+      if (outOfService && rideLive.on && rideLive.train?.id === tr.id) {
+        last.t1 = Math.max(last.t1, ms + 6000)
+        return
+      }
+      // Straight through the closed stations to the next open one.
+      const to = outOfService ? last.at + tr.dir : stopAfter(last.at, tr.dir)
+      if (to < 0 || to >= HIBIYA.length) return
+      const l = leg(metersBetween(last.at, to))
+      tr.segs.push({ kind: 'run', from: last.at, to, leg: l, t0: last.t1, t1: last.t1 + l.seconds * 1000 })
+    } else if (last.from === terminus(tr.dir)) return
+    else {
+      // Everyone off at the end of the line at Roppongi: a while longer.
+      const wait = last.to === terminus(tr.dir) && last.to === ROPPONGI ? 50 : dwell(last.to, rush)
+      tr.segs.push({ kind: 'dwell', at: last.to, t0: last.t1, t1: last.t1 + wait * 1000 })
+    }
     if (tr.segs.length > 12) tr.segs.shift()
   }
 }
@@ -159,10 +176,11 @@ export function rideAt(tr: RideTrain, ms: number, rush: boolean): RideNow {
     const home = at === ROPPONGI
     // Doors open a second after it stops, shut 3 s before it goes (as at
     // the platform, Stations.tsx). At the end of the line they stay open.
-    const end = at === terminus(tr.dir)
+    // (Ending at Roppongi, the train leaves again empty, so the doors shut.)
+    const end = at === terminus(tr.dir) && !home
     const open = end ? Math.min(1, t - 1) : Math.max(0, Math.min(1, Math.min(t - 1, (seg.t1 - ms) / 1000 - 3)))
     const side = home ? tr.homeSide : HIBIYA[at].doors === 'L' ? -1 : 1
-    return { seg, t, at, next: end ? at : at + tr.dir, s: 0, togo: 0, v: 0, a: 0, doors: Math.max(0, open), side, home }
+    return { seg, t, at, next: end || stopAfter(at, tr.dir) < 0 ? at : stopAfter(at, tr.dir), s: 0, togo: 0, v: 0, a: 0, doors: Math.max(0, open), side, home }
   }
   const p = along(seg.leg, t)
   return { seg, t, at: seg.from, next: seg.to, s: p.s, togo: seg.leg.meters - p.s, v: p.v, a: p.a, doors: 0, side: 0, home: false }
@@ -320,7 +338,10 @@ export function passengersAt(tr: RideTrain, car: number, at: number, before: Pas
   const takenStand = new Set(stay.map((p) => p.stand).filter((x) => x != null) as number[])
   const out = [...stay]
   const end = terminus(tr.dir)
-  const left = Math.abs(end - at)
+  // The open stations still to come: where people can get off.
+  const ahead: number[] = []
+  for (let k = stopAfter(at, tr.dir); k >= 0; k = k === end ? -1 : stopAfter(k, tr.dir)) ahead.push(k)
+  if (!ahead.length) ahead.push(end)
   const room = () => MAX_PEOPLE - out.length
   const add = (seat?: number, stand?: number) => {
     const female = r() < 0.48
@@ -328,7 +349,7 @@ export function passengersAt(tr: RideTrain, car: number, at: number, before: Pas
     look.longHair = female ? r() < 0.75 : r() < 0.05
     const age = Math.round(16 + r() * r() * 70)
     if (age > 62) look.hair = female ? '#5b4a40' : '#9a958e'
-    const off = at + tr.dir * Math.max(1, Math.min(left, 1 + Math.floor(r() * r() * left)))
+    const off = ahead[Math.min(ahead.length - 1, Math.floor(r() * r() * ahead.length))]
     out.push({ key: `${tr.seed}:${at}:${out.length}:${(r() * 1e6) | 0}`, look, female, age, seat, stand, off })
   }
   // Seats first (people sit when they can), leaving yours alone.

@@ -63,7 +63,8 @@ export interface PersonProps {
   sit?: boolean
   /** Dancing, laid over the idle clip: `style` picks the moves (0 hands
    *  up, 1 fist pump, 2 groove, 3 the DJ: a hand on the headphones, one on
-   *  the decks), `ph` puts each dancer a little off the others. */
+   *  the decks, 4 and 5 salsa in hold leading and following, 6 salsa
+   *  alone), `ph` puts each dancer a little off the others. */
   dance?: Dance | null
   drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit' | 'dance'>>
   /** Earrings and a necklace in this color (dressed up for a night's work). */
@@ -665,9 +666,11 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       const pump = Math.max(0, Math.sin(beat))
       const sway = Math.sin(beat * 0.5)
       const bone = (n: string) => boneMap.get(n)
-      turn(bone('Spine'), 0.08 * sway, FWD)
-      turn(bone('Spine1'), 0.06 * pump)
-      turn(bone('Head'), 0.12 * pump)
+      if (dance.style < 4) {
+        turn(bone('Spine'), 0.08 * sway, FWD)
+        turn(bone('Spine1'), 0.06 * pump)
+        turn(bone('Head'), 0.12 * pump)
+      }
       if (dance.style === 0) {
         // Both hands in the air, pumping on the beat.
         turn(bone('LeftArm'), 2.4 + 0.3 * pump, FWD)
@@ -688,6 +691,45 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
           turn(bone(`${s}ForeArm`), -1.1)
         }
         turn(bone('Hips'), 0.12 * sway, FWD)
+      } else if (dance.style === 4 || dance.style === 5) {
+        // Salsa with a partner, face to face in closed hold: quick, quick,
+        // slow (steps on 1 2 3, 5 6 7) as a hip sway and a small bounce.
+        // 4 leads (left hand up holding hers, right hand on her back), 5
+        // follows (right hand up in his, left on his shoulder) and every
+        // eight bars or so spins under his arm.
+        const bar = t * (180 / 60 / 8) + dance.ph * 0.37
+        const q = (bar % 1) * 8
+        const step = q < 3 ? Math.sin((q % 1) * Math.PI) : q < 4 ? 0 : q < 7 ? Math.sin((q % 1) * Math.PI) : 0
+        const side = q < 4 ? 1 : -1
+        turn(bone('Hips'), 0.14 * side * step, FWD)
+        turn(bone('Spine'), -0.1 * side * step, FWD)
+        const lead = dance.style === 4
+        const up = lead ? 'Left' : 'Right'
+        const low = lead ? 'Right' : 'Left'
+        const k = lead ? 1 : -1
+        const cycle = (bar / 8) % 1
+        const spin = !lead && cycle < 0.06 ? cycle / 0.06 : 0
+        const e = spin * spin * (3 - 2 * spin)
+        if (e > 0) turn(bone('Hips'), e * Math.PI * 2, UP)
+        turn(bone(`${up}Arm`), -0.8 - 0.9 * Math.sin(e * Math.PI))
+        turn(bone(`${up}Arm`), k * (0.55 + 0.8 * Math.sin(e * Math.PI)), FWD)
+        turn(bone(`${up}ForeArm`), -1.2 + 0.8 * Math.sin(e * Math.PI))
+        turn(bone(`${low}Arm`), -1.0 + 0.6 * Math.sin(e * Math.PI))
+        turn(bone(`${low}Arm`), -k * 0.25, FWD)
+        turn(bone(`${low}ForeArm`), lead ? -0.7 : -0.45)
+      } else if (dance.style === 6) {
+        // Salsa on your own (a shine, or the lesson's lines): the basic
+        // step as a hip sway, elbows bent, hands loose.
+        const q = ((t * (180 / 60) + dance.ph) % 8 + 8) % 8
+        const step = q % 4 < 3 ? Math.sin((q % 1) * Math.PI) : 0
+        const side = q < 4 ? 1 : -1
+        turn(bone('Hips'), 0.16 * side * step, FWD)
+        turn(bone('Spine'), -0.12 * side * step, FWD)
+        for (const [s, k] of [['Left', 1], ['Right', -1]] as const) {
+          turn(bone(`${s}Arm`), -0.3 - 0.1 * step)
+          turn(bone(`${s}Arm`), -k * 0.15, FWD)
+          turn(bone(`${s}ForeArm`), -0.9)
+        }
       } else {
         // The DJ: a hand holding the headphones to one ear, the other on
         // the mixer, nodding hard.

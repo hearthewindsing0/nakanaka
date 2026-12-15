@@ -4,7 +4,7 @@
 // you are, someone behind you at a packed door needs to get off, a phone
 // rings. Their lines are voiced ahead of time with the stock lines
 // (scripts/street-lines.mjs: momentLines), so each speaker has one voice.
-import { HIBIYA, ROPPONGI, type Dir } from './hibiya'
+import { HIBIYA, ROPPONGI, isOpen, stopAfter, terminus, type Dir } from './hibiya'
 
 export interface MomentLine {
   ja: string
@@ -84,15 +84,16 @@ export function maternityMoment(): Moment {
 }
 
 /** Stations someone might ask about, either side of Roppongi. */
-const ASKED = ['銀座', '秋葉原', '上野', '築地', '恵比寿', '中目黒', '日比谷']
+const ASKED = ['銀座', '秋葉原', '上野', '築地', '恵比寿', '中目黒', '日比谷', '六本木']
 
 /** Someone visiting Tokyo asks whether this train goes to a station. */
 export function whichWayMoment(dir: Dir, at: number, pick: number): Moment {
-  const options = ASKED.map((ja) => HIBIYA.findIndex((s) => s.ja === ja)).filter((i) => i >= 0 && i !== at)
+  const options = ASKED.map((ja) => HIBIYA.findIndex((s) => s.ja === ja)).filter((i) => i >= 0 && i !== at && isOpen(i))
   const target = options[pick % options.length]
   const s = HIBIYA[target]
   const ahead = (target - at) * dir > 0
-  const stops = Math.abs(target - at)
+  let stops = 0
+  for (let k = at; k !== target && k >= 0; k = stopAfter(k, target > at ? 1 : -1)) stops++
   const yes = L('よかった。ありがとうございます。', 'Phew. Thank you.')
   const turn = L('えっ、反対ですか！ありがとうございます、次で降ります。', 'What, the other way? Thank you, I’ll get off at the next one.')
   const unsure = L('あ、すみません。', 'Oh, sorry.')
@@ -109,7 +110,7 @@ export function whichWayMoment(dir: Dir, at: number, pick: number): Moment {
     ],
     note: ahead
       ? `${s.ja}は${stops}駅目です: ${s.en} is ${stops} stop${stops > 1 ? 's' : ''} from ${HIBIYA[at].en}, this way. 〜に行きますか？ asks if a train goes somewhere; 〜駅目 counts the stops.`
-      : `${s.en} is the other way: this train is going toward ${HIBIYA[dir > 0 ? HIBIYA.length - 1 : 0].en}. 反対方向 (はんたいほうこう) is the opposite direction; for ${s.en}, cross to the other platform.`,
+      : `${s.en} is the other way: this train is going toward ${HIBIYA[terminus(dir)].en}. 反対方向 (はんたいほうこう) is the opposite direction; for ${s.en}, cross to the other platform.`,
   }
 }
 

@@ -142,6 +142,12 @@ export interface Dest {
   ok: Line[]
   /** A follow-up question or remark, sometimes. */
   extra?: Beat
+  /** Off this map: `at` is where the cab drives out of it, and the ride
+   *  goes on in another area, pulling up at its destination `to`. The
+   *  stretch in between isn't drawn: it's `meters` on the meter, `crawl`
+   *  seconds stuck at lights, and about `minutes` of the player's time
+   *  (shown as a caption). */
+  away?: { area: string; to: string; meters: number; crawl: number; minutes: number }
 }
 
 const L = (ja: string, en: string): Line => ({ ja, en })
@@ -240,6 +246,98 @@ export const DESTS: Dest[] = [
   },
 ]
 
+/** Places on another map, for a ride from Roppongi. The cab heads out
+ *  west along Roppongi-dori past Nishi-Azabu (as drivers do for Ebisu and
+ *  Naka-meguro: on via Gaien-nishi-dori and Hiro-o, or Shibuya); the rest
+ *  of the way is skipped, and the ride picks up near the place on the
+ *  Ebisu map. About 4.8 km to Naka-meguro, 3.6 km to Ebisu. */
+const FROM_ROPPONGI: Dest[] = [
+  {
+    id: 'nakameguro',
+    ja: '中目黒駅',
+    en: 'Naka-meguro Station',
+    at: [48, 818],
+    ask: L('中目黒の駅までお願いします。', 'To Naka-meguro Station, please.'),
+    ok: [L('中目黒の駅ですね。かしこまりました。', 'Naka-meguro Station. Certainly.')],
+    extra: {
+      say: [L('中目黒ですと、十五分くらいですね。', 'To Naka-meguro, that’s about fifteen minutes.')],
+      ask: [
+        R('お願いします。', 'Thank you.', [L('かしこまりました。', 'Certainly.')]),
+        R('目黒川を見に行くんです。', 'I’m going to see the Meguro River.', [L('いいですねえ。春は桜がすごいですけど、川沿いは一年中いい雰囲気ですよ。', 'Lovely. The cherry blossoms are amazing in spring, but the riverside is nice all year round.')]),
+      ],
+    },
+    away: { area: 'ebisu', to: 'nakameguro', meters: 3400, crawl: 100, minutes: 15 },
+  },
+  {
+    id: 'ebisu',
+    ja: '恵比寿駅',
+    en: 'Ebisu Station',
+    at: [48, 818],
+    ask: L('恵比寿の駅までお願いします。', 'To Ebisu Station, please.'),
+    ok: [L('恵比寿の駅ですね。かしこまりました。', 'Ebisu Station. Certainly.')],
+    extra: { say: [L('西口の方でよろしいですか？', 'Is the west exit all right?')], ask: [R('はい、お願いします。', 'Yes, please.', [L('かしこまりました。', 'Certainly.')])] },
+    away: { area: 'ebisu', to: 'ebisu-station', meters: 2300, crawl: 80, minutes: 12 },
+  },
+]
+
+/** Where a taxi goes from the Ebisu map (map meters, ebisu). Roppongi is
+ *  off the map: out along Roppongi-dori toward Shibuya's end, and the ride
+ *  picks up again near Roppongi Crossing. */
+export const EBISU_DESTS: Dest[] = [
+  {
+    id: 'nakameguro',
+    ja: '中目黒駅',
+    en: 'Naka-meguro Station',
+    at: [444, 1150],
+    ask: L('中目黒の駅までお願いします。', 'To Naka-meguro Station, please.'),
+    ok: [L('中目黒の駅ですね。かしこまりました。', 'Naka-meguro Station. Certainly.')],
+    extra: { say: [L('山手通り側の、正面口の前に着けますね。', 'I’ll pull up at the main entrance, on the Yamate-dori side.')] },
+  },
+  {
+    id: 'ebisu-station',
+    ja: '恵比寿駅',
+    en: 'Ebisu Station',
+    at: [1307, 1555],
+    ask: L('恵比寿の駅までお願いします。', 'To Ebisu Station, please.'),
+    ok: [L('恵比寿の駅ですね。かしこまりました。', 'Ebisu Station. Certainly.')],
+    extra: { say: [L('西口のロータリーに着けますね。', 'I’ll pull into the west exit rotary.')] },
+  },
+  {
+    id: 'tsite',
+    ja: '代官山T-SITE',
+    en: 'Daikanyama T-Site',
+    at: [845, 790],
+    ask: L('代官山のT-SITEまでお願いします。', 'To Daikanyama T-Site, please.'),
+    ok: [L('代官山の蔦屋さんですね。かしこまりました。', 'The Tsutaya in Daikanyama. Certainly.')],
+  },
+  {
+    id: 'garden',
+    ja: '恵比寿ガーデンプレイス',
+    en: 'Yebisu Garden Place',
+    at: [1254, 2150],
+    ask: L('恵比寿ガーデンプレイスまでお願いします。', 'To Yebisu Garden Place, please.'),
+    ok: [L('ガーデンプレイスですね。かしこまりました。', 'Garden Place. Certainly.')],
+  },
+  {
+    id: 'crossing',
+    ja: '六本木交差点',
+    en: 'Roppongi Crossing',
+    at: [1985, 422],
+    ask: L('六本木の交差点までお願いします。', 'To Roppongi Crossing, please.'),
+    ok: [L('六本木の交差点ですね。かしこまりました。', 'Roppongi Crossing. Certainly.')],
+    extra: { say: [L('六本木通りで、二十分くらいですね。', 'Along Roppongi-dori, about twenty minutes.')] },
+    away: { area: 'roppongi', to: 'crossing', meters: 2700, crawl: 120, minutes: 20 },
+  },
+]
+
+DESTS.unshift(...FROM_ROPPONGI)
+
+/** The places a driver knows, by map. */
+export const DESTS_BY_AREA: Record<string, Dest[]> = { roppongi: DESTS, ebisu: EBISU_DESTS }
+
+/** Off the map: the long middle of the ride, as a caption. */
+export const AWAY_CAPTION = (minutes: number) => ({ ja: `${minutes}分後…`, en: `${minutes} minutes later…` })
+
 /** The set lines of every ride, in every driver's voice. */
 export const SET = {
   door: [L('どうぞ。', 'Please, get in.')],
@@ -265,6 +363,8 @@ export const SET = {
     say: [L('領収書はご入用ですか？', 'Would you like a receipt?')],
     ask: [R('お願いします。', 'Yes, please.', [L('はい、こちらです。', 'Here you are.')]), R('大丈夫です。', 'I’m fine, thanks.')],
   } as Beat,
+  /** Back on the map after the long middle of a ride. */
+  almost: [L('お待たせしました。もうすぐ着きますよ。', 'Thanks for waiting. We’re nearly there.')],
   bye: [L('お忘れ物のないよう、お気をつけて。ありがとうございました。', 'Mind you don’t leave anything behind. Thank you very much.'), L('ありがとうございました。お気をつけて。', 'Thank you very much. Take care.')],
 }
 
@@ -510,7 +610,7 @@ export function taxiLines(): [string, string][] {
       if (Array.isArray(v)) (v as Line[]).forEach((l) => ('then' in l ? (l as Reply).then?.forEach(add) : add(l)))
       else beat(v as Beat, add)
     }
-    for (const dest of DESTS) {
+    for (const dest of Object.values(DESTS_BY_AREA).flat()) {
       dest.ok.forEach(add)
       beat(dest.extra, add)
     }

@@ -315,6 +315,30 @@
       "status": "pr"
     },
     {
+      "id": "agave",
+      "area": "roppongi",
+      "ja": "アガヴェ",
+      "en": "Agave",
+      "kind": "bar",
+      "place": "agave",
+      "floors": "B1 (red-lit stairs down from Roppongi-dori)",
+      "inside": "Tequila and cigar bar as in the mid-2010s: orange stone walls, a long wooden bar with hundreds of lit bottles behind it and an agave plant on the counter, a bottle wall at the back, a humidor, equipal chairs round Talavera-tiled tables, a carved settee, a Frida-style portrait and a red neon ring; bartenders and guests by the hour (18:30-2:00, Fri/Sat to 4:00, closed Sundays).",
+      "code": "src/game/walkins/agave.ts + src/game/walkins/Agave3D.tsx",
+      "status": "pr"
+    },
+    {
+      "id": "latino",
+      "area": "roppongi",
+      "ja": "エル・カフェ・ラティーノ",
+      "en": "El Café Latino",
+      "kind": "bar",
+      "place": "el-cafe-latino",
+      "floors": "1F bar, B1 dance floor",
+      "inside": "Salsa bar: entry desk, bar with blue-lit fridges under an Aztec band, multicolored neon on brick; downstairs a parquet dance floor under party lights and a disco ball, the DJ, a bench, a second bar. Lesson 19:30-21:00 (teacher and lines of students), then couples dancing salsa; a salsa band made live in the browser.",
+      "code": "src/game/walkins/latino.ts + src/game/walkins/Latino3D.tsx + src/game/walkins/salsaBeat.ts",
+      "status": "pr"
+    },
+    {
       "id": "grub",
       "area": "ebisu",
       "ja": "グッド・オネスト・グラブ",

@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { liveTrainsQuery, timetableQuery } from '../query/queries'
 import type { Station } from './station'
+import { platformClosed } from './closures'
 
 /** One timetable row: service id, arrival, departure (seconds after the
  *  service day's midnight; past 24:00 for trains after midnight), where
@@ -204,6 +205,11 @@ export function departures(tt: Timetable | null, station: Station, platform: num
   const hit = dayCache.get(key)
   if (hit) return hit
   const out: Departure[] = []
+  // Closed for maintenance: no trains at all (closures.ts).
+  if (platformClosed(station, platform)) {
+    dayCache.set(key, out)
+    return out
+  }
   const st = tt?.stations[station.id]
   const next = station.platforms[platform]?.next
   const rows = st && next ? st.platforms[next] : undefined

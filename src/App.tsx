@@ -20,6 +20,10 @@ import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
 import { TaxiCab } from './game/taxi/TaxiCab'
 import { TaxiPanel } from './game/taxi/TaxiPanel'
+import { DESTS_BY_AREA } from './game/taxi/lines'
+import { resumeRide, taxiLive } from './game/taxi/ride'
+import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
+import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
 import { Toy } from './game/Toy'
 import { World, type Focus } from './game/World'
@@ -98,7 +102,7 @@ import { TrainRide } from './game/TrainRide'
 import { RideFade, RideHud, useRideDirector } from './game/RideHud'
 import { useRide } from './game/ride'
 import { useShallow } from 'zustand/react/shallow'
-import { HIBIYA, HIBIYA_COLOUR, terminus } from './game/hibiya'
+import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
 const MIN_DIST = 10
@@ -115,6 +119,24 @@ type Phase = 'title' | 'prologue' | 'create' | 'arrive' | 'play'
 
 /** No walk-in places (yet): one array, so it doesn't change each render. */
 const NO_INTERIORS: Interior[] = []
+
+/** When a closed line's gates last said so (not every step into them). */
+let gateToastAt = 0
+
+/** Where you start after coming from another area (like ?at=): at the
+ *  taxi's destination (the cab picks you up there, already aboard), or out
+ *  of Naka-meguro Station after the train. Arriving in Roppongi by train
+ *  starts on the train itself (TrainRide.tsx). */
+function arrivalAt(): string | null {
+  const a = arrival()
+  if (!a) return null
+  if (a.how === 'taxi') {
+    const d = DESTS_BY_AREA[AREA_ID]?.find((x) => x.id === a.taxi.dest)
+    return d ? `${d.at[0]},${d.at[1]}` : null
+  }
+  if (AREA_ID !== 'roppongi') return `${NAKAMEGURO_EXIT.x},${NAKAMEGURO_EXIT.y}`
+  return null
+}
 
 export default function App() {
   const [map, setMap] = useState<GameMap | null>(null)
@@ -137,7 +159,7 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>(() => {
     const q = new URLSearchParams(location.search)
     // Back from paying for an IC card charge: straight back into play.
-    return q.has('play') || q.has('at') || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
+    return q.has('play') || q.has('at') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
   })
   const phaseRef = useRef(phase)
   phaseRef.current = phase
@@ -283,7 +305,7 @@ export default function App() {
       .then((m) => {
         // ?at=x,y starts somewhere else (map meters), handy for testing.
         // (Or wherever the player was before charging their IC card.)
-        const at = (new URLSearchParams(location.search).get('at') ?? chargeReturn())?.split(',').map(Number)
+        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn())?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
         // Roppongi starts on the pavement in front of ALMOND; turn the camera
@@ -463,10 +485,48 @@ export default function App() {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
     const u = map?.stations?.length || interiors.length ? new Underground(map?.stations ?? [], interiors) : null
     // The ticket gates read the IC card (card.ts).
-    // Locked doors (an autolock, your flat) ask whether you have the key.
-    if (u) u.onGate = (s, inward) => (s.startsWith('residia:') ? passLock(s, inward) : tapGate(s, inward))
+    if (u)
+      u.onGate = (station, inward) => {
+        // Locked doors (an autolock, your flat) ask whether you have the key.
+        if (station.startsWith('residia:')) return passLock(station, inward)
+        // A closed line's gates stay shut (closures.ts).
+        const shut = inward ? gateClosedNote(station) : null
+        if (shut) {
+          const now = performance.now()
+          if (now - gateToastAt > 4000) toast({ title: shut.ja, body: shut.en, duration: 5000 })
+          gateToastAt = now
+          return false
+        }
+        return tapGate(station, inward)
+      }
     return u
   }, [map, landmarkDoors])
+  // Just come from another area: out of Naka-meguro Station, or still in
+  // the cab (it picks up the ride a few hundred meters out). The train into
+  // Roppongi is TrainRide's.
+  useEffect(() => {
+    const a = map ? arrival() : null
+    if (!map || !a) return
+    if (a.how === 'hibiya') {
+      if (AREA_ID === 'roppongi') return
+      arrived()
+      toast({ kind: 'celebrate', title: '中目黒に着きました', body: 'Naka-meguro. Out of the station onto Yamate-dori; the Meguro River is a block behind it.', duration: 7000 })
+      return
+    }
+    let alive = true
+    let tries = 0
+    const go = () => {
+      if (!alive) return
+      // The traffic's roads come with the tiles.
+      if (!taxiLive.sim?.net && tries++ < 60) return void window.setTimeout(go, 250)
+      void resumeRide(map, a.taxi).then((ok) => {
+        arrived()
+        if (!ok && alive) toast({ title: '着きました', body: 'You got out of the taxi here (the cab couldn’t find the street).', duration: 6000 })
+      })
+    }
+    window.setTimeout(go, 600)
+    return () => void (alive = false)
+  }, [map])
   // In development, the walk-in places and stations too (for test scripts).
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { ug, map, tiles })
@@ -876,7 +936,28 @@ export default function App() {
               'bottom-4 left-1/2 w-[min(46rem,calc(100%-24px))] -translate-x-1/2 items-center',
             )}
           >
-            {!inside && !station && map.id === 'roppongi' && (
+            {AREA_ID !== 'roppongi' && !under && !chatting && !riding && Math.hypot(pos.x - NAKAMEGURO_GATE.x, pos.y - NAKAMEGURO_GATE.y) < NAKAMEGURO_GATE.r && (
+              <button
+                type="button"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                onClick={() => {
+                  // Through the gates with the KAERU card, onto the next
+                  // train for Roppongi.
+                  if (tapGate(HIBIYA[NAKAMEGURO].ref, true)) travel('roppongi', { how: 'hibiya' })
+                }}
+              >
+                <span className="text-[1.3em] leading-none" aria-hidden>
+                  🚇
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="text-[1.05em]" lang="ja">
+                    日比谷線で六本木へ
+                  </span>
+                  <span className="text-[0.8em] text-paper-dim">Take the Hibiya Line to Roppongi (tap your card at the gate)</span>
+                </span>
+              </button>
+            )}
+            {!inside && !station && DESTS_BY_AREA[map.id] && (
               <TaxiPanel
                 map={map}
                 focus={focus}
@@ -903,7 +984,7 @@ export default function App() {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through Roppongi${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -981,9 +1062,11 @@ export default function App() {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="station"
-                title={seg(board?.[0] ? (board[0].done ? `本日の運転は終了しました　始発 ${board[0].time} ${board[0].to}` : `先発 ${board[0].time} ${board[0].to}`) : sign.s.t)}
+                title={seg(board?.[0] ? (board[0].done ? `本日の運転は終了しました　始発 ${board[0].time} ${board[0].to}` : `先発 ${board[0].time} ${board[0].to}`) : board && boardNote ? `運休　${boardNote.ja}` : sign.s.t)}
                 english={
-                  board?.[0]
+                  board && !board[0] && boardNote
+                    ? `No service. ${boardNote.en}`
+                    : board?.[0]
                     ? (board[0].done
                         ? `No more trains tonight. First train (始発): ${board[0].time} for ${board[0].toEn || board[0].to}`
                         : `Next train: ${board[0].time} for ${board[0].toEn || board[0].to}` +

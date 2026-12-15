@@ -293,6 +293,44 @@
         "https://www.ekiten.jp/shop_776528/",
         "https://media.inudia.com/petshop-roppongi"
       ]
+    },
+    {
+      "id": "agave",
+      "ja": "アガヴェ",
+      "en": "Agave",
+      "sign": "AGAVE",
+      "kind": "bar",
+      "lat": 35.662039,
+      "lon": 139.729205,
+      "precision": "building",
+      "address": "港区六本木7-18-11 DMビル B1F",
+      "years": "1998-",
+      "status": "open",
+      "note": "Tequila and cigar bar down the stairs on Roppongi-dori, next to the Izumo Taisha shrine: about 450 tequilas and 120 mezcals, orange stone walls, equipal chairs. Henry's pick (2026-12-15); walk-in.",
+      "sources": [
+        "https://tabelog.com/en/tokyo/A1307/A130701/13002079/",
+        "https://www.timeout.com/tokyo/bars-and-pubs/agave"
+      ]
+    },
+    {
+      "id": "el-cafe-latino",
+      "ja": "エル・カフェ・ラティーノ",
+      "en": "El Café Latino",
+      "sign": "El Café Latino",
+      "kind": "bar",
+      "club": true,
+      "lat": 35.662563,
+      "lon": 139.735489,
+      "precision": "building",
+      "find": [
+        "El Cafe Latino"
+      ],
+      "address": "港区六本木3-15-24 WIN六本木 1F・B1",
+      "status": "open",
+      "note": "Roppongi's best-known salsa bar: lesson early evening, then social dancing; bar at street level, bigger dance floor downstairs. Henry's 'popular salsa club in a basement' (picked 2026-12-15); walk-in.",
+      "sources": [
+        "https://www.salsavida.com/?p=20876"
+      ]
     }
   ]
 }

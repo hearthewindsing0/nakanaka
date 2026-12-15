@@ -54,11 +54,51 @@ export const HIBIYA: HibiyaStation[] = [
 
 /** Roppongi, where the map's station is. */
 export const ROPPONGI = 3
+/** Naka-meguro, the end of the line, on the Ebisu map. */
+export const NAKAMEGURO = 0
+
+/** The stations trains stop at. Every other one is closed for
+ *  maintenance (工事のため), and trains run through it without stopping;
+ *  past Roppongi toward Kita-senju the line is shut, so trains from
+ *  Naka-meguro go only as far as Roppongi (六本木止まり). Henry,
+ *  2026-12-14: only Roppongi and Naka-meguro for now. */
+export const OPEN = new Set(['H01', 'H04'])
+export const isOpen = (i: number) => OPEN.has(HIBIYA[i]?.ref)
 
 /** +1: toward Kita-senju (H22); -1: toward Naka-meguro (H01). */
 export type Dir = 1 | -1
 
-export const terminus = (dir: Dir) => (dir > 0 ? HIBIYA.length - 1 : 0)
+/** Where a train going in direction dir ends its run: the last open
+ *  station that way (Roppongi, going toward Kita-senju, while the rest
+ *  is closed). */
+export function terminus(dir: Dir) {
+  let end = dir > 0 ? HIBIYA.length - 1 : 0
+  while (end !== ROPPONGI && !isOpen(end)) end -= dir
+  return end
+}
+
+/** The next station a train stops at after station i, going dir (it runs
+ *  through the closed ones). -1 past the end. */
+export function stopAfter(i: number, dir: Dir) {
+  for (let j = i + dir; j >= 0 && j < HIBIYA.length; j += dir) if (isOpen(j)) return j
+  return -1
+}
+
+/** The closed stations a train runs through between i and j. */
+export function passedBetween(i: number, j: number): number[] {
+  const out: number[] = []
+  const d = Math.sign(j - i)
+  for (let k = i + d; k !== j && d; k += d) out.push(k)
+  return out
+}
+
+/** Meters along the line from station i to station j (either way). */
+export function metersBetween(i: number, j: number) {
+  const [a, b] = i < j ? [i, j] : [j, i]
+  let m = 0
+  for (let k = a + 1; k <= b; k++) m += HIBIYA[k].km * 1000
+  return m
+}
 
 /** Meters between station i and the next one in direction dir. */
 export function legMeters(i: number, dir: Dir) {
@@ -123,8 +163,11 @@ export interface Announcement {
   en: string
 }
 
-const changeJa = (s: HibiyaStation) => (s.change ? `${s.change.ja}はお乗り換えです。` : '')
-const changeEn = (s: HibiyaStation) => (s.change ? ` Please change here for ${s.change.en}.` : '')
+/** Lines you can't change to while they're closed (the Oedo Line). */
+const NO_CHANGE = new Set(['都営大江戸線'])
+const changeOpen = (s: HibiyaStation) => (s.change && !NO_CHANGE.has(s.change.ja) ? s.change : null)
+const changeJa = (s: HibiyaStation) => (changeOpen(s) ? `${changeOpen(s)!.ja}はお乗り換えです。` : '')
+const changeEn = (s: HibiyaStation) => (changeOpen(s) ? ` Please change here for ${changeOpen(s)!.en}.` : '')
 const sideJa = (d: 'L' | 'R') => (d === 'L' ? '左側' : '右側')
 const sideEn = (d: 'L' | 'R') => (d === 'L' ? 'left' : 'right')
 const num = (ref: string) => `${ref[0]}-${ref.slice(1)}`
@@ -132,16 +175,34 @@ const num = (ref: string) => `${ref[0]}-${ref.slice(1)}`
 /** Just after leaving a station: where the train goes, and the next stop. */
 export function nextStop(i: number, dir: Dir): Announcement[] {
   const to = HIBIYA[terminus(dir)]
-  const n = HIBIYA[i + dir]
-  const last = i + dir === terminus(dir)
-  return [
+  const j = stopAfter(i, dir)
+  const n = HIBIYA[j]
+  const last = j === terminus(dir)
+  const out: Announcement[] = [
     {
       id: `next:${n.ref}:${dir}`,
       ja: `この電車は、日比谷線、${to.ja}行きです。${last ? `次は、終点、${n.ja}です。` : `次は、${n.ja}です。`}${changeJa(n)}`,
       en: `This is the Hibiya Line train bound for ${to.en}. The next station is ${n.en} (${num(n.ref)})${last ? ', the last stop' : ''}.${changeEn(n)}`,
     },
   ]
+  const passed = passedBetween(i, j)
+  if (passed.length) out.push(passing(passed))
+  return out
 }
+
+/** The stations it runs through, closed for maintenance. */
+export function passing(stations: number[]): Announcement {
+  const ss = stations.map((k) => HIBIYA[k])
+  const en = ss.length > 1 ? `${ss.slice(0, -1).map((s) => s.en).join(', ')} and ${ss[ss.length - 1].en}` : ss[0].en
+  return {
+    id: `pass:${ss.map((s) => s.ref).join('-')}`,
+    ja: `${ss.map((s) => s.ja).join('、')}は、工事のため閉鎖中です。この電車は通過いたします。`,
+    en: `${en} ${ss.length > 1 ? 'are' : 'is'} closed for maintenance. This train will not stop there.`,
+  }
+}
+
+/** Why a closed line (or platform) has no trains, for boards and signs. */
+export const CLOSED_NOTE = { ja: '工事のため運休しています', en: 'No service: closed for maintenance' }
 
 /** Coming into a station: its name and the side the doors open. */
 export function arriving(i: number, dir: Dir): Announcement {
@@ -183,7 +244,8 @@ export function allAnnouncements(): Announcement[] {
   const out: Announcement[] = [DOORS_CLOSING, ...MANNERS]
   for (const dir of [1, -1] as Dir[])
     HIBIYA.forEach((_, i) => {
-      if (i !== terminus(dir)) out.push(...nextStop(i, dir))
+      if (!isOpen(i)) return
+      if (i !== terminus(dir) && stopAfter(i, dir) >= 0) out.push(...nextStop(i, dir))
       if (i !== terminus(-dir as Dir)) out.push(arriving(i, dir))
     })
   return out
