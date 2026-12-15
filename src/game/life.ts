@@ -374,6 +374,8 @@ export interface StreetFigure {
   person: () => LifePerson
   /** Figures with the same group stand and talk together. */
   group?: string
+  /** Busy (in class): not someone you can walk up to. */
+  quiet?: boolean
   /** Floor height, for someone below the street (in a walk-in place):
    *  only talkable while you're down there too. */
   z?: number
@@ -429,6 +431,7 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
       for (const [key, list] of streetLive) {
         const here = list().filter(level)
         for (const w of here) {
+          if (w.quiet) continue
           const d = Math.hypot(w.x - f.x, w.y - f.y)
           if (d < (w.walking ? NEAR : NEAR_GROUP) && d < bd) [bd, fig, best, figs, figKey] = [d, w, null, here, key]
         }

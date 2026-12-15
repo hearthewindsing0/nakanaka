@@ -423,17 +423,21 @@ export function ClassPanel({ it, x, y, z, now, dict, furigana, english, muted, c
     return { x: sx, y: sy, z: it.z + here.level.z, heading: Math.atan2(fx - sx, fy - sy), stand: { x: bx, y: by }, cls: here.level.cls.id }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here?.level.level, it])
-  const near = !!seat && Math.hypot(seat.x - x, seat.y - y) < 1.8
-  const canSit = when === 'class' && near && !seated
-  // J: sit down at the free seat, or stand up.
+  // Anywhere in the classroom in class time: one tap (or Space, Enter or
+  // J) and you're in the empty seat. Nobody in the room starts a chat
+  // while class is on (casts.ts: quiet), so this is the thing to do here.
+  const canSit = when === 'class' && !!seat && !seated
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyJ' || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (useClassroom.getState().seated) standUp()
-      else if (canSit && seat) sitDown(seat)
+      if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.code === 'KeyJ' && useClassroom.getState().seated) return standUp()
+      if (!canSit || !seat || !(e.code === 'KeyJ' || e.code === 'Space' || e.key === 'Enter')) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      sitDown(seat)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [canSit, seat]) // eslint-disable-line react-hooks/exhaustive-deps
   // Leaving the building (or the floor) stands you up.
   useEffect(() => () => standUp(), [])
@@ -457,13 +461,14 @@ export function ClassPanel({ it, x, y, z, now, dict, furigana, english, muted, c
             <span lang="ja">今日の授業：{lesson.title}</span>
             <span className="ml-2 text-paper-dim">Today: {lesson.titleEn}</span>
           </div>
-          {canSit ? (
-            <button type="button" onClick={() => seat && sitDown(seat)} className="corner-sm mt-1 self-start bg-paper px-3 py-1 text-[0.9em] text-ink hover:bg-white">
-              <span lang="ja">座る</span> · Sit down and join in{coarse ? '' : ' (J)'}
+          {canSit && (
+            <button type="button" autoFocus onClick={() => seat && sitDown(seat)} className="corner-sm mt-1.5 flex items-center justify-center gap-2 self-stretch bg-paper px-4 py-2 text-[1.1em] font-semibold text-ink drop-hard-sm hover:bg-white">
+              <span lang="ja">🪑 授業に参加する</span>
+              <span className="font-normal">Join the class</span>
+              {!coarse && <span className="rounded border border-ink/30 px-1.5 text-[0.7em] font-normal text-ink/60">Space</span>}
             </button>
-          ) : (
-            <div className="text-[0.85em] text-paper-dim">There’s an empty seat in the front row: walk over to it to join the class.</div>
           )}
+          <div className="text-[0.8em] text-paper-dim">About {lesson.minutes ?? 10} min · leave any time, and pick up where you left off</div>
         </>
       ) : (
         <div className="text-[0.85em] text-paper-dim">
