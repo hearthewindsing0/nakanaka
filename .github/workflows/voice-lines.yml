@@ -35,6 +35,7 @@ on:
       - src/game/voices.ts
       - src/game/taxi/lines.ts
       - src/game/hibiya.ts
+      - src/game/lessons/**
       - src/onboarding/prologue/script.ts
       - worker/elevenlabs.ts
       - scripts/street-lines.mjs

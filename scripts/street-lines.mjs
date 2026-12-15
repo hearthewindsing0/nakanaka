@@ -2,7 +2,7 @@
 // [voice, text] pairs: the passers-by's stock lines (src/game/passersby.ts,
 // each bank in the voices that can say it) and the "say that again" lines
 // (src/game/intent.ts) and the "you again" greetings (src/game/bonds.ts)
-// in every voice, the language school's lessons (src/game/lessons/), the
+// in every voice, the language school's English asides (src/game/lessons/), the
 // taxi drivers' lines (src/game/taxi/lines.ts), and
 // each written person's own
 // approach lines (public/life/<area>/people.json) in theirs. Also the
@@ -19,7 +19,7 @@ import { AGAIN } from '../src/game/bonds.ts'
 import { ENGLISH_LINES } from '../src/game/english.ts'
 import { ANNOUNCER, allAnnouncements } from '../src/game/hibiya.ts'
 import { momentLines } from '../src/game/ride-moments.ts'
-import { lessonLines } from '../src/game/lessons/index.ts'
+import { lessonEnglish } from '../src/game/lessons/index.ts'
 import { taxiLines } from '../src/game/taxi/lines.ts'
 import { AREA } from './area.mjs'
 import { VOICES } from './voices.mjs'
@@ -42,8 +42,10 @@ export async function streetLines({ english = false } = {}) {
     if (english) add(ANNOUNCER, a.en)
   }
   for (const [voice, text] of momentLines()) add(voice, text)
-  // The language school's lessons, in each teacher's and student's voice.
-  for (const [voice, text] of lessonLines()) add(voice, text)
+  // The language school's lessons are VOICEVOX only (free: long classes),
+  // voiced by voice-lines.mjs from lessonLines(); only the beginners'
+  // teacher's English asides here, for ElevenLabs.
+  if (english) for (const [voice, text] of lessonEnglish()) add(voice, text)
   // The taxi drivers (and the car navigation), each in their own voice.
   for (const [voice, text] of taxiLines()) add(voice, text)
   const people = `public/life/${AREA.id}/people.json`

@@ -1,5 +1,5 @@
-import { usePhone } from '../../state/phone'
-import type { Arc, ArcState } from './types'
+import { planOpen, tokyoMidnight } from './engine'
+import type { Arc } from './types'
 
 // Linh (リン), 22, from Hanoi: night-shift clerk at the 7-Eleven on the
 // north side of Roppongi Crossing, studying for the JLPT N3. Henry picked
@@ -9,14 +9,6 @@ import type { Arc, ArcState } from './types'
 export const LINH_ID = 'story:linh'
 
 const H = 3600_000
-/** Midnight Tokyo time on the day of `now` (ms). */
-const tokyoMidnight = (now: number) => Math.floor((now + 9 * H) / (24 * H)) * 24 * H - 9 * H
-
-/** Is the study date open (a plan set, and inside its days)? */
-function planOpen(s: ArcState, now: number) {
-  const p = s.plan ? usePhone.getState().plans[s.plan] : undefined
-  return !!p && p.status === 'set' && p.from <= now && p.to > now
-}
 
 export const LINH_ARC: Arc = {
   id: 'linh',

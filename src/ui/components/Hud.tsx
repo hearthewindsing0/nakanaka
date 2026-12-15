@@ -158,7 +158,8 @@ export const DEFAULT_CONTROLS: [string, string][] = [
   ['M', 'Big map'],
   ['F', 'Furigana, romaji or neither'],
   ['N', 'Sound on/off'],
-  ['T', 'English for overheard talk'],
+  ['T', 'English mode: English under everything said'],
+  ['L', 'Slow mode: people speak slowly and simply'],
   ['[ / ]', 'Smaller / bigger boxes'],
   ['H', 'Show/hide this list'],
 ]

@@ -9,7 +9,7 @@ import { standable } from '../interiors/people'
 import { Person } from '../interiors/RoomPeople'
 import { lifeLive, streetLive } from '../life'
 import type { Focus } from '../World'
-import { ARCS, checkMissed, liveBeat, useStory } from './engine'
+import { ARCS, beatWho, checkMissed, liveBeat, useStory } from './engine'
 import { storyLook, storyPerson } from './people'
 import type { Spot } from './types'
 
@@ -88,14 +88,19 @@ export function StoryPeople({ map, interiors, focus }: { map: GameMap; interiors
       const out: Here[] = []
       for (const arc of ARCS) {
         const b = liveBeat(arc)
+        // Whoever the beat is with (or was, while you're still talking).
+        const id = b ? beatWho(arc, b) : arc.person
+        // Someone drawn elsewhere (Tako-san behind her bar, the club's
+        // hostesses) isn't placed here.
+        if (!storyPerson(id)) continue
         // Someone you're talking to (or just were) stays put even if their
         // beat just ended.
-        if (lifeLive.paused.has(arc.person)) talked.current.set(arc.person, Date.now())
-        const stay = Date.now() - (talked.current.get(arc.person) ?? 0) < 60_000
+        if (lifeLive.paused.has(id)) talked.current.set(id, Date.now())
+        const stay = Date.now() - (talked.current.get(id) ?? 0) < 60_000
         const spot = b && locate(map, interiors, b.at)
-        const old = hereRef.current.find((h) => h.id === arc.person)
+        const old = hereRef.current.find((h) => h.id === id)
         if (stay && old) out.push(old)
-        else if (spot) out.push({ id: arc.person, ...spot })
+        else if (spot) out.push({ id, ...spot })
       }
       setHere((prev) => (JSON.stringify(prev) === JSON.stringify(out) ? prev : out))
     }
