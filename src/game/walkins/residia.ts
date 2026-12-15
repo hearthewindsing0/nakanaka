@@ -236,7 +236,7 @@ export function residiaPlan(p: InteriorPlace): ResidiaPlan {
     walls,
     spots: {
       agentLobby: [0.55, 6.1],
-      agentUnit: [S(4.9), 11.2],
+      agentUnit: [S(2.8), 5.6],
       manager: [S(-farRoom + 1.15), 10.5],
       mail: [0.75, 7.2],
       sofa: [S(2.9), 13.3],
@@ -361,7 +361,7 @@ export function residiaCast(it: Interior, now: Date): Figure[] {
   }
   if (h.agent || home.viewing) {
     const at = home.viewing ? P.agentUnit : P.agentLobby
-    const to: [number, number] = home.viewing ? [P.agentUnit[0], 5] : [0, 6]
+    const to: [number, number] = home.viewing ? [P.agentUnit[0] + 1.8 * S, 9] : [0, 6]
     const [agent] = castFrom(it, [{ key: 'agent', at, to, y: home.viewing ? FLOOR_H : 0, role: 'estateAgent', female: true, look: suit, job: AGENT_JOB }])
     if (agent) out.push({ ...agent, who: AGENT })
   }
