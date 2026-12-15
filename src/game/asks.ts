@@ -387,6 +387,22 @@ const BY_LINE: Record<string, Ask> = {
   'ここ、昔は山下ショッピングセンターっていう市場だったんだよ。': A('ここは昔、何でしたか？', 'What was this place before?', 'Koko wa mukashi, nan deshita ka?'),
   '隣の人とも、すぐ仲良くなっちゃうでしょ。それが横丁。': A('みんな仲がいいですね。', 'Everyone’s so friendly.', 'Minna naka ga ii desu ne.'),
   '週末は終電過ぎても、ずっとこんな感じよ。': A('いつもこんなに混んでいますか？', 'Is it always this busy?', 'Itsumo konna ni konde imasu ka?'),
+  // Agave
+  '飲み比べセットで、ブランコとレポサドとアネホを比べてみませんか？': A('いろいろ飲んでみたいです。', 'I’d like to try a few.', 'Iroiro nonde mitai desu.'),
+  'メスカルはスモーキーです。オレンジと一緒にどうぞ。': A('メスカルって何ですか？', 'What’s mezcal?', 'Mesukaru tte nan desu ka?'),
+  '葉巻もございます。アネホと合わせるのが一番です。': A('葉巻はありますか？', 'Do you have cigars?', 'Hamaki wa arimasu ka?'),
+  '葉巻は階段の下のヒュミドールにございます。': A('葉巻はどこですか？', 'Where are the cigars?', 'Hamaki wa doko desu ka?'),
+  'テキーラとメスカルで、五百種類以上ございます。': A('テキーラは何種類ありますか？', 'How many tequilas do you have?', 'Tekīra wa nanshurui arimasu ka?'),
+  'テキーラは、ショットじゃなくて、ゆっくり味わうお酒なんです。': A('テキーラはショットで飲みますか？', 'Do you drink tequila as shots?', 'Tekīra wa shotto de nomimasu ka?'),
+  'このサングリータと交互に飲むのが、メキシコ流です。': A('これは何ですか？', 'What’s this?', 'Kore wa nan desu ka?'),
+  // El Café Latino
+  '初めてなら、七時半からのレッスンに出るといいですよ。': A('サルサは初めてです。', 'I’ve never danced salsa.', 'Sarusa wa hajimete desu.'),
+  '踊ったあとは、クバ・リブレで乾杯しましょう！': DRINK_WHAT,
+  'ダンスフロアは、その階段を下りたところです。': A('ダンスフロアはどこですか？', 'Where’s the dance floor?', 'Dansu furoa wa doko desu ka?'),
+  'ドリンクチケットは、どちらのバーでも使えます。': A('ドリンクチケットはどこで使えますか？', 'Where can I use my drink ticket?', 'Dorinku chiketto wa doko de tsukaemasu ka?'),
+  'サルサ、バチャータ、メレンゲ、全部かかりますよ。': A('どんな音楽がかかりますか？', 'What music do you play?', 'Donna ongaku ga kakarimasu ka?'),
+  'ここは誰でも誘っていいんです。一曲踊って、ありがとう、で終わり。': A('誰と踊ればいいですか？', 'Who should I dance with?', 'Dare to odoreba ii desu ka?'),
+  '金曜と土曜は、朝の五時までやってます！': A('何時までですか？', 'How late are you open?', 'Nanji made desu ka?'),
   // Taxi
   'もうすぐ着きますよ。': A('あと、どのくらいですか？', 'How much longer?', 'Ato, dono kurai desu ka?'),
   'この道をまっすぐ行って、次の信号を曲がります。': A('どうやって行きますか？', 'Which way are we going?', 'Dō yatte ikimasu ka?'),
