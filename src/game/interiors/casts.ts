@@ -16,6 +16,7 @@ import { CASE_D, shopTime as petShopTime, wanPlan } from './wan'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
+import { frijolesOpen, frijolesPlan, frijolesRush } from './frijoles'
 import { colorCrowd, colorMode, colorPlan } from './color'
 import { feriaCrowd, feriaPlan, feriaTime, levelY } from './feria'
 import { shamrockPlan, shamrockTime } from './shamrock'
@@ -85,6 +86,51 @@ function starbucks(it: Interior): Figure[] {
     spots.push({ key: 'friend-2', at: [table.a + side * 0.85, table.b + 0.95], to: [table.a, table.b], role: 'cafeGuest', female: true, group: 'friends' })
   }
   return place(it, spots, placeFrame(it.place))
+}
+
+/** Frijoles: three on the counter (one starting orders at the tortillas by
+ *  the side wall, one on the toppings round the curve, one on the register
+ *  at the end of the leg), people moving along the line (more at lunch),
+ *  someone eating at the window, one at the counter past the register and
+ *  two friends at a table. Closed (nobody) outside 11:00 to 21:00. */
+function frijoles(it: Interior, now: Date): Figure[] {
+  if (!frijolesOpen(now)) return []
+  const plan = frijolesPlan(it.place)
+  const { start, end, b: cb } = plan.line
+  const { a: legA, top, end: legEnd, reg } = plan.leg
+  const dir = plan.dir
+  const at = (f: number) => start + (end - start) * f
+  const behind = cb + 0.85
+  const legMid = (top + legEnd) / 2
+  // Black tops (and black caps, which the figures can't wear yet), as in
+  // the photos.
+  const tee = (id: string, female: boolean) => uniform(id, '#26282b', female, '#7a1f1f')
+  const spots: (Spot & { sit?: boolean })[] = [
+    { key: 'staff-start', at: [at(0.15), behind], to: [at(0.15), 0], role: 'burritoStaff', female: false, look: tee },
+    { key: 'staff-toppings', at: [legA - dir * 0.85, legMid], to: [legA + dir * 2, legMid], role: 'burritoStaff', female: true, look: tee },
+    { key: 'staff-register', at: [legA - dir * 0.8, reg], to: [legA + dir * 2, reg], role: 'burritoStaff', female: true, look: tee },
+    { key: 'line-1', at: [at(0.15), cb - 0.95], to: [at(0.15), cb], role: 'diner', female: true },
+    { key: 'pay', at: [legA + dir * 0.95, reg], to: [legA, reg], role: 'diner', female: false },
+  ]
+  if (frijolesRush(now)) {
+    spots.push({ key: 'line-2', at: [at(0.7), cb - 0.95], to: [at(0.7), cb], role: 'diner', female: false })
+    spots.push({ key: 'line-3', at: [legA + dir * 0.95, legMid], to: [legA, legMid], role: 'diner', female: true })
+  }
+  // Seated: one at the window, one at the counter past the register, two
+  // friends at a table.
+  const win = plan.seats.filter((s) => s.kind === 'window')
+  if (win.length) {
+    const s = win[Math.floor(win.length / 2)]
+    spots.push({ key: 'window', at: s.at, to: s.to, role: 'diner', female: false, sit: true })
+  }
+  const bar = plan.seats.find((s) => s.kind === 'bar')
+  if (bar) spots.push({ key: 'bar', at: bar.at, to: bar.to, role: 'diner', female: true, sit: true })
+  const table = plan.seats.filter((s) => s.kind === 'table')
+  if (table.length >= 2) {
+    spots.push({ key: 'friend-1', at: table[0].at, to: table[0].to, role: 'diner', female: true, group: 'friends', sit: true })
+    spots.push({ key: 'friend-2', at: table[1].at, to: table[1].to, role: 'diner', female: true, group: 'friends', sit: true })
+  }
+  return place(it, spots, placeFrame(it.place)).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
 /** ColoR.: by day the café (a host at the door, a waiter, the café
@@ -1154,6 +1200,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'hardrock') return hardrock(it, now)
   if (it.id === 'wan') return wan(it, now)
   if (it.id === 'starbucks') return starbucks(it)
+  if (it.id === 'frijoles') return frijoles(it, now)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)
   if (it.id === 'tsite') return tsite(it, now)

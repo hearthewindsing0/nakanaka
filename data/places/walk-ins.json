@@ -291,6 +291,20 @@
       "inside": "Eight little counters (meat sushi, seafood, yakitori, beef, oden, motsu, gyoza, standing bar) on both sides of a lantern-lit alley, beer-crate stools and fish-crate tables; masters behind each counter and a crowd that's packed from 19:00 to 2:00.",
       "code": "src/game/walkins/yokocho.ts + src/game/walkins/Yokocho3D.tsx",
       "status": "pr"
+    },
+    {
+      "id": "frijoles",
+      "area": "roppongi",
+      "ja": "フリホーレス",
+      "en": "Frijoles",
+      "kind": "food",
+      "place": "frijoles",
+      "floors": "1F of the Piramide building, door on the courtyard",
+      "inside": "Burrito line (order, fillings, toppings, pay) with three staff, the kitchen and menu board, window seats, one table; terrace tables outside. Open 11:00–21:00, nobody inside after hours.",
+      "code": "src/game/landmarks/Frijoles.tsx + src/game/interiors/frijoles.ts",
+      "start": "934.5,1055.8",
+      "status": "pr",
+      "pr": 120
     }
 ]
 }

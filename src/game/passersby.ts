@@ -705,6 +705,32 @@ export const DJ: Bank = {
 
 /** The teacher at the language school: slow, clear です/ます Japanese, the
  *  way teachers talk to learners, and happy to help you study. */
+export const BURRITO_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！ブリトーですか、タコスですか？', 'Welcome! Burrito or tacos?'),
+    L('こんにちは！ご注文はこちらからどうぞ。', 'Hi! Start your order here.'),
+    L('いらっしゃいませ。英語のメニューもありますよ。', 'Welcome. We have an English menu too.'),
+  ],
+  recommend: [
+    L('初めてなら、カルニタスのブリトーがおすすめです。', 'If it’s your first time, I’d recommend the carnitas burrito.'),
+    L('ワカモレを追加すると、もっとおいしいですよ。', 'Add guacamole and it’s even better.'),
+    L('辛いのがお好きなら、赤いサルサをどうぞ。', 'If you like it spicy, go for the red salsa.'),
+  ],
+  directions: [
+    L('お会計は、カウンターの奥でお願いします。', 'Please pay at the far end of the counter.'),
+    L('テラス席もご利用いただけますよ。', 'You’re welcome to use the terrace seats too.'),
+    L('六本木ヒルズなら、すぐそこですよ。', 'Roppongi Hills is right nearby.'),
+  ],
+  topic: [
+    L('お昼はいつも行列なんですよ。', 'There’s always a line at lunch.'),
+    L('元気です！雨の日はポイント二倍なんですよ。', 'I’m good! Stamps are doubled on rainy days.'),
+  ],
+  bye: [
+    L('ありがとうございました！ごゆっくりどうぞ。', 'Thank you! Enjoy your meal.'),
+    L('ありがとうございます。また来てくださいね！', 'Thanks. Come again!'),
+  ],
+}
+
 export const TEACHER: Bank = {
   greet: [
     L('こんにちは。見学ですか？どうぞ、入ってください。', 'Hello. Are you here to look around? Please, come in.'),
@@ -940,7 +966,17 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'pizza' | WalkinTopic | 'feria' | 'shamrock' | 'supper' | 'rock', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'pizza' | WalkinTopic | 'feria' | 'shamrock' | 'supper' | 'rock' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+  burrito: {
+    polite: [
+      L('私はいつもチキンのブリトーボウルなんです。', 'I always get the chicken burrito bowl.'),
+      L('ワカモレは追加料金ですけど、おすすめですよ。', 'Guacamole costs extra, but I recommend it.'),
+    ],
+    casual: [
+      L('ここのブリトー、でかいよ。お腹すいてる時にいい。', 'The burritos here are huge. Good when you’re hungry.'),
+      L('ポイントカード作った方がいいよ。十個でワカモレ無料。', 'Get the stamp card. Ten stamps and guac is free.'),
+    ],
+  },
   rock: {
     polite: [
       L('ここのバーガー、本場アメリカの大きさですよ。', 'The burgers here are proper American size.'),
@@ -1271,7 +1307,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | 'pizzaiolo' | 'pizzaStaff' | 'pizzaGuest' | WalkinRole | 'feriaStaff' | 'feriaGuest' | 'shamrockStaff' | 'shamrockGuest' | 'r2Staff' | 'r2Guest' | 'rockStaff' | 'rockShop' | 'rockGuest'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | 'pizzaiolo' | 'pizzaStaff' | 'pizzaGuest' | WalkinRole | 'feriaStaff' | 'feriaGuest' | 'shamrockStaff' | 'shamrockGuest' | 'r2Staff' | 'r2Guest' | 'rockStaff' | 'rockShop' | 'rockGuest' | 'diner'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -1339,6 +1375,19 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     ],
   },
   barista: { job: 'barista at the Starbucks in Tokyo Midtown', bank: BARISTA, topics: ['coffee', 'the seasonal drinks'], knows: ['the menu', 'where to pick up drinks', 'Midtown'] },
+  burritoStaff: {
+    job: 'staff on the counter at Frijoles (フリホーレス), a burrito and taco place on the ground floor of the Piramide building in Roppongi, next to Roppongi Hills; you build each order along the counter like a Chipotle, and you speak English as well as Japanese',
+    bank: BURRITO_STAFF,
+    topics: ['the burritos', 'the lunch rush'],
+    knows: [
+      'the menu (burrito, fajita burrito, three tacos, burrito bowl or salad, ¥1,220; fillings chicken, carnitas, steak or veg; guacamole +¥250; chips ¥200; Corona or Tecate ¥680; soft drinks ¥260–280)',
+      'the four salsas, from mild to hot',
+      'the stamp card (free guacamole at 10 stamps, a free meal at 20, double stamps on rainy days)',
+      'opening hours (11:00–21:00 every day)',
+      'the terrace seats in the courtyard',
+      'Roppongi Hills next door',
+    ],
+  },
   ramenStaff: {
     job: 'kitchen and counter staff at AFURI Roppongi Crossing (AFURI 六本木交差点, the yuzu shio ramen shop up a few steps on Roppongi-dori by the crossing, opened February 2014, open 11:00 to 5:00). It is the mid-2010s',
     bank: AFURI_STAFF,
@@ -1497,6 +1546,7 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
   petGuest: { where: 'looking at the puppies and kittens at Pet Super WAN, the pet shop on the way to Midtown', about: 'pets' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
+  diner: { where: 'getting a burrito at Frijoles, a burrito place in Roppongi', about: 'burrito' },
   anjinGuest: { where: 'relaxing at Anjin, the lounge above Daikanyama Tsutaya Books, in a leather armchair with a drink and an old magazine', about: 'anjin' },
   reader: { where: 'browsing books and magazines at Daikanyama Tsutaya Books (T-Site), unhurried, a weekend-in-Daikanyama mood', about: 'books' },
   visitor: { where: 'visiting the National Art Center', about: 'museum' },
@@ -1602,6 +1652,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: STATION_STAFF, voices: () => true },
   { bank: TEACHER, voices: () => true },
   { bank: SCHOOL_OFFICE, voices: () => true },
+  { bank: BURRITO_STAFF, voices: (v) => !v.older },
   { bank: STUDENT, voices: (v) => !v.older },
   { bank: COLOR_STAFF, voices: (v) => !v.older },
   { bank: AFURI_STAFF, voices: (v) => !v.older },
