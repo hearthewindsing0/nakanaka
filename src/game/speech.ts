@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { LifePerson } from './life'
 import { queryClient, runMutation } from '../query/client'
 import { elevenCastQuery, hearMutation, hearOnQuery } from '../query/queries'
-import { clipPath, elevenClipPath, voiceFor } from './voices'
+import { clipPath, elevenClipPath, slowClipPath, voiceFor } from './voices'
 
 /** The bits of SpeechRecognition used here (not in TS's DOM types yet). */
 interface Recognition {
@@ -529,6 +529,9 @@ export interface SayHow {
   me?: boolean
   /** In English (the prologue): the browser's English voice if no clip. */
   en?: boolean
+  /** Recorded ahead with VOICEVOX (the language school's classes): that
+   *  clip first, slowly if `slow`, then the usual ways. */
+  vv?: boolean
 }
 
 /**
@@ -581,6 +584,11 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
         },
       )
     })
+  if (voice && how.vv) {
+    if (how.slow && (await play(`${BASE}${slowClipPath(voice, text)}`))) return
+    if (mine === turn && (await play(`${BASE}${clipPath(voice, text)}`))) return
+    if (mine !== turn) return
+  }
   if (voice && how.huh && (await elevenOn())) {
     if (await play(clipUrl(voice, text, how))) return
     // No slow clip: the browser's voice, slowly, rather than the usual pace.

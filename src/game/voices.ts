@@ -40,6 +40,10 @@ const fnv = (s: string, seed = 2166136261) => {
  */
 export const clipPath = (voice: string, text: string) => `voice/${fnv(voice)}/${fnv(text)}${fnv(text, 0x811c9dc5 ^ 0x5bd1e995)}.mp3`
 
+/** A line voiced slowly with VOICEVOX ahead of time (a beginners' teacher). */
+export const SLOW_SPEED = 0.78
+export const slowClipPath = (voice: string, text: string) => clipPath(`slow:${voice}`, text)
+
 /** A voice for someone with none written for them (passers-by): one that
  *  fits their gender and age, the same one every time. */
 export function voiceFor(p: { id: string; voice?: string; gender?: string; age?: number }): string {

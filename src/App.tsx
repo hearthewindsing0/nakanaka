@@ -628,7 +628,7 @@ export default function App() {
   const bg = under ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = riding || onTrain
+  const readable = riding || onTrain || seated
       ? null
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
