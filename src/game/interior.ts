@@ -69,6 +69,16 @@ export interface InteriorLayout {
   signs: StationSign[]
   /** Elevators (elevator.ts). */
   lifts?: Lift[]
+  /** Spots by a big window (map polygon, floor height) where the camera
+   *  comes down to eye level and looks out (ox, oy: outward, map). */
+  vistas?: Vista[]
+}
+
+export interface Vista {
+  p: number[]
+  z: number
+  ox: number
+  oy: number
 }
 
 /** What the HUD says about a place. */

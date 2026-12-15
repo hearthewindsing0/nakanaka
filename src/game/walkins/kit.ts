@@ -266,6 +266,8 @@ export interface Spot {
   sit?: boolean
   job?: string
   look?: (id: string, female: boolean) => Look
+  /** A high stool: how much higher than a chair. */
+  lift?: number
 }
 
 /** Local spots to figures, dropping any that land on something solid. */
@@ -291,6 +293,7 @@ export function castFrom(it: Interior, spots: Spot[]): Figure[] {
       ...(s.group ? { group: s.group } : {}),
       ...(s.sit ? { sit: true } : {}),
       ...(s.job ? { job: s.job } : {}),
+      ...(s.lift ? { lift: s.lift } : {}),
     })
   }
   return out
