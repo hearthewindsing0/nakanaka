@@ -22,6 +22,7 @@ import { afuriLayout, AFURI } from './interiors/afuri'
 import { hardrockLayout, HARDROCK } from './interiors/hardrock'
 import { wanLayout, WAN } from './interiors/wan'
 import { WALKINS } from './walkins/places'
+import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -68,6 +69,16 @@ export interface InteriorLayout {
   signs: StationSign[]
   /** Elevators (elevator.ts). */
   lifts?: Lift[]
+  /** Spots by a big window (map polygon, floor height) where the camera
+   *  comes down to eye level and looks out (ox, oy: outward, map). */
+  vistas?: Vista[]
+}
+
+export interface Vista {
+  p: number[]
+  z: number
+  ox: number
+  oy: number
 }
 
 /** What the HUD says about a place. */
@@ -112,6 +123,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   hardrock: { layout: hardrockLayout, info: HARDROCK },
   wan: { layout: wanLayout, info: WAN },
   ...Object.fromEntries(WALKINS.map((w) => [w.id, { layout: w.layout, info: w.info }])),
+  frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {

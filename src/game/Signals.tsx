@@ -7,6 +7,7 @@ import { tokyoMinute } from './life'
 import { pedSignals, signalState, walkPhase, type PedCrossing } from './signals'
 import { buildNetwork, pointAt } from './traffic'
 import { toyLift } from './Toy'
+import { removeObstacles, setObstacles } from './bodies'
 
 // Working traffic lights: a Japanese three-lamp head (green, amber, red
 // from the left) over the road at each stop line the cars wait at, and a
@@ -179,6 +180,14 @@ export function Signals({ map, tiles }: { map: GameMap; tiles: MapTile[] }) {
     pedSignals.push(...crossings)
     return () => void (pedSignals.length = 0)
   }, [crossings])
+  // Their poles stand in the way (bodies.ts), where they're drawn below.
+  useEffect(() => {
+    const circles: number[] = []
+    for (const h of cars) circles.push(h.x - h.arm * h.fy - 0.1 * h.fx, h.y + h.arm * h.fx - 0.1 * h.fy, 0.16)
+    for (const h of peds) circles.push(h.x + 0.38 * h.fy - 0.05 * h.fx, h.y - 0.38 * h.fx - 0.05 * h.fy, 0.14)
+    setObstacles('signals', circles)
+    return () => removeObstacles('signals')
+  }, [cars, peds])
 
   const mats = useMemo(() => {
     const metal = new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color('#8e9399'), 0.18) })

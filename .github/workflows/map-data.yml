@@ -123,6 +123,8 @@ jobs:
         run: bun scripts/fetch-all.mjs
       - name: Japanese dictionary for the map's text (JMdict, Tatoeba, KANJIDIC2, KanjiVG)
         run: bash scripts/build-dict.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Upload to the server
         run: bun scripts/data.mjs push sources tiles dict
       - name: Keep the area file for the commit job

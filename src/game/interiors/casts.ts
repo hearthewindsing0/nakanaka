@@ -5,7 +5,7 @@
 // people each visit.
 import { randomLook, type Look } from '../character'
 import type { Interior } from '../interior'
-import { hashId } from '../passersby'
+import { CLAIRE as CLAIRE_LINES, hashId } from '../passersby'
 import { donkiPlan } from './donki'
 import { UP, shopTime, tsitePlan } from './tsite'
 import { brewdogPlan, pubTime } from './brewdog'
@@ -16,6 +16,7 @@ import { CASE_D, shopTime as petShopTime, wanPlan } from './wan'
 import { axes } from './nact'
 import { placeFrame, standable, type Figure } from './people'
 import { starbucksPlan } from './starbucks'
+import { frijolesOpen, frijolesPlan, frijolesRush } from './frijoles'
 import { colorCrowd, colorMode, colorPlan } from './color'
 import { feriaCrowd, feriaPlan, feriaTime, levelY } from './feria'
 import { shamrockPlan, shamrockTime } from './shamrock'
@@ -85,6 +86,65 @@ function starbucks(it: Interior): Figure[] {
     spots.push({ key: 'friend-2', at: [table.a + side * 0.85, table.b + 0.95], to: [table.a, table.b], role: 'cafeGuest', female: true, group: 'friends' })
   }
   return place(it, spots, placeFrame(it.place))
+}
+
+/** Frijoles: three on the counter (one starting orders at the tortillas by
+ *  the side wall, one on the toppings round the curve, one on the register
+ *  at the end of the leg), people moving along the line (more at lunch),
+ *  someone eating at the window, one at the counter past the register and
+ *  two friends at a table. Closed (nobody) outside 11:00 to 21:00. */
+const CLAIRE: NonNullable<Figure['who']> = {
+  name: 'クレア',
+  nameEn: 'Claire',
+  age: 20,
+  occupation: 'student at Sophia University (上智大学) working part-time on the counter at Frijoles',
+  english: 'fluent',
+  chatty: true,
+  lines: CLAIRE_LINES,
+}
+const CLAIRE_JOB =
+  'Claire (クレア), on the register at Frijoles (フリホーレス), the burrito and taco place on the ground floor of the Piramide building in Roppongi, next to Roppongi Hills. You are 20, a student at Sophia University (上智大学, in Yotsuya) working here part-time (バイト). You grew up in the US and speak English like a native, with no accent at all, and you speak Japanese too. You are really friendly. The first time you meet someone you tell them they seem really cool (かっこいい!), and you mean it: you remember regulars, chat with everyone while you ring them up, and you are happy to help foreigners. With customers you start in Japanese, but switch to easy, natural American English whenever someone is struggling, then nudge them back to a little Japanese. It is the mid-2010s'
+
+function frijoles(it: Interior, now: Date): Figure[] {
+  if (!frijolesOpen(now)) return []
+  const plan = frijolesPlan(it.place)
+  const { start, end, b: cb } = plan.line
+  const { a: legA, top, end: legEnd, reg } = plan.leg
+  const dir = plan.dir
+  const at = (f: number) => start + (end - start) * f
+  const behind = cb + 0.85
+  const legMid = (top + legEnd) / 2
+  // Black tops (and black caps, which the figures can't wear yet), as in
+  // the photos.
+  const tee = (id: string, female: boolean) => uniform(id, '#26282b', female, '#7a1f1f')
+  const spots: (Spot & { sit?: boolean })[] = [
+    { key: 'staff-start', at: [at(0.15), behind], to: [at(0.15), 0], role: 'burritoStaff', female: false, look: tee },
+    { key: 'staff-toppings', at: [legA - dir * 0.85, legMid], to: [legA + dir * 2, legMid], role: 'burritoStaff', female: true, look: tee },
+    // Claire (Henry remembers her): on the register, really friendly, grew
+    // up in the US and speaks English without an accent.
+    { key: 'claire', at: [legA - dir * 0.8, reg], to: [legA + dir * 2, reg], role: 'burritoStaff', female: true, look: tee, who: CLAIRE, job: CLAIRE_JOB },
+    { key: 'line-1', at: [at(0.15), cb - 0.95], to: [at(0.15), cb], role: 'diner', female: true },
+    { key: 'pay', at: [legA + dir * 0.95, reg], to: [legA, reg], role: 'diner', female: false },
+  ]
+  if (frijolesRush(now)) {
+    spots.push({ key: 'line-2', at: [at(0.7), cb - 0.95], to: [at(0.7), cb], role: 'diner', female: false })
+    spots.push({ key: 'line-3', at: [legA + dir * 0.95, legMid], to: [legA, legMid], role: 'diner', female: true })
+  }
+  // Seated: one at the window, one at the counter past the register, two
+  // friends at a table.
+  const win = plan.seats.filter((s) => s.kind === 'window')
+  if (win.length) {
+    const s = win[Math.floor(win.length / 2)]
+    spots.push({ key: 'window', at: s.at, to: s.to, role: 'diner', female: false, sit: true })
+  }
+  const bar = plan.seats.find((s) => s.kind === 'bar')
+  if (bar) spots.push({ key: 'bar', at: bar.at, to: bar.to, role: 'diner', female: true, sit: true })
+  const table = plan.seats.filter((s) => s.kind === 'table')
+  if (table.length >= 2) {
+    spots.push({ key: 'friend-1', at: table[0].at, to: table[0].to, role: 'diner', female: true, group: 'friends', sit: true })
+    spots.push({ key: 'friend-2', at: table[1].at, to: table[1].to, role: 'diner', female: true, group: 'friends', sit: true })
+  }
+  return place(it, spots, placeFrame(it.place)).map((f) => (spots.find((s) => s.key === f.key)?.sit ? { ...f, sit: true } : f))
 }
 
 /** ColoR.: by day the café (a host at the door, a waiter, the café
@@ -316,15 +376,18 @@ function ujs(it: Interior, now: Date): Figure[] {
   const out: Figure[] = []
   const navy = (id: string, female: boolean) => uniform(id, '#1d4e89', female, '#1d4e89')
   const smart = (id: string, female: boolean) => ({ ...guestLook(id, female), shirt: female ? '#c9b7d9' : '#e8eef5', pants: '#2d3440', backpack: false })
-  const add = (level: number, spots: (Spot & { sit?: boolean })[]) => {
+  const add = (level: number, spots: (Spot & { sit?: boolean; quiet?: boolean })[]) => {
     const z = it.z + level * FLOOR_H
-    for (const f of place(it, spots, toMap, z)) out.push({ ...f, ...(spots.find((s) => s.key === f.key)?.sit ? { sit: true } : {}) })
+    for (const f of place(it, spots, toMap, z)) {
+      const s = spots.find((s) => s.key === f.key)
+      out.push({ ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.quiet ? { quiet: true } : {}) })
+    }
   }
   const lobby = plan.levels[0]
   const counter = lobby.boxes.find((b) => b.kind === 'counter')!
   const lobbySpots: (Spot & { sit?: boolean })[] = [{ key: 'office', at: [counter.a + counter.ha * 0.4, D - 0.4], to: [counter.a, 0], role: 'schoolStaff', female: true, look: navy }]
   const person = (s: SchoolPerson): NonNullable<Figure['who']> => ({ name: s.name, family: s.family, nameEn: s.nameEn, age: s.age, occupation: s.occupation, voice: s.voice })
-  const student = (key: string, at: [number, number], to: [number, number], extra: Partial<Spot> & { sit?: boolean } = {}): Spot & { sit?: boolean } => {
+  const student = (key: string, at: [number, number], to: [number, number], extra: Partial<Spot> & { sit?: boolean; quiet?: boolean } = {}): Spot & { sit?: boolean; quiet?: boolean } => {
     const s = studentOf(key)!
     return { key, at, to, role: 'student', female: s.female, who: person(s), ...extra }
   }
@@ -338,8 +401,10 @@ function ujs(it: Interior, now: Date): Figure[] {
       const seats = lv.seats.filter((_, i) => i !== FREE_SEAT)
       add(lv.level, [
         // Beside the whiteboard, so you can read it.
-        teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]),
-        ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true })),
+        // In class: nobody to chat with (joining the class is the thing to
+        // do); the teacher and classmates talk to you inside the lesson.
+        { ...teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]), quiet: true },
+        ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true, quiet: true })),
       ])
     } else if (when === 'break') {
       const a = plan.cr.mid
@@ -616,8 +681,29 @@ function feria(it: Interior, now: Date): Figure[] {
   if (when === 'club') {
     if (c >= 0.5) bartender(-1, 1, 2, 'the B1 music lounge', false)
     staff(-1, { key: 'dj-b1', at: [djB1.a, djB1.b + djB1.hb + 0.45], to: [djB1.a, 0], female: false, role: 'feriaStaff', look: partyLook, dance: 3, job: J('the lounge DJ, playing deep house and disco edits low enough to talk over, with music videos on the screen', 'the B1 music lounge') } as FeriaSpot)
-    sit(-1, seatsOf(-1), Math.round(2 + 6 * c), 'lounge')
-    atBar(-1, Math.round(1 + 3 * c), 'b1bar')
+    // B1 is the floor that's always rammed (Henry): it fills early and
+    // stays full, every seat taken, a second row at the bar and the floor
+    // between the bar and the banquette a standing, dancing crush.
+    const k = Math.max(c, 0.6)
+    sit(-1, seatsOf(-1), Math.round(8 * k + 2), 'lounge')
+    atBar(-1, Math.round(3 + 5 * k), 'b1bar')
+    const bar = barOf(-1)
+    const cube = boxes.filter((x) => x.level === -1 && x.kind === 'cube')
+    const a0 = Math.max(...cube.map((x) => x.a + x.ha)) + 0.4
+    const a1 = bar.a - bar.ha - 1.55
+    const b0 = 0.9
+    const b1 = plan.stairs.lanes[0][0] - 0.5
+    const n = Math.round(10 + 18 * k)
+    const taken: [number, number][] = []
+    for (let i = 0, tries = 0; i < n && tries < 400; tries++) {
+      const a = a0 + rnd() * (a1 - a0)
+      const b = b0 + rnd() * (b1 - b0)
+      if (taken.some(([x, y]) => Math.hypot(x - a, y - b) < 0.6)) continue
+      taken.push([a, b])
+      const dancing = rnd() < 0.6
+      guest(-1, { key: `crush-${i}`, at: [a, b], to: dancing && rnd() < 0.6 ? [djB1.a, djB1.b] : [a + (rnd() - 0.5) * 2, b + (rnd() - 0.5) * 2], female: rnd() < 0.55, group: `crush-${Math.floor(i / 3)}`, ...(dancing ? { dance: true } : {}) })
+      i++
+    }
   }
   // 2F: the studio.
   if (when === 'club') {
@@ -1133,6 +1219,7 @@ export function castOf(it: Interior, now = new Date()): Figure[] {
   if (it.id === 'hardrock') return hardrock(it, now)
   if (it.id === 'wan') return wan(it, now)
   if (it.id === 'starbucks') return starbucks(it)
+  if (it.id === 'frijoles') return frijoles(it, now)
   if (it.id === 'color') return color(it, now)
   if (it.id === 'donki') return donki(it)
   if (it.id === 'tsite') return tsite(it, now)

@@ -43,6 +43,10 @@ export interface Outcome {
   texts?: Line[]
   /** Something they remember about you (bond memory). */
   fact?: string
+  /** Something you're handed (state/bag.ts). */
+  give?: { id: string; ja: string; en: string; note?: string }
+  /** What it costs you, paid from the KAERU card (shop.ts item ids). */
+  pay?: string[]
 }
 
 export interface StoryCtx {
@@ -58,6 +62,9 @@ export type Spot = { place: string; inside?: string }
 export interface Beat {
   id: string
   title: string
+  /** Who you play it with, when it isn't the arc's own person (a hostess
+   *  in the club the tout brought you to). */
+  who?: string
   /** Where you find them. */
   at: Spot
   /** Whether they're there now: Tokyo minute of the day (0–1439),

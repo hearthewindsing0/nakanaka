@@ -1,7 +1,8 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { toyLift } from './Toy'
+import { removeObstacles, setObstacles } from './bodies'
 import { tileGroundAt, type MapTile, type PropKind, type Slope } from './map'
 
 // Street furniture, drawn where Mapillary's detectors found it in street
@@ -122,6 +123,30 @@ const PARTS: Record<PropKind, Part[]> = {
     { geo: box(0.95, 2.2, 0.95), color: '#a8d5b5', at: [0, 1.1, 0] },
     { geo: box(1.05, 0.12, 1.05), color: '#5f9e72', at: [0, 2.26, 0] },
   ],
+}
+
+/** What each kind takes up on the ground, for walking into it: circles
+ *  (local x toward the road, local z along the curb, radius). */
+const FOOTPRINT: Partial<Record<PropKind, [number, number, number][]>> = {
+  slopesign: [[0, 0, 0.18]],
+  streetlight: [[0, 0, 0.12]],
+  pole: [[0, 0, 0.25]],
+  trafficlight: [[0, 0, 0.14]],
+  sign: [[0, 0, 0.07]],
+  bench: [
+    [0, -0.55, 0.26],
+    [0, 0, 0.26],
+    [0, 0.55, 0.26],
+  ],
+  bin: [[0, 0, 0.3]],
+  hydrant: [[0, 0, 0.16]],
+  postbox: [[0, 0, 0.3]],
+  bikerack: [
+    [0, -0.8, 0.2],
+    [0, 0, 0.2],
+    [0, 0.8, 0.2],
+  ],
+  phonebooth: [[0, 0, 0.62]],
 }
 
 /** Diorama paint: every color lifted a little toward warm white. */
@@ -258,6 +283,20 @@ export function Props({ tile, slopes, clip, night = 0 }: { tile: MapTile; slopes
     }
     return [...out.entries()]
   }, [tile, slopes])
+  // Nobody walks through them (bodies.ts).
+  useEffect(() => {
+    const circles: number[] = []
+    for (const [, list] of byKind)
+      for (const p of list)
+        for (const [lx, lz, r] of FOOTPRINT[p.k] ?? []) {
+          const c = Math.cos(p.r)
+          const s = Math.sin(p.r)
+          circles.push(p.x + c * lx - s * lz, p.y + s * lx + c * lz, r)
+        }
+    const k = `props:${tile.col}:${tile.row}`
+    setObstacles(k, circles)
+    return () => removeObstacles(k)
+  }, [byKind, tile])
   return (
     <group>
       {byKind.map(([kind, list]) => (

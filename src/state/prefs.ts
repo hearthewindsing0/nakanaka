@@ -16,6 +16,13 @@ interface Prefs {
   help: boolean
   /** English under what people say. */
   english: boolean
+  /** Slow mode: everyone you talk to speaks slowly and keeps it simple,
+   *  from their first line (L, or yes to the offer after a "Huh?"). */
+  slow: boolean
+  /** Times the player said "not now" to the slow / English mode offers
+   *  after a "Huh?"; past OFFER_LIMIT we stop asking. */
+  slowNo: number
+  englishNo: number
   /** How Japanese is read: plain, with ふりがな over kanji, or with a
    *  romaji line under it (F cycles). */
   reading: Reading
@@ -35,12 +42,17 @@ const hudSize: Field<number | null> = {
   write: (v) => (v == null ? null : String(v)),
 }
 
+const count = (key: string): Field<number> => ({ key, read: (r) => (Number.isFinite(Number(r)) ? Number(r) : undefined), write: (v) => (v ? String(v) : null) })
+
 export const usePrefs = create<Prefs>()(
   persist(
-    () => ({ help: false, english: false, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null }),
+    () => ({ help: false, english: false, slow: false, slowNo: 0, englishNo: 0, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null }),
     keptIn<Prefs>({
       help: flag('japango.help'),
       english: flag('japango.english'),
+      slow: flag('nakanaka.slow'),
+      slowNo: count('nakanaka.slowNo'),
+      englishNo: count('nakanaka.englishNo'),
       reading: { key: 'nakanaka.reading', read: (r) => (READINGS.includes(r as Reading) ? (r as Reading) : undefined), write: (v) => v },
       muted: flag('japango.muted'),
       wordHint: hint('japango.wordHint'),
@@ -58,6 +70,15 @@ const setter =
 
 export const setHelp = setter('help')
 export const setEnglish = setter('english')
+export const setSlow = setter('slow')
+/** After this many "not now"s, the mode offers stop (the menu still has both). */
+export const OFFER_LIMIT = 3
+/** Should a "Huh?" offer this mode (it's off, and they haven't kept saying no)? */
+export const offerMode = (mode: 'slow' | 'english') => {
+  const s = usePrefs.getState()
+  return !s[mode] && s[mode === 'slow' ? 'slowNo' : 'englishNo'] < OFFER_LIMIT
+}
+export const declineMode = (mode: 'slow' | 'english') => usePrefs.setState((s) => (mode === 'slow' ? { slowNo: s.slowNo + 1 } : { englishNo: s.englishNo + 1 }))
 export const setMuted = setter('muted')
 /** Off → ふりがな → romaji → off. */
 export const nextReading = () => usePrefs.setState((s) => ({ reading: READINGS[(READINGS.indexOf(s.reading) + 1) % READINGS.length] }))

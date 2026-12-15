@@ -218,6 +218,65 @@ export const LATINO_STAFF: Bank = {
   ],
 }
 
+/** The Ritz-Carlton's staff: the hotel's formal, warm keigo
+ *  (いらっしゃいませ, かしこまりました, ございます). */
+export const RITZ_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。ザ・リッツ・カールトン東京へようこそ。', 'Welcome. Welcome to The Ritz-Carlton, Tokyo.'),
+    L('こんにちは。ロビーラウンジのご利用でいらっしゃいますか？', 'Good afternoon. Will you be joining us in the Lobby Lounge?'),
+    L('いらっしゃいませ。何名様でいらっしゃいますか？', 'Welcome. How many are in your party?'),
+  ],
+  recommend: [
+    L('窓際のお席が一つ空いております。ご案内いたしましょうか？', 'One window seat has just come free. May I show you to it?'),
+    L('アフタヌーンティーは、五時半までご用意しております。', 'Afternoon tea is served until half past five.'),
+    L('夕方は、東京タワーが灯るころが一番きれいでございます。', 'In the evening, the best moment is when Tokyo Tower lights up.'),
+  ],
+  directions: [
+    L('ロビーは四十五階でございます。こちらのエレベーターをご利用ください。', 'The lobby is on the forty-fifth floor. Please take this elevator.'),
+    L('ザ・バーは、フロントの奥でございます。', 'The Bar is just past the front desk.'),
+    L('お手洗いは、エレベーターホールの右手にございます。', 'The restrooms are on the right of the elevator hall.'),
+  ],
+  topic: [
+    L('晴れた冬の朝は、富士山がよく見えるんですよ。', 'On clear winter mornings you can see Mount Fuji very well.'),
+    L('このホテルは、ミッドタウン・タワーの一番上にございます。', 'This hotel is at the very top of Midtown Tower.'),
+    L('ここからだと、皇居やスカイツリーまで見渡せます。', 'From here you can see all the way to the Imperial Palace and the Skytree.'),
+  ],
+  bye: [
+    L('ありがとうございました。どうぞお気をつけて。', 'Thank you very much. Please take care.'),
+    L('またのお越しを心よりお待ちしております。', 'We look forward to welcoming you again.'),
+    L('素敵な夜をお過ごしくださいませ。', 'Have a lovely evening.'),
+  ],
+}
+
+/** The Bar's bartenders: polished, a little warmer. */
+export const RITZ_BAR: Bank = {
+  greet: [
+    L('いらっしゃいませ。こちらのカウンターへどうぞ。', 'Welcome. Please, have a seat at the counter.'),
+    L('こんばんは。今夜は何になさいますか？', 'Good evening. What can I get you tonight?'),
+    L('いらっしゃいませ。夜景がきれいな時間ですね。', 'Welcome. It’s the hour when the night view is at its best.'),
+  ],
+  recommend: [
+    L('当店オリジナルのカクテルはいかがでしょうか。', 'May I suggest one of our signature cocktails?'),
+    L('お好みの味を教えていただければ、お作りいたします。', 'Tell me what flavors you like and I’ll make something for you.'),
+    L('シャンパンでしたら、グラスでもご用意できます。', 'If you’d like champagne, we have it by the glass.'),
+  ],
+  directions: [
+    L('窓際のソファー席も空いております。', 'There are sofa seats free by the window as well.'),
+    L('お会計は、お部屋付けにもできます。', 'You can charge the bill to your room, too.'),
+    L('ロビーラウンジは、あちらでございます。', 'The Lobby Lounge is over that way.'),
+  ],
+  topic: [
+    L('一番有名なのは、ダイヤモンドの入ったマティーニです。', 'Our most famous drink is the martini with a diamond in it.'),
+    L('百八十万円ですが、本物のダイヤモンドなんですよ。', 'It’s 1.8 million yen, but it’s a real diamond.'),
+    L('ここは、東京で一番高いバーの一つなんです。', 'This is one of the highest bars in Tokyo.'),
+  ],
+  bye: [
+    L('ありがとうございました。おやすみなさいませ。', 'Thank you very much. Good night.'),
+    L('またお待ちしております。', 'We hope to see you again.'),
+    L('お気をつけてお帰りください。', 'Please get home safely.'),
+  ],
+}
+
 /** Customers' tips about the place they're in, by place. */
 export const WALKIN_RECOMMEND = {
   tequila: {
@@ -300,11 +359,23 @@ export const WALKIN_RECOMMEND = {
       L('乾杯しよう！かんぱーい！', 'Let’s toast! Cheers!'),
     ],
   },
+  ritz: {
+    polite: [
+      L('窓際の席は、早めに埋まってしまうんですよ。', 'The window seats fill up early, you know.'),
+      L('東京タワーは、あちらの方向に見えますよ。', 'You can see Tokyo Tower over in that direction.'),
+      L('アフタヌーンティー、ここのはスコーンがおいしいんです。', 'The scones in the afternoon tea here are delicious.'),
+    ],
+    casual: [
+      L('ちょっと高いけど、この景色ならアリだよね。', 'It’s a bit pricey, but for this view, it’s worth it.'),
+      L('夜景、写真撮ってもいいかな？', 'Do you think it’s OK to take a photo of the night view?'),
+      L('記念日に来ると、特別な感じがするよね。', 'Coming here on an anniversary feels special, right?'),
+    ],
+  },
 }
 
 export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 
-export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest'
+export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest'
 
 /** Staff: their job, stock lines, what they talk about and know. */
 export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean }>> = {
@@ -392,6 +463,40 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
       'the toilet (shared, halfway down the alley) and the way to Ebisu Station (east exit, 2 minutes)',
     ],
   },
+  ritzStaff: {
+    job: 'staff at The Ritz-Carlton, Tokyo, in the top floors of Midtown Tower (9-7-1 Akasaka). You speak the hotel’s formal, warm keigo. It is the mid-2010s',
+    bank: RITZ_STAFF,
+    topics: ['the view', 'the hotel', 'afternoon tea'],
+    knows: [
+      'the 45th floor: the front desk, The Lobby Lounge along the windows (afternoon tea about ¥5,300 until 17:30, coffee or tea ¥1,600, champagne by the glass ¥2,900, cocktails from ¥2,100, live piano from the afternoon and a singer with bossa nova and jazz at night, a music charge of about ¥2,500 per person after 8 pm), The Bar next to it, the restaurants Azure 45 (French) and Hinokizaka (Japanese) on the same floor',
+      'the view: Tokyo Tower close by to the south-east, Roppongi Hills and Mori Tower to the south-west, the Imperial Palace gardens, Shinjuku’s towers to the north-west, the Skytree far to the north-east, Mount Fuji to the west on clear winter mornings, Tokyo Bay beyond Shiodome',
+      'the hotel: opened 2007 in Midtown Tower (248 m, then Tokyo’s tallest building), lobby on the 45th floor, rooms on floors 47 to 53, the entrance and express elevators on the ground floor on the garden side',
+      'hours: the lounge 9:00 to midnight, The Bar until midnight (1:00 on Fridays and Saturdays)',
+      'the way down: the elevator to the ground floor, then Tokyo Midtown and Roppongi Station (Oedo Line, direct; Hibiya Line exit 8)',
+    ],
+  },
+  ritzBartender: {
+    job: 'a bartender at The Bar of The Ritz-Carlton, Tokyo, on the 45th floor of Midtown Tower: polished marble, dark wood, the city lights behind the bottles. You speak polite keigo, warmer than the front desk. It is the mid-2010s',
+    bank: RITZ_BAR,
+    chatty: true,
+    topics: ['cocktails', 'the view', 'Japanese whisky'],
+    knows: [
+      'the drinks: cocktails from about ¥2,100 (the hotel’s own signatures and the classics), Japanese whisky (Hibiki, Yamazaki, Hakushu) from about ¥2,000, champagne by the glass ¥2,900, draft beer ¥1,400, the lobster martini with caviar ¥7,800, and the famous Diamond Is Forever martini (Belvedere vodka over a one-carat diamond) at ¥1,800,000',
+      'a music charge of about ¥2,500 per person after 8 pm while the singer is on',
+      'hours: until midnight, 1:00 on Fridays and Saturdays',
+      'the view from the bar: Shinjuku and the Imperial Palace one way, Tokyo Tower the other',
+    ],
+  },
+  ritzPianist: {
+    job: 'a musician playing in The Lobby Lounge at The Ritz-Carlton, Tokyo (45th floor): piano in the afternoon, bossa nova and jazz standards with a singer at night. You are friendly between sets and speak polite Japanese',
+    bank: RITZ_STAFF,
+    chatty: true,
+    topics: ['music', 'the view', 'requests'],
+    knows: [
+      'what you play: jazz standards, bossa nova (Jobim: The Girl from Ipanema, Corcovado), film songs, and Japanese songs on request',
+      'the sets: about 40 minutes on, 20 off, from mid-afternoon to the end of the night',
+    ],
+  },
 }
 
 /** Customers: what they're doing there, and which tips they give. */
@@ -403,6 +508,7 @@ export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: Wa
   konbiniShopper: { where: 'picking something up at the 7-Eleven at Roppongi Crossing', about: 'konbini' },
   roasteryGuest: { where: 'visiting the Starbucks Reserve Roastery Tokyo in Naka-Meguro', about: 'roastery' },
   yokochoGuest: { where: 'drinking at a crowded counter in Ebisu Yokocho, a couple of drinks in and in a sociable mood', about: 'yokocho' },
+  ritzGuest: { where: 'having a drink or afternoon tea in The Lobby Lounge & Bar at The Ritz-Carlton, Tokyo, on the 45th floor of Midtown Tower, with the whole city spread out below the windows; dressed up a little', about: 'ritz' },
 }
 
 /** Which banks are voiced, and in which voices (see BANKS in passersby). */
@@ -414,4 +520,6 @@ export const WALKIN_BANKS: { bank: Bank; older: boolean }[] = [
   { bank: YOKOCHO_MASTER, older: true },
   { bank: AGAVE_STAFF, older: true },
   { bank: LATINO_STAFF, older: false },
+  { bank: RITZ_STAFF, older: false },
+  { bank: RITZ_BAR, older: false },
 ]

@@ -3,7 +3,7 @@
 import type { Look } from '../character'
 import type { Avatar } from '../avatar'
 import type { Interior } from '../interior'
-import type { Role } from '../passersby'
+import type { Bank, Role } from '../passersby'
 import { inPoly } from '../station'
 
 /** Someone in a place, in map meters. */
@@ -24,9 +24,11 @@ export interface Figure {
   /** Their job, where it isn't the role's usual one. */
   job?: string
   /** Who they are, where it's set (the language school's students). */
-  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
+  who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; chatty?: boolean; lines?: Bank }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
+  /** Busy (a class in session): no walking up to them for a chat. */
+  quiet?: boolean
   /** How much higher the seat is than a chair's (a high stool), in m. */
   lift?: number
   /** Dressed for work, over the look's own clothes (a club's hostesses). */

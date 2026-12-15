@@ -130,6 +130,8 @@ jobs:
       - name: Dictionary for the new words
         if: ${{ !inputs.preview }}
         run: bash scripts/build-dict.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Upload to the server
         if: ${{ !inputs.preview }}
         run: bun scripts/data.mjs push talk dict
