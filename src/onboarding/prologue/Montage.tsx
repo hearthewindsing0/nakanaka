@@ -28,6 +28,7 @@ export const MONTAGE: { id: string; ja: string; kana: string; romaji: string; en
   { id: 'club', ja: '踊る', kana: 'おどる', romaji: 'odoru', en: 'Dance' },
   { id: 'class', ja: '学ぶ', kana: 'まなぶ', romaji: 'manabu', en: 'Learn' },
   { id: 'friends', ja: '話す', kana: 'はなす', romaji: 'hanasu', en: 'Talk' },
+  { id: 'thrown', ja: '追い出される', kana: 'おいだされる', romaji: 'oidasareru', en: 'Get thrown out' },
   { id: 'ramen', ja: '食べる', kana: 'たべる', romaji: 'taberu', en: 'Eat' },
   { id: 'view', ja: '眺める', kana: 'ながめる', romaji: 'nagameru', en: 'Take it all in' },
 ]
@@ -41,6 +42,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const ease = (u: number) => u * u * (3 - 2 * u)
 const clamp01 = (u: number) => Math.min(1, Math.max(0, u))
 
+/** DEV: ?at=1.2 holds shots at that many seconds in (for screenshots). */
+const AT = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('at') ?? NaN) : NaN
+const devT = (t: number) => (Number.isNaN(AT) ? t : AT)
+
 /** Seconds since this shot came on screen, and the camera, every frame. */
 function useShot(fov: number, move: (cam: THREE.PerspectiveCamera, t: number, u: number) => void) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
@@ -52,7 +57,7 @@ function useShot(fov: number, move: (cam: THREE.PerspectiveCamera, t: number, u:
     camera.updateProjectionMatrix()
   }, [camera, fov])
   useFrame((_, dt) => {
-    t.current += Math.min(dt, 0.1)
+    t.current = devT(t.current + Math.min(dt, 0.1))
     move(camera, t.current, clamp01(t.current / SHOT_S))
   })
   return t
@@ -705,6 +710,221 @@ function FriendsShot() {
   )
 }
 
+// ─── 追い出される: the bouncer throws you out of Kamasutra ────────────────
+// Through your own eyes on the 4th floor: a huge bouncer shoves you back
+// into the lift, you land on your backside, he waves bye-bye and the
+// doors slide shut on him.
+
+function ThrownShot() {
+  const m = useMemo(() => {
+    const steel = paint(256, 256, (c, w, h) => {
+      c.fillStyle = '#8d9097'
+      c.fillRect(0, 0, w, h)
+      for (let y = 0; y < h; y++) {
+        c.fillStyle = `rgba(${y % 3 ? 255 : 0},${y % 3 ? 255 : 0},${y % 3 ? 255 : 0},${0.03 + (Math.sin(y * 12.9) * 0.5 + 0.5) * 0.05})`
+        c.fillRect(0, y, w, 1)
+      }
+    }, true)
+    const sign = paint(1024, 192, (c, w, h) => {
+      c.fillStyle = '#0a0410'
+      c.fillRect(0, 0, w, h)
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = `italic 900 120px ${GOTHIC}`
+      c.shadowColor = '#ff2fb4'
+      c.shadowBlur = 30
+      c.fillStyle = '#ffb3e6'
+      c.fillText('KAMASUTRA', w / 2, h / 2 + 6)
+      c.shadowBlur = 0
+      c.strokeStyle = '#ff2fb4'
+      c.lineWidth = 5
+      c.strokeRect(14, 14, w - 28, h - 28)
+    })
+    const floorNo = paint(128, 64, (c) => {
+      c.fillStyle = '#050505'
+      c.fillRect(0, 0, 128, 64)
+      c.fillStyle = '#ff5a2a'
+      c.font = `700 44px ${GOTHIC}`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText('4F', 64, 34)
+    })
+    const carpet = paint(256, 256, (c, w, h) => {
+      c.fillStyle = '#2a0a18'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = 'rgba(200,150,60,0.35)'
+      c.lineWidth = 3
+      for (let i = 0; i < 6; i++) {
+        c.beginPath()
+        c.arc((i % 3) * 100 + 30, Math.floor(i / 3) * 128 + 64, 40, 0, Math.PI * 2)
+        c.stroke()
+      }
+    }, true)
+    carpet.repeat.set(3, 3)
+    return {
+      steel: new THREE.MeshStandardMaterial({ map: steel, roughness: 0.35, metalness: 0.85 }),
+      door: new THREE.MeshStandardMaterial({ map: steel, color: '#c9ccd2', roughness: 0.25, metalness: 0.9 }),
+      floor: new THREE.MeshStandardMaterial({ color: '#2b2b30', roughness: 0.6 }),
+      rail: new THREE.MeshStandardMaterial({ color: '#e2e2e6', roughness: 0.15, metalness: 1 }),
+      panel: glow('#fff4e0', 1.3),
+      button: glow('#ffb24a', 2.5),
+      sign: new THREE.MeshBasicMaterial({ map: sign, color: new THREE.Color('#ffffff').multiplyScalar(1.8), toneMapped: false }),
+      floorNo: new THREE.MeshBasicMaterial({ map: floorNo, color: new THREE.Color('#ffffff').multiplyScalar(1.6), toneMapped: false }),
+      hall: new THREE.MeshStandardMaterial({ color: '#1a0c14', roughness: 0.8 }),
+      carpet: new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.9 }),
+      clubDoor: new THREE.MeshStandardMaterial({ color: '#3a0a12', roughness: 0.5, metalness: 0.2 }),
+      velvet: glow('#ff2a4a', 1.6),
+      rope: new THREE.MeshStandardMaterial({ color: '#8a0f1e', roughness: 0.7 }),
+      brass: new THREE.MeshStandardMaterial({ color: '#c9a04a', roughness: 0.25, metalness: 1 }),
+    }
+  }, [])
+  const bouncer = useMemo(() => someone(611, 'man', { body: 'muscular-hero', build: 'sturdy', height: 'tall', hair: 'buzz', hairColor: '#141010', outfit: 'tee', top: '#141418', bottom: '#101012', accent: '#141418', glasses: 'square' }), [])
+  const bigG = useRef<THREE.Group>(null)
+  const doors = useRef<THREE.Mesh[]>([])
+  const state = useRef({ t: 0, down: false, wave: false })
+  const [wave, setWave] = useState(0)
+  // Through your own eyes: face to face with him, then shoved backwards
+  // across the car, down onto the floor, looking up as the doors close.
+  useShot(52, (cam, t) => {
+    const fly = ease(clamp01((t - 0.45) / 0.5))
+    const drop = ease(clamp01((t - 0.95) / 0.3))
+    const hit = t > 0.95 && t < 1.35 ? Math.sin(((t - 0.95) / 0.4) * Math.PI * 4) * 0.025 * (1.35 - t) * 2.5 : 0
+    const sway = t < 0.45 ? Math.sin(t * 9) * 0.01 : 0
+    cam.position.set(0.05 + sway + fly * 0.1, 1.42 - drop * 0.8 + hit + fly * 0.05, 0.1 + fly * 1.25)
+    cam.lookAt(0.05, 2.0 - fly * 0.45 - drop * 0.1, -1.4)
+    cam.rotateZ(0.18 * fly * (1 - drop * 0.6) + hit * 2)
+  })
+  useFrame((_, dt) => {
+    const s = state.current
+    s.t = devT(s.t + Math.min(dt, 0.1))
+    const t = s.t
+    const b = bigG.current
+    s.down = t > 1.05
+    if (b) {
+      // The shove: he steps in with it, then stands back in the doorway.
+      const push = t < 0.45 ? 0 : t < 0.75 ? ease((t - 0.45) / 0.3) : 1 - ease(clamp01((t - 0.9) / 0.5)) * 0.6
+      b.position.set(0, 0, -1.3 + push * 0.45)
+      b.rotation.x = 0.12 * (t > 0.45 && t < 0.9 ? 1 : 0)
+      if (t > 1.25 && !s.wave) {
+        s.wave = true
+        setWave(1)
+      }
+    }
+    // The doors slide shut on him.
+    const shut = ease(clamp01((t - 1.55) / 0.6))
+    doors.current.forEach((d, i) => d && (d.position.x = (i ? 1 : -1) * (0.75 - shut * 0.5)))
+  })
+  return (
+    <>
+      <color attach="background" args={['#050206']} />
+      <ambientLight intensity={0.15} color="#ffd9f0" />
+      {/* The car's ceiling light, cold and bright; the hall, pink and red. */}
+      <mesh position={[0, 2.38, 0.85]} rotation={[Math.PI / 2, 0, 0]} material={m.panel}>
+        <planeGeometry args={[1.1, 1.1]} />
+      </mesh>
+      <pointLight position={[0, 2.2, 0.85]} color="#fff2e0" intensity={3.2} distance={4} decay={1.4} castShadow={!LOW_POWER} />
+      <pointLight position={[0, 2.4, -0.7]} color="#ff3aa8" intensity={3.5} distance={5} decay={1.4} />
+      <pointLight position={[0.2, 1.2, -2.7]} color="#ff2a3a" intensity={2.5} distance={4} />
+      <pointLight position={[1.2, 2.2, -2.6]} color="#ffd2b0" intensity={1.2} distance={5} />
+      {/* The car: floor, steel walls, a rail, the button panel. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.85]} material={m.floor} receiveShadow>
+        <planeGeometry args={[1.6, 1.7]} />
+      </mesh>
+      <mesh position={[0, 2.4, 0.85]} rotation={[Math.PI / 2, 0, 0]} material={m.steel}>
+        <planeGeometry args={[1.6, 1.7]} />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.8, 1.2, 0.85]} rotation={[0, -k * Math.PI / 2, 0]} material={m.steel}>
+          <planeGeometry args={[1.7, 2.4]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.2, 1.7]} rotation={[0, Math.PI, 0]} material={m.steel}>
+        <planeGeometry args={[1.6, 2.4]} />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.65, 1.2, 0]} material={m.steel}>
+          <boxGeometry args={[0.3, 2.4, 0.06]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.25, 0]} material={m.steel}>
+        <boxGeometry args={[1.6, 0.3, 0.06]} />
+      </mesh>
+      <mesh position={[-0.78, 0.9, 0.85]} rotation={[Math.PI / 2, 0, 0]} material={m.rail}>
+        <cylinderGeometry args={[0.018, 0.018, 1.5, 10]} />
+      </mesh>
+      <group position={[0.62, 1.1, 0.04]}>
+        <mesh material={m.door}>
+          <boxGeometry args={[0.14, 0.42, 0.02]} />
+        </mesh>
+        {Array.from({ length: 6 }, (_, i) => (
+          <mesh key={i} position={[(i % 2 ? 0.03 : -0.03), 0.14 - Math.floor(i / 2) * 0.07, 0.012]} rotation={[Math.PI / 2, 0, 0]} material={i === 0 ? m.button : m.rail}>
+            <cylinderGeometry args={[0.014, 0.014, 0.006, 12]} />
+          </mesh>
+        ))}
+      </group>
+      {[0, 1].map((i) => (
+        <mesh key={i} ref={(d) => void (d && (doors.current[i] = d))} position={[(i ? 1 : -1) * 0.75, 1.05, -0.02]} material={m.door}>
+          <boxGeometry args={[0.5, 2.1, 0.03]} />
+        </mesh>
+      ))}
+      {/* The 4th-floor hall: carpet, the wall round the lift with the club's
+          sign over it, the club's door to the side behind a velvet rope. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -2.5]} material={m.carpet}>
+        <planeGeometry args={[5, 5]} />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 1.65, 1.5, -0.08]} material={m.hall}>
+          <boxGeometry args={[1.7, 3, 0.06]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.7, -0.08]} material={m.hall}>
+        <boxGeometry args={[1.6, 0.6, 0.06]} />
+      </mesh>
+      <mesh position={[0, 2.7, -0.12]} rotation={[0, Math.PI, 0]} material={m.sign}>
+        <planeGeometry args={[1.5, 0.28]} />
+      </mesh>
+      <mesh position={[0.62, 2.32, -0.12]} rotation={[0, Math.PI, 0]} material={m.floorNo}>
+        <planeGeometry args={[0.2, 0.1]} />
+      </mesh>
+      <mesh position={[0, 1.5, -3.3]} material={m.hall}>
+        <planeGeometry args={[5, 3]} />
+      </mesh>
+      <mesh position={[0.2, 1.1, -3.29]} material={m.velvet}>
+        <planeGeometry args={[1.22, 2.32]} />
+      </mesh>
+      <mesh position={[0.2, 1.1, -3.28]} material={m.clubDoor}>
+        <planeGeometry args={[1.1, 2.2]} />
+      </mesh>
+      <mesh position={[0.2, 2.55, -3.27]} material={m.sign}>
+        <planeGeometry args={[1.7, 0.32]} />
+      </mesh>
+      {[-1.6, 1.6].map((x) => (
+        <mesh key={x} position={[x, 1.5, -1.7]} rotation={[0, -Math.sign(x) * Math.PI / 2, 0]} material={m.hall}>
+          <planeGeometry args={[3.2, 3]} />
+        </mesh>
+      ))}
+      {[-0.55, 0.95].map((x) => (
+        <group key={x} position={[x, 0, -2.75]}>
+          <mesh position={[0, 0.45, 0]} material={m.brass}>
+            <cylinderGeometry args={[0.03, 0.03, 0.9, 10]} />
+          </mesh>
+          <mesh position={[0, 0.02, 0]} material={m.brass}>
+            <cylinderGeometry args={[0.14, 0.16, 0.04, 16]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0.2, 0.8, -2.75]} rotation={[0, 0, Math.PI / 2]} material={m.rope}>
+        <cylinderGeometry args={[0.025, 0.025, 1.45, 8]} />
+      </mesh>
+      <Suspense fallback={null}>
+        <group ref={bigG} position={[0, 0, -1.3]} scale={1.18}>
+          <Person3D avatar={bouncer} castShadow={!LOW_POWER} expression={wave ? 'happy' : 'angry'} gesture={wave ? 'Wave' : null} gestureKey={wave} />
+        </group>
+      </Suspense>
+    </>
+  )
+}
+
 // ─── 5. 食べる: ramen, close up ───────────────────────────────────────────
 
 /** The two chopsticks: from the tip (in the noodles) up and back toward
@@ -1003,7 +1223,7 @@ function ViewShot() {
   )
 }
 
-const SHOTS = [BarShot, ClubShot, ClassShot, FriendsShot, RamenShot, ViewShot]
+const SHOTS = [BarShot, ClubShot, ClassShot, FriendsShot, ThrownShot, RamenShot, ViewShot]
 
 // ─── Music: a short lo-fi beat, one chord a shot ────────────────────────
 
@@ -1012,10 +1232,11 @@ const CHORDS = [
   [52, 55, 59, 62], // Em7
   [50, 53, 57, 60], // Dm7
   [55, 59, 62, 65], // G7
+  [52, 56, 59, 62], // E7: trouble
   [53, 57, 60, 64], // Fmaj7
   [48, 55, 59, 62, 64], // Cmaj9
 ]
-const ROOTS = [41, 40, 38, 43, 41, 36]
+const ROOTS = [41, 40, 38, 43, 40, 41, 36]
 const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12)
 
 function useMusic(on: boolean) {
