@@ -564,6 +564,10 @@ export function Approach({
   // Signing in only helps where accounts are switched on.
   const canSignIn = useAccount().status === 'guest'
   const [typed, setTyped] = useState('')
+  /** Talking is the main way in; the keyboard button slides the text box
+   *  open for the times you'd rather type. */
+  const [keyboard, setKeyboard] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const reply = useMutation(npcReplyMutation)
   // The chat boxes' top edge, so the camera frames faces above them.
   const box = useRef<HTMLDivElement>(null)
@@ -1064,55 +1068,73 @@ export function Approach({
       {!bye && (
         <div className={cn('flex flex-col gap-2 p-2', compact ? 'mx-auto w-[min(30rem,100%)] rounded-2xl bg-black/30 backdrop-blur-sm' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">
-            {mic.supported &&
-              (compact ? (
-                <button
-                  type="button"
-                  aria-pressed={mic.listening}
-                  disabled={busy || mic.hearing}
-                  {...holdToTalk}
-                  title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
-                  aria-label="Hold to speak (Japanese, English or both)"
-                  className={cn(
-                    'grid size-9 shrink-0 touch-none place-items-center rounded-full text-[1em] transition-colors select-none disabled:opacity-40',
-                    mic.listening ? 'animate-pulse bg-shu/80 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white',
-                  )}
-                >
-                  🎤
-                </button>
-              ) : (
-                <Button
-                  size="md"
-                  variant={mic.listening ? 'primary' : 'gold'}
-                  aria-pressed={mic.listening}
-                  disabled={busy || mic.hearing}
-                  {...holdToTalk}
-                  className="touch-none select-none"
-                  title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
-                >
-                  🎤 <span className="hidden sm:inline">{mic.listening ? '話し中… let go to say it' : '押して話す'}</span>
-                  {!mic.listening && <Kbd className="hidden text-[0.7em] sm:inline-flex">Space</Kbd>}
-                </Button>
-              ))}
-            <input
-              className={cn(
-                'h-10 min-w-0 flex-1 px-3 outline-none',
-                compact
-                  ? 'rounded-full bg-white/8 text-white placeholder:text-white/45 focus:bg-white/12'
-                  : 'corner-sm bg-ink-3 text-paper placeholder:text-paper-dim/70 focus:shadow-[inset_0_0_0_2px_var(--color-kin)]',
-              )}
-              value={typed}
-              lang="ja"
-              placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
-              disabled={busy}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                // Not while the IME is still choosing kanji.
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
-                if (e.key === 'Escape') (e.target as HTMLInputElement).blur()
-                e.stopPropagation()
-              }}
-            />
+            {compact ? (
+              <CompactTalkRow
+                mic={mic}
+                holdToTalk={holdToTalk}
+                busy={busy}
+                typing={keyboard || !mic.supported || !!typed}
+                canTalk={mic.supported}
+                keyboard={keyboard}
+                onKeyboard={() => {
+                  const open = !keyboard
+                  setKeyboard(open)
+                  // Straight into the box (and the phone's keyboard comes up).
+                  if (open) requestAnimationFrame(() => field.current?.focus())
+                }}
+              >
+                <input
+                  ref={field}
+                  className="h-10 w-full min-w-0 rounded-full bg-white/8 px-3 text-white outline-none placeholder:text-white/45 focus:bg-white/12"
+                  value={typed}
+                  lang="ja"
+                  placeholder="日本語で入力… type it"
+                  disabled={busy}
+                  tabIndex={keyboard || !mic.supported || typed ? 0 : -1}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Not while the IME is still choosing kanji.
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
+                    if (e.key === 'Escape') {
+                      ;(e.target as HTMLInputElement).blur()
+                      if (!typed) setKeyboard(false)
+                    }
+                    e.stopPropagation()
+                  }}
+                />
+              </CompactTalkRow>
+            ) : (
+              <>
+                {mic.supported && (
+                  <Button
+                    size="md"
+                    variant={mic.listening ? 'primary' : 'gold'}
+                    aria-pressed={mic.listening}
+                    disabled={busy || mic.hearing}
+                    {...holdToTalk}
+                    className="touch-none select-none"
+                    title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
+                  >
+                    🎤 <span className="hidden sm:inline">{mic.listening ? '話し中… let go to say it' : '押して話す'}</span>
+                    {!mic.listening && <Kbd className="hidden text-[0.7em] sm:inline-flex">Space</Kbd>}
+                  </Button>
+                )}
+                <input
+                  className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none placeholder:text-paper-dim/70 focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
+                  value={typed}
+                  lang="ja"
+                  placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
+                  disabled={busy}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Not while the IME is still choosing kanji.
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
+                    if (e.key === 'Escape') (e.target as HTMLInputElement).blur()
+                    e.stopPropagation()
+                  }}
+                />
+              </>
+            )}
             {(!compact || ai) && <button
               type="button"
               onClick={onAiSettings}
@@ -1175,6 +1197,99 @@ export function Approach({
 
 /** "Huh?" under their line: small, so it's there when you need it and easy
  *  to ignore when you don't. Asked once already, it offers the English. */
+/** The clean screen's talk row: one wide hold-to-talk button, and a keyboard
+ *  button at the end that slides the text box open (mic shrinks to a dot). */
+function CompactTalkRow({
+  mic,
+  holdToTalk,
+  busy,
+  typing,
+  canTalk,
+  keyboard,
+  onKeyboard,
+  children,
+}: {
+  mic: { listening: boolean; hearing: boolean }
+  holdToTalk: React.HTMLAttributes<HTMLButtonElement>
+  busy: boolean
+  typing: boolean
+  canTalk: boolean
+  keyboard: boolean
+  onKeyboard: () => void
+  children: React.ReactNode
+}) {
+  const slide = 'transition-[flex-grow,opacity] duration-300 ease-out motion-reduce:transition-none'
+  return (
+    <>
+      {canTalk && (
+        <button
+          type="button"
+          aria-pressed={mic.listening}
+          disabled={busy || mic.hearing}
+          {...holdToTalk}
+          title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
+          aria-label="Hold to speak (Japanese, English or both)"
+          style={{ flexGrow: typing ? 0 : 1 }}
+          className={cn(
+            'flex shrink-0 basis-10 touch-none items-center justify-center gap-2 overflow-hidden rounded-full whitespace-nowrap select-none disabled:opacity-40',
+            slide,
+            typing ? 'h-10' : 'h-12',
+            mic.listening ? 'animate-pulse bg-shu/85 text-white' : typing ? 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white' : 'bg-white/15 text-white hover:bg-white/25',
+          )}
+        >
+          <span className={cn('shrink-0', typing ? 'text-[1em]' : 'text-[1.25em]')}>🎤</span>
+          {!typing && (
+            <span className="flex min-w-0 items-center gap-1.5 text-[0.95em]">
+              {mic.listening ? (
+                <span>話し中… let go to say it</span>
+              ) : mic.hearing ? (
+                <span className="text-white/70">聞いています…</span>
+              ) : (
+                <>
+                  <span className="font-bold">押して話す</span>
+                  <span className="text-white/75">Hold to talk</span>
+                  <span className="hidden items-center gap-1 text-[0.85em] text-white/60 pointer-fine:inline-flex">
+                    or hold <Kbd className="text-[0.85em]">Space</Kbd>
+                  </span>
+                </>
+              )}
+            </span>
+          )}
+        </button>
+      )}
+      <div style={{ flexGrow: typing ? 1 : 0 }} className={cn('min-w-0 basis-0 overflow-hidden', slide, typing ? 'opacity-100' : 'pointer-events-none opacity-0')} aria-hidden={!typing}>
+        {children}
+      </div>
+      {canTalk && (
+        <button
+          type="button"
+          onClick={onKeyboard}
+          aria-pressed={keyboard}
+          aria-label={keyboard ? 'Hide the text box' : 'Type instead'}
+          title={keyboard ? 'Hide the text box' : 'Type instead'}
+          className={cn(
+            // Same height as the button beside it: the wide talk button, or the text box.
+            'grid shrink-0 place-items-center rounded-full transition-colors',
+            typing ? 'size-10' : 'size-12',
+            keyboard ? 'bg-white/85 text-sumi' : 'bg-white/8 text-white/70 hover:bg-white/20 hover:text-white',
+          )}
+        >
+          <KeyboardIcon />
+        </button>
+      )}
+    </>
+  )
+}
+
+function KeyboardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 14h5" />
+    </svg>
+  )
+}
+
 function HuhButton({ asked, compact, onClick }: { asked: number; compact: boolean; onClick: () => void }) {
   return (
     <button
