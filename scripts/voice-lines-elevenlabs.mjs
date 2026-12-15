@@ -26,6 +26,7 @@ import { MODEL, addVoice, elevenSpeak, sharedVoices } from '../worker/elevenlabs
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices.ts'
 import { DATA_URL } from './data.mjs'
 import { streetLines } from './street-lines.mjs'
+import { PROLOGUE_LINES } from '../src/onboarding/prologue/script.ts'
 import { pool, progress, todoOf } from './voice-jobs.mjs'
 
 const KEY = process.env.ELEVENLABS_API_KEY
@@ -72,17 +73,20 @@ if (missing.length) {
   await writeFile(castFile, JSON.stringify(cast, null, 1))
 }
 
-const want = (await streetLines({ english: true })).map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
+// The street's lines, and the new-game prologue's (mostly English, said by
+// the same voices), so nobody waits for a line to be voiced the first time.
+const english = new Set(PROLOGUE_LINES.filter((l) => l.lang === 'en').map((l) => `${l.voice}\n${l.text}`))
+const want = [...(await streetLines({ english: true })), ...PROLOGUE_LINES.map((l) => [l.voice, l.text])].map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
 const todo = await todoOf(want, REDO)
 const AT_ONCE = Number(process.env.ELEVENLABS_CONCURRENCY) || (ELEVEN_MODEL.startsWith('eleven_flash') ? 6 : 3)
 console.log(`${ELEVEN_MODEL}: ${want.length} lines, ${todo.length} to voice (${todo.reduce((n, [, , t]) => n + t.length, 0)} characters), ${AT_ONCE} at a time`)
 
 /** One clip, tried again when ElevenLabs is busy (429: too many requests at
  *  once, or 5xx); anything else (a used-up quota, a bad key) stops the run. */
-async function speakRetrying(voiceId, text) {
+async function speakRetrying(voiceId, text, lang = 'ja') {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await elevenSpeak(KEY, voiceId, text, ELEVEN_MODEL)
+      return await elevenSpeak(KEY, voiceId, text, ELEVEN_MODEL, undefined, lang)
     } catch (e) {
       const busy = /^ElevenLabs (429|5\d\d)\b/.test(e.message) || e.name === 'TypeError'
       if (!busy || attempt >= 6) throw e
@@ -94,7 +98,7 @@ async function speakRetrying(voiceId, text) {
 const done = progress(todo.length)
 let n = 0
 await pool(todo, AT_ONCE, async ([path, voice, text]) => {
-  const mp3 = Buffer.from(await speakRetrying(cast[voice].id, text))
+  const mp3 = Buffer.from(await speakRetrying(cast[voice].id, text, english.has(`${voice}\n${text}`) ? 'en' : 'ja'))
   await mkdir(dirname(`public/${path}`), { recursive: true })
   await writeFile(`public/${path}`, mp3)
   n = done()
