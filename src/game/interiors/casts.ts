@@ -616,8 +616,29 @@ function feria(it: Interior, now: Date): Figure[] {
   if (when === 'club') {
     if (c >= 0.5) bartender(-1, 1, 2, 'the B1 music lounge', false)
     staff(-1, { key: 'dj-b1', at: [djB1.a, djB1.b + djB1.hb + 0.45], to: [djB1.a, 0], female: false, role: 'feriaStaff', look: partyLook, dance: 3, job: J('the lounge DJ, playing deep house and disco edits low enough to talk over, with music videos on the screen', 'the B1 music lounge') } as FeriaSpot)
-    sit(-1, seatsOf(-1), Math.round(2 + 6 * c), 'lounge')
-    atBar(-1, Math.round(1 + 3 * c), 'b1bar')
+    // B1 is the floor that's always rammed (Henry): it fills early and
+    // stays full, every seat taken, a second row at the bar and the floor
+    // between the bar and the banquette a standing, dancing crush.
+    const k = Math.max(c, 0.6)
+    sit(-1, seatsOf(-1), Math.round(8 * k + 2), 'lounge')
+    atBar(-1, Math.round(3 + 5 * k), 'b1bar')
+    const bar = barOf(-1)
+    const cube = boxes.filter((x) => x.level === -1 && x.kind === 'cube')
+    const a0 = Math.max(...cube.map((x) => x.a + x.ha)) + 0.4
+    const a1 = bar.a - bar.ha - 1.55
+    const b0 = 0.9
+    const b1 = plan.stairs.lanes[0][0] - 0.5
+    const n = Math.round(10 + 18 * k)
+    const taken: [number, number][] = []
+    for (let i = 0, tries = 0; i < n && tries < 400; tries++) {
+      const a = a0 + rnd() * (a1 - a0)
+      const b = b0 + rnd() * (b1 - b0)
+      if (taken.some(([x, y]) => Math.hypot(x - a, y - b) < 0.6)) continue
+      taken.push([a, b])
+      const dancing = rnd() < 0.6
+      guest(-1, { key: `crush-${i}`, at: [a, b], to: dancing && rnd() < 0.6 ? [djB1.a, djB1.b] : [a + (rnd() - 0.5) * 2, b + (rnd() - 0.5) * 2], female: rnd() < 0.55, group: `crush-${Math.floor(i / 3)}`, ...(dancing ? { dance: true } : {}) })
+      i++
+    }
   }
   // 2F: the studio.
   if (when === 'club') {
