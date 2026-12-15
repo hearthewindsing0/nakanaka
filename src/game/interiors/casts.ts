@@ -376,15 +376,18 @@ function ujs(it: Interior, now: Date): Figure[] {
   const out: Figure[] = []
   const navy = (id: string, female: boolean) => uniform(id, '#1d4e89', female, '#1d4e89')
   const smart = (id: string, female: boolean) => ({ ...guestLook(id, female), shirt: female ? '#c9b7d9' : '#e8eef5', pants: '#2d3440', backpack: false })
-  const add = (level: number, spots: (Spot & { sit?: boolean })[]) => {
+  const add = (level: number, spots: (Spot & { sit?: boolean; quiet?: boolean })[]) => {
     const z = it.z + level * FLOOR_H
-    for (const f of place(it, spots, toMap, z)) out.push({ ...f, ...(spots.find((s) => s.key === f.key)?.sit ? { sit: true } : {}) })
+    for (const f of place(it, spots, toMap, z)) {
+      const s = spots.find((s) => s.key === f.key)
+      out.push({ ...f, ...(s?.sit ? { sit: true } : {}), ...(s?.quiet ? { quiet: true } : {}) })
+    }
   }
   const lobby = plan.levels[0]
   const counter = lobby.boxes.find((b) => b.kind === 'counter')!
   const lobbySpots: (Spot & { sit?: boolean })[] = [{ key: 'office', at: [counter.a + counter.ha * 0.4, D - 0.4], to: [counter.a, 0], role: 'schoolStaff', female: true, look: navy }]
   const person = (s: SchoolPerson): NonNullable<Figure['who']> => ({ name: s.name, family: s.family, nameEn: s.nameEn, age: s.age, occupation: s.occupation, voice: s.voice })
-  const student = (key: string, at: [number, number], to: [number, number], extra: Partial<Spot> & { sit?: boolean } = {}): Spot & { sit?: boolean } => {
+  const student = (key: string, at: [number, number], to: [number, number], extra: Partial<Spot> & { sit?: boolean; quiet?: boolean } = {}): Spot & { sit?: boolean; quiet?: boolean } => {
     const s = studentOf(key)!
     return { key, at, to, role: 'student', female: s.female, who: person(s), ...extra }
   }
@@ -398,8 +401,10 @@ function ujs(it: Interior, now: Date): Figure[] {
       const seats = lv.seats.filter((_, i) => i !== FREE_SEAT)
       add(lv.level, [
         // Beside the whiteboard, so you can read it.
-        teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]),
-        ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true })),
+        // In class: nobody to chat with (joining the class is the thing to
+        // do); the teacher and classmates talk to you inside the lesson.
+        { ...teacher([desk.a + plan.side * (plan.whiteboard.w / 2 + 0.5), plan.cr.b1 - 0.7]), quiet: true },
+        ...cls.students.slice(0, seats.length).map((key, i) => student(key, seats[i], [seats[i][0], seats[i][1] + 2], { sit: true, quiet: true })),
       ])
     } else if (when === 'break') {
       const a = plan.cr.mid

@@ -86,9 +86,11 @@ async function synth(id, q, base = ENGINE) {
 }
 
 /** One line as an MP3, plainly (the street lines), on the given engine. */
-export async function speak(id, text, base = ENGINE) {
+export async function speak(id, text, base = ENGINE, speed = SPEED) {
   const q = await query(id, text, base)
-  q.speedScale = SPEED
+  q.speedScale = speed
+  // Slow lines (a beginners' teacher): a little longer between phrases too.
+  if (speed < SPEED) q.pauseLengthScale = 1.4
   q.prePhonemeLength = 0.05
   q.postPhonemeLength = 0.15
   return synth(id, q, base)

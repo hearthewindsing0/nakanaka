@@ -827,6 +827,13 @@ export function Approach({
   )
   return (
     <div ref={box} className="pointer-events-auto flex w-full flex-col gap-2">
+      {/* Leave any time (Escape on a keyboard; phones had no way out but
+          saying goodbye). */}
+      {!bye && (
+        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm hover:bg-black/60 hover:text-white">
+          ✕ Leave
+        </button>
+      )}
       {/* What you said, as the game heard it. */}
       {(h || ear) && (
         <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink drop-hard-sm [&_rt]:text-ink/60">

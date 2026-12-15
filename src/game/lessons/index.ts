@@ -16,18 +16,80 @@ import n5 from './n5.json'
 import n4 from './n4.json'
 import n3 from './n3.json'
 import n2n1 from './n2n1.json'
+import type { Homework } from './school'
+
+export interface Line {
+  ja: string
+  en: string
+}
+
+/** Karuta (かるた): word cards on the desk, the teacher reads a sentence,
+ *  and whoever slaps the card it's about first takes it. You play against
+ *  a classmate (`rival`), who gets quicker as the rounds go on. */
+export interface Karuta {
+  rival: string
+  cards: { ja: string; en: string; icon: string }[]
+  /** Each read: the teacher's sentence and the card it's about. */
+  rounds: (Line & { card: number })[]
+  /** The rival slaps first (they say it), you slap first (the teacher
+   *  says it), you slap the wrong card (the teacher says it): in turn. */
+  rivalWins: Line[]
+  youWin: Line[]
+  wrongCard: Line[]
+  /** The teacher, at the end. */
+  won: Line
+  lost: Line
+  tied: Line
+}
+
+/** The class's live moment: you pair up with a classmate (`with`) and use
+ *  today's grammar for real, a live AI chat with them playing `scene`.
+ *  `check` (a RegExp source) is today's grammar: did you use it? The
+ *  teacher says `good` or `miss` after. */
+export interface Roleplay {
+  with: string
+  /** What you're to do, in English, on screen. */
+  goal: string
+  /** For the classmate (the AI): what's going on and how to play it. */
+  scene: string
+  /** The classmate starts. */
+  open: Line
+  check: string
+  /** Shown as a hint before you start. */
+  hints: Line[]
+  /** Ways to start, offered as replies (you can say anything). */
+  starts?: Line[]
+  good: Line
+  miss: Line
+}
 
 export interface LessonStep {
   /** 'teacher', 'class' (everyone together), or a student's key. */
   who: string
   ja: string
   en: string
+  /** Said in English (the beginners' teacher, now and then): voiced with
+   *  ElevenLabs ahead, since VOICEVOX only speaks Japanese. */
+  lang?: 'en'
+  /** The first step of a chapter (the bar at the top: jump to it, and
+   *  coming back picks up at the chapter you were in). */
+  chapter?: string
+  chapterEn?: string
+  /** Only played when this holds (school.ts holds()). */
+  if?: string
   /** The teacher asks for questions here (raise your hand). */
   qa?: boolean
   /** The teacher asks the player: choices, one of them right. */
   ask?: { ja: string; en: string; ok?: boolean }[]
-  right?: { ja: string; en: string }
-  wrong?: { ja: string; en: string }
+  /** Say this out loud (hold Space or the mic): heard and checked. `also`:
+   *  other ways of saying it that count. */
+  speak?: Line & { also?: string[] }
+  right?: Line
+  wrong?: Line
+  game?: Karuta
+  roleplay?: Roleplay
+  /** Homework, set here (school.ts). */
+  homework?: Homework
 }
 
 export interface Lesson {
@@ -38,6 +100,8 @@ export interface Lesson {
   pointEn: string
   board: { title: string; lines: string[][]; words: string[][] }
   steps: LessonStep[]
+  /** About how long the class runs, in minutes. */
+  minutes?: number
 }
 
 /** Someone at the school who's always the same person. */
@@ -112,10 +176,10 @@ const teacher = (key: string, family: string, name: string, nameEn: string, fema
 })
 
 export const CLASSES: SchoolClass[] = [
-  { id: 'n5', level: '初級', jlpt: 'N5', en: 'Beginner', room: '201', floor: 2, teacher: teacher('sato', '佐藤', '由美', 'Sato Yumi', true, 41, '東北イタコ', 'beginner (初級, JLPT N5)'), students: ['emily', 'chen', 'wang', 'zhang', 'li'], lessons: n5.lessons },
-  { id: 'n4', level: '初中級', jlpt: 'N4', en: 'Lower intermediate', room: '301', floor: 3, teacher: teacher('takahashi', '高橋', '誠', 'Takahashi Makoto', false, 38, '青山龍星', 'lower intermediate (初中級, JLPT N4)'), students: ['liu', 'zhou', 'huang', 'sun'], lessons: n4.lessons },
-  { id: 'n3', level: '中級', jlpt: 'N3', en: 'Intermediate', room: '401', floor: 4, teacher: teacher('nakamura', '中村', '千尋', 'Nakamura Chihiro', true, 34, '九州そら', 'intermediate (中級, JLPT N3)'), students: ['yang', 'xu', 'he', 'lin'], lessons: n3.lessons },
-  { id: 'n2n1', level: '上級', jlpt: 'N2–N1', en: 'Advanced', room: '501', floor: 5, teacher: teacher('yamamoto', '山本', '健一', 'Yamamoto Ken’ichi', false, 56, '麒ヶ島宗麟', 'advanced (上級, JLPT N2–N1)'), students: ['ma', 'gao', 'zheng', 'song'], lessons: n2n1.lessons },
+  { id: 'n5', level: '初級', jlpt: 'N5', en: 'Beginner', room: '201', floor: 2, teacher: teacher('sato', '佐藤', '由美', 'Sato Yumi', true, 41, '東北イタコ', 'beginner (初級, JLPT N5)'), students: ['emily', 'chen', 'wang', 'zhang', 'li'], lessons: n5.lessons as Lesson[] },
+  { id: 'n4', level: '初中級', jlpt: 'N4', en: 'Lower intermediate', room: '301', floor: 3, teacher: teacher('takahashi', '高橋', '誠', 'Takahashi Makoto', false, 38, '青山龍星', 'lower intermediate (初中級, JLPT N4)'), students: ['liu', 'zhou', 'huang', 'sun'], lessons: n4.lessons as Lesson[] },
+  { id: 'n3', level: '中級', jlpt: 'N3', en: 'Intermediate', room: '401', floor: 4, teacher: teacher('nakamura', '中村', '千尋', 'Nakamura Chihiro', true, 34, '九州そら', 'intermediate (中級, JLPT N3)'), students: ['yang', 'xu', 'he', 'lin'], lessons: n3.lessons as Lesson[] },
+  { id: 'n2n1', level: '上級', jlpt: 'N2–N1', en: 'Advanced', room: '501', floor: 5, teacher: teacher('yamamoto', '山本', '健一', 'Yamamoto Ken’ichi', false, 56, '麒ヶ島宗麟', 'advanced (上級, JLPT N2–N1)'), students: ['ma', 'gao', 'zheng', 'song'], lessons: n2n1.lessons as Lesson[] },
 ]
 
 export const studentOf = (key: string) => STUDENTS.find((s) => s.key === key)
@@ -142,18 +206,51 @@ export const withName = (s: string, name: string, nameEn: string) =>
  *  caption has your name). */
 export const spokenOf = (ja: string) => ja.replace(/\{name\}さん、/g, '')
 
-/** Every line a lesson's people say, in their voices, for voicing ahead
- *  (scripts/street-lines.mjs). The player's own lines (their name in them)
- *  are voiced in their voice when said. */
-export function lessonLines(): [string, string][] {
-  const out: [string, string][] = []
-  for (const c of CLASSES)
+/** Every line said in a lesson, by whom: every step, the teacher's answers,
+ *  the karuta reads and calls, the role-play's lines. */
+function* lessonSays(): Generator<{ who: SchoolPerson; text: string; teacher: boolean; slow: boolean; en: boolean }> {
+  for (const c of CLASSES) {
+    const slow = slowFor(c)
+    const of = (key: string) => (key === 'teacher' ? c.teacher : key === 'class' ? chorusOf(c) : studentOf(key))
+    const out = function* (key: string, l: Line | undefined, en = false) {
+      const who = of(key)
+      const text = l && spokenOf(en ? l.en : l.ja)
+      if (who && text && !text.includes('{name')) yield { who, text, teacher: key === 'teacher', slow: slow && key === 'teacher', en }
+    }
     for (const l of c.lessons)
       for (const s of l.steps) {
-        const who = s.who === 'teacher' ? c.teacher : s.who === 'class' ? chorusOf(c) : studentOf(s.who)
-        if (!who) continue
-        for (const t of [s.ja, s.right?.ja, s.wrong?.ja].map((x) => x && spokenOf(x))) if (t && !t.includes('{name')) out.push([who.voice, t])
+        yield* out(s.who, s, s.lang === 'en')
+        yield* out('teacher', s.right)
+        yield* out('teacher', s.wrong)
+        if (s.game) {
+          for (const r of s.game.rounds) yield* out('teacher', r)
+          for (const r of s.game.rivalWins) yield* out(s.game.rival, r)
+          for (const r of [...s.game.youWin, ...s.game.wrongCard, s.game.won, s.game.lost, s.game.tied]) yield* out('teacher', r)
+        }
+        if (s.roleplay) {
+          yield* out(s.roleplay.with, s.roleplay.open)
+          yield* out('teacher', s.roleplay.good)
+          yield* out('teacher', s.roleplay.miss)
+        }
       }
+  }
+}
+
+/** Every Japanese line a lesson's people say, in their voices, for voicing
+ *  ahead with VOICEVOX (scripts/voice-lines.mjs): free, so the long classes
+ *  cost nothing to record. The beginner and intermediate teachers' lines
+ *  are voiced slowly too (`slow`). The player's own lines (their name in
+ *  them) are voiced in their voice when said. */
+export function lessonLines(): [string, string, boolean][] {
+  const out: [string, string, boolean][] = []
+  for (const s of lessonSays()) if (!s.en) out.push([s.who.voice, s.text, s.slow])
+  return out
+}
+
+/** The English a teacher says now and then (beginners), for ElevenLabs. */
+export function lessonEnglish(): [string, string][] {
+  const out: [string, string][] = []
+  for (const s of lessonSays()) if (s.en) out.push([s.who.voice, s.text])
   return out
 }
 

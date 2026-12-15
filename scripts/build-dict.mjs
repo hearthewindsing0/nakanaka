@@ -80,7 +80,14 @@ for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho']) {
 for (const f of ['n5', 'n4', 'n3', 'n2n1']) {
   for (const l of JSON.parse(await readFile(`src/game/lessons/${f}.json`, 'utf8')).lessons) {
     for (const t of [l.title, l.point, l.board.title, ...l.board.lines.map((x) => x[0]), ...l.board.words.map((w) => w[0])]) add(t)
-    for (const st of l.steps) for (const t of [st.ja, st.right?.ja, st.wrong?.ja, ...(st.ask ?? []).map((a) => a.ja)]) if (t) add(t.replace(/\{[a-zA-Z]+\}/g, ''))
+    for (const st of l.steps) {
+      const g = st.game
+      const r = st.roleplay
+      const lines = [st, st.right, st.wrong, st.speak, ...(st.speak?.also ?? []).map((ja) => ({ ja })), ...(st.ask ?? [])]
+      if (g) lines.push(...g.cards, ...g.rounds, ...g.rivalWins, ...g.youWin, ...g.wrongCard, g.won, g.lost, g.tied)
+      if (r) lines.push(r.open, r.good, r.miss, ...r.hints, ...(r.starts ?? []))
+      for (const x of lines) if (x?.ja) add(x.ja.replace(/\{[a-zA-Z]+\}/g, ''))
+    }
   }
 }
 for (const t of ['営業中', '準備中', '本日', '本日定休日', '24時間営業']) add(t)
