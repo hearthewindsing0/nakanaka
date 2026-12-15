@@ -86,15 +86,6 @@ const BY_LINE: Record<string, Ask> = {
   '夜中の二時ぐらいが一番混むんですよ。飲んだ後のお客さんで。': WHEN_BUSY,
   '最後に柚子の皮をのせるんです。香りがいいでしょう？': A('いい香りですね。', 'That smells good.', 'Ii kaori desu ne.'),
   '海外のお客さんも多いですね。英語のメニューもありますよ。': A('英語のメニューはありますか？', 'Is there an English menu?', 'Eigo no menyū wa arimasu ka?'),
-  // Agave
-  'テキーラとメスカルで、五百種類以上ございます。': A('テキーラは何種類ありますか？', 'How many tequilas do you have?', 'Tekīra wa nan-shurui arimasu ka?'),
-  'テキーラは、ショットじゃなくて、ゆっくり味わうお酒なんです。': A('テキーラはショットで飲みますか？', 'Do you drink tequila as a shot?', 'Tekīra wa shotto de nomimasu ka?'),
-  'このサングリータと交互に飲むのが、メキシコ流です。': A('これは何ですか？', 'What’s this?', 'Kore wa nan desu ka?'),
-  // El Café Latino
-  'ドリンクチケットは、どちらのバーでも使えます。': A('チケットはどこで使えますか？', 'Where can I use the ticket?', 'Chiketto wa doko de tsukaemasu ka?'),
-  'サルサ、バチャータ、メレンゲ、全部かかりますよ。': A('どんな音楽がかかりますか？', 'What music do they play?', 'Donna ongaku ga kakarimasu ka?'),
-  'ここは誰でも誘っていいんです。一曲踊って、ありがとう、で終わり。': A('誰と踊ってもいいですか？', 'Can I dance with anyone?', 'Dare to odotte mo ii desu ka?'),
-  '金曜と土曜は、朝の五時までやってます！': A('何時までですか？', 'How late are you open?', 'Nan-ji made desu ka?'),
   // Anjin
   '壁の雑誌は、どれでも自由にお読みいただけます。': A('この雑誌、読んでもいいですか？', 'May I read these magazines?', 'Kono zasshi, yonde mo ii desu ka?'),
   '六十年代の雑誌、デザインがかわいいですよ。': A('古い雑誌がたくさんありますね。', 'Lots of old magazines here.', 'Furui zasshi ga takusan arimasu ne.'),
