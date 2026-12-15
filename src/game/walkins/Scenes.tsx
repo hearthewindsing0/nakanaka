@@ -8,11 +8,16 @@ import { IchiranFront, IchiranRoom } from './Ichiran3D'
 import { KonbiniFront, KonbiniRoom } from './Konbini3D'
 import { RoasteryFront, RoasteryRoom } from './Roastery3D'
 import { YokochoFront, YokochoRoom } from './Yokocho3D'
+import { GrubFront, GrubRoom } from './Grub3D'
+import { UnitFront, UnitRoom } from './Unit3D'
+import { YebisuFront, YebisuRoom } from './Yebisu3D'
+import { AsakuraFront, AsakuraRoom } from './Asakura3D'
+import { OnibusFront, OnibusRoom } from './Onibus3D'
 import { RitzFront, RitzRoom } from './Ritz3D'
 
 type FrontProps = { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }
 
-type RoomProps = { it: Interior; focus?: React.RefObject<Focus>; night?: boolean; now?: Date }
+type RoomProps = { it: Interior; focus?: React.RefObject<Focus>; night?: boolean; now: Date }
 
 const ROOMS: Record<string, (p: RoomProps) => React.JSX.Element> = {
   gonpachi: GonpachiRoom,
@@ -20,10 +25,15 @@ const ROOMS: Record<string, (p: RoomProps) => React.JSX.Element> = {
   konbini: KonbiniRoom,
   roastery: RoasteryRoom,
   yokocho: YokochoRoom,
+  grub: GrubRoom,
+  unit: UnitRoom,
+  yebisu: YebisuRoom,
+  asakura: AsakuraRoom,
+  onibus: OnibusRoom,
   ritz: RitzRoom,
 }
 
-const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, RitzFront]
+const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront]
 
 export const hasRoom = (id: string) => id in ROOMS
 

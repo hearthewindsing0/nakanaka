@@ -1,0 +1,66 @@
+{
+  "id": "unit",
+  "name": "代官山UNIT",
+  "nameEn": "UNIT Daikanyama",
+  "kind": "ライブハウス・クラブ",
+  "kindEn": "live house and club",
+  "floor": "地下2階",
+  "floorEn": "basement 2",
+  "chip": "B2F",
+  "address": "東京都渋谷区恵比寿西1-34-17 ザ・ハウスビル",
+  "hours": "公演により異なる（ライブ 18:00頃〜、クラブ 23:00〜翌5:00）",
+  "hoursEn": "Depends on the event (shows from about 6 pm, club nights 11 pm to 5 am)",
+  "door": {
+    "t": "UNIT",
+    "en": "Live house · club",
+    "n": "UNIT is a live house (ライブハウス) for about 600 people, three floors under The House building by Daikanyama Station: the café UNICE on B1, this hall on B2, the bar SALOON on B3. You pay at the door, plus a drink charge (ドリンク代) of ¥600 for one drink ticket. 当日券 (とうじつけん) is a ticket bought on the night."
+  },
+  "enter": "Head down the stairs to the hall.",
+  "menu": [
+    ["ドリンク代", "Drink charge (one drink ticket)", 600],
+    ["生ビール", "Draft beer", 700],
+    ["ハイボール", "Highball", 600],
+    ["ジントニック", "Gin and tonic", 700],
+    ["ソフトドリンク", "Soft drink", 600]
+  ],
+  "phrases": [
+    { "ja": "当日券、まだありますか？", "en": "Are there still tickets for tonight?" },
+    { "ja": "ドリンクチケットでビールお願いします。", "en": "A beer with my drink ticket, please." },
+    { "ja": "ロッカーはどこですか？", "en": "Where are the lockers?" },
+    { "ja": "今日のバンド、どうでした？", "en": "How was the band tonight?" }
+  ],
+  "signs": {
+    "door": {
+      "t": "受付",
+      "en": "Door",
+      "n": "受付 (うけつけ) is reception. Show your ticket (チケット) or e-ticket, pay the ¥600 drink charge, get a drink ticket and maybe a stamp on your hand (再入場, re-entry)."
+    },
+    "lockers": {
+      "t": "コインロッカー",
+      "en": "Coin lockers",
+      "n": "Japanese live houses are standing only, so everyone puts coats and bags in coin lockers (コインロッカー) first. ¥100 or ¥300, and some give the coin back."
+    },
+    "bar": {
+      "t": "ドリンクカウンター",
+      "en": "Drink counter",
+      "n": "Trade your drink ticket (ドリンクチケット) here. 引き換え (ひきかえ) is to exchange: これ、引き換えでお願いします。"
+    },
+    "stage": {
+      "t": "ステージ",
+      "en": "Stage",
+      "n": "Japanese crowds are famously quiet between songs, then clap and shout for an encore: アンコール！ 前の方 (まえのほう) is near the front; 後ろ (うしろ) the back."
+    },
+    "floors": {
+      "t": "B1 UNICE ・ B3 SALOON",
+      "en": "Café upstairs, bar downstairs",
+      "n": "UNIT has three floors underground: B1 is UNICE, a café and lounge; B3 is SALOON, a small party room with a high ceiling and a big chandelier. Only this hall (B2) is open in the game."
+    }
+  },
+  "sources": [
+    "https://www.unit-tokyo.com/",
+    "https://www.shift.jp.org/guide/?p=5214",
+    "https://www.ticketjam.jp/venues/6848",
+    "https://trulytokyo.com/unit/",
+    "https://www.timeout.com/tokyo/clubs/unit"
+  ]
+}

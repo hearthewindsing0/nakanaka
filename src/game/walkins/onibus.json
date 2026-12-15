@@ -1,0 +1,65 @@
+{
+  "id": "onibus",
+  "name": "オニバスコーヒー 中目黒店",
+  "nameEn": "Onibus Coffee Nakameguro",
+  "kind": "コーヒースタンド",
+  "kindEn": "coffee stand and roaster",
+  "floor": "1階・2階",
+  "floorEn": "ground floor and upstairs",
+  "chip": "2F",
+  "address": "東京都目黒区上目黒2-14-1",
+  "hours": "9:00〜18:00",
+  "hoursEn": "9 am to 6 pm",
+  "door": {
+    "t": "ONIBUS COFFEE",
+    "en": "Coffee stand",
+    "n": "A little two-storey wooden house turned coffee stand, right by the Tokyu Toyoko Line tracks, opened in 2016. You order at the window (窓口, まどぐち) outside, then sit on the bench or upstairs, where the windows shake when trains go by. This is the late 2010s, with the roaster still downstairs."
+  },
+  "enter": "Order at the window, then go in and up the stairs.",
+  "menu": [
+    ["エスプレッソ", "Espresso", 450],
+    ["カフェラテ", "Caffè latte", 550],
+    ["ハンドドリップ", "Pour-over (V60), single origin", 550],
+    ["アイスコーヒー", "Iced coffee", 500],
+    ["キャロットケーキ", "Carrot cake", 450],
+    ["コーヒー豆 200g", "Coffee beans, 200 g", 1600]
+  ],
+  "phrases": [
+    { "ja": "ラテ、ホットでお願いします。", "en": "A hot latte, please." },
+    { "ja": "店内で飲みます。", "en": "I'll drink it here." },
+    { "ja": "持ち帰りで。", "en": "To go." },
+    { "ja": "おすすめの豆はどれですか？", "en": "Which beans do you recommend?" }
+  ],
+  "signs": {
+    "hatch": {
+      "t": "ご注文は窓口で",
+      "en": "Order at the window",
+      "n": "注文 (ちゅうもん) is an order. 店内 (てんない) is to drink in, 持ち帰り (もちかえり) or テイクアウト is to go. ホット or アイス?"
+    },
+    "roaster": {
+      "t": "焙煎機",
+      "en": "Roaster",
+      "n": "焙煎 (ばいせん) is roasting. 浅煎り (あさいり) is a light roast, 深煎り (ふかいり) a dark one. Japanese specialty coffee often goes light and fruity."
+    },
+    "upstairs": {
+      "t": "2階席",
+      "en": "Seats upstairs",
+      "n": "Up the steep wooden stairs: a white room under the roof beams with a window bar over the tracks. 階段 (かいだん) is stairs; 足元にご注意ください, mind your step."
+    },
+    "trains": {
+      "t": "東急東横線",
+      "en": "Tokyu Toyoko Line",
+      "n": "The elevated tracks right behind carry the Tokyu Toyoko Line between Shibuya and Yokohama, and Hibiya Line trains that run through from Naka-Meguro. 電車 (でんしゃ) is a train; 揺れる (ゆれる) is to shake."
+    },
+    "bench": {
+      "t": "ベンチ",
+      "en": "The bench",
+      "n": "Most people drink on the long bench outside under the vines, or take it to the little park with the cherry trees next door. 公園 (こうえん) is a park."
+    }
+  },
+  "sources": [
+    "https://www.brian-coffee-spot.com/2018/07/16/onibus-coffee-nakameguro/",
+    "https://sprudge.com/onibus-nakameguro-94298.html",
+    "https://www.timeout.com/tokyo/restaurants/onibus-coffee-nakameguro"
+  ]
+}
