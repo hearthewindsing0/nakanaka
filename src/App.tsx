@@ -80,7 +80,8 @@ import { finishSignIn } from './game/ai'
 import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
 import { useStill } from './game/clean'
-import { Compass } from './game/Compass'
+import { Compass, GuideWatch } from './game/Compass'
+import { tipsWorld } from './game/tips'
 import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
 import { StoryPeople } from './game/story/StoryPeople'
@@ -481,6 +482,13 @@ export default function App() {
   const landmarkDoors = useMemo(() => {
     return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
+  // Where the places people point you to are (tips.ts).
+  useEffect(() => {
+    tipsWorld.map = map
+    tipsWorld.doors = [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])]
+    tipsWorld.area = map?.id ?? AREA_ID
+    tipsWorld.offset = clockOffset
+  }, [map, landmarkDoors, clockOffset])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
     const u = map?.stations?.length || interiors.length ? new Underground(map?.stations ?? [], interiors) : null
@@ -984,7 +992,7 @@ export default function App() {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in Roppongi` : station ? `${station.nameEn} Station (${station.line.en}, underground) in Roppongi` : 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -1164,6 +1172,7 @@ export default function App() {
           {!chatting && !riding && (
             <div className="pointer-events-none absolute inset-x-0 top-7 flex flex-col items-center gap-2 px-16">
               <Compass focus={focus} marks={(map.discoveries ?? []).filter((d) => !found.has(d.id))} visible={!still && !under && !bigMap && !riding} />
+              <GuideWatch focus={focus} />
               <FadeTip
                 id={tipId}
                 onDone={(id) => {

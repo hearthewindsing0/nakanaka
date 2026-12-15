@@ -13,8 +13,7 @@ import { PHONE_YEN } from './shop'
 // through it in shop Japanese, a little English if you ask, and you pay
 // with the KAERU card.
 
-/** Carrier shops in the map's shop names. */
-export const PHONE_SHOP = /ソフトバンク|softbank|ドコモ|docomo|^au\b|au style|auショップ|ワイモバイル|y!mobile|ymobile|楽天モバイル|rakuten mobile|uq|携帯|ケータイ|モバイル|mobile/i
+export { PHONE_SHOP } from './phone-shop-names'
 
 interface Choice {
   ja: string
