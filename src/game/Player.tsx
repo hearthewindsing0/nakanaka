@@ -69,7 +69,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
   const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, stuck: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -503,8 +503,10 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     lookAt.copy(camera.position).add(look)
     camera.lookAt(lookAt)
 
-    if (Math.hypot(f.x - st.lastX, f.y - st.lastY) > 1 || st.lastUnder !== !!f.under) {
+    // (Also after an elevator ride: the floor you're on changed.)
+    if (Math.hypot(f.x - st.lastX, f.y - st.lastY) > 1 || st.lastUnder !== !!f.under || Math.abs((f.z ?? 0) - st.lastZ) > 2) {
       st.lastX = f.x
+      st.lastZ = f.z ?? 0
       st.lastY = f.y
       st.lastUnder = !!f.under
       onMove(f.x, f.y, !!f.under)

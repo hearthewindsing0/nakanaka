@@ -745,13 +745,13 @@ export default function App() {
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         <color attach="background" args={[bg]} />
-        <fog attach="fog" args={[bg, aloft ? 520 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
+        <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} distance={distance} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
-          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
+          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} outdoorLight={aloft} />}
           {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under} />}
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}

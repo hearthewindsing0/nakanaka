@@ -5,7 +5,7 @@
 // express elevator, and up on the 45th floor the lounge and bar, with the
 // city all round, below and out to the horizon (Skyline).
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
 import type { GameMap, MapTile } from '../map'
@@ -333,11 +333,13 @@ function Skyline({ it, night }: { it: Interior; night: boolean }) {
     }),
     [tex],
   )
-  for (const k of ['b0', 'b1', 'b2'] as const) {
-    mats[k].map = night ? tex.night[['b0', 'b1', 'b2'].indexOf(k)] : tex.day[['b0', 'b1', 'b2'].indexOf(k)]
-    mats[k].emissiveIntensity = night ? 0.9 : 0
-    mats[k].needsUpdate = true
-  }
+  useEffect(() => {
+    ;[mats.b0, mats.b1, mats.b2].forEach((m, i) => {
+      m.map = night ? tex.night[i] : tex.day[i]
+      m.emissiveIntensity = night ? 0.9 : 0
+      m.needsUpdate = true
+    })
+  }, [mats, tex, night])
   const blocks = useMemo(() => {
     const rnd = seeded(45)
     const out: { a: number; b: number; w: number; d: number; h: number; m: number }[] = []
@@ -479,9 +481,9 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
       plum: new THREE.MeshLambertMaterial({ color: PLUM }),
       taupe: new THREE.MeshLambertMaterial({ color: '#b8a58c' }),
       tableTop: new THREE.MeshLambertMaterial({ color: '#c98a45' }),
-      drape: new THREE.MeshLambertMaterial({ color: '#6e6676' }),
+      drape: new THREE.MeshLambertMaterial({ color: '#5d5566' }),
       sculpt: new THREE.MeshLambertMaterial({ color: '#f1ede4' }),
-      lantern: new THREE.MeshLambertMaterial({ color: '#f6f2ea', emissive: '#ffe3b0', emissiveIntensity: 0.55, transparent: true, opacity: 0.6, side: THREE.DoubleSide }),
+      lantern: new THREE.MeshLambertMaterial({ color: '#f6f2ea', emissive: '#ffe3b0', emissiveIntensity: 0.25, transparent: true, opacity: 0.6, side: THREE.DoubleSide }),
       bottles: new THREE.MeshLambertMaterial({ color: '#b88a4a', emissive: '#ffb04a', emissiveIntensity: 0.5 }),
       steel: new THREE.MeshLambertMaterial({ color: '#b9b4a8' }),
       slab: new THREE.MeshLambertMaterial({ color: '#56585c' }),
@@ -491,22 +493,27 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
       bloom2: new THREE.MeshLambertMaterial({ color: '#f4ecd6' }),
       branch: new THREE.MeshLambertMaterial({ color: '#5a3a24' }),
       tea: new THREE.MeshLambertMaterial({ color: '#f7f3ea' }),
+      glass: new THREE.MeshBasicMaterial({ color: '#cfe0e8', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }),
       ceiling: new THREE.MeshLambertMaterial({ color: '#efe6d6', side: THREE.DoubleSide }),
       cove: new THREE.MeshBasicMaterial({ color: '#ffd79a', side: THREE.DoubleSide }),
     }),
     [tex],
   )
-  mats.louver.map = night ? tex.louverNight : tex.louverDay
-  mats.louver.emissive.set(night ? '#ffffff' : '#000000')
-  mats.louver.emissiveMap = night ? tex.louverNight : null
-  mats.louver.emissiveIntensity = night ? 0.5 : 0
-  mats.louver.needsUpdate = true
+  useEffect(() => {
+    const m = mats.louver as THREE.MeshLambertMaterial
+    m.map = night ? tex.louverNight : tex.louverDay
+    m.emissive.set(night ? '#ffffff' : '#000000')
+    m.emissiveMap = night ? tex.louverNight : null
+    m.emissiveIntensity = night ? 0.5 : 0
+    m.needsUpdate = true
+  }, [mats, tex, night])
   const lantern = useMemo(() => lanternGeo(), [])
   const ground = useRef<THREE.Group>(null)
   const up = useRef<THREE.Group>(null)
   const carRef = useRef<THREE.Group>(null)
   const doors = useRef<(THREE.Mesh | null)[]>([])
   const tall = useRef<THREE.Group>(null)
+  const plaques = useRef<THREE.Group>(null)
   const when = ritzTime(now ?? new Date())
   useFrame(() => {
     const v = liftView.ritz
@@ -530,6 +537,7 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
     // windows and pillars go on up to a coffered ceiling. From above, it's
     // cut away.
     if (tall.current) tall.current.visible = platformView.amount > 0.35 && rel > SKY - 4
+    if (plaques.current) plaques.current.visible = platformView.amount < 0.35
   })
   const W = sky.a1 - sky.a0
   const D = sky.b1 - sky.b0
@@ -620,10 +628,7 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
           <Blk key={a} a={a} b={core.b0 - 0.02} ha={0.55} hb={0.02} h={2.3} y={Y} mat={mats.steel} cast={false} />
         ))}
         {/* The glass all round, the pillars and the drapes. */}
-        <Wall a0={sky.a0} b0={sky.b0} a1={sky.a1} b1={sky.b0} h={LOUNGE_H} y={Y} glass />
-        <Wall a0={sky.a0} b0={sky.b1} a1={sky.a1} b1={sky.b1} h={LOUNGE_H} y={Y} glass />
-        <Wall a0={sky.a0} b0={sky.b0} a1={sky.a0} b1={sky.b1} h={LOUNGE_H} y={Y} glass />
-        <Wall a0={sky.a1} b0={sky.b0} a1={sky.a1} b1={sky.b1} h={LOUNGE_H} y={Y} glass />
+        <Glass sky={sky} y={Y} h={LOUNGE_H} mat={mats.glass} frame={mats.darkWood} />
         {pil.map((q, i) => {
           const alongA = q.ha > q.hb
           return (
@@ -631,22 +636,24 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
               <Blk a={q.a} b={q.b} ha={q.ha} hb={q.hb} h={LOUNGE_H} y={Y} mat={mats.wood} />
               {/* Drapes either side, gathered against the pillar. */}
               {[-1, 1].map((s) => (
-                <Blk key={s} a={alongA ? q.a + s * (q.ha + 0.16) : q.a + (q.a < 0 ? 0.12 : -0.12)} b={alongA ? q.b + (q.b < 10 ? 0.12 : -0.12) : q.b + s * (q.hb + 0.16)} ha={alongA ? 0.16 : 0.1} hb={alongA ? 0.1 : 0.16} h={LOUNGE_H - 0.1} y={Y} mat={mats.drape} />
+                <Blk key={s} a={alongA ? q.a + s * (q.ha + 0.16) : q.a + (q.a < 0 ? 0.12 : -0.12)} b={alongA ? q.b + (q.b < 10 ? 0.12 : -0.12) : q.b + s * (q.hb + 0.16)} ha={alongA ? 0.12 : 0.07} hb={alongA ? 0.07 : 0.12} h={LOUNGE_H - 0.1} y={Y} mat={mats.drape} />
               ))}
             </group>
           )
         })}
         <group ref={tall}>
-          {[
-            [sky.a0, sky.b0, sky.a1, sky.b0],
-            [sky.a0, sky.b1, sky.a1, sky.b1],
-            [sky.a0, sky.b0, sky.a0, sky.b1],
-            [sky.a1, sky.b0, sky.a1, sky.b1],
-          ].map(([a0, b0, a1, b1], i) => (
-            <Wall key={i} a0={a0} b0={b0} a1={a1} b1={b1} h={TALL - LOUNGE_H} y={Y + LOUNGE_H} glass />
-          ))}
+          <Glass sky={sky} y={Y + LOUNGE_H} h={TALL - LOUNGE_H} mat={mats.glass} frame={mats.darkWood} />
           {pil.map((q, i) => (
             <Blk key={i} a={q.a} b={q.b} ha={q.ha} hb={q.hb} h={TALL - LOUNGE_H} y={Y + LOUNGE_H} mat={mats.wood} cast={false} />
+          ))}
+          {/* Glass lanterns hanging high over the tables. */}
+          {plan.groups.map((g) => (
+            <group key={g.key} position={[g.a, Y + 4.4, g.b]}>
+              <mesh position={[0, 0.9, 0]} material={mats.steel}>
+                <cylinderGeometry args={[0.008, 0.008, 1.8, 4]} />
+              </mesh>
+              <mesh geometry={lantern} material={mats.lantern} rotation-x={Math.PI} scale={0.9} />
+            </group>
           ))}
           {/* The ceiling: a cream coffer with a warm cove round it. */}
           <mesh rotation-x={Math.PI / 2} position={[mid.a, Y + TALL, mid.b]} material={mats.ceiling}>
@@ -718,8 +725,6 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
                       <cylinderGeometry args={[s.ha, s.ha, 0.04, 22]} />
                     </mesh>
                     {s.kind === 'teatable' && <TeaStand a={s.a} b={s.b} y={y + s.h} mats={mats} />}
-                    {/* A glass lantern overhead. */}
-                    <mesh position={[s.a, y + 3.05, s.b]} scale={0.6} geometry={lantern} material={mats.lantern} rotation-x={Math.PI} />
                   </group>
                 )
               case 'armchair':
@@ -753,7 +758,10 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
                 return null
             }
           })}
-        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RITZ.signs} h={2.6} colors={['#26221e', '#f3ead8', GOLD]} />
+        {/* The plaques face the camera above; hidden from eye level. */}
+        <group ref={plaques}>
+          <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RITZ.signs} h={2.6} colors={['#26221e', '#f3ead8', GOLD]} />
+        </group>
         {/* Warm light from the coves and lanterns; brighter at night. */}
         {[
           [-9, 5],
@@ -761,12 +769,42 @@ export function RitzRoom({ it, focus, night = false, now }: { it: Interior; focu
           [-9, 19],
           [9, 16],
         ].map(([a, b], i) => (
-          <pointLight key={i} position={[a, Y + 2.8, b]} intensity={night ? 10 : 3} distance={16} decay={1.1} color="#ffd9a0" />
+          <pointLight key={i} position={[a, Y + 2.8, b]} intensity={night ? 6 : 2} distance={16} decay={1.1} color="#ffd9a0" />
         ))}
         {pianoOn(when) && <pointLight position={[piano.a, Y + 2.6, piano.b]} intensity={night ? 6 : 2} distance={6} decay={1.2} color="#fff0d0" />}
-        <pointLight position={[bar.a, Y + 2.4, (bar.b0 + bar.b1) / 2]} intensity={night ? 6 : 2} distance={9} decay={1.2} color="#ffbf70" />
+        <pointLight position={[bar.a - 1, Y + 3.2, (bar.b0 + bar.b1) / 2]} intensity={night ? 3 : 1} distance={9} decay={1.2} color="#ffbf70" />
+        <ambientLight intensity={night ? 0.18 : 0.15} color="#ffe9cc" />
         <Skyline it={it} night={night} />
       </group>
+    </group>
+  )
+}
+
+/** The lounge's windows: four sheets of nearly clear glass with a thin
+ *  frame at the top and bottom. */
+function Glass({ sky, y, h, mat, frame }: { sky: { a0: number; a1: number; b0: number; b1: number }; y: number; h: number; mat: THREE.Material; frame: THREE.Material }) {
+  const sides: [number, number, number, number][] = [
+    [sky.a0, sky.b0, sky.a1, sky.b0],
+    [sky.a0, sky.b1, sky.a1, sky.b1],
+    [sky.a0, sky.b0, sky.a0, sky.b1],
+    [sky.a1, sky.b0, sky.a1, sky.b1],
+  ]
+  return (
+    <group>
+      {sides.map(([a0, b0, a1, b1], i) => {
+        const len = Math.hypot(a1 - a0, b1 - b0)
+        const rot = -Math.atan2(b1 - b0, a1 - a0)
+        return (
+          <group key={i} position={[(a0 + a1) / 2, y, (b0 + b1) / 2]} rotation-y={rot}>
+            <mesh position={[0, h / 2, 0]} material={mat} renderOrder={2}>
+              <planeGeometry args={[len, h]} />
+            </mesh>
+            <mesh position={[0, 0.06, 0]} material={frame}>
+              <boxGeometry args={[len, 0.12, 0.08]} />
+            </mesh>
+          </group>
+        )
+      })}
     </group>
   )
 }
