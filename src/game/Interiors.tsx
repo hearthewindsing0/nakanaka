@@ -37,6 +37,7 @@ import { r2Dj, r2Time } from './interiors/r2'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
+import { takoPerson } from './story/people'
 import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
@@ -349,7 +350,7 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
     const figures = who.map((w) => {
       const [x, y] = toMap(it.place, w.at[0], w.at[1])
       let person: LifePerson | null = null
-      return { id: w.id, x, y, z: it.z, walking: false, group: w.group, person: () => (person ??= barPerson(w.id, hashId(w.id), w.look, w.staff, w.female)) }
+      return { id: w.id, x, y, z: it.z, walking: false, group: w.group, person: () => (person ??= w.staff ? takoPerson(w.look) : barPerson(w.id, hashId(w.id), w.look, w.staff, w.female)) }
     })
     streetLive.set(key, () => figures)
     return () => {

@@ -1,6 +1,7 @@
 import type { Look } from '../character'
 import type { LifePerson } from '../life'
-import { hashId, roomPerson } from '../passersby'
+import { barPerson, hashId, roomPerson } from '../passersby'
+import { TAKO_ID } from './takosan'
 import { LINH_ID } from './linh'
 
 // The people the stories are about: written by hand, not from the life
@@ -34,6 +35,29 @@ export function linhPerson(): LifePerson {
 
 /** How someone looks for a beat: at work or not. */
 export const storyLook = (id: string, atWork: boolean): Look => (id === LINH_ID ? (atWork ? LINH_WORK : LINH_LOOK) : LINH_LOOK)
+
+let tako: LifePerson | null = null
+
+/** Tako-san, behind the bar at Ant 'n Bee, in the bar's own look. */
+export function takoPerson(look: Look): LifePerson {
+  if (tako) return tako
+  const p = barPerson(TAKO_ID, hashId(TAKO_ID), look, true, true)
+  tako = {
+    ...p,
+    name: 'たこさん',
+    family: '',
+    nameEn: 'Tako-san',
+    age: 38,
+    gender: 'female',
+    occupation: "manager and main bartender of Ant 'n Bee, a basement craft beer bar in Roppongi",
+    personality: 'super warm and friendly, quick to laugh, knows every beer on the tap list, never makes anyone feel bad for not understanding',
+    mood: 'cheerful and busy',
+    speech: 'Friendly polite Japanese with customers, casual with regulars; only a few words of English, big gestures, slow simple Japanese with lots of encouragement',
+    style: { ...p.style!, register: 'polite', dialect: 'standard', slang: 1 },
+    approach: { ...p.approach!, openness: 'chatty', register: 'polite', english: 'little', foreigners: 'welcoming', topics: ['Japanese craft beer', 'the new keg', 'where you’re from'], knows: ['every beer on the tap list', 'breweries all over Japan', 'the regulars'] },
+  }
+  return tako
+}
 
 export function storyPerson(id: string): LifePerson | null {
   return id === LINH_ID ? linhPerson() : null

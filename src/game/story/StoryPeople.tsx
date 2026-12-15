@@ -87,6 +87,8 @@ export function StoryPeople({ map, interiors, focus }: { map: GameMap; interiors
       checkMissed()
       const out: Here[] = []
       for (const arc of ARCS) {
+        // Someone drawn elsewhere (Tako-san behind her bar) isn't placed here.
+        if (!storyPerson(arc.person)) continue
         const b = liveBeat(arc)
         // Someone you're talking to (or just were) stays put even if their
         // beat just ended.
