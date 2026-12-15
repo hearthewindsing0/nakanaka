@@ -339,10 +339,15 @@ export function huh(muted = false) {
   if (!c || c.thinking || c.partial) return
   const n = huhCount(c)
   if (n >= 2) return
+  // Slow mode on: they already speak slowly, so the button asks for the
+  // English straight away.
+  const slowMode = usePrefs.getState().slow
+  // Both modes on: nothing left to ask for (the ? key lands here too).
+  if (usePrefs.getState().english && (n === 1 || slowMode)) return
   // Each "Huh?" also offers to keep that help on: slow mode after the
   // first, English mode after the second (once a chat, unless it's on).
   const offer = (mode: 'slow' | 'english') => (offerMode(mode) && !c.offered?.includes(mode) ? { offer: { mode, of: c.line.ja }, offered: [...(c.offered ?? []), mode] } : { offer: undefined })
-  if (n === 1) {
+  if (n === 1 || slowMode) {
     setChat({ ...c, huh: { of: c.line.ja, n: 2 }, ...offer('english') })
     return
   }
@@ -449,6 +454,7 @@ export function Approach({
 }) {
   const [more, setMore] = useState(false)
   const romajiOn = usePrefs((s) => s.reading === 'romaji')
+  const slowMode = usePrefs((s) => s.slow)
   const chat = useChat((s) => s.chat)
   const canSwap = useBag((s) => !!s.items.phone)
   const ai = useTalkSettings((s) => s.ownKey)
@@ -819,9 +825,13 @@ export function Approach({
   // Waiting on them: their answer, or the rest of it.
   const busy = chat.thinking || !!chat.partial
   const offer = !busy && chat.offer?.of === chat.line.ja ? chat.offer.mode : null
-  const huhButton = !busy && (asked < (english ? 1 : 2) || offer) && (
+  // Slow mode on: no "Huh?" (they already speak slowly), just "English?".
+  // English mode on: no "English?" (it's already showing).
+  const askSlow = !slowMode && asked === 0
+  const askEnglish = !english && asked < 2 && (asked === 1 || slowMode)
+  const huhButton = !busy && (askSlow || askEnglish || offer) && (
     <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
-      {asked < (english ? 1 : 2) && <HuhButton asked={asked} compact={compact} onClick={() => huh(muted)} />}
+      {(askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
