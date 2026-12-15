@@ -1,0 +1,71 @@
+{
+  "id": "yebisu",
+  "name": "YEBISU BREWERY TOKYO",
+  "nameEn": "YEBISU BREWERY TOKYO",
+  "kind": "ブルワリー・ビール博物館",
+  "kindEn": "brewery, taproom and beer museum",
+  "floor": "地下1階",
+  "floorEn": "basement 1",
+  "chip": "B1F",
+  "address": "東京都渋谷区恵比寿4-20-1 恵比寿ガーデンプレイス内 サッポロビール本社 B1",
+  "hours": "平日 12:00〜20:00／土日祝 11:00〜19:00（火曜定休）",
+  "hoursEn": "Weekdays noon to 8 pm, weekends and holidays 11 to 7; closed Tuesdays",
+  "door": {
+    "t": "YEBISU BREWERY TOKYO",
+    "en": "Yebisu beer brewery",
+    "n": "Yebisu beer was first brewed right here in 1890, and the station and the whole neighborhood (恵比寿) are named after the beer. The old Museum of Yebisu Beer reopened in 2024 as a working brewery with a taproom. Free to walk in; the guided tour is ¥1,800, in Japanese, booked ahead (予約制, よやくせい)."
+  },
+  "enter": "Go down the stairs past the Ebisu mosaic.",
+  "menu": [
+    ["YEBISU ∞（インフィニティ）", "Yebisu Infinity, brewed here", 1000],
+    ["ヱビスビール", "Classic Yebisu", 800],
+    ["ヱビス プレミアムブラック", "Yebisu Premium Black", 800],
+    ["飲み比べセット", "Tasting flight", 1500],
+    ["ビールのおつまみ", "Beer snacks", 500],
+    ["ツアー「YEBISU the JOURNEY」", "Guided tour (Japanese)", 1800]
+  ],
+  "phrases": [
+    { "ja": "飲み比べセットをください。", "en": "A tasting flight, please." },
+    { "ja": "ここで造ったビールはどれですか？", "en": "Which beers were brewed here?" },
+    { "ja": "ツアーは英語でもありますか？", "en": "Is the tour also in English?" },
+    { "ja": "乾杯！", "en": "Cheers!" }
+  ],
+  "signs": {
+    "kettle": {
+      "t": "仕込釜",
+      "en": "Brew kettle",
+      "n": "仕込釜 (しこみがま) is the copper kettle where malt and hops are boiled into wort. 麦芽 (ばくが) is malt, ホップ is hops, 醸造 (じょうぞう) is brewing."
+    },
+    "brewery": {
+      "t": "醸造所",
+      "en": "The brewery",
+      "n": "Behind the glass, Yebisu is brewed here again, the first time since the brewery moved out of Ebisu in 1988. 造りたて (つくりたて) means freshly made."
+    },
+    "taproom": {
+      "t": "タップルーム",
+      "en": "Taproom",
+      "n": "Order at the bar and pay as you go. When it's busy you get a numbered ticket (整理券, せいりけん) with a time to come back."
+    },
+    "history": {
+      "t": "ヱビスの歴史",
+      "en": "Yebisu's history",
+      "n": "ヱビス is written with the old kana ヱ (we), read えびす. The beer is named after Ebisu, the god of fishermen and good fortune, one of the Seven Lucky Gods (七福神, しちふくじん); he holds a fishing rod and a sea bream (鯛, たい)."
+    },
+    "shop": {
+      "t": "ショップ",
+      "en": "Gift shop",
+      "n": "おみやげ is a souvenir to bring back for friends and coworkers, a must in Japan. Here: beer glasses, Yebisu sweets and limited-edition cans."
+    },
+    "ebisu": {
+      "t": "恵比寿さま",
+      "en": "Ebisu",
+      "n": "The tile picture of Ebisu with his sea bream greets you at the top of the stairs. さま is an extra-polite さん, used for gods and customers (お客さま)."
+    }
+  },
+  "sources": [
+    "https://japan-guide.com/blog/raina/240510.html",
+    "https://www.timeout.com/tokyo/museums/yebisu-beer-museum",
+    "https://sapporobeer.jp/english/brewery/y_museum",
+    "https://www.gotokyo.org/en/new-and-now/new-and-trending/240325/topics.html"
+  ]
+}

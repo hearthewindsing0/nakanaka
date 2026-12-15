@@ -1,0 +1,66 @@
+# One-off: new walk-in places screenshots (pr-shots/shoot.mjs), committed
+# to this branch. Removed before review.
+name: PR shots
+
+on:
+  push:
+    branches: [claude/project-thread-tgwfox]
+    paths: [pr-shots/shoot.mjs, pr-shots/places.json, .github/workflows/pr-shots.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [desktop, phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium
+          cp $GITHUB_WORKSPACE/pr-shots/shoot.mjs $GITHUB_WORKSPACE/pr-shots/places.json /tmp/pw/
+      - name: Dev server
+        run: |
+          nohup bun run dev --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 2; done
+          curl -sf http://localhost:5173/tiles/roppongi/manifest.json | head -c 200
+      - name: Shoot
+        run: rm -rf pr-shots/out && node /tmp/pw/shoot.mjs ${{ matrix.set }}
+        env:
+          ONLY: grub,unit,yebisu,asakura,onibus
+      - run: tail -50 /tmp/vite.log
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.set }}
+          path: pr-shots/out/${{ matrix.set }}
+
+  commit:
+    needs: shoot
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: pr-shots/new
+          pattern: shots-*
+      - name: Commit shots
+        run: |
+          for d in pr-shots/new/shots-*; do s=${d##*/shots-}; mkdir -p pr-shots/out/$s; for f in "$d"/*; do cp "$f" "pr-shots/out/$s/run-${f##*/}"; done; done; rm -rf pr-shots/new
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add pr-shots/out
+          git commit -m "PR screenshots (run ${{ github.run_id }})" || exit 0
+          git push origin HEAD:${{ github.ref_name }}

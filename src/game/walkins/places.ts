@@ -9,6 +9,11 @@ import { KONBINI, konbiniCast, konbiniDoor, konbiniLayout, konbiniTime } from '.
 import { ROASTERY, roasteryCast, roasteryDoor, roasteryLayout, roasteryTime } from './roastery'
 import { YOKOCHO, yokochoCast, yokochoDoor, yokochoLayout, yokochoTime } from './yokocho'
 import { ICHIRAN, ichiranCast, ichiranDoor, ichiranLayout, ichiranTime } from './ichiran'
+import { GRUB, grubCast, grubDoor, grubLayout, grubTime } from './grub'
+import { UNIT, unitCast, unitDoor, unitLayout, unitTime } from './unit'
+import { YEBISU, yebisuCast, yebisuDoor, yebisuLayout, yebisuTime } from './yebisu'
+import { ASAKURA, asakuraCast, asakuraDoor, asakuraLayout, asakuraTime } from './asakura'
+import { ONIBUS, onibusCast, onibusDoor, onibusLayout, onibusTime } from './onibus'
 
 export interface WalkIn {
   id: string
@@ -38,6 +43,11 @@ export const WALKINS: WalkIn[] = [
   { id: 'konbini', info: info(KONBINI), layout: konbiniLayout, door: konbiniDoor, cast: konbiniCast, bucket: konbiniTime },
   { id: 'roastery', info: info(ROASTERY), layout: roasteryLayout, door: roasteryDoor, cast: roasteryCast, bucket: roasteryTime },
   { id: 'yokocho', info: info(YOKOCHO), layout: yokochoLayout, door: yokochoDoor, cast: yokochoCast, bucket: yokochoTime },
+  { id: 'grub', info: info(GRUB), layout: grubLayout, door: grubDoor, cast: grubCast, bucket: grubTime },
+  { id: 'unit', info: info(UNIT), layout: unitLayout, door: unitDoor, cast: unitCast, bucket: unitTime },
+  { id: 'yebisu', info: info(YEBISU), layout: yebisuLayout, door: yebisuDoor, cast: yebisuCast, bucket: yebisuTime },
+  { id: 'asakura', info: info(ASAKURA), layout: asakuraLayout, door: asakuraDoor, cast: asakuraCast, bucket: asakuraTime },
+  { id: 'onibus', info: info(ONIBUS), layout: onibusLayout, door: onibusDoor, cast: onibusCast, bucket: onibusTime },
 ]
 
 export const walkIn = (id: string) => WALKINS.find((w) => w.id === id)
