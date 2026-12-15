@@ -787,8 +787,9 @@ if (existsSync(placesFile)) {
       skipped.push(`${pl.en} (outside the map)`)
       continue
     }
-    // The OSM entry for the same place, if any, gives way to this one.
-    const names = [pl.ja, pl.en, pl.sign].map(norm).filter(Boolean)
+    // The OSM entry for the same place, if any, gives way to this one
+    // (also under a `find` name, for OSM spellings like "Fray's").
+    const names = [pl.ja, pl.en, pl.sign, ...[pl.find ?? []].flat()].map(norm).filter(Boolean)
     for (let i = pois.length - 1; i >= 0; i--) {
       const p = pois[i]
       if (Math.hypot(p.x - x, p.y - y) > 30) continue

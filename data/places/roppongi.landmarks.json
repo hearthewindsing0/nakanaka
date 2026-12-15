@@ -158,6 +158,22 @@
       ]
     },
     {
+      "id": "freys",
+      "ja": "フレイズ フェイマス ピッツェリア",
+      "en": "Frey's Famous Pizzeria",
+      "life": "restaurant",
+      "lat": 35.665159,
+      "lon": 139.732602,
+      "model": "src/game/landmarks/Freys.tsx",
+      "interior": "src/game/interiors/freys.ts",
+      "note": "Small Neapolitan pizzeria (since April 2011, Michelin Bib Gourmand) at 4-5-15 Roppongi, on the backstreet near Tokyo Midtown: off-white tiles, a red door, a red and white striped awning and Frey's in red neon. Inside, a high counter with ten stools down the right side, facing the brick wood-fired oven in the back right corner, and tables down the left wall. Lunch sets with salad and espresso; Brooklyn Lager on draft. You can walk in.",
+      "sources": [
+        "https://openkyoto.com/tokyo-roppongi-pizza-freys-famous-pizzeria/",
+        "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13124749/",
+        "https://timeout.com/tokyo/restaurants/freys-famous-pizzeria"
+      ]
+    },
+    {
       "id": "feria",
       "ja": "フェリア",
       "en": "Feria Tokyo",
