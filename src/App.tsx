@@ -82,7 +82,7 @@ import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, nextReading, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSlow, nextReading, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { Prologue } from './onboarding/prologue/Prologue'
@@ -229,6 +229,7 @@ export default function App() {
   // The people of the area going about their day.
   const life = useQuery(lifeQuery(AREA_ID)).data ?? null
   const english = usePrefs((s) => s.english)
+  const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
   const soundCredits = useSoundCredits()
@@ -332,6 +333,7 @@ export default function App() {
       if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
+      if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
       // (C swaps shoulders while talking: see input.ts.)
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
@@ -1161,6 +1163,7 @@ export default function App() {
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
                 { id: 'english', icon: 'EN', label: 'English', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
+                { id: 'slow', icon: '🐢', label: 'Slow', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
                 { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },

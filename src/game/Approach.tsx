@@ -4,7 +4,8 @@ import { Button, ChoiceList, DialogueBox, Subtitle, Furigana, Kbd, cn } from '..
 import { npcReplyMutation, type Turn } from './ai'
 import { useTalkSettings } from '../state/talk'
 import { setChat, useChat } from '../state/chat'
-import { talkHintSeen } from '../state/prefs'
+import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
+import { toast } from '../ui/components/Toast'
 import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
 import type { AiAllowance } from './free-ai'
 import { yen } from './shop'
@@ -168,6 +169,11 @@ export interface Chat {
   /** The player has said "Huh?" in this chat: from then on they keep it
    *  simple, say everything slowly, and the replies show romaji and English. */
   slow?: boolean
+  /** After a "Huh?", the offer to keep that help on everywhere: slow mode
+   *  after the first, English mode after the second. Shown while their
+   *  line (`of`) is; asked at most once each chat. */
+  offer?: { mode: 'slow' | 'english'; of: string }
+  offered?: ('slow' | 'english')[]
   /** Things the player could say next, from the latest live reply. */
   replies?: { ja: string; en: string; romaji?: string }[]
   /** A story beat being played (story/engine.ts): which, and where in its
@@ -219,7 +225,7 @@ export function startChat(near: Approachable | null) {
     return
   }
   const line = againLine(near.person, turn) ?? lineFor(near.person, 'greet', turn)
-  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...(near.person.approach?.slow ? { slow: true } : {}) })
+  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...(near.person.approach?.slow || usePrefs.getState().slow ? { slow: true } : {}) })
 }
 
 /** The reply choices in a story beat, right now. */
@@ -333,8 +339,11 @@ export function huh(muted = false) {
   if (!c || c.thinking || c.partial) return
   const n = huhCount(c)
   if (n >= 2) return
+  // Each "Huh?" also offers to keep that help on: slow mode after the
+  // first, English mode after the second (once a chat, unless it's on).
+  const offer = (mode: 'slow' | 'english') => (offerMode(mode) && !c.offered?.includes(mode) ? { offer: { mode, of: c.line.ja }, offered: [...(c.offered ?? []), mode] } : { offer: undefined })
   if (n === 1) {
-    setChat({ ...c, huh: { of: c.line.ja, n: 2 } })
+    setChat({ ...c, huh: { of: c.line.ja, n: 2 }, ...offer('english') })
     return
   }
   // Said "I'll say it slowly" once already (or always slow, like a
@@ -346,6 +355,7 @@ export function huh(muted = false) {
     ...c,
     slow: true,
     huh: { of: c.line.ja, n: 1, pre: !!pre },
+    ...offer('slow'),
     log: [...c.log, { who: 'player', ja: HUH_ASK.ja }, { who: 'npc', ja: `${pre?.ja ?? ''}${again}` }],
     heard: { ja: HUH_ASK.ja, en: HUH_ASK.en },
     error: null,
@@ -361,6 +371,23 @@ export function huh(muted = false) {
   const slowly = () => still() && void speak(again, p, undefined, { huh: true, slow: true, sig: easy?.sig })
   if (pre) void speak(pre.ja, p, slowly, { huh: true })
   else slowly()
+}
+
+/** Yes or not now to the offer after a "Huh?". Yes turns the mode on for
+ *  every chat from now on (the menu turns it off again). */
+export function answerOffer(yes: boolean) {
+  const c = useChat.getState().chat
+  if (!c?.offer) return
+  const { mode } = c.offer
+  setChat({ ...c, offer: undefined })
+  if (!yes) return declineMode(mode)
+  if (mode === 'slow') {
+    setSlow(true)
+    toast({ title: 'ゆっくりモード · Slow mode on', body: 'Everyone will speak slowly and simply, with romaji and English on your replies. Turn it off in the menu.', duration: 6000 })
+  } else {
+    setEnglish(true)
+    toast({ title: '英語モード · English mode on', body: 'English shows under everything people say. Turn it off in the menu.', duration: 6000 })
+  }
 }
 
 /** The player's line being said, so their answer waits for it. */
@@ -791,8 +818,12 @@ export function Approach({
   const tryRomaji = chat.suggest ? chat.suggestHelp?.romaji || toRomaji(chat.suggest, dict) : null
   // Waiting on them: their answer, or the rest of it.
   const busy = chat.thinking || !!chat.partial
-  const huhButton = !busy && asked < (english ? 1 : 2) && (
-    <HuhButton asked={asked} compact={compact} onClick={() => huh(muted)} />
+  const offer = !busy && chat.offer?.of === chat.line.ja ? chat.offer.mode : null
+  const huhButton = !busy && (asked < (english ? 1 : 2) || offer) && (
+    <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
+      {asked < (english ? 1 : 2) && <HuhButton asked={asked} compact={compact} onClick={() => huh(muted)} />}
+      {offer && <ModeOffer mode={offer} compact={compact} />}
+    </div>
   )
   return (
     <div ref={box} className="pointer-events-auto flex w-full flex-col gap-2">
@@ -1043,6 +1074,41 @@ function HuhButton({ asked, compact, onClick }: { asked: number; compact: boolea
         </>
       )}
     </button>
+  )
+}
+
+const OFFERS = {
+  slow: { ja: 'ゆっくりモードにする？', en: 'Turn on slow mode?', why: 'Everyone speaks slowly and simply, in every chat.' },
+  english: { ja: '英語モードにする？', en: 'Turn on English mode?', why: 'English under everything people say.' },
+}
+
+/** "Keep this on?" after a "Huh?": slow mode, then English mode. */
+function ModeOffer({ mode, compact }: { mode: 'slow' | 'english'; compact: boolean }) {
+  const o = OFFERS[mode]
+  return (
+    <div
+      role="group"
+      aria-label={o.en}
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-[0.85em]',
+        compact ? 'rounded-2xl bg-black/45 text-white/90 backdrop-blur-sm' : 'corner-sm bg-ink/90 text-paper drop-hard-sm',
+      )}
+    >
+      <span className="flex flex-col leading-tight">
+        <span>
+          <span lang="ja">{o.ja}</span> <span className="opacity-80">{o.en}</span>
+        </span>
+        <span className="text-[0.85em] opacity-60">{o.why}</span>
+      </span>
+      <span className="flex gap-1.5">
+        <button type="button" onClick={() => answerOffer(true)} className="rounded-full bg-kin px-3 py-0.5 text-sumi hover:brightness-110">
+          うん · Yes
+        </button>
+        <button type="button" onClick={() => answerOffer(false)} className={cn('rounded-full px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
+          Not now
+        </button>
+      </span>
+    </div>
   )
 }
 
