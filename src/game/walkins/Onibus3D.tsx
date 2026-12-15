@@ -170,7 +170,6 @@ export function OnibusRoom({ it }: { it: Interior }) {
       leaf: new THREE.MeshLambertMaterial({ color: '#5b8a3c' }),
       lamp: new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false }),
       sky: new THREE.MeshBasicMaterial({ color: '#cfe0e3' }),
-      trainBody: new THREE.MeshLambertMaterial({ color: '#d7dbe0' }),
     }),
     [tex],
   )
@@ -206,8 +205,6 @@ export function OnibusRoom({ it }: { it: Interior }) {
       ))}
       <Wall a0={wallO} b0={0} a1={wallO} b1={D} h={1.6} y={UP} color="#f4f1ea" />
       <Wall a0={wallS} b0={0} a1={wallS} b1={D} h={1.6} y={UP} color="#f4f1ea" />
-      {/* A Toyoko Line train passing on the viaduct behind. */}
-      <Blk a={mid} b={D + 2.8} ha={W / 2 + 6} hb={1.4} h={2.4} y={UP + 0.4} mat={mats.trainBody} cast={false} />
       {/* The stairs: steep wooden steps along the strip. */}
       {Array.from({ length: 12 }, (_, k) => {
         const run = stairs1 - 1.2

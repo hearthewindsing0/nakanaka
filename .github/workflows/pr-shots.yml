@@ -35,7 +35,7 @@ jobs:
       - name: Shoot
         run: rm -rf pr-shots/out && node /tmp/pw/shoot.mjs ${{ matrix.set }}
         env:
-          ONLY: grub,unit,yebisu,asakura,onibus
+          ONLY: grub,unit,onibus
       - run: tail -50 /tmp/vite.log
         if: always()
       - uses: actions/upload-artifact@v4

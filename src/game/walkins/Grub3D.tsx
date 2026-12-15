@@ -118,15 +118,15 @@ function drawFront(f: Front, k: FrontKit) {
   const deckT = k.bin.add(paint(128, 128, (c) => planks(c, 128, 128, [150, 108, 70], 8), true))
   deckT.repeat.set(2, 1)
   const deck = k.bin.add(new THREE.MeshLambertMaterial({ map: deckT }))
-  k.put(new THREE.BoxGeometry(Math.min(W, 6), 0.18, 2.2), deck, 0, -1.15, 0.09)
+  k.put(new THREE.BoxGeometry(Math.min(W, 6), 0.18, 1.2), deck, 0, -0.6, 0.09)
   const black = k.bin.add(new THREE.MeshLambertMaterial({ color: '#232323' }))
   const red = k.bin.add(new THREE.MeshLambertMaterial({ color: RED }))
   for (const a of [-1.8, 1.8]) {
-    k.put(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 16), black, a, -1.2, 0.92)
-    k.put(new THREE.CylinderGeometry(0.03, 0.03, 0.74, 6), black, a, -1.2, 0.55)
+    k.put(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 16), black, a, -0.62, 0.92)
+    k.put(new THREE.CylinderGeometry(0.03, 0.03, 0.74, 6), black, a, -0.62, 0.55)
     for (const d of [-0.5, 0.5]) {
-      k.put(new THREE.BoxGeometry(0.38, 0.05, 0.38), red, a + d, -1.2, 0.62)
-      k.put(new THREE.BoxGeometry(0.38, 0.4, 0.04), red, a + d * 1.4, -1.2, 0.82, Math.PI / 2)
+      k.put(new THREE.BoxGeometry(0.38, 0.05, 0.38), red, a + d, -0.62, 0.62)
+      k.put(new THREE.BoxGeometry(0.38, 0.4, 0.04), red, a + d * 1.4, -0.62, 0.82, Math.PI / 2)
     }
   }
   // Pots of plants along the deck's edge.
@@ -135,8 +135,8 @@ function drawFront(f: Front, k: FrontKit) {
   for (let i = 0; i < 6; i++) {
     const a = -2.7 + i * 1.08
     if (Math.abs(a) < 0.9) continue
-    k.put(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), pot, a, -2.15, 0.35)
-    k.put(new THREE.SphereGeometry(0.32 + noise(i) * 0.15, 10, 8), leaf, a, -2.15, 0.8)
+    k.put(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), pot, a, -1.08, 0.35)
+    k.put(new THREE.SphereGeometry(0.32 + noise(i) * 0.15, 10, 8), leaf, a, -1.08, 0.8)
   }
   // The chalkboard sign by the steps.
   const bt = k.bin.add(boardTex())

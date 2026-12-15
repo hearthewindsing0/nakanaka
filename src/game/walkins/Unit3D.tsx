@@ -250,8 +250,8 @@ export function UnitRoom({ it, now }: { it: Interior; now: Date }) {
             return null
         }
       })}
-      {/* Lighting trusses over the stage and the floor. */}
-      {[stage.b0 + 0.6, stage.b0 - 4.5].map((b) => (
+      {/* Lighting truss over the stage (the one over the floor hid the crowd). */}
+      {[stage.b0 + 0.6].map((b) => (
         <group key={b}>
           <Blk a={sm} b={b} ha={(stage.a1 - stage.a0) / 2} hb={0.15} h={0.25} y={UNIT_H - 0.05} mat={mats.truss} cast={false} />
         </group>
