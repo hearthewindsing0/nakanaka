@@ -71,7 +71,7 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
         </div>
       )}
       {mic.error && <p className="text-[0.8em] text-[#ffb3a3]">{mic.error}</p>}
-      <div className="mt-1 flex flex-wrap justify-center gap-2">
+      <div className="mt-1 flex flex-wrap justify-center gap-2 max-sm:self-start">
         {done ? (
           <button type="button" autoFocus onClick={() => onDone(heard.grade !== 'off')} className="corner-sm bg-paper px-3 py-1 text-[0.9em] text-ink hover:bg-white">
             Go on ▸
@@ -90,7 +90,7 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
             onContextMenu={(e) => e.preventDefault()}
             className={cn('corner-sm px-3 py-1 text-[0.9em]', mic.listening ? 'bg-[#d0563f] text-white' : 'bg-paper text-ink hover:bg-white')}
           >
-            🎤 {heard ? 'Try again' : 'Hold to speak'} <span className="text-ink/60">(hold Space)</span>
+            🎤 {heard ? 'Try again' : 'Hold to speak'} <span className="hidden text-ink/60 sm:inline">(hold Space)</span>
           </button>
         ) : (
           <button type="button" autoFocus onClick={() => onDone(true)} className="corner-sm bg-paper px-3 py-1 text-[0.9em] text-ink hover:bg-white">
