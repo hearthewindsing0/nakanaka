@@ -8,6 +8,7 @@ import { IchiranFront, IchiranRoom } from './Ichiran3D'
 import { KonbiniFront, KonbiniRoom } from './Konbini3D'
 import { RoasteryFront, RoasteryRoom } from './Roastery3D'
 import { YokochoFront, YokochoRoom } from './Yokocho3D'
+import { ResidiaFront, ResidiaRoom } from './Residia3D'
 import { GrubFront, GrubRoom } from './Grub3D'
 import { UnitFront, UnitRoom } from './Unit3D'
 import { YebisuFront, YebisuRoom } from './Yebisu3D'
@@ -35,9 +36,10 @@ const ROOMS: Record<string, (p: RoomProps) => React.JSX.Element> = {
   ritz: RitzRoom,
   agave: AgaveRoom,
   latino: LatinoRoom,
+  residia: ResidiaRoom,
 }
 
-const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront, AgaveFront, LatinoFront]
+const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront, AgaveFront, LatinoFront, ResidiaFront]
 
 export const hasRoom = (id: string) => id in ROOMS
 

@@ -1,0 +1,130 @@
+{
+  "id": "residia",
+  "name": "レジディア六本木檜町公園",
+  "nameEn": "Residia Roppongi Hinokichokoen",
+  "kind": "マンション",
+  "kindEn": "apartment building",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区赤坂6-19-50",
+  "hours": "内見 10:00〜19:00（水曜定休）",
+  "hoursEn": "Viewings 10:00–19:00 (closed Wednesdays)",
+  "door": {
+    "t": "レジディア六本木檜町公園",
+    "en": "Residia Roppongi Hinokichokoen",
+    "n": "マンション (mansion) in Japan means an apartment building of concrete, not a big house. This one has 8 floors and about 90 flats, from 30 m² studios to 4-bedroom family flats. Unit 212 is empty: a letting agent shows people round from 10 to 7, except Wednesdays, when most estate agents (不動産屋, ふどうさんや) close."
+  },
+  "enter": "Walk in down the pillared entrance. The autolock doors need a resident's key, or the agent to let you in.",
+  "unit": {
+    "no": "212",
+    "layout": "1LDK",
+    "size": "31.15㎡",
+    "facing": "北東",
+    "rent": 174000,
+    "fee": 20000
+  },
+  "costs": [
+    ["敷金", "しききん", "Deposit (1 month)", 174000, "Held against damage and unpaid rent; most comes back when you move out, minus cleaning (クリーニング代)."],
+    ["礼金", "れいきん", "Key money (none)", 0, "A thank-you gift to the landlord, often one month and never returned. This flat has none (礼金なし)."],
+    ["仲介手数料", "ちゅうかいてすうりょう", "Agent's fee (1 month + tax)", 191400, "The agency's fee for finding and contracting the flat: by law at most one month's rent plus consumption tax."],
+    ["前家賃", "まえやちん", "Next month's rent + fee", 194000, "Rent is paid a month ahead, so you pay next month's rent and management fee (管理費) now."],
+    ["保証会社", "ほしょうがいしゃ", "Guarantor company (50%)", 97000, "Instead of a Japanese relative as guarantor (保証人), a company guarantees your rent. The first year costs half a month's total rent; then about ¥10,000 a year."],
+    ["火災保険", "かさいほけん", "Fire insurance (2 years)", 20000, "Tenant's insurance against fire and water damage, required by the contract."],
+    ["鍵交換費用", "かぎこうかんひよう", "Lock change", 22000, "The cylinder is changed for every new tenant, so no old keys open your door."]
+  ],
+  "phrases": [
+    { "ja": "内見をお願いします。", "en": "I’d like a viewing, please." },
+    { "ja": "家賃はいくらですか？", "en": "How much is the rent?" },
+    { "ja": "駅まで歩いて何分ですか？", "en": "How many minutes’ walk is it to the station?" },
+    { "ja": "ペットは大丈夫ですか？", "en": "Are pets OK?" },
+    { "ja": "ここに決めます。", "en": "I’ll take this one." },
+    { "ja": "初期費用はいくらですか？", "en": "How much are the move-in costs?" },
+    { "ja": "はんこを持っていないんですが…", "en": "I don’t have a personal seal…" },
+    { "ja": "ゴミの日はいつですか？", "en": "Which days are rubbish days?" }
+  ],
+  "signs": {
+    "entrance": {
+      "t": "エントランス",
+      "en": "Entrance",
+      "n": "The way in: a corridor of granite pillars on terracotta tiles. Japanese apartment buildings have one shared entrance, and past the glass door, the autolock (オートロック)."
+    },
+    "autolock": {
+      "t": "オートロック",
+      "en": "Autolock panel",
+      "n": "Visitors key in a flat number (部屋番号) and press 呼出 (よびだし, call); the resident sees them on a video screen and opens the door. Residents hold their key to the reader. Without one, you wait here."
+    },
+    "mailboxes": {
+      "t": "集合ポスト",
+      "en": "Mailboxes",
+      "n": "集合ポスト (しゅうごうポスト): everyone's mailbox in one wall, each with a dial lock. Most people put only their family name on it, or nothing. Flyers (チラシ) go in the bin beside it."
+    },
+    "manager": {
+      "t": "管理人室",
+      "en": "Manager's office",
+      "n": "管理人 (かんりにん): the building's caretaker. 日勤 (にっきん) means a day shift: here weekdays 9 to 5, Saturday mornings. Ask them about rubbish rules, parcels, or anything broken."
+    },
+    "lockers": {
+      "t": "宅配ボックス",
+      "en": "Delivery lockers",
+      "n": "宅配ボックス (たくはいボックス): when you're out, the courier puts your parcel in a locker and leaves a slip in your mailbox with the code. 不在票 (ふざいひょう) is the 'sorry we missed you' slip."
+    },
+    "board": {
+      "t": "掲示板",
+      "en": "Notice board",
+      "n": "掲示板 (けいじばん): the building's notices. The big one is ゴミの出し方, how to put out rubbish: 燃えるゴミ (burnable), 資源ゴミ (recycling: cans, bottles, plastic bottles), 不燃ゴミ (non-burnable). This building takes rubbish 24 hours a day (24時間ゴミ出し可), which is a luxury."
+    },
+    "elevator": {
+      "t": "エレベーター",
+      "en": "Elevator",
+      "n": "Step in and it goes to the other floor. 上 (うえ) is up, 下 (した) down; 開 (ひらく) holds the doors open and 閉 (しまる) closes them."
+    },
+    "unit": {
+      "t": "212号室",
+      "en": "Unit 212",
+      "n": "号室 (ごうしつ) is a flat number: 2 is the floor, 12 the door. A flat without a nameplate (表札, ひょうさつ) is usually empty, or someone who'd rather not say."
+    },
+    "genkan": {
+      "t": "玄関",
+      "en": "Entrance (genkan)",
+      "n": "玄関 (げんかん): where you take your shoes off, a step down from the floor. Shoes face the door, and go in the shoe cupboard (下駄箱, げたばこ). Never walk in in shoes."
+    },
+    "bedroom": {
+      "t": "洋室 約3.5畳",
+      "en": "Bedroom, about 3.5 mats",
+      "n": "洋室 (ようしつ) is a Western-style room with a wooden floor; 和室 has tatami. Sizes are in 畳 (じょう), tatami mats of about 1.62 m²: 3.5 mats is about 5.7 m², small for a bed and much else. Behind the sliding door (引き戸, ひきど)."
+    },
+    "bath": {
+      "t": "浴室",
+      "en": "Bathroom",
+      "n": "浴室 (よくしつ): wash in the shower area first, then soak in the clean tub. 追い焚き (おいだき) reheats the bath water; 浴室乾燥 (よくしつかんそう) dries laundry in here on rainy days."
+    },
+    "toilet": {
+      "t": "洗面所・トイレ",
+      "en": "Washroom and toilet",
+      "n": "洗面所 (せんめんじょ): the washbasin and the space for the washing machine (洗濯機置き場). バス・トイレ別 (separate bath and toilet) is what renters look for in a listing."
+    },
+    "kitchen": {
+      "t": "キッチン",
+      "en": "Kitchen",
+      "n": "A corridor kitchen with two gas burners (2口コンロ, にくちコンロ) and a dishwasher (食洗機, しょくせんき). Fridges, washing machines and even lights usually don't come with a Japanese flat."
+    },
+    "ldk": {
+      "t": "LDK 約9畳",
+      "en": "Living room, about 9 mats",
+      "n": "1LDK: one bedroom plus a Living, Dining and Kitchen room. 9 畳 is about 14.6 m². The air conditioner (エアコン) comes with the flat, which isn't always so."
+    },
+    "balcony": {
+      "t": "バルコニー",
+      "en": "Balcony",
+      "n": "Almost every Japanese flat has one, for hanging out washing and futons to air. This one faces north-east (北東向き, ほくとうむき): morning sun, cooler in summer."
+    }
+  },
+  "sources": [
+    "https://e-housing.jp/ja/rent/tokyo/minato/residia-roppongi-hinokicho-park/113",
+    "https://www.houserep-tokyo.com/bldg/92",
+    "https://mansion-market.com/mansions/detail/1145",
+    "https://www.nomu.com/mansion/library/id/P0021755/",
+    "https://www.realestate-tokyo.com/rent/B0002136/residia-roppongi-hinokicho-koen"
+  ]
+}

@@ -443,6 +443,64 @@ export const RITZ_BAR: Bank = {
   ],
 }
 
+/** The letting agent at Residia (森さん, ひのき不動産): showing the empty flat. */
+export const AGENT_STAFF: Bank = {
+  greet: [
+    L('こんにちは。ひのき不動産の森です。内見のご予約の方ですか？', 'Hello. I’m Mori from Hinoki Real Estate. Are you here for a viewing?'),
+    L('いらっしゃいませ。お部屋をお探しですか？', 'Hello. Are you looking for a place?'),
+    L('こんにちは！今日はいいお天気ですね。お部屋、ご覧になりますか？', 'Hello! Lovely day, isn’t it. Would you like to see the flat?'),
+  ],
+  recommend: [
+    L('212号室は、バス・トイレ別で、お一人暮らしにぴったりですよ。', 'Unit 212 has a separate bath and toilet, perfect for living alone.'),
+    L('礼金なしなので、初期費用が少し抑えられます。', 'There’s no key money, so the move-in costs are a bit lower.'),
+    L('檜町公園もミッドタウンも、歩いてすぐですよ。', 'Hinokicho Park and Midtown are just a short walk away.'),
+  ],
+  directions: [
+    L('赤坂駅まで歩いて6分、六本木駅まで7分です。', 'It’s a 6-minute walk to Akasaka Station, and 7 to Roppongi.'),
+    L('お部屋は2階です。エレベーターでどうぞ。', 'The flat is on the second floor. Please take the elevator.'),
+    L('ゴミ置き場は建物の裏です。24時間出せますよ。', 'The rubbish area is behind the building. You can put it out any time.'),
+  ],
+  topic: [
+    L('日本でお部屋を借りるのは、初めてですか？', 'Is this your first time renting a place in Japan?'),
+    L('保証人がいなくても、保証会社を使えば大丈夫ですよ。', 'Even without a guarantor, it’s fine if you use a guarantor company.'),
+    L('このあたりは静かで、住みやすいんです。', 'This area is quiet and easy to live in.'),
+  ],
+  bye: [
+    L('ありがとうございました。またいつでもご連絡ください。', 'Thank you very much. Please get in touch any time.'),
+    L('お気をつけてお帰りください。', 'Have a safe trip home.'),
+    L('ご検討、よろしくお願いいたします。', 'I hope you’ll consider it.'),
+  ],
+}
+
+/** The day-shift manager at Residia (山田さん): polite, a bit old-school. */
+export const MANAGER_STAFF: Bank = {
+  greet: [
+    L('こんにちは。何かご用ですか？', 'Hello. Can I help you?'),
+    L('おはようございます。いい天気ですね。', 'Good morning. Nice weather, isn’t it.'),
+    L('お帰りなさい。', 'Welcome home.'),
+  ],
+  recommend: [
+    L('ゴミは分別して、決まった場所に出してくださいね。', 'Please sort your rubbish and put it in the right place.'),
+    L('宅配便が届いてますよ。ボックスを見てください。', 'A parcel came for you. Check the lockers.'),
+    L('自転車は、駐輪場のシールを貼ってから置いてください。', 'Put a bike-park sticker on your bike before you leave it.'),
+  ],
+  directions: [
+    L('エレベーターは奥です。', 'The elevator is at the back.'),
+    L('ゴミ置き場は裏口から出て、すぐ右です。', 'The rubbish area is out the back door, right away on the right.'),
+    L('管理人は平日の9時から5時までおります。', 'The manager is here weekdays from 9 to 5.'),
+  ],
+  topic: [
+    L('この建物も、もう二十年以上になりますよ。', 'This building is over twenty years old now.'),
+    L('春は檜町公園の桜がきれいですよ。', 'In spring the cherry blossoms in Hinokicho Park are lovely.'),
+    L('夜は静かにお願いしますね。壁がそんなに厚くないので。', 'Please keep it quiet at night. The walls aren’t that thick.'),
+  ],
+  bye: [
+    L('はい、お気をつけて。', 'Right, take care.'),
+    L('いってらっしゃい。', 'Have a good day.'),
+    L('何かあったら、いつでも言ってください。', 'If anything comes up, just let me know.'),
+  ],
+}
+
 /** Customers' tips about the place they're in, by place. */
 export const WALKIN_RECOMMEND = {
   tequila: {
@@ -511,6 +569,18 @@ export const WALKIN_RECOMMEND = {
       L('並ぶけど、来る価値あるよね。', 'There’s a line, but it’s worth it.'),
       L('ここのグッズ、ここでしか買えないんだって。', 'They say the merch here is only sold here.'),
       L('上の階のほうが空いてるかもよ。', 'It might be less crowded upstairs.'),
+    ],
+  },
+  residia: {
+    polite: [
+      L('ここ、管理人さんがいるので安心なんですよ。', 'There’s a manager here, so it feels safe.'),
+      L('ゴミが24時間出せるのが、本当に便利なんです。', 'Being able to put rubbish out any time is really handy.'),
+      L('檜町公園が近いので、朝よく散歩します。', 'Hinokicho Park is close, so I often take a morning walk.'),
+    ],
+    casual: [
+      L('ミッドタウンまで歩いて五分だよ。便利でしょ。', 'It’s five minutes’ walk to Midtown. Handy, right?'),
+      L('宅配ボックス、すぐいっぱいになるんだよね。', 'The delivery lockers fill up fast.'),
+      L('六本木なのに、この辺は静かなんだよ。', 'It’s Roppongi, but it’s quiet round here.'),
     ],
   },
   yokocho: {
@@ -601,7 +671,7 @@ export const WALKIN_RECOMMEND = {
 
 export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 
-export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest'
+export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest' | 'estateAgent' | 'buildingManager' | 'resident'
 
 /** Staff: their job, stock lines, what they talk about and know. */
 export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean }>> = {
@@ -676,6 +746,32 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
       'prices: drip coffee from about ¥700, lattes ¥800 to ¥1,000, cocktails ¥1,500 to ¥2,000',
       'hours: 7:00 to 23:00',
       'the way to Naka-Meguro Station (about 10 minutes along the river)',
+    ],
+  },
+  estateAgent: {
+    job: 'a letting agent at ひのき不動産 (Hinoki Real Estate, a small agency in Akasaka), showing the vacant unit 212 at Residia Roppongi Hinokichokoen (レジディア六本木檜町公園, 6-19-50 Akasaka)',
+    bank: AGENT_STAFF,
+    chatty: true,
+    topics: ['renting in Japan', 'the flat', 'the neighborhood'],
+    knows: [
+      'the building: Residia Roppongi Hinokichokoen, 8 floors and a basement, reinforced concrete, built 1999, about 90 flats from 30 m² studios to 4LDK; autolock, video intercom, delivery lockers, trunk rooms, security cameras, an elevator, a day-shift manager (weekdays 9–5, Saturday mornings), rubbish out any time; some flats allow a small pet (ask); no parking for this flat; bike parking with a sticker',
+      'unit 212: 1LDK, 31.15 m², 2F, facing north-east; living-dining-kitchen about 9 mats with the balcony, bedroom about 3.5 mats with a sliding door, a closet and a little counter; corridor kitchen with two gas burners and a dishwasher; separate bath (reheating, bathroom dryer) and toilet; washbasin and washer space; air conditioner included; no furniture, no fridge, no washing machine',
+      'money: rent ¥174,000 plus management fee ¥20,000 a month; deposit (敷金) one month ¥174,000; key money (礼金) none; agent’s fee one month plus tax ¥191,400; next month’s rent and fee in advance ¥194,000; guarantor company 50% of the monthly total ¥97,000 (then about ¥10,000 a year); fire insurance 2 years ¥20,000; lock change ¥22,000; total ¥698,400',
+      'the contract: 2 years (普通借家), renewal fee (更新料) one month, give one month’s notice to leave, cleaning fee taken from the deposit; you need ID (passport and residence card 在留カード), proof of income or a job offer, an emergency contact; a guarantor company instead of a Japanese guarantor; screening (審査) usually takes 2–3 days but can be quick; a signature is fine instead of a personal seal (はんこ)',
+      'getting there: Akasaka Station (Chiyoda Line) 6 minutes, Roppongi (Hibiya and Ōedo lines) 7 minutes, Nogizaka 8 minutes; Hinokicho Park, Tokyo Midtown, supermarkets and konbini nearby',
+      'viewings 10:00–19:00, the agency is closed on Wednesdays',
+    ],
+  },
+  buildingManager: {
+    job: 'the day-shift building manager (日勤管理人) at Residia Roppongi Hinokichokoen, an apartment building at 6-19-50 Akasaka',
+    bank: MANAGER_STAFF,
+    topics: ['the building', 'the rubbish rules', 'the neighborhood in the old days'],
+    knows: [
+      'the rubbish: burnable (燃えるゴミ), recycling (cans, glass bottles, plastic bottles, paper) and non-burnable, sorted into the right bins in the rubbish room behind the building, any time of day; big items (粗大ゴミ) need a Minato City sticker booked in advance',
+      'parcels go in the delivery lockers with a slip in your mailbox; the mailboxes have dial locks',
+      'the manager is in weekdays 9:00–17:00 and Saturdays to 12:00; out of hours call the management company’s 24-hour number on the notice board',
+      'quiet after 10 pm, no smoking on balconies, bikes need a parking sticker',
+      'the vacant flat (212) is shown by an agent from ひのき不動産, not by you',
     ],
   },
   yokochoMaster: {
@@ -800,6 +896,7 @@ export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: Wa
   ichiranGuest: { where: 'eating alone at Ichiran Roppongi in a solo ramen booth, not keen on long chats while the noodles go soft', about: 'tonkotsu' },
   konbiniShopper: { where: 'picking something up at the 7-Eleven at Roppongi Crossing', about: 'konbini' },
   roasteryGuest: { where: 'visiting the Starbucks Reserve Roastery Tokyo in Naka-Meguro', about: 'roastery' },
+  resident: { where: 'living at Residia Roppongi Hinokichokoen, an apartment building in Akasaka near Hinokicho Park', about: 'residia' },
   yokochoGuest: { where: 'drinking at a crowded counter in Ebisu Yokocho, a couple of drinks in and in a sociable mood', about: 'yokocho' },
   grubGuest: { where: 'having breakfast or brunch at Good Honest Grub, the Canadian place in an old house between Ebisu and Shibuya', about: 'grub' },
   unitGuest: { where: 'at a show at UNIT in Daikanyama, standing on the floor waiting for the band, a drink ticket in hand', about: 'livehouse' },
@@ -826,4 +923,6 @@ export const WALKIN_BANKS: { bank: Bank; older: boolean }[] = [
   { bank: LATINO_STAFF, older: false },
   { bank: RITZ_STAFF, older: false },
   { bank: RITZ_BAR, older: false },
+  { bank: AGENT_STAFF, older: false },
+  { bank: MANAGER_STAFF, older: true },
 ]
