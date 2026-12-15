@@ -27,6 +27,8 @@ export interface Figure {
   who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean }
   /** Sitting down (on a chair at their desk). */
   sit?: boolean
+  /** How much higher the seat is than a chair's (a high stool), in m. */
+  lift?: number
   /** Dressed for work, over the look's own clothes (a club's hostesses). */
   dress?: Partial<Avatar>
   /** Dressed up for a night's work: lipstick, heels, jewelry. */

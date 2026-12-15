@@ -1,0 +1,87 @@
+{
+  "id": "freys",
+  "name": "フレイズ フェイマス ピッツェリア",
+  "nameEn": "Frey's Famous Pizzeria",
+  "kind": "ピッツェリア",
+  "kindEn": "pizzeria",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木4-5-15 シティ六本木第一ビル 1F",
+  "hours": "11:30〜14:30・17:30〜22:00（月曜定休）",
+  "hoursEn": "11:30 to 2:30 pm and 5:30 to 10 pm, closed Mondays",
+  "years": "2011年4月〜",
+  "yearsEn": "Since April 2011",
+  "door": {
+    "t": "フレイズ フェイマス ピッツェリア",
+    "en": "Frey's Famous Pizzeria",
+    "n": "A tiny Neapolitan pizzeria on the lane behind Gaien-Higashi-dori, open since April 2011 and in the Michelin Bib Gourmand list. Its idea is pizza from Naples by way of New York. ピッツェリア is a pizzeria and ピザ is pizza. Japanese writes foreign names in katakana: フレイズ (fureizu) is Frey's."
+  },
+  "enter": "Walk in through the red door under the striped awning.",
+  "menuNote": "From the window lettering and the hand-written menus in 2015 photos (OpenKyoto) and 2016 reviews. The weekday lunch had about four pizzas, each with a green salad and an espresso; the Sunny Side Up was ¥1,300. Other prices are left out where no source gave them.",
+  "pizzas": [
+    { "ja": "マルゲリータ", "en": "Margherita", "what": "Tomato, mozzarella, basil, olive oil", "whatJa": "トマト、モッツァレラ、バジル" },
+    { "ja": "マリナーラ", "en": "Marinara", "what": "Tomato, garlic, oregano (no cheese)", "whatJa": "トマト、ニンニク、オレガノ（チーズなし）" },
+    { "ja": "サニーサイドアップ", "en": "Sunny Side Up", "what": "Egg, garlic, oregano, pecorino, mozzarella, cherry tomatoes, basil", "whatJa": "タマゴ、ニンニク、オレガノ、ペコリーノ、モッツァレラ、トマト、バジル", "yen": 1300, "note": "lunch set with salad and espresso, 2015" },
+    { "ja": "ビアンカ", "en": "Bianca", "what": "White pizza: no tomato; add spicy salami or mushrooms", "whatJa": "トマトなしの白いピザ。サラミやキノコを追加できます" },
+    { "ja": "ブロッコリー", "en": "Broccoli", "what": "On the window lettering", "whatJa": "窓に書いてあるメニュー" }
+  ],
+  "sides": [
+    { "ja": "フレンチフライ", "en": "French fries" },
+    { "ja": "グリーンサラダ", "en": "Green salad" },
+    { "ja": "エスプレッソ", "en": "Espresso" },
+    { "ja": "ブルックリンラガー", "en": "Brooklyn Lager (draft)" },
+    { "ja": "グラスワイン", "en": "Wine by the glass" }
+  ],
+  "signs": {
+    "menu": {
+      "t": "メニュー",
+      "en": "Menu",
+      "n": "Hand-written in red and blue marker, in English with small katakana over each word: マルゲリータ, マリナーラ, ビアンカ, サニーサイドアップ. To order: マルゲリータをひとつください (one Margherita, please). Lunch comes as a セット (set) with サラダ and エスプレッソ."
+    },
+    "order": {
+      "t": "ご注文はカウンターで",
+      "en": "Order at the counter",
+      "n": "ご注文 (ごちゅうもん) is an order. Everyone eating in orders a pizza and a drink each (おひとり様1ピザ1ドリンク). Cash only, as in the mid-2010s: カードは使えますか？ asks if they take cards."
+    },
+    "oven": {
+      "t": "薪窯",
+      "en": "Wood-fired oven",
+      "n": "薪窯 (まきがま) is a wood-fired oven: 薪 (まき) is firewood and 窯 (かま) a kiln or oven. This one is a brick dome in the back corner, with the firewood stacked underneath. 焼き上がり (やきあがり) is when something comes out done: a Neapolitan pizza takes about 90 seconds."
+    },
+    "beer": {
+      "t": "ブルックリンラガー",
+      "en": "Brooklyn Lager on tap",
+      "n": "Beer from the Brooklyn Brewery in New York, to go with the New York idea. 生 (なま) on a menu means draft: 生ビール. 一杯 (いっぱい) is one glass: ビールを一杯ください."
+    },
+    "takeout": {
+      "t": "テイクアウト",
+      "en": "Pizza to go",
+      "n": "テイクアウト (or 持ち帰り, もちかえり) is take-away. 持ち帰りでお願いします asks for it to go. Here it comes in a hand-decorated box (箱, はこ)."
+    },
+    "seats": {
+      "t": "テーブル席",
+      "en": "Tables",
+      "n": "テーブル席 (せき) are tables and カウンター席 are counter seats. There are ten at the counter and two tables for four. 何名様ですか？ (なんめいさま) is how many of you are there; answer ひとりです or ふたりです."
+    },
+    "smoking": {
+      "t": "全席禁煙",
+      "en": "No smoking",
+      "n": "全席 (ぜんせき) is every seat and 禁煙 (きんえん) is no smoking."
+    },
+    "exit": {
+      "t": "出口",
+      "en": "Exit",
+      "n": "出口 (でぐち) is the way out. On your way out, ごちそうさまでした thanks them for the meal."
+    }
+  },
+  "sources": [
+    "https://openkyoto.com/tokyo-roppongi-pizza-freys-famous-pizzeria/",
+    "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13124749/",
+    "https://timeout.com/tokyo/restaurants/freys-famous-pizzeria",
+    "https://tokyocheapo.com/restaurant/freys-famous-pizzeria",
+    "https://jun9874.livedoor.blog/archives/2517236.html",
+    "https://jun9874.livedoor.blog/archives/2518180.html",
+    "https://spinach.guide/venues/frey-s-famous-pizzeria-74348/"
+  ]
+}

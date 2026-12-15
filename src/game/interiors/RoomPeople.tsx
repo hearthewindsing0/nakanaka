@@ -64,7 +64,7 @@ export function RoomPeople({ src, figures, focus, show }: { src: string; figures
       // Dancers bob on the beat (128 bpm) and sway, each a little off.
       const groove = f.dance && !talking
       const ph = i * 1.7
-      g.position.y = f.z + (groove ? Math.abs(Math.sin(t * Math.PI * 2.13 + ph * 0.3)) * 0.07 : 0)
+      g.position.y = f.z + (f.lift ?? 0) + (groove ? Math.abs(Math.sin(t * Math.PI * 2.13 + ph * 0.3)) * 0.07 : 0)
       const want = (talking ? yaw(p.x - f.x, p.y - f.y) : yaw(f.fx, f.fy)) + (groove ? Math.sin(t * 1.1 + ph) * 0.35 : 0)
       const d = want - g.rotation.y
       g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * 0.08
@@ -73,7 +73,7 @@ export function RoomPeople({ src, figures, focus, show }: { src: string; figures
   return (
     <>
       {figures.map((f, i) => (
-        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} dress={f.dress} glam={f.glam} flirt={f.flirt} dance={moves[i]} look={f.look} position={[f.x, f.z, f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
+        <Person key={f.key} id={`${src}:${f.key}`} female={f.female} sit={f.sit} dress={f.dress} glam={f.glam} flirt={f.flirt} dance={moves[i]} look={f.look} position={[f.x, f.z + (f.lift ?? 0), f.y]} face={yaw(f.fx, f.fy)} refCb={(g) => void (refs.current[i] = g)} />
       ))}
     </>
   )

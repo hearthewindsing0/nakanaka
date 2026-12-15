@@ -788,6 +788,38 @@ export const BREWDOG_STAFF: Bank = {
   ],
 }
 
+/** The staff at Frey's Famous Pizzeria: the pizzaiolo at the oven and
+ *  whoever is on the counter, relaxed and friendly with the people sitting
+ *  right in front of them. */
+export const FREYS_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ！カウンターへどうぞ。', 'Welcome! Have a seat at the counter.'),
+    L('いらっしゃいませ。何名様ですか？', 'Welcome. How many of you are there?'),
+    L('こんにちは！ランチ、まだやってますよ。', 'Hello! We’re still doing lunch.'),
+  ],
+  recommend: [
+    L('初めてなら、マルゲリータがおすすめです。うちの基本なので。', 'If it’s your first time, I’d go for the Margherita. It’s our basic.'),
+    L('サニーサイドアップもどうですか？卵がのってて、人気なんです。', 'How about the Sunny Side Up? It’s got an egg on it, and it’s popular.'),
+    L('ランチはサラダとエスプレッソが付いてます。', 'Lunch comes with a salad and an espresso.'),
+    L('ビールはブルックリンラガーの生がありますよ。ピザに合います。', 'We’ve got Brooklyn Lager on draft. It goes well with pizza.'),
+  ],
+  directions: [
+    L('お手洗いは奥の左です。', 'The restroom is at the back on the left.'),
+    L('六本木駅なら、この坂を下りて大通りを右です。5分くらいですね。', 'For Roppongi Station, go down this slope and right on the main road. About five minutes.'),
+    L('ミッドタウンは、そこの階段を上がってすぐですよ。', 'Midtown’s just up those steps.'),
+  ],
+  topic: [
+    L('この窯、薪で焼いてるんです。90秒くらいで焼けますよ。', 'This oven burns wood. It bakes a pizza in about ninety seconds.'),
+    L('生地は毎朝ここで仕込んでます。', 'We make the dough here every morning.'),
+    L('ナポリのピザを、ニューヨーク経由で、っていうイメージなんです。', 'The idea is Naples pizza, by way of New York.'),
+  ],
+  bye: [
+    L('ありがとうございました！またどうぞ。', 'Thank you! Come again.'),
+    L('ありがとうございます。お気をつけて。', 'Thank you. Take care.'),
+    L('ありがとうございました！また食べに来てくださいね。', 'Thank you! Come and eat with us again.'),
+  ],
+}
+
 /** The staff at Pet Super WAN Roppongi: warm, a bit gushy about the
  *  animals (この子 for each one), keen to let you hold one. */
 export const PET_STAFF: Bank = {
@@ -934,7 +966,7 @@ export const HOSTESS: Bank = {
 }
 
 /** Customers keep their own manner, but talk about the place they're in. */
-const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | WalkinTopic | 'feria' | 'shamrock' | 'supper' | 'rock' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
+const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books' | 'anjin' | 'museum' | 'train' | 'club' | 'clubnight' | 'lounge' | 'ramen' | 'pizza' | WalkinTopic | 'feria' | 'shamrock' | 'supper' | 'rock' | 'burrito', { polite: ApproachLine[]; casual: ApproachLine[] }> = {
   burrito: {
     polite: [
       L('私はいつもチキンのブリトーボウルなんです。', 'I always get the chicken burrito bowl.'),
@@ -1061,6 +1093,18 @@ const GUEST_RECOMMEND: Record<'bar' | 'pub' | 'pets' | 'cafe' | 'shop' | 'books'
       L('ハーフで何種類か飲み比べるのが一番だよ。', 'Best thing is to try a few as halves.'),
       L('ココア・サイコ、10%だから気をつけてね。', 'Careful with Cocoa Psycho, it’s 10%.'),
       L('奥のネオンの前の席、けっこう落ち着くよ。', 'The seats by the neon at the back are pretty chill.'),
+    ],
+  },
+  pizza: {
+    polite: [
+      L('ここのマルゲリータ、本当においしいですよ。', 'The Margherita here is really good.'),
+      L('ランチのサニーサイドアップ、卵がとろっとしてて好きなんです。', 'I love the lunch Sunny Side Up, the egg is all runny.'),
+      L('カウンターだと、窯で焼くところが見られるんですよ。', 'From the counter you can watch them bake in the oven.'),
+    ],
+    casual: [
+      L('ここ、ミッドタウンで働いてる人に人気なんだよ。', 'This place is popular with people who work at Midtown.'),
+      L('マリナーラも食べてみて。チーズなしなのにうまいよ。', 'Try the Marinara too. No cheese, but it’s great.'),
+      L('ピザ一枚とドリンク一杯、頼まなきゃいけないんだよね。', 'You have to order a pizza and a drink each.'),
     ],
   },
   cafe: {
@@ -1263,7 +1307,7 @@ export const KIND_TOPICS: Record<CrowdKind, Partial<Record<DayPart, Topics>>> = 
 }
 
 /** Who someone in a place is: their job there, or what they're there for. */
-export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | WalkinRole | 'feriaStaff' | 'feriaGuest' | 'shamrockStaff' | 'shamrockGuest' | 'r2Staff' | 'r2Guest' | 'rockStaff' | 'rockShop' | 'rockGuest' | 'diner'
+export type Role = 'bartender' | 'pubStaff' | 'barista' | 'clerk' | 'museumStaff' | 'guard' | 'stationStaff' | 'teacher' | 'schoolStaff' | 'burritoStaff' | 'barGuest' | 'pubGuest' | 'cafeGuest' | 'shopper' | 'visitor' | 'rider' | 'student' | 'clubStaff' | 'hostess' | 'clubGuest' | 'colorStaff' | 'bouncer' | 'dj' | 'clubber' | 'loungeGuest' | 'passenger' | 'bookseller' | 'reader' | 'anjinStaff' | 'anjinGuest' | 'ramenStaff' | 'ramenGuest' | 'petStaff' | 'petGuest' | 'pizzaiolo' | 'pizzaStaff' | 'pizzaGuest' | WalkinRole | 'feriaStaff' | 'feriaGuest' | 'shamrockStaff' | 'shamrockGuest' | 'r2Staff' | 'r2Guest' | 'rockStaff' | 'rockShop' | 'rockGuest' | 'diner'
 
 const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; knows: string[] }>> = {
   clubStaff: {
@@ -1290,6 +1334,30 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
       'hours: weekdays 17:00 to midnight, weekends from 15:00',
       'the restroom (at the back)',
       'the way to Roppongi Station (about 3 minutes’ walk to exit 3, by the crossing)',
+    ],
+  },
+  pizzaiolo: {
+    job: 'pizzaiolo at Frey’s Famous Pizzeria (フレイズ フェイマス ピッツェリア), a small Neapolitan pizzeria opened in April 2011 on the ground floor at 4-5-15 Roppongi, on a backstreet near Tokyo Midtown; you trained in Neapolitan pizza and you bake at the brick wood-fired oven in the back corner behind the counter, chatting to the people sitting there as you work. It is the mid-2010s',
+    bank: FREYS_STAFF,
+    topics: ['pizza', 'the wood-fired oven', 'Naples'],
+    knows: [
+      'the pizzas: Margherita, Marinara (no cheese), Bianca (white, add spicy salami or mushrooms), Sunny Side Up (egg, garlic, oregano, pecorino, mozzarella, cherry tomatoes, basil), broccoli; the idea is Naples by way of New York',
+      'lunch (weekdays): about four pizzas, each with a green salad and an espresso, the Sunny Side Up set ¥1,300; each guest orders one pizza and one drink',
+      'drinks: Brooklyn Lager on draft, wine, espresso from the lever machine; fries on the side; pizza to go in a hand-decorated box',
+      'hours: 11:30–14:30 and 17:30–22:00, closed Mondays; cash only; 18 seats (ten at the counter, two tables for four)',
+      'the oven burns wood and bakes a pizza in about 90 seconds; the dough is made here every morning',
+      'the restroom (at the back), the steps up to the main road and Tokyo Midtown, the way down to Roppongi Station (about 5 minutes)',
+    ],
+  },
+  pizzaStaff: {
+    job: 'staff on the counter at Frey’s Famous Pizzeria, a small Neapolitan pizzeria near Tokyo Midtown in Roppongi (mid-2010s): taking orders, pulling Brooklyn Lager and making espresso, ringing up (cash only)',
+    bank: FREYS_STAFF,
+    topics: ['the menu', 'Roppongi lunch spots'],
+    knows: [
+      'the pizzas (Margherita, Marinara, Bianca with salami or mushrooms, Sunny Side Up), lunch sets with salad and espresso (Sunny Side Up ¥1,300), one pizza and one drink each',
+      'Brooklyn Lager on draft, wine, espresso, fries, pizza to go',
+      'hours: 11:30–14:30 and 17:30–22:00, closed Mondays; cash only',
+      'the restroom (at the back), the way to Roppongi Station and Tokyo Midtown',
     ],
   },
   petStaff: {
@@ -1474,6 +1542,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
 const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_RECOMMEND }>> = {
   barGuest: { where: "a regular at Ant 'n Bee", about: 'bar' },
   pubGuest: { where: 'having a craft beer at BrewDog Roppongi', about: 'pub' },
+  pizzaGuest: { where: 'eating pizza at Frey’s Famous Pizzeria, a little Neapolitan place near Tokyo Midtown', about: 'pizza' },
   petGuest: { where: 'looking at the puppies and kittens at Pet Super WAN, the pet shop on the way to Midtown', about: 'pets' },
   cafeGuest: { where: 'having coffee at the Starbucks in Midtown', about: 'cafe' },
   shopper: { where: 'shopping at Don Quijote', about: 'shop' },
@@ -1517,7 +1586,7 @@ export function roomPerson(id: string, seed: number, look: Look, role: Role, fem
       style: { ...p.style!, register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo' },
       approach: {
         ...a,
-        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
+        openness: role === 'teacher' || role === 'pubStaff' || role === 'petStaff' || role === 'shamrockStaff' || role === 'rockStaff' || role === 'pizzaiolo' || role === 'hostess' || role === 'clubStaff' || role === 'dj' || WALKIN_STAFF[role as WalkinRole]?.chatty ? 'chatty' : 'polite-brief',
         register: role === 'teacher' ? 'polite' : role === 'hostess' || role === 'dj' ? 'casual' : 'keigo',
         ...(role === 'teacher' || role === 'hostess' || role === 'rockStaff' ? { english: 'conversational' as const, foreigners: 'welcoming' as const } : {}),
         topics: staff.topics,
@@ -1572,6 +1641,7 @@ export const BANKS: { bank: Bank; voices: (v: Voice, name: string) => boolean }[
   { bank: ELDER, voices: (v) => !!v.female && !!v.older },
   { bank: BAR_STAFF, voices: (v) => !v.older },
   { bank: BREWDOG_STAFF, voices: (v) => !v.older },
+  { bank: FREYS_STAFF, voices: (v) => !v.older },
   { bank: PET_STAFF, voices: (v) => !v.older },
   { bank: BARISTA, voices: (v) => !v.older },
   { bank: CLERK, voices: () => true },
