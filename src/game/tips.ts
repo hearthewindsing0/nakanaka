@@ -17,7 +17,7 @@ import type { GameMap } from './map'
 import { PHONE_SHOP } from './phone-shop-names'
 
 /** What the player might be after. */
-export type Need = 'phone' | 'learn' | 'friends' | 'drinks' | 'hungry' | 'lunch' | 'ramen' | 'coffee' | 'konbini' | 'shopping' | 'dancing' | 'view' | 'pets' | 'sights' | 'help'
+export type Need = 'phone' | 'learn' | 'friends' | 'drinks' | 'hungry' | 'lunch' | 'ramen' | 'coffee' | 'konbini' | 'shopping' | 'dancing' | 'view' | 'pets' | 'sights' | 'help' | 'home'
 
 export interface PlaceTip {
   id: string
@@ -363,6 +363,23 @@ export const TIPS: PlaceTip[] = [
       casual: L('困ったら交差点の交番行けば大丈夫だよ。', 'If you’re stuck, just go to the police box on the crossing.'),
     },
   },
+  {
+    id: 'residia',
+    area: 'roppongi',
+    ja: 'レジディア六本木檜町公園',
+    say: 'レジディア',
+    en: 'Residia Roppongi Hinokichokoen (apartment for rent)',
+    needs: ['home'],
+    pitch: 'an apartment building by Hinokicho Park, north-east past Midtown, with a vacant flat; the agent from Hinoki Real Estate shows it most days (not Wednesdays)',
+    open: ['10:00-19:00'],
+    shut: [2],
+    door: 'residia',
+    at: [1436.9, 550.5],
+    line: {
+      polite: L('部屋を探しているなら、檜町公園のそばのレジディアに空き部屋がありますよ。', 'If you’re looking for a place, there’s a vacant flat at the Residia by Hinokicho Park.'),
+      casual: L('部屋探してるなら、檜町公園の近くのレジディア、空いてるらしいよ。', 'If you’re looking for a place, the Residia near Hinokicho Park has a flat free, apparently.'),
+    },
+  },
   // ---- Ebisu, Daikanyama, Naka-Meguro ----
   {
     id: 'yokocho',
@@ -620,6 +637,7 @@ const NEEDS: [Need, RegExp][] = [
   ['pets', /犬|いぬ|子犬|こいぬ|猫|ねこ|ペット|dog|puppy|pet/i],
   ['view', /景色|けしき|夜景|やけい|眺め|ながめ|view/i],
   ['sights', /見どころ|みどころ|観光|かんこう|美術館|びじゅつかん|sightseeing|museum/i],
+  ['home', /部屋|へや|アパート|マンション|住む|すむ|住みたい|引っ越|ひっこ|apartment|flat|live/i],
   ['help', /困|こま|なくし|落とし|おとし|警察|けいさつ|交番|こうばん|lost|police/i],
 ]
 

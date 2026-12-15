@@ -56,8 +56,10 @@ import { afuriDoor } from './game/landmarks/Afuri'
 import { hardrockDoor } from './game/landmarks/HardRock'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
+import { passLock } from './state/home'
 import { BarMenu } from './game/BarMenu'
 import { ClassPanel } from './game/ClassPanel'
+import { RentPanel } from './game/walkins/RentPanel'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -493,6 +495,8 @@ export default function App() {
     // The ticket gates read the IC card (card.ts).
     if (u)
       u.onGate = (station, inward) => {
+        // Locked doors (an autolock, your flat) ask whether you have the key.
+        if (station.startsWith('residia:')) return passLock(station, inward)
         // A closed line's gates stay shut (closures.ts).
         const shut = inward ? gateClosedNote(station) : null
         if (shut) {
@@ -1004,6 +1008,9 @@ export default function App() {
             <RideHud focus={focus} moment={ride.moment} onChoose={ride.choose} dict={dict} furigana={furigana} english={english} onWord={showWord} coarse={coarse} chatting={chatting} />
             {inside?.id === 'ujs' && (seated || !chatting) && (
               <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+            )}
+            {inside?.id === 'residia' && (
+              <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
             )}
             {caption && !(barOpen && inside) && (
               <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />

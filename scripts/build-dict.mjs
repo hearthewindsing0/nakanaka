@@ -67,7 +67,7 @@ for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'col
 }
 // The walk-ins in src/game/walkins/ (Gonpachi, Ichiran, the 7-Eleven, the
 // Roastery, Ebisu Yokocho).
-for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino']) {
+for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino', 'residia']) {
   const it = JSON.parse(await readFile(`src/game/walkins/${f}.json`, 'utf8'))
   for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
   for (const p of it.phrases ?? []) add(p.ja)
@@ -75,6 +75,7 @@ for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave
   for (const [ja] of [...(it.menu ?? []), ...(it.tickets ?? []), ...(it.goods ?? []), ...(it.order ?? [])]) add(ja)
   for (const o of it.order ?? []) for (const t of o[2]) add(t)
   for (const s of it.shops ?? []) add(s.ja), add(s.food)
+  for (const c of it.costs ?? []) add(c[0])
 }
 // The language school's lessons (src/game/lessons/).
 for (const f of ['n5', 'n4', 'n3', 'n2n1']) {

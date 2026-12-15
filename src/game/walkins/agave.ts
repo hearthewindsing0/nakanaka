@@ -21,6 +21,7 @@ import type { Interior, InteriorPlace } from '../interior'
 import data from './agave.json'
 import { castFrom, findHost, frontOf, layoutOf, tokyoTime, uniform, type Box, type Plan, type Seat, type Spot } from './kit'
 import type { Figure } from '../interiors/people'
+import type { Hold } from '../people3d/hold'
 
 export const AGAVE = data
 
@@ -143,6 +144,13 @@ export function agaveTime(date: Date): AgaveTime {
   return 'evening'
 }
 
+/** What a guest has in hand: a tequila (a tall caballito, or something
+ *  older on the rocks), a cigar from the humidor, now and then a beer. */
+function agaveHold(seed: number): Hold {
+  const h = Math.abs(Math.sin(seed * 78.233 + 2.1) * 43758.5) % 1
+  return h < 0.35 ? 'cigar' : h < 0.75 ? 'shot' : h < 0.93 ? 'rocks' : 'beer'
+}
+
 /** Two bartenders behind the bar (black shirts, aprons), a quiet counter
  *  early on, the lounge filling up through the evening: couples, after
  *  work groups, the tequila nerds at the counter, a cigar or two. */
@@ -166,7 +174,7 @@ export function agaveCast(it: Interior, now: Date): Figure[] {
     .filter((s) => s.where === 'counter')
     .forEach((s, i) => {
       const h = Math.abs(Math.sin(i * 9.17 + 1.3) * 43758.5) % 1
-      if (h < share) spots.push({ key: `counter-${i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: i % 3 === 1, sit: true, lift: 0.3, group: `c${Math.floor(i / 2)}` })
+      if (h < share) spots.push({ key: `counter-${i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: i % 3 === 1, sit: true, lift: 0.3, group: `c${Math.floor(i / 2)}`, hold: agaveHold(i * 3.1 + 0.4) })
     })
   // The lounge, a table at a time.
   const tables = new Map<string, Seat[]>()
@@ -177,7 +185,7 @@ export function agaveCast(it: Interior, now: Date): Figure[] {
     const h = Math.abs(Math.sin(g * 12.9898 + 7.7) * 43758.5) % 1
     if (h > share) continue
     const n = Math.min(seats.length, 2 + Math.floor(h * 10) % 3)
-    seats.slice(0, n).forEach((s, i) => spots.push({ key: `${k}-${i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: (g + i) % 2 === 0, sit: true, group: k }))
+    seats.slice(0, n).forEach((s, i) => spots.push({ key: `${k}-${i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: (g + i) % 2 === 0, sit: true, group: k, hold: agaveHold(g * 5.3 + i * 1.7) }))
   }
   return castFrom(it, spots)
 }

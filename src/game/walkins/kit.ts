@@ -11,6 +11,7 @@ import { randomLook, type Look } from '../character'
 import type { Interior, InteriorLayout, InteriorPlace } from '../interior'
 import { tileGroundAt, type GameMap, type MapTile } from '../map'
 import { hashId, type Role } from '../passersby'
+import type { Hold } from '../people3d/hold'
 import { buildingNear, fitRoom, inside, openWalls, ringOf, segDist, findPoi, type OpenWall, type Ring } from '../landmarks/common'
 import { placeFrame, standable, type Figure } from '../interiors/people'
 
@@ -268,6 +269,8 @@ export interface Spot {
   look?: (id: string, female: boolean) => Look
   /** Dancing (a number picks the moves). */
   dance?: boolean | number
+  /** A cigar or a drink in hand. */
+  hold?: Hold
   /** A high stool: how much higher than a chair, in m. */
   lift?: number
 }
@@ -296,6 +299,7 @@ export function castFrom(it: Interior, spots: Spot[]): Figure[] {
       ...(s.sit ? { sit: true } : {}),
       ...(s.job ? { job: s.job } : {}),
       ...(s.dance ? { dance: s.dance } : {}),
+      ...(s.hold ? { hold: s.hold } : {}),
       ...(s.lift ? { lift: s.lift } : {}),
     })
   }

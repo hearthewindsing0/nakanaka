@@ -421,6 +421,7 @@ export class Underground {
       this.ramps.push(...it.ramps)
       this.cabinets.push(...it.blocks)
       this.lifts.push(...(it.lifts ?? []))
+      for (const l of it.locks ?? []) this.lanes.push({ station: l.id, x: l.x, y: l.y, ax: l.ax, ay: l.ay, w: l.w, z: l.z, paid: l.paid })
       this.vistas.push(...(it.vistas ?? []))
     }
   }
