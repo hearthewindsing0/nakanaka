@@ -1081,7 +1081,11 @@ function ViewShot() {
     [],
   )
   const you = useMemo(() => someone(91, 'woman', { hair: 'long', outfit: 'dress', top: '#1a1a24' }), [])
-  const mate = useMemo(() => someone(92, 'man', { hair: 'short', outfit: 'jacket' }), [])
+  // Use the classic mesh so the sturdy shape and separate clothes are visible from behind.
+  const mate = useMemo(() => someone(92, 'man', {
+    body: undefined, build: 'sturdy', height: 'average', armSize: 1.12,
+    hair: 'buzz', outfit: 'tee', top: '#537c87', bottom: '#30394a',
+  }), [])
   useShot(48, (cam, _t, u) => glide(cam, u, V(-0.07, 1.44, 3.14), V(0.03, 1.59, 2.41), V(0, -0.5, -40), V(0, -1.2, -40)))
   return (
     <>
@@ -1122,7 +1126,7 @@ function ViewShot() {
         <cylinderGeometry args={[0.035, 0.02, 0.08, 14]} />
       </mesh>
       <Who a={you} at={[-0.69, -0.075, -0.45]} yaw={Math.PI + 0.25} expression="happy" />
-      <Who a={mate} at={[0.31, 0.085, -0.4]} yaw={Math.PI - 0.35} expression="happy" talking />
+      <Who a={mate} at={[0.34, 0.025, -0.4]} yaw={Math.PI - 0.35} expression="happy" talking />
     </>
   )
 }
