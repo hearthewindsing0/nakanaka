@@ -4,10 +4,25 @@
 // works like the stations: flat floors, stairs from the street, and boxes
 // you can't walk through (see station.ts).
 import type { StationFloor, StationRamp, StationSign } from './station'
+import type { Lift } from './elevator'
 import { antnbeeLayout, ANTNBEE } from './interiors/antnbee'
+import { brewdogLayout, BREWDOG } from './interiors/brewdog'
+import { freysLayout, FREYS } from './interiors/freys'
 import { donkiLayout, DONKI } from './interiors/donki'
 import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
+import { ujsLayout, UJS } from './interiors/ujs'
+import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
+import { colorLayout, COLOR } from './interiors/color'
+import { feriaLayout, FERIA } from './interiors/feria'
+import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
+import { r2Layout, R2 } from './interiors/r2'
+import { tsiteLayout, TSITE } from './interiors/tsite'
+import { afuriLayout, AFURI } from './interiors/afuri'
+import { hardrockLayout, HARDROCK } from './interiors/hardrock'
+import { wanLayout, WAN } from './interiors/wan'
+import { WALKINS } from './walkins/places'
+import { frijolesLayout, FRIJOLES } from './interiors/frijoles'
 
 /** Where a place's front door is, from the map build. */
 export interface InteriorPlace {
@@ -52,6 +67,35 @@ export interface InteriorLayout {
   ramps: StationRamp[]
   blocks: InteriorBlock[]
   signs: StationSign[]
+  /** Elevators (elevator.ts). */
+  lifts?: Lift[]
+  /** Locked doors (an autolock, a flat's front door): asked as you walk
+   *  through, like a ticket gate (see station.ts lanes). */
+  locks?: InteriorLock[]
+  /** Spots by a big window (map polygon, floor height) where the camera
+   *  comes down to eye level and looks out (ox, oy: outward, map). */
+  vistas?: Vista[]
+}
+
+/** A locked door: a lane across the doorway, like a row of ticket gates.
+ *  (ax, ay) runs along the doorway; `paid` is the inside: +1 or -1 along
+ *  (-ay, ax). Its id goes to Underground.onGate as the 'station'. */
+export interface InteriorLock {
+  id: string
+  x: number
+  y: number
+  ax: number
+  ay: number
+  w: number
+  z: number
+  paid: number
+}
+
+export interface Vista {
+  p: number[]
+  z: number
+  ox: number
+  oy: number
 }
 
 /** What the HUD says about a place. */
@@ -80,9 +124,23 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
     layout: antnbeeLayout,
     info: { ...ANTNBEE, chip: 'B1', floorEn: 'basement 1', door: ANTNBEE.signs.street, enter: 'Walk down the stairs to go in.' },
   },
+  brewdog: { layout: brewdogLayout, info: BREWDOG },
+  freys: { layout: freysLayout, info: FREYS },
   donki: { layout: donkiLayout, info: DONKI },
   nact: { layout: nactLayout, info: NACT },
   starbucks: { layout: starbucksLayout, info: STARBUCKS },
+  ujs: { layout: ujsLayout, info: UJS },
+  kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
+  color: { layout: colorLayout, info: COLOR },
+  feria: { layout: feriaLayout, info: FERIA },
+  shamrock: { layout: shamrockLayout, info: SHAMROCK },
+  r2: { layout: r2Layout, info: R2 },
+  tsite: { layout: tsiteLayout, info: TSITE },
+  afuri: { layout: afuriLayout, info: AFURI },
+  hardrock: { layout: hardrockLayout, info: HARDROCK },
+  wan: { layout: wanLayout, info: WAN },
+  ...Object.fromEntries(WALKINS.map((w) => [w.id, { layout: w.layout, info: w.info }])),
+  frijoles: { layout: frijolesLayout, info: FRIJOLES },
 }
 
 export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] {

@@ -769,13 +769,27 @@ if (existsSync(placesFile)) {
       skipped.push(`${pl.en} (no location)`)
       continue
     }
-    const [x, y] = proj(ll)
+    let [x, y] = proj(ll)
+    // `find`: names of the OSM place to snap to, searched within 150 m of
+    // lat/lon (a rough position is enough). Exact name match only.
+    if (!node && pl.find) {
+      const want = [pl.find].flat().map(norm).filter(Boolean)
+      let hit = null
+      for (const p of pois) {
+        const d = Math.hypot(p.x - x, p.y - y)
+        if (d > 150 || (hit && d >= hit.d)) continue
+        if ([p.name, p.nameEn].map(norm).some((n) => n && want.includes(n))) hit = { p, d }
+      }
+      if (hit) [x, y] = [hit.p.x, hit.p.y]
+      else skipped.push(`${pl.en} (no OSM match for find; using lat/lon)`)
+    }
     if (x < 1 || y < 1 || x > FW - 1 || y > FH - 1) {
       skipped.push(`${pl.en} (outside the map)`)
       continue
     }
-    // The OSM entry for the same place, if any, gives way to this one.
-    const names = [pl.ja, pl.en, pl.sign].map(norm).filter(Boolean)
+    // The OSM entry for the same place, if any, gives way to this one
+    // (also under a `find` name, for OSM spellings like "Fray's").
+    const names = [pl.ja, pl.en, pl.sign, ...[pl.find ?? []].flat()].map(norm).filter(Boolean)
     for (let i = pois.length - 1; i >= 0; i--) {
       const p = pois[i]
       if (Math.hypot(p.x - x, p.y - y) > 30) continue
@@ -976,16 +990,15 @@ console.log(`Shuto Expressway: ${viaducts.length} viaduct segments`)
 if (bridgeData) console.log(`Bridges: ${bridges.length} surfaces from ${bridgeData.bridges.length} PLATEAU bridges`)
 
 // --- Discoveries (Wikipedia) ----------------------------------------------
-// Places with a Wikipedia article become discoveries; the best known become
-// stamps in a stamp rally (スタンプラリー). Each sits on the nearest spot the
-// player can reach, so walking up to it works.
+// Places with a Wikipedia article become discoveries. Each sits on the
+// nearest spot the player can reach, so walking up to it works.
 const wikiFile = `data/${AREA.id}.wiki.json`
 const wiki = existsSync(wikiFile) ? JSON.parse(await readFile(wikiFile, 'utf8')) : null
 const discoveries = []
 const VISITABLE =
   /museum|gallery|shrine|temple|church|park|garden|station|skyscraper|tower|building|sculpture|hotel|theat|live house|historic|steep road|slope|restaurant|kappō|bathhouse/i
-// Stamp rally spots: landmarks, not restaurants or hotels.
-const STAMPABLE = /museum|gallery|shrine|temple|park|garden|station|skyscraper|tower|building complex|sculpture|historic/i
+// Landmark kinds, preferred when naming what a place is.
+const LANDMARK = /museum|gallery|shrine|temple|park|garden|station|skyscraper|tower|building complex|sculpture|historic/i
 const WALKABLE = new Set([T.GROUND, T.ROAD, T.FOOTWAY, T.GRASS, T.CROSSING, T.PARKING, T.PITCH, T.SHRINE, T.SIDEWALK])
 const reachable = (x, y) => {
   const cx = Math.floor(x / cell)
@@ -1011,7 +1024,7 @@ for (const p of wiki?.places ?? []) {
   // Drop Wikipedia's disambiguation, e.g. 桜田神社 (東京都港区).
   const d = { id: p.id, x: r1(at[0]), y: r1(at[1]), ja: p.ja.replace(/\s*[（(][^)）]*[)）]$/, ''), links: p.links }
   if (p.en) d.en = p.en
-  const kind = p.types.find((t) => STAMPABLE.test(t)) ?? p.types.find((t) => VISITABLE.test(t))
+  const kind = p.types.find((t) => LANDMARK.test(t)) ?? p.types.find((t) => VISITABLE.test(t))
   if (kind) d.kind = kind
   if (p.jaText) d.jt = p.jaText
   if (p.enText) d.et = p.enText
@@ -1022,16 +1035,8 @@ for (const p of wiki?.places ?? []) {
   discoveries.push(d)
 }
 discoveries.sort((a, b) => b.links - a.links)
-let stamps = 0
-for (const d of discoveries) {
-  if (stamps >= 10) break
-  if (!d.en || !d.jt || !STAMPABLE.test(d.kind ?? '')) continue
-  if (discoveries.some((o) => o.stamp && Math.hypot(o.x - d.x, o.y - d.y) < 40)) continue
-  d.stamp = 1
-  stamps++
-}
 for (const d of discoveries) delete d.links
-if (wiki) console.log(`Discoveries: ${discoveries.length}, stamps: ${discoveries.filter((d) => d.stamp).map((d) => d.ja).join('、')}`)
+if (wiki) console.log(`Discoveries: ${discoveries.length}`)
 
 // --- Named slopes (坂) ----------------------------------------------------
 // Tokyo names its slopes, and Minato-ku puts a small sign at each end with

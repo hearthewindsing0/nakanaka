@@ -1,0 +1,122 @@
+{
+  "id": "brewdog",
+  "name": "ブリュードッグ 六本木",
+  "nameEn": "BrewDog Roppongi",
+  "kind": "クラフトビアバー",
+  "kindEn": "craft beer bar",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木5-3-2 斉藤ビル 1F",
+  "hours": "平日 17:00〜24:00・土日 15:00〜24:00",
+  "hoursEn": "Weekdays 5 pm to midnight, weekends 3 pm to midnight, as in the mid-2010s",
+  "years": "2014年3月〜2025年12月",
+  "yearsEn": "March 2014 to December 2025",
+  "door": {
+    "t": "ブリュードッグ 六本木",
+    "en": "BrewDog Roppongi",
+    "n": "The Scottish brewery's first bar in Asia, opened in March 2014 and shut on 28 December 2025. This is it as it was in the mid-2010s. Japanese writes foreign names in katakana: ブリュードッグ (buryūdoggu). クラフトビール is craft beer."
+  },
+  "enter": "Walk in through the glass door at the end of the deck.",
+  "listDate": "2014年6月",
+  "listNote": "BrewDog's own taps, from the chalk-painted plank board by the bar in June 2014 (photo in The City Lane's review). Prices are for a half pint and two thirds; the strongest beers come in thirds and halves. The other half of the 20 taps were guest beers.",
+  "taps": [
+    { "ja": "パンクIPA", "en": "Punk IPA", "abv": 5.4, "style": "IPA", "sizes": ["1/2", "2/3"], "yen": [750, 1000] },
+    { "ja": "デッド・ポニー・クラブ", "en": "Dead Pony Club", "abv": 3.8, "style": "Session pale ale", "sizes": ["1/2", "2/3"], "yen": [750, 1000] },
+    { "ja": "5AMセイント", "en": "5am Saint", "abv": 5.0, "style": "Amber ale", "sizes": ["1/2", "2/3"], "yen": [750, 1000] },
+    { "ja": "ジャックハマー", "en": "Jack Hammer", "abv": 7.2, "style": "IPA, very bitter", "sizes": ["1/2", "2/3"], "yen": [800, 1100] },
+    { "ja": "リバタイン", "en": "Libertine", "abv": 7.2, "style": "Black ale", "sizes": ["1/2", "2/3"], "yen": [800, 1100] },
+    { "ja": "ハードコアIPA", "en": "Hardcore IPA", "abv": 9.2, "style": "Imperial IPA", "sizes": ["1/2", "2/3"], "yen": [850, 1200] },
+    { "ja": "BDカムデン01", "en": "BD Camden 01", "abv": null, "style": "Collaboration with Camden Town", "sizes": ["1/2", "2/3"], "yen": [850, 1200] },
+    { "ja": "#マッシュタグ", "en": "#Mashtag", "abv": 7.5, "style": "Brown ale voted for online", "sizes": ["1/2", "2/3"], "yen": [800, 1100] },
+    { "ja": "ココア・サイコ", "en": "Cocoa Psycho", "abv": 10.0, "style": "Imperial stout", "sizes": ["1/3", "1/2"], "yen": [750, 1000] },
+    { "ja": "シップレッカー・サーカス", "en": "Shipwrecker Circus", "abv": 10.5, "style": "Barley wine", "sizes": ["1/3", "1/2"], "yen": [800, 1100] }
+  ],
+  "guests": [
+    { "ja": "ミッケラー", "en": "Mikkeller", "from": "デンマーク", "fromEn": "Denmark" },
+    { "ja": "8ワイアード", "en": "8 Wired", "from": "ニュージーランド", "fromEn": "New Zealand" },
+    { "ja": "ラグニタス", "en": "Lagunitas", "from": "アメリカ", "fromEn": "USA" },
+    { "ja": "ヘレティック", "en": "Heretic", "from": "アメリカ", "fromEn": "USA" },
+    { "ja": "箕面ビール", "en": "Minoh Beer", "from": "大阪", "fromEn": "Osaka" },
+    { "ja": "志賀高原ビール", "en": "Shiga Kogen", "from": "長野", "fromEn": "Nagano" }
+  ],
+  "sizes": ["3分の1パイント", "ハーフパイント", "3分の2パイント"],
+  "menu": [
+    ["パンクIPAのフィッシュ&チップス", "Fish and chips in Punk IPA batter (half ¥800)"],
+    ["スコッチエッグ", "Scotch eggs"],
+    ["チーズボード", "Cheese board"],
+    ["5AMセイントのポークチョップ", "Pork chop cooked with 5am Saint"],
+    ["バッファローウィング", "Buffalo wings"],
+    ["ハンバーガー", "Burgers"]
+  ],
+  "signs": {
+    "taps": {
+      "t": "生ビール",
+      "en": "On tap: 20 beers",
+      "n": "生ビール (なまビール) is draft beer, straight from the tap (タップ). Half the 20 taps here are BrewDog's own and half are guests (ゲストビール) from Denmark, New Zealand, the US and Japan. To order: パンクIPAをハーフでください (a half of Punk IPA, please)."
+    },
+    "board": {
+      "t": "ブリュードッグ ビール",
+      "en": "BrewDog beers",
+      "n": "Painted planks, one beer each, with the strength and prices. ½ is ハーフ and ⅔ is 3分の2 (さんぶんのに): Japanese says the bottom number first, 3分の2 = 'two of three parts'. 度数 (どすう) is how strong it is, like 5.4%."
+    },
+    "guest": {
+      "t": "ゲストビール",
+      "en": "Guest beers",
+      "n": "ゲスト (guest) beers come from other breweries: Mikkeller (Denmark), 8 Wired (New Zealand), Lagunitas (US), and Japanese craft beer like 箕面ビール (みのおビール, Osaka) and 志賀高原ビール (しがこうげんビール, Nagano). The list changes as kegs (樽, たる) run out."
+    },
+    "order": {
+      "t": "カウンターでご注文ください",
+      "en": "Order at the bar",
+      "n": "ご注文 (ごちゅうもん) is an order. You order and pay for each drink at the counter, and there's no seat charge (チャージなし). おすすめは何ですか？ asks what they recommend. 味見できますか？ (あじみ) asks for a taste."
+    },
+    "food": {
+      "t": "フード",
+      "en": "Food",
+      "n": "Pub food from the UK: フィッシュ&チップス in Punk IPA batter, スコッチエッグ, and a cheese board (チーズボード). ハーフサイズ is a half portion."
+    },
+    "neon": {
+      "t": "LOVE HOPS LIVE THE DREAM",
+      "en": "Neon on the back wall",
+      "n": "ホップ is hops, the flower that makes beer bitter and smell fruity. 苦い (にがい) is bitter and フルーティー is fruity: このIPA、苦いけどフルーティーですね。"
+    },
+    "seats": {
+      "t": "ボックス席",
+      "en": "Booths",
+      "n": "ボックス席 (ボックスせき) are booths, and カウンター席 are seats at the bar. ここ、座ってもいいですか？ asks if you may sit here."
+    },
+    "smoking": {
+      "t": "店内禁煙",
+      "en": "No smoking inside",
+      "n": "店内 (てんない) is inside the shop and 禁煙 (きんえん) is no smoking. The ashtrays are outside: 喫煙所 (きつえんじょ) is a smoking spot."
+    },
+    "dogs": {
+      "t": "ワンちゃんOK",
+      "en": "Dogs welcome",
+      "n": "ワンちゃん is a cute word for a dog (from ワンワン, woof woof). Dogs were allowed inside and on the deck, fitting for a bar called BrewDog."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restrooms",
+      "n": "お手洗い (おてあらい) is the polite word for the restroom. トイレはどこですか？ works too."
+    },
+    "exit": {
+      "t": "出口",
+      "en": "Exit",
+      "n": "出口 (でぐち) is the way out. ごちそうさまでした on the way out says thanks for the food and drink."
+    }
+  },
+  "sources": [
+    "https://www.phileweb.com/news/hobby/201403/03/1365.html",
+    "https://thecitylane.com/brewdog-roppongi/",
+    "https://metropolisjapan.com/brewdog/",
+    "https://www.thedrinksbusiness.com/2014/03/brewdog-opens-first-asian-bar-in-tokyo/",
+    "https://jal.japantravel.com/tokyo/brewdog-roppongi/30384",
+    "https://r.gnavi.co.jp/1xacmvzs0000/",
+    "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13165318/",
+    "https://tabelog.com/tokyo/A1307/A130701/13165318/dtlrvwlst/B386285903/",
+    "https://tabelog.com/tokyo/A1307/A130701/13165318/dtlrvwlst/B512701521/",
+    "https://retty.me/restaurant/100000871469/",
+    "https://trulytokyo.com/brewdog/"
+  ]
+}

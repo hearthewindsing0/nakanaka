@@ -1,0 +1,61 @@
+{
+  "id": "color",
+  "name": "ColoR. TOKYO NIGHT CAFE",
+  "nameEn": "ColoR. Tokyo Night Cafe",
+  "kind": "クラブ・カフェ",
+  "kindEn": "club and café",
+  "floor": "ザ・テラス 1階",
+  "floorEn": "The Terrace, ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木5-10-25 EXけやき坂ビル R棟 1F",
+  "years": "2012–2016",
+  "door": {
+    "t": "ColoR. TOKYO NIGHT CAFE",
+    "en": "ColoR. Tokyo Night Cafe",
+    "n": "カラー for short. A café and Italian dining room by day, and from 22:00 a club with an LED ceiling, EDM and a DJ. The doorman checks ID at the door (20 and over), and you pay the cover at 受付 (うけつけ, reception)."
+  },
+  "enter": "Walk in through the door by the big ColoR. letters.",
+  "hours": "カフェ 12:00〜22:00 ／ クラブ 22:00〜5:00",
+  "cafe": [12, 22],
+  "club": [22, 29],
+  "signs": {
+    "reception": { "t": "受付", "en": "Reception", "n": "受付 (うけつけ) is a front desk. Pay the cover here: 男性 (だんせい, men) pay more than 女性 (じょせい, women), and it comes with a drink ticket (ドリンクチケット)." },
+    "cover": { "t": "エントランス料金", "en": "Cover charge", "n": "料金 (りょうきん) is a fee or charge. 1ドリンク付き (つき) means one drink included. Men: ¥2,500 most nights, ¥4,000 with two drinks on Friday and Saturday. Women: ¥1,000 with a drink." },
+    "lockers": { "t": "ロッカー", "en": "Lockers", "n": "Lockers are ¥300 (100円玉が三枚, three ¥100 coins), so bring coins. 荷物 (にもつ) are your things." },
+    "id": { "t": "年齢確認", "en": "ID check", "n": "年齢確認 (ねんれいかくにん) is an age check. Clubs ask for 身分証 (みぶんしょう, ID) with a photo: a passport or a 在留カード (ざいりゅうカード, residence card). You must be 20 or over (二十歳以上, はたちいじょう)." },
+    "dress": { "t": "ドレスコード", "en": "Dress code", "n": "No サンダル (sandals), ジャージ (tracksuits) or スウェット (sweatpants). The doorman can turn you away for being 泥酔 (でいすい, blind drunk) too." },
+    "bar": { "t": "バー", "en": "Bar", "n": "Order with your drink ticket: ドリンクチケットでお願いします. A drink is ¥700 in a cup and ¥1,000 for a bottle. 乾杯 (かんぱい) is cheers." },
+    "dj": { "t": "DJブース", "en": "DJ booth", "n": "Mostly EDM and house, with some R&B. 盛り上がる (もりあがる) is what a crowd does when it gets going: 盛り上がってるね！ (it's really going off!)." },
+    "floor": { "t": "ダンスフロア", "en": "Dance floor", "n": "踊る (おどる) is to dance. 一緒に踊ろう！ (いっしょにおどろう) is let's dance together. The floor fills up after 1:00 and peaks around 3:00." },
+    "vip": { "t": "VIP席", "en": "VIP seats", "n": "VIP席 (せき) are the red booths: a table comes with a bottle order (ボトル). 予約席 (よやくせき) means reserved." },
+    "ladies": { "t": "レディース席", "en": "Ladies' seats", "n": "Seats kept for women, with security watching them. レディース is ladies, and 男性はご遠慮ください (だんせいはごえんりょください) means men, please keep out." },
+    "toilet": { "t": "トイレ", "en": "Restroom", "n": "トイレ or お手洗い (おてあらい). 男性用 (だんせいよう) is men's and 女性用 (じょせいよう) women's." },
+    "men": { "t": "男性用", "en": "Men", "n": "男性 (だんせい) is men, 用 (よう) is for. Ask the way with トイレはどこですか？" },
+    "women": { "t": "女性用", "en": "Women", "n": "女性 (じょせい) is women. At peak there's a line (列, れつ) for the women's room: 並んでますか？ (ならんでますか, are you in line?)." },
+    "cafe": { "t": "カフェ", "en": "Café", "n": "Before 22:00 this is a café and Italian dining room: パスタ, ピザ and cocktails under the zebra ceiling. ご予約ですか？ means do you have a booking?" },
+    "terrace": { "t": "テラス席", "en": "Terrace seats", "n": "テラス席 (テラスせき) are outside seats. 外で飲みましょう (そとでのみましょう): let's drink outside." },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is the way out. Clubs often say 再入場不可 (さいにゅうじょうふか): no re-entry once you leave." }
+  },
+  "drinks": [
+    ["ビール", "Beer (cup)", "¥700"],
+    ["コロナ", "Corona (bottle)", "¥1,000"],
+    ["ジントニック", "Gin and tonic", "¥700"],
+    ["カシスオレンジ", "Cassis orange", "¥700"],
+    ["テキーラ", "Tequila shot", "¥700"],
+    ["レッドブルウォッカ", "Vodka Red Bull", "¥1,000"]
+  ],
+  "menu": [
+    ["パスタ", "Pasta"],
+    ["マルゲリータ", "Margherita pizza"],
+    ["カプレーゼ", "Caprese"],
+    ["ティラミス", "Tiramisu"],
+    ["カクテル", "Cocktails"]
+  ],
+  "sources": [
+    "https://www.timeout.com/tokyo/clubs/color",
+    "https://japan-nightclub.com/en/tokyo/color.html",
+    "https://clubmap-tokyo.net/tokyo/roppongi/color/",
+    "https://www.partylabel.net/close/color-tokyo/",
+    "https://www.yelp.com/biz/color-tokyo-night-cafe-%E6%B8%AF%E5%8C%BA"
+  ]
+}

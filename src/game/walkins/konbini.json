@@ -1,0 +1,96 @@
+{
+  "id": "konbini",
+  "name": "セブン-イレブン 六本木5丁目店",
+  "nameEn": "7-Eleven Roppongi 5-chome",
+  "kind": "コンビニ",
+  "kindEn": "convenience store",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木5-2-1",
+  "hours": "24時間営業",
+  "hoursEn": "Open 24 hours",
+  "door": {
+    "t": "セブン-イレブン",
+    "en": "7-Eleven",
+    "n": "コンビニ (konbini) is short for コンビニエンスストア, a convenience store. They're open 24 hours, and you can eat, pay bills, take out cash, print, send parcels and buy concert tickets there. This one is by Roppongi Crossing, on the Tokyo Tower side."
+  },
+  "enter": "Walk in through the automatic door.",
+  "goods": [
+    ["ツナマヨおにぎり", "Tuna mayo onigiri", 110],
+    ["鮭おにぎり", "Salmon onigiri", 140],
+    ["幕の内弁当", "Makunouchi bento", 498],
+    ["からあげ棒", "Fried chicken on a stick", 150],
+    ["肉まん", "Steamed pork bun", 120],
+    ["おでん 大根", "Oden: daikon", 70],
+    ["セブンカフェ ホットコーヒーR", "7 Cafe hot coffee, regular", 100],
+    ["お茶 500ml", "Green tea, 500 ml", 140],
+    ["缶ビール 350ml", "Can of beer, 350 ml", 218],
+    ["ミネラルウォーター", "Mineral water", 100]
+  ],
+  "phrases": [
+    { "ja": "温めますか？", "en": "Shall I heat it up?" },
+    { "ja": "はい、お願いします。", "en": "Yes, please." },
+    { "ja": "袋はいりません。", "en": "I don't need a bag." },
+    { "ja": "Suicaで払います。", "en": "I'll pay with Suica." },
+    { "ja": "からあげ棒を一つください。", "en": "One karaage stick, please." },
+    { "ja": "お箸、お願いします。", "en": "Chopsticks, please." }
+  ],
+  "signs": {
+    "register": {
+      "t": "レジ",
+      "en": "Register",
+      "n": "レジ (from register) is the till. The clerk will ask things fast: 温めますか？ (heat it up?), 袋お付けしますか？ (a bag?), お箸は？ (chopsticks?), ポイントカードは？ (point card?). はい / いいえ, or 大丈夫です (I'm fine) to say no."
+    },
+    "hot": {
+      "t": "ホットスナック",
+      "en": "Hot snacks",
+      "n": "The warm case by the register: からあげ棒 (fried chicken on a stick), 肉まん (pork buns) in the steamer, コロッケ. Point and say これを一つください (one of these, please). In winter the おでん pot sits here too."
+    },
+    "coffee": {
+      "t": "セブンカフェ",
+      "en": "7 Cafe coffee",
+      "n": "Pay at the register for a cup, ホット (hot) or アイス (iced), R (regular) or L (large); then put it in the machine and press the button yourself. Iced comes as a cup of ice from the freezer."
+    },
+    "onigiri": {
+      "t": "おにぎり・お弁当",
+      "en": "Onigiri and bento",
+      "n": "おにぎり are rice balls wrapped in seaweed: pull tab 1 down the middle, then the sides (2 and 3). Popular fillings: ツナマヨ (tuna mayo), 鮭 (しゃけ, salmon), 梅 (うめ, pickled plum). お弁当 is a boxed meal."
+    },
+    "drinks": {
+      "t": "ドリンク",
+      "en": "Drinks",
+      "n": "The fridges at the back: お茶 (tea), 水 (みず, water), ジュース, and お酒 (alcohol; you'll be asked to tap 20歳以上 on the screen at the register to say you're over 20)."
+    },
+    "atm": {
+      "t": "ATM",
+      "en": "ATM",
+      "n": "Seven Bank ATMs take most foreign cards, in English. お引き出し (おひきだし) is withdrawal. Many shops in Japan still prefer cash (現金, げんきん)."
+    },
+    "copy": {
+      "t": "マルチコピー機",
+      "en": "Copier",
+      "n": "コピー機 copies, prints from a phone or USB, and sells tickets. 白黒 (しろくろ) is black and white, カラー color."
+    },
+    "magazines": {
+      "t": "雑誌",
+      "en": "Magazines",
+      "n": "雑誌 (ざっし) are magazines, along the window. 立ち読み (たちよみ) is standing there reading without buying, very Japanese and mostly tolerated."
+    },
+    "sweets": {
+      "t": "デザート",
+      "en": "Desserts",
+      "n": "デザート (dessert) and スイーツ: プリン (custard pudding), ロールケーキ, and in the freezer chest アイス (ice cream). New flavors come out every week."
+    },
+    "trash": {
+      "t": "ごみ箱",
+      "en": "Bins",
+      "n": "ごみ箱 (ごみばこ) are bins, sorted: 燃えるごみ (burnable), ペットボトル (plastic bottles), カン・ビン (cans and bottles). Japan has almost no bins on the street, so people use these."
+    }
+  },
+  "sources": [
+    "https://www.sej.co.jp/",
+    "https://www.openstreetmap.org/node/3752301026",
+    "https://www.sevenbank.co.jp/intlcard/"
+  ]
+}

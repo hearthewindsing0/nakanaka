@@ -77,6 +77,15 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** The floating thumbstick on touch screens (Thumbstick.tsx): x right, y
+ *  down, length up to 1; pushed all the way out, you run. */
+export const stick = { on: false, x: 0, y: 0, run: false }
+
+/** A jump the camera should make along with the player (meters, map x and
+ *  y): the train you're on moving you suddenly (TrainRide.tsx). Player.tsx
+ *  adds it to the camera and clears it. */
+export const cameraNudge = { x: 0, y: 0 }
+
 /** While on: the player stands still (talking to someone, picking a reply). */
 export const inputLock = { on: false }
 
@@ -84,16 +93,19 @@ export const input = {
   /** Unit vector in map terms (x right, y down on the unturned map), after
    *  turning screen directions by the camera's yaw. Zero when idle. */
   vector(): [number, number] {
-    if (inputLock.on) return [0, 0]
-    const x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
-    const y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0)
-    const len = Math.hypot(x, y)
+    if (inputLock.on || rideView.on) return [0, 0]
+    let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
+    let y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0)
+    let len = Math.hypot(x, y)
+    // The thumbstick, when held: its direction, and walking speed by how far
+    // it's pushed (len stays 1 so the vector keeps the stick's length).
+    if (!len && stick.on && Math.hypot(stick.x, stick.y) > 0.01) [x, y, len] = [stick.x, stick.y, 1]
     if (!len) return [0, 0]
     const c = Math.cos(view.yaw)
     const s = Math.sin(view.yaw)
     return [(x * c + y * s) / len, (-x * s + y * c) / len]
   },
-  running: () => running,
+  running: () => running || (stick.on && stick.run),
   press,
   release,
 }
@@ -102,3 +114,10 @@ export const input = {
  *  arrival scene; `done` is called at the end. `heading` is which way the
  *  player faces when they first appear. */
 export const autopilot: { path: [number, number][]; done?: () => void; heading?: number } = { path: [] }
+
+/** Riding in a taxi (taxi/): the camera sits in the back seat, where the
+ *  passenger's eyes are, and looks out ahead past the driver. `amount`
+ *  eases from 0 (the usual view) to 1 (in the seat); Player.tsx drives it.
+ *  `base` is the view's yaw when you got in: turning the view (Q/E, a
+ *  drag, a twist) from there looks round the cab, out of the side windows. */
+export const rideView = { on: false, amount: 0, base: 0 }

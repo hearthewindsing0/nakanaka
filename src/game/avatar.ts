@@ -7,6 +7,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { json, keptIn } from '../state/local'
+import { BODY_TYPES } from './people3d/styles'
 
 export type Gender = 'man' | 'woman'
 export type Build = 'slim' | 'average' | 'sturdy'
@@ -35,10 +36,42 @@ export interface Avatar {
   glasses: Glasses
   hat: Hat
   backpack: boolean
+  /** Body type id (people3d/styles.ts BODY_TYPES for the gender); unset =
+   *  the classic body that slim/average/sturdy shape. */
+  body?: string
+  /** Fine sizes from the character creator (1 = normal; unset = 1).
+   *  Flat numbers, as the account server keeps only flat fields. */
+  headSize?: number
+  handSize?: number
+  armSize?: number
+  legSize?: number
   /** As typed (any script). */
   name: string
   /** The name in katakana (or as typed, if it was already Japanese). */
   kana: string
+}
+
+export type TuneKey = 'headSize' | 'handSize' | 'armSize' | 'legSize'
+
+/** The creator's sliders: what each tunes and how far it goes. */
+export const TUNES: { k: TuneKey; min: number; max: number; ja: string; yomi?: string; en: string }[] = [
+  { k: 'headSize', min: 0.8, max: 1.3, ja: '頭の大きさ', yomi: 'あたまのおおきさ', en: 'Head size' },
+  { k: 'handSize', min: 0.75, max: 1.35, ja: '手の大きさ', yomi: 'てのおおきさ', en: 'Hands' },
+  { k: 'armSize', min: 0.75, max: 1.4, ja: '腕の太さ', yomi: 'うでのふとさ', en: 'Arms' },
+  { k: 'legSize', min: 0.75, max: 1.4, ja: '脚の太さ', yomi: 'あしのふとさ', en: 'Legs' },
+]
+
+/** Bone sizes for an avatar's tune (people3d/Person3D bones): a number
+ *  scales the bone, [x, y, z] only thickens it. Every bone, 1s too, so a
+ *  slider moved back to the middle resets it. */
+export function tuneBones(a: Pick<Avatar, TuneKey>): Record<string, number | [number, number, number]> {
+  const out: Record<string, number | [number, number, number]> = {}
+  const thick = (k: number): [number, number, number] => [k, 1, k]
+  out.Head = a.headSize ?? 1
+  out.LeftHand = out.RightHand = a.handSize ?? 1
+  for (const b of ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm']) out[b] = thick(a.armSize ?? 1)
+  for (const b of ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']) out[b] = thick(a.legSize ?? 1)
+  return out
 }
 
 /** A choice in the creator: the value, its Japanese name and reading, and English. */
@@ -147,7 +180,7 @@ export const CLOTH_COLORS: Swatch[] = [
 ]
 
 /** Picking a gender starts from one of these; every piece stays open to everyone. */
-const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 'skin'>> = {
+const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 'skin' | TuneKey>> = {
   man: {
     build: 'average',
     height: 'average',
@@ -162,6 +195,7 @@ const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 's
     glasses: 'none',
     hat: 'none',
     backpack: true,
+    body: 'athletic-v',
   },
   woman: {
     build: 'average',
@@ -177,6 +211,7 @@ const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 's
     glasses: 'none',
     hat: 'none',
     backpack: false,
+    body: 'slim-model',
   },
 }
 
@@ -195,6 +230,7 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
   return {
     ...a,
     build: pick(BUILDS).v,
+    body: pick(BODY_TYPES[a.gender]).id,
     height: pick(HEIGHTS).v,
     skin: pick(SKIN_TONES).c,
     eyes: pick(EYES).v,
@@ -209,6 +245,10 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
     glasses: rand() < 0.3 ? pick(GLASSES.slice(1)).v : 'none',
     hat: rand() < 0.25 ? pick(HATS.slice(1)).v : 'none',
     backpack: rand() < 0.4,
+    headSize: undefined,
+    handSize: undefined,
+    armSize: undefined,
+    legSize: undefined,
   }
 }
 

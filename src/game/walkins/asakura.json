@@ -1,0 +1,73 @@
+{
+  "id": "asakura",
+  "name": "旧朝倉家住宅",
+  "nameEn": "Kyu Asakura House",
+  "kind": "重要文化財の邸宅",
+  "kindEn": "Taisho-era house (Important Cultural Property)",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都渋谷区猿楽町29-20",
+  "hours": "10:00〜18:00（11月〜2月は16:30まで）月曜休館",
+  "hoursEn": "10 to 6 (to 4:30 from November to February); closed Mondays",
+  "door": {
+    "t": "旧朝倉家住宅",
+    "en": "Kyu Asakura House",
+    "n": "A wooden house built in 1919 (大正8年, たいしょう) for Torajiro Asakura, a rice merchant and politician. It survived the 1923 earthquake and the war and is now an Important Cultural Property (重要文化財, じゅうようぶんかざい). Adults ¥500. Shoes off at the entrance, and no slippers: socks only, to protect the floors."
+  },
+  "enter": "Take your shoes off in the entrance hall.",
+  "menu": [
+    ["一般", "Adults", 500],
+    ["小・中学生", "Elementary and junior high students", 50],
+    ["65歳以上", "Over 65", 0]
+  ],
+  "phrases": [
+    { "ja": "大人一枚お願いします。", "en": "One adult, please." },
+    { "ja": "靴はどこに置けばいいですか？", "en": "Where should I put my shoes?" },
+    { "ja": "写真を撮ってもいいですか？", "en": "May I take photos?" },
+    { "ja": "きれいなお庭ですね。", "en": "What a beautiful garden." }
+  ],
+  "signs": {
+    "genkan": {
+      "t": "玄関",
+      "en": "Entrance hall",
+      "n": "玄関 (げんかん) is the entrance where you take off your shoes (靴を脱ぐ, くつをぬぐ) before stepping up onto the wooden floor. The step is the 上がり框 (あがりかまち). Point your shoes toward the door."
+    },
+    "ticket": {
+      "t": "受付",
+      "en": "Tickets",
+      "n": "Pay at reception (受付, うけつけ): 大人一枚 (おとないちまい), one adult. Bags are carried in front of you, so they don't knock the old walls."
+    },
+    "tatami": {
+      "t": "畳の間",
+      "en": "Tatami rooms",
+      "n": "Room sizes in Japan are counted in tatami mats (畳, じょう): this reception room is 12½ mats. Never step on the edges (縁, へり) of the mats, and walk softly; the old wood creaks."
+    },
+    "engawa": {
+      "t": "縁側",
+      "en": "Veranda corridor",
+      "n": "The 縁側 (えんがわ) is the wooden corridor between the rooms and the garden, behind glass doors. People sit here to look at the garden. In autumn the maples (紅葉, もみじ) turn red."
+    },
+    "garden": {
+      "t": "回遊式庭園",
+      "en": "Stroll garden",
+      "n": "A 回遊式庭園 (かいゆうしきていえん) is a garden you walk around on stone paths, with views changing as you go: stone lanterns (灯籠, とうろう), moss (苔, こけ), azaleas in spring and red maples in autumn."
+    },
+    "tokonoma": {
+      "t": "床の間",
+      "en": "Alcove",
+      "n": "The 床の間 (とこのま) is the alcove for a hanging scroll and flowers. The guest of honor sits nearest it, the 上座 (かみざ); the host sits nearest the door."
+    },
+    "upstairs": {
+      "t": "二階（公開日のみ）",
+      "en": "Upstairs (some days only)",
+      "n": "Upstairs are the 15-mat formal room with a coffered ceiling, the tea room (茶室, ちゃしつ) and the cedar rooms (杉の間, すぎのま). Closed in the game."
+    }
+  },
+  "sources": [
+    "https://ja.wikipedia.org/wiki/旧朝倉家住宅",
+    "https://www.kanpai-japan.com/tokyo/kyu-asakura",
+    "https://en.japantravel.com/tokyo/kyu-asakura-house-in-daikanyam/2959",
+    "https://timeout.com/tokyo/attractions/former-asakura-residence"
+  ]
+}

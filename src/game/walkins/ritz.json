@@ -1,0 +1,92 @@
+{
+  "id": "ritz",
+  "name": "ザ・リッツ・カールトン東京 ザ・ロビーラウンジ＆バー",
+  "nameEn": "The Ritz-Carlton, Tokyo: The Lobby Lounge & Bar",
+  "kind": "ホテルのラウンジ・バー",
+  "kindEn": "hotel sky lounge and bar",
+  "floor": "45階",
+  "floorEn": "45th floor (lobby on the ground floor)",
+  "chip": "45F",
+  "address": "東京都港区赤坂9-7-1 東京ミッドタウン・タワー 45F",
+  "hours": "ラウンジ 9:00〜24:00　ザ・バー 11:00〜24:00（金・土・祝前日は1:00まで）",
+  "hoursEn": "Lounge 9:00 to midnight; The Bar 11:00 to midnight (1:00 on Fridays, Saturdays and before holidays). As it was in the mid-2010s, before the later makeovers.",
+  "door": {
+    "t": "ザ・リッツ・カールトン東京",
+    "en": "The Ritz-Carlton, Tokyo",
+    "n": "The Ritz-Carlton (ザ・リッツ・カールトン) fills the top floors of Midtown Tower, Tokyo's tallest building when it opened in 2007. The hotel's lobby, lounge and bar are up on the 45th floor (45階, よんじゅうごかい): take the express elevator from the entrance hall. ホテル means hotel, ロビー lobby, ラウンジ lounge."
+  },
+  "enter": "Go in and take the express elevator up to the 45th floor.",
+  "menu": [
+    ["アフタヌーンティー", "Afternoon tea (sandwiches, scones, sweets; until 17:30)", 5300],
+    ["コーヒー", "Coffee", 1600],
+    ["紅茶", "Tea", 1600],
+    ["生ビール", "Draft beer", 1400],
+    ["グラスシャンパン", "Champagne by the glass", 2900],
+    ["カクテル", "Cocktails", 2100],
+    ["ロブスター・マティーニ", "Lobster martini (with caviar)", 7800],
+    ["ダイヤモンド・イズ・フォーエバー", "Diamond Is Forever martini (with a one-carat diamond)", 1800000]
+  ],
+  "phrases": [
+    { "ja": "窓際の席は空いていますか？", "en": "Is there a window seat free?" },
+    { "ja": "アフタヌーンティーをお願いします。", "en": "Afternoon tea, please." },
+    { "ja": "おすすめのカクテルは何ですか？", "en": "Which cocktail do you recommend?" },
+    { "ja": "東京タワーはどっちですか？", "en": "Which way is Tokyo Tower?" },
+    { "ja": "お会計をお願いします。", "en": "The check, please." }
+  ],
+  "signs": {
+    "hall": {
+      "t": "45階 ロビー",
+      "en": "Lobby, 45th floor",
+      "n": "The hotel's ground floor is only an entrance hall: the lobby (ロビー) is up on the 45th floor (よんじゅうごかい). The express elevator (エレベーター) goes straight up. Stand in the car and wait."
+    },
+    "lift": {
+      "t": "エレベーター",
+      "en": "Elevator",
+      "n": "エレベーター is an elevator. 上へまいります (うえへまいります), \"going up\", is what the voice says. 45階 (よんじゅうごかい) is the 45th floor."
+    },
+    "flowers": {
+      "t": "生け花",
+      "en": "Flower arrangement",
+      "n": "生け花 (いけばな) is the art of arranging flowers. Big hotels change these arrangements every week or so, with the season: 季節 (きせつ)."
+    },
+    "reception": {
+      "t": "フロント",
+      "en": "Reception",
+      "n": "フロント (from \"front desk\") is a hotel's reception. チェックイン is check-in, チェックアウト check-out. ご予約のお名前は？ (ごよやくのおなまえは) means \"the name on your reservation?\""
+    },
+    "lounge": {
+      "t": "ザ・ロビーラウンジ",
+      "en": "The Lobby Lounge",
+      "n": "The lounge runs along the windows, 200 m up. In the afternoon there's afternoon tea (アフタヌーンティー) and live piano; in the evening, cocktails and a singer. After 8 pm there's a music charge (チャージ) on the bill. 窓際 (まどぎわ) means by the window: those seats go first."
+    },
+    "piano": {
+      "t": "生演奏",
+      "en": "Live music",
+      "n": "生演奏 (なまえんそう) is live music: 生 (なま) means live or raw, as in 生ビール, draft beer. Piano from the afternoon, a singer at night (bossa nova and jazz standards)."
+    },
+    "bar": {
+      "t": "ザ・バー",
+      "en": "The Bar",
+      "n": "The Bar: polished marble, dark wood and the city behind the bottles. Cocktails from about ¥2,100. The famous one is the Diamond Is Forever martini, with a one-carat diamond in the glass, for ¥1,800,000. 乾杯 (かんぱい) means cheers."
+    },
+    "view": {
+      "t": "東京の眺め",
+      "en": "The view of Tokyo",
+      "n": "眺め (ながめ) is a view. Walk up to the glass to look out. Tokyo Tower (東京タワー) is to the south-east, close; on a clear winter morning you can see Mount Fuji (富士山, ふじさん) far to the west, and the Skytree (スカイツリー) to the north-east."
+    },
+    "tea": {
+      "t": "アフタヌーンティー",
+      "en": "Afternoon tea",
+      "n": "アフタヌーンティー is afternoon tea: a three-tier stand of sandwiches, scones and little cakes, with tea (紅茶, こうちゃ). Popular with friends and on dates; booking (予約, よやく) is a good idea at weekends."
+    }
+  },
+  "sources": [
+    "https://www.ritzcarlton.com/en/hotels/japan/tokyo/dining/the-bar",
+    "https://trulytokyo.com/the-ritz-carlton-tokyo-the-lobby-lounge-bar/",
+    "https://bento.com/rev/2904.html",
+    "https://www.yahoo.com/lifestyle/hotel-bar-best-views-tokyo-093001877.html",
+    "https://onemileatatime.com/ritz-carlton-tokyo-review/",
+    "https://hospitalitydesign.com/?p=18239",
+    "https://cache.marriott.com/content/dam/marriott-renditions/TYORZ/tyorz-lounge-0043-hor-clsc.jpg"
+  ]
+}

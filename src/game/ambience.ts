@@ -9,8 +9,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { soundCreditsQuery } from '../query/queries'
-import { crowdLevel } from './Crowd'
-import { streetLevel, type FlowTime } from './people-flow'
+import { streetMix, type StreetTime } from './crowd-mix'
 import { cellAt, type GameMap } from './map'
 import { T } from './tiles'
 import { view } from './input'
@@ -45,10 +44,12 @@ interface Inputs {
   /** Down in a station: the street goes quiet and muffled. */
   under: boolean
   /** Tokyo month, hour and whether it's a holiday. */
-  when: FlowTime
+  when: StreetTime
   night: number
   rain: number
   muted: boolean
+  /** In a conversation or listening in: the street fades to almost nothing. */
+  duck: boolean
   credits: Partial<Record<Kind, SoundCredit>>
 }
 
@@ -256,11 +257,12 @@ export function useAmbience(inputs: Inputs) {
 
     const update = () => {
       if (!ctx || !master) return
-      const { focus, when, night, rain, muted, under } = live.current
+      const { focus, when, night, rain, muted, under, duck } = live.current
       const { month } = when
       const { x, y } = focus.current
       const day = 1 - night
-      const crowd = streetLevel(m.peopleFlow, x, y, when) ?? crowdLevel(when.hour)
+      // As full as the street you see (crowd-mix.ts, as Crowd.tsx).
+      const crowd = streetMix(m.peopleFlow, x, y, when, rain).level
       const green = greenAround(m, x, y)
       const wet = Math.min(1, rain)
       const hasNight = !!gains.night
@@ -291,7 +293,7 @@ export function useAmbience(inputs: Inputs) {
         if (quiet && !el.paused) el.pause()
         else if (!quiet && el.paused) el.play().catch(() => {})
       }
-      master.gain.setTargetAtTime(muted || document.hidden ? 0 : 0.8, t, muted ? 0.05 : 0.4)
+      master.gain.setTargetAtTime(muted || document.hidden ? 0 : duck ? 0.05 : 0.8, t, muted ? 0.05 : duck ? 0.5 : 0.8)
     }
 
     // Stop using the speakers (and the CPU) while the tab is hidden.

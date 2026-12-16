@@ -3,6 +3,12 @@ import {
   Badge,
   Button,
   ChoiceList,
+  CompassStrip,
+  FadeTip,
+  PullTab,
+  Shade,
+  PlaceTitle,
+  Subtitle,
   ControlsHelp,
   DEFAULT_CONTROLS,
   DialogueBox,
@@ -27,7 +33,6 @@ import {
   SignCard,
   Slider,
   SoundToggle,
-  StampBook,
   Switch,
   SwitchRow,
   Tabs,
@@ -40,18 +45,8 @@ import {
   Tooltip,
   Window,
   WordCard,
-  type StampSpot,
 } from '../ui'
 import { story, type Story } from './types'
-
-const STAMPS: StampSpot[] = [
-  { id: 'hills', ja: '六本木ヒルズ', en: 'Roppongi Hills', got: true },
-  { id: 'midtown', ja: '東京ミッドタウン', en: 'Tokyo Midtown', got: true },
-  { id: 'hinokicho', ja: '檜町公園', en: 'Hinokicho Park' },
-  { id: 'almond', ja: 'アマンド', en: 'Almond café', got: true },
-  { id: 'gonpachi', ja: '権八', en: 'Gonpachi' },
-  { id: 'azabudai', ja: '麻布台ヒルズ', en: 'Azabudai Hills' },
-]
 
 const CONVO = [
   { s: 0, name: '健太', ja: 'ねえ、今夜[こんや]どこ行[い]く？', en: 'Hey, where are we going tonight?' },
@@ -308,12 +303,12 @@ export const STORIES: Story[] = [
     component: 'Tooltip',
     description: 'Hover / focus hint in a paper chip.',
     controls: {
-      content: { type: 'text', default: 'Stamp book (B)' },
+      content: { type: 'text', default: 'Big map (M)' },
       side: { type: 'select', default: 'top', options: ['top', 'bottom', 'left', 'right'] },
     },
     render: (p) => (
       <Tooltip content={p.content} side={p.side as 'top'}>
-        <Button>🎴 Hover me</Button>
+        <Button>🗺 Hover me</Button>
       </Tooltip>
     ),
   }),
@@ -330,7 +325,7 @@ export const STORIES: Story[] = [
         trigger={<Button>⚙ Menu</Button>}
         items={[
           { label: 'Map', shortcut: 'M', onSelect: () => log('Map') },
-          { label: 'Stamp book', shortcut: 'B', onSelect: () => log('Stamp book') },
+          { label: 'IC card', shortcut: 'C', onSelect: () => log('IC card') },
           { label: 'Phrasebook', hint: 'Coming soon', disabled: true },
           { label: 'Quit to title', danger: true, onSelect: () => log('Quit') },
         ]}
@@ -406,12 +401,12 @@ export const STORIES: Story[] = [
     component: 'toast',
     description: 'Pop-up notices. Call toast({...}) from anywhere (even the game loop); a <Toaster/> inside UiRoot shows them.',
     controls: {
-      kind: { type: 'select', default: 'stamp', options: ['stamp', 'discovery', 'info', 'warn'] },
-      title: { type: 'text', default: 'スタンプ GET!' },
-      body: { type: 'text', default: '六本木ヒルズ · 3/6' },
+      kind: { type: 'select', default: 'celebrate', options: ['celebrate', 'discovery', 'info', 'warn'] },
+      title: { type: 'text', default: 'ようこそ！' },
+      body: { type: 'text', default: 'Welcome to Roppongi' },
     },
     render: (p) => (
-      <Button variant="gold" onClick={() => toast({ kind: p.kind as 'stamp', title: p.title, body: p.body })}>
+      <Button variant="gold" onClick={() => toast({ kind: p.kind as 'celebrate', title: p.title, body: p.body })}>
         Fire toast
       </Button>
     ),
@@ -586,11 +581,10 @@ export const STORIES: Story[] = [
     group: 'HUD',
     name: 'DiscoveryCard',
     component: 'DiscoveryCard',
-    description: 'A place worth knowing about, with a short Japanese / English blurb and links. Stamp spots get a 🎴 tag.',
+    description: 'A place worth knowing about, with a short Japanese / English blurb and links.',
     controls: {
       name: { type: 'text', default: '六本木[ろっぽんぎ]ヒルズ' },
       nameEn: { type: 'text', default: 'Roppongi Hills' },
-      stamp: { type: 'boolean', default: true },
       textJa: { type: 'text', default: '2003年[ねん]に開業[かいぎょう]した複合施設[ふくごうしせつ]。', multiline: true },
       textEn: { type: 'text', default: 'A mixed-use complex that opened in 2003.', multiline: true },
       furigana: { type: 'boolean', default: true },
@@ -604,30 +598,6 @@ export const STORIES: Story[] = [
         ]}
       />
     ),
-  }),
-  story({
-    id: 'stampbook',
-    group: 'HUD',
-    name: 'StampBook',
-    component: 'StampBook',
-    description: 'The stamp rally, shown in a paper Window. Collected stamps are red hanko seals.',
-    controls: {
-      collected: { type: 'number', default: 3, min: 0, max: 6 },
-      inWindow: { type: 'boolean', default: false },
-    },
-    render: (p) => {
-      const spots = STAMPS.map((s, i) => ({ ...s, got: i < p.collected }))
-      const book = <StampBook spots={spots} found={11} total={42} />
-      return p.inWindow ? (
-        <Window title="スタンプラリー" subtitle="Stamp rally" tone="paper" width={560} defaultOpen trigger={<Button variant="gold">🎴 Open stamp book</Button>}>
-          {book}
-        </Window>
-      ) : (
-        <Panel tone="paper" className="w-[34rem] max-w-full">
-          {book}
-        </Panel>
-      )
-    },
   }),
   story({
     id: 'controls-help',
@@ -686,15 +656,14 @@ export const STORIES: Story[] = [
     component: 'Hotbar',
     description: 'The bottom bar of actions. Pressed slots light up gold; badges count new things.',
     controls: {
-      stamps: { type: 'number', default: 3, min: 0, max: 99 },
+      phrases: { type: 'number', default: 3, min: 0, max: 99 },
       activeMap: { type: 'boolean', default: false },
     },
     render: (p, log) => (
       <Hotbar
         slots={[
           { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', active: p.activeMap, onClick: () => log('map') },
-          { id: 'stamps', icon: '🎴', label: 'Stamps', shortcut: 'B', badge: p.stamps || undefined, onClick: () => log('stamps') },
-          { id: 'phrase', icon: '📖', label: 'Phrases', shortcut: 'P', onClick: () => log('phrases') },
+          { id: 'phrase', icon: '📖', label: 'Phrases', shortcut: 'P', badge: p.phrases || undefined, onClick: () => log('phrases') },
           { id: 'talk', icon: '💬', label: 'Talk', shortcut: 'E', onClick: () => log('talk') },
           { id: 'settings', icon: '⚙', label: 'Settings', shortcut: 'Esc', onClick: () => log('settings') },
         ]}
@@ -773,7 +742,6 @@ export const STORIES: Story[] = [
           <Hotbar
             slots={[
               { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M' },
-              { id: 'stamps', icon: '🎴', label: 'Stamps', shortcut: 'B', badge: 3 },
               { id: 'phrase', icon: '📖', label: 'Phrases', shortcut: 'P' },
               { id: 'settings', icon: '⚙', label: 'Settings', shortcut: 'Esc' },
             ]}
@@ -787,7 +755,157 @@ export const STORIES: Story[] = [
       </div>
     ),
   }),
+  /* ---------------------------------------------------------------- */
+  story({
+    id: 'subtitle',
+    group: 'Immersive',
+    name: 'Subtitle',
+    component: 'Subtitle',
+    description: 'Dialogue as drama subtitles: no box, white outlined text low on the screen, the speaker in their color, English in a pale line under it. Used for overheard talk and chats on the clean screen.',
+    layout: 'fill',
+    controls: {
+      furigana: { type: 'boolean', default: false },
+      english: { type: 'boolean', default: true },
+      clarity: { type: 'number', default: 1, min: 0, max: 1, step: 0.05 },
+      line: { type: 'number', default: 0, min: 0, max: 2 },
+    },
+    render: (p, log) => {
+      const l = CONVO[p.line % CONVO.length]
+      return (
+        <Street>
+          <div className="absolute inset-x-0 bottom-8 flex justify-center px-6">
+            <Subtitle speaker={l.name} speakerIndex={l.s} text={l.ja} english={l.en} showEnglish={p.english} furigana={p.furigana} clarity={p.clarity} onWord={(k) => log('onWord', k)} />
+          </div>
+        </Street>
+      )
+    },
+  }),
+  story({
+    id: 'place-title',
+    group: 'Immersive',
+    name: 'PlaceTitle',
+    component: 'PlaceTitle',
+    description: 'Where you are, as a small sign in the top-left corner: slides in when the id changes (a new street, station or room) and fades after `hold` ms. Blue road plate for streets, white station sign with the line colour, dark plate indoors. Change the title to replay it.',
+    layout: 'fill',
+    controls: {
+      title: { type: 'text', default: '外苑東通り' },
+      subtitle: { type: 'text', default: 'Gaien-Higashi-dori' },
+      kind: { type: 'select', options: ['street', 'station', 'inside'], default: 'street' },
+      hold: { type: 'number', default: 60000, min: 1000, max: 60000, step: 500 },
+    },
+    render: (p) => (
+      <Street>
+        <div className="absolute top-3 left-3">
+          <PlaceTitle id={p.title + p.kind} kind={p.kind as 'street'} line="#9c5e31" title={p.title} subtitle={p.subtitle} hold={p.hold} />
+        </div>
+      </Street>
+    ),
+  }),
+  story({
+    id: 'fade-tip',
+    group: 'Immersive',
+    name: 'FadeTip',
+    component: 'FadeTip',
+    description: 'A tip that fades in, stays a few seconds and goes by itself. Each id shows once per visit: change the id to see it again.',
+    layout: 'fill',
+    controls: {
+      id: { type: 'text', default: 'talk' },
+      text: { type: 'text', default: 'Press Space (or click the 💬 bubble) to talk to them.' },
+      hold: { type: 'number', default: 6000, min: 1000, max: 15000, step: 500 },
+    },
+    render: (p, log) => (
+      <Street>
+        <div className="absolute inset-x-0 top-[24%] flex justify-center">
+          <FadeTip id={p.id} hold={p.hold} onDone={(id) => log('onDone', id)}>
+            {p.text}
+          </FadeTip>
+        </div>
+      </Street>
+    ),
+  }),
+  story({
+    id: 'compass',
+    group: 'Immersive',
+    name: 'CompassStrip',
+    component: 'CompassStrip',
+    description: 'The map, blended in: a thin strip along the top that shows while you walk. North and the stamps you are after slide across it as you turn.',
+    layout: 'fill',
+    controls: {
+      heading: { type: 'number', default: 20, min: -180, max: 180 },
+      visible: { type: 'boolean', default: true },
+    },
+    render: (p) => (
+      <Street>
+        <div className="absolute inset-x-0 top-3 flex justify-center">
+          <CompassStrip
+            heading={(p.heading * Math.PI) / 180}
+            visible={p.visible}
+            marks={[
+              { id: 'nact', bearing: 0.5, icon: '✨' },
+              { id: 'hills', bearing: -0.9, icon: '✨' },
+            ]}
+          />
+        </div>
+      </Street>
+    ),
+  }),
+  story({
+    id: 'pull-tab',
+    group: 'Immersive',
+    name: 'PullTab + Shade',
+    component: 'PullTab',
+    description: 'The menu lives behind a small tab on the top edge. Tap it or pull it down and the menu drops like a phone notification shade; Esc, a tap outside or pushing the handle up puts it away.',
+    layout: 'fill',
+    controls: {},
+    render: () => <PullTabDemo />,
+  }),
+  story({
+    id: 'clean-hud',
+    group: 'Screens',
+    name: 'Clean screen',
+    component: 'UiRoot',
+    description: 'The clean screen (the default; ?ui=classic for the old one): nothing but the world, the pull-down tab at the top, the compass while you walk, a street sign in the corner as you arrive, and subtitles when someone talks.',
+    layout: 'fill',
+    controls: {
+      walking: { type: 'boolean', default: true },
+      talk: { type: 'boolean', default: true },
+      english: { type: 'boolean', default: true },
+    },
+    render: (p, log) => (
+      <Street>
+        <div className="absolute inset-x-0 top-7 flex flex-col items-center gap-2">
+          <CompassStrip heading={0.3} visible={p.walking} marks={[{ id: 'nact', bearing: 0.6, icon: '✨' }]} />
+        </div>
+        <div className="absolute top-3 left-3">
+          <PlaceTitle id="gaien" title="外苑東通り" subtitle="Gaien-Higashi-dori" hold={600000} />
+        </div>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2">
+          <PullTab hint="メニュー · P" onOpen={() => log('menu')} />
+        </div>
+        <div className="absolute top-2.5 right-3 flex items-center gap-2.5 text-[0.8em] text-white/75 tabular-nums [text-shadow:0_0_2px_rgb(0_0_0/0.9),0_1px_3px_rgb(0_0_0/0.7)]">
+          <span>
+            22:42<span className="ml-1 text-[0.8em] text-white/55">東京</span>
+          </span>
+          <span>🐸 ¥1,000</span>
+        </div>
+        {p.talk && (
+          <div className="absolute inset-x-0 bottom-8 flex justify-center px-6">
+            <Subtitle speaker={CONVO[1].name} speakerIndex={1} text={CONVO[1].ja} english={CONVO[1].en} showEnglish={p.english} />
+          </div>
+        )}
+      </Street>
+    ),
+  }),
 ]
+
+/** The city behind the immersive pieces (the playground's day backdrop). */
+function Street({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative size-full overflow-hidden" style={{ background: `#111 url(${import.meta.env.BASE_URL}playground/day.webp) center / cover` }}>
+      {children}
+    </div>
+  )
+}
 
 function SoundDemo({ log }: { log: (n: string, ...a: unknown[]) => void }) {
   const [muted, setMuted] = useState(false)
@@ -799,5 +917,19 @@ function SoundDemo({ log }: { log: (n: string, ...a: unknown[]) => void }) {
         log('onMutedChange', m)
       }}
     />
+  )
+}
+
+function PullTabDemo() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Street>
+      <div className="absolute top-0 left-1/2 -translate-x-1/2">
+        <PullTab hint="メニュー · P" onOpen={() => setOpen(true)} />
+      </div>
+      <Shade open={open} onOpenChange={setOpen} title="Menu">
+        <div className="px-2 py-6 text-center text-white/80">午後10:42 · ☀ 晴れ · 六本木通り</div>
+      </Shade>
+    </Street>
   )
 }

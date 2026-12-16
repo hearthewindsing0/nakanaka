@@ -1,5 +1,6 @@
 import type { Week } from './hours'
 import { BLOCKED, T } from './tiles'
+import { restoreInto } from './restored'
 import type { InteriorPlace } from './interior'
 import type { Station } from './station'
 import type { PeopleFlow } from './people-flow'
@@ -73,7 +74,7 @@ export interface MapFile {
   grid: { cell: number; width: number; height: number; rle: string }
   /** c: wall color measured from street photos (sRGB 0-255), if any. */
   /** rc: roof color from aerial photos (sRGB 0-255), if any. */
-  buildings: { p: Flat; h: number; v: number; ho?: Flat[]; c?: [number, number, number]; rc?: [number, number, number] }[]
+  buildings: { p: Flat; h: number; v: number; ho?: Flat[]; c?: [number, number, number]; rc?: [number, number, number]; lm?: 1 }[]
   /** o: one-way (1 along the points, -1 against them), l: lanes, v: speed
    *  limit in km/h, sg: indices of points with traffic lights. */
   roads: { t: string; w: number; s: number; p: Flat; b: number; o?: 1 | -1; l?: number; v?: number; sg?: number[] }[]
@@ -94,7 +95,7 @@ export interface MapFile {
    *  width, b = index of the building it hangs on. */
   signs?: { x: number; y: number; r: number; w: number; b: number; t: string; k: PoiKind; oh?: Week; fav?: 1 }[]
   places?: Place[]
-  /** Places with a Wikipedia article; stamp = part of the stamp rally. */
+  /** Places with a Wikipedia article. */
   discoveries?: Discovery[]
   /** Bridge surfaces: rings of [x, y, height] in game meters. */
   bridges?: Flat[]
@@ -119,7 +120,6 @@ export interface Discovery {
   /** Article titles on ja.wikipedia.org and en.wikipedia.org. */
   jw: string
   ew?: string
-  stamp?: 1
 }
 
 export interface Slope {
@@ -268,7 +268,7 @@ export const tileUrl = (map: Pick<GameMap, 'base' | 'builtAt'>, col: number, row
   `${map.base}${tileKey(col, row)}.json${map.builtAt ? `?v=${encodeURIComponent(map.builtAt)}` : ''}`
 
 /** Unpacks a fetched tile file (see tileQuery in src/query/queries.ts). */
-export function parseTile(map: Pick<GameMap, 'width' | 'height'>, col: number, row: number, file: TileFile): MapTile {
+export function parseTile(map: Pick<GameMap, 'width' | 'height'> & { id?: string }, col: number, row: number, file: TileFile): MapTile {
   const { grid, terrain, ...rest } = file
   let ground: MapTile['ground'] = null
   if (terrain) {
@@ -283,7 +283,7 @@ export function parseTile(map: Pick<GameMap, 'width' | 'height'>, col: number, r
       h: Float32Array.from(dm, (v) => v * 0.1 * TERRAIN_SCALE),
     }
   }
-  return {
+  return restoreInto(map.id, {
     ...rest,
     key: tileKey(col, row),
     x1: Math.min(file.x0 + file.size, map.width),
@@ -295,7 +295,7 @@ export function parseTile(map: Pick<GameMap, 'width' | 'height'>, col: number, r
     gridW: grid.width,
     gridH: grid.height,
     grid: decodeRle(grid.rle, grid.width * grid.height),
-  }
+  })
 }
 
 /** The loaded tile under a point, if any. */

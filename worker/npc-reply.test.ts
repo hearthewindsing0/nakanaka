@@ -1,0 +1,273 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { forgetCast, modelRequest, npcReply, spokenSoFar, type AiEnv } from './npc-reply'
+import { takeMany } from './usage'
+import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
+import { mayVoice } from './say'
+import { fakeDb } from './test-db'
+import { chatMessages, EARLIER, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
+
+/** An R2 stand-in. */
+function fakeR2(files: Record<string, string> = {}) {
+  const kept = new Map<string, ArrayBuffer | string>(Object.entries(files))
+  return {
+    kept,
+    head: async (k: string) => (kept.has(k) ? {} : null),
+    get: async (k: string) => {
+      const v = kept.get(k)
+      return v === undefined ? null : { json: async () => JSON.parse(v as string), body: v }
+    },
+    put: async (k: string, v: ArrayBuffer) => void kept.set(k, v),
+  }
+}
+
+const person = {
+  id: 'p1',
+  name: '健太',
+  family: '佐藤',
+  nameEn: 'Kenta Sato',
+  age: 30,
+  gender: 'man',
+  occupation: 'office worker',
+  personality: 'friendly',
+  mood: 'fine',
+  voice: '冥鳴ひまり',
+}
+const request = (time = '午後7:42 (clear)'): ReplyRequest => ({
+  person,
+  others: [],
+  turns: [
+    { who: 'npc', ja: 'こんにちは。' },
+    { who: 'player', ja: 'こんにちは！' },
+    { who: 'npc', ja: '観光ですか？' },
+    { who: 'player', ja: 'はい、そうです。' },
+  ],
+  place: 'Roppongi',
+  time,
+})
+
+describe('the request to the model', () => {
+  it('keeps the person and the talk so far the same from turn to turn, so they cache', () => {
+    const a = modelRequest(request('午後7:42 (clear)'))
+    const b = modelRequest(request('午後7:43 (clear)'))
+    // The clock isn't in the cached prompt...
+    expect(a.system).toEqual(b.system)
+    expect(a.system[0].text).not.toContain('午後7')
+    expect(a.system[0].cache_control).toEqual({ type: 'ephemeral' })
+    // ...it's a short note after the newest line.
+    expect(a.messages.at(-1)).toEqual({
+      role: 'system',
+      content: 'It is now 午後7:42 (clear).',
+    })
+    // The newest line is where this turn's cache ends.
+    const last = a.messages.at(-2) as {
+      role: string
+      content: { text: string; cache_control?: unknown }[]
+    }
+    expect(last.role).toBe('user')
+    expect(last.content[0]).toEqual({
+      type: 'text',
+      text: 'はい、そうです。',
+      cache_control: { type: 'ephemeral' },
+    })
+    // Earlier lines stay plain, exactly as the last turn sent them.
+    // They spoke first: their greeting is kept, after a stand-in for the
+    // player walking up (it used to be dropped, so the model never knew
+    // what the player's first words answered).
+    expect(a.messages[0]).toEqual({ role: 'user', content: WALKED_UP })
+    expect(a.messages[1]).toEqual({ role: 'assistant', content: 'こんにちは。' })
+    expect(a.messages[2]).toEqual({ role: 'user', content: 'こんにちは！' })
+  })
+
+  it('keeps their side of a long talk when the older part is cut', () => {
+    const turns = Array.from({ length: 22 }, (_, i) => ({ who: i % 2 ? ('player' as const) : ('npc' as const), ja: `line ${i}` }))
+    const msgs = chatMessages(turns)
+    expect(msgs[0]).toEqual({ role: 'user', content: EARLIER })
+    expect(msgs[1]).toEqual({ role: 'assistant', content: 'line 6' })
+    expect(msgs.at(-1)).toEqual({ role: 'user', content: 'line 21' })
+  })
+
+  it('asks for replies right after their line, as the player’s words', () => {
+    const a = modelRequest(request())
+    const props = Object.keys(a.output_config.format.schema.properties)
+    expect(props.slice(0, 3)).toEqual(['ja', 'en', 'replies'])
+    expect(a.system[0].text).toContain('things the PLAYER')
+  })
+})
+
+describe('counters in one trip', () => {
+  it('counts each, says which were full, and skips limits of 0', async () => {
+    const db = fakeDb()
+    db.rows.set('d|full', 2)
+    const got = await takeMany(db as unknown as D1Database, [
+      ['d', 'a', 5],
+      ['d', 'full', 2],
+      ['d', 'off', 0],
+    ])
+    expect(got).toEqual([1, 0, 0])
+    expect(db.trips).toBe(1)
+    expect(db.rows.get('d|off')).toBeUndefined()
+  })
+})
+
+describe('thinking fillers', () => {
+  it('says one most turns, varied, and some turns none', () => {
+    const said = [0, 1, 2, 3, 4, 5, 6].map((t) => fillerFor(false, t))
+    expect(said[2]).toBeNull()
+    expect(said[5]).toBeNull()
+    expect(new Set(said.filter(Boolean)).size).toBe(FILLERS.polite.length)
+    expect(fillerFor(true, 0)).toBe(FILLERS.casual[0])
+  })
+
+  it('may be voiced on demand, but nothing else new is', async () => {
+    const env = { DATA: fakeR2(), BETTER_AUTH_SECRET: 's' } as unknown as AiEnv
+    for (const f of FILLER_LINES) expect(await mayVoice(env, '冥鳴ひまり', f, '')).toBe(true)
+    expect(await mayVoice(env, '冥鳴ひまり', '何でも言うよ', '')).toBe(false)
+  })
+})
+
+describe('a live reply', () => {
+  const realFetch = globalThis.fetch
+  beforeEach(() => forgetCast())
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+
+  const answer = { ja: 'いいですね！', en: 'Nice!', heard_en: 'Yes, that is right.', heard_register: 'polite', tip: '', end: false, tone: 'warm', facts: [], suggest: '', easy: 'いいね！', easy_en: 'Nice!', romaji: 'Ii desu ne!', easy_romaji: 'Ii ne!', suggest_romaji: '', suggest_en: '', replies: [] }
+
+  /** The model's answer as the API streams it: what they say first, then
+   *  (only once their voice is being made) the rest. */
+  function modelStream(text: string, voicing: Promise<unknown>) {
+    const ev = (type: string, data: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`
+    const cut = text.indexOf(',"en"')
+    const enc = new TextEncoder()
+    return new ReadableStream<Uint8Array>({
+      async start(c) {
+        c.enqueue(enc.encode(ev('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0, cache_read_input_tokens: 2000 } } })))
+        c.enqueue(enc.encode(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })))
+        c.enqueue(enc.encode(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: text.slice(0, cut) } })))
+        await voicing
+        c.enqueue(enc.encode(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: text.slice(cut) } })))
+        c.enqueue(enc.encode(ev('content_block_stop', { index: 0 })))
+        c.enqueue(enc.encode(ev('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 10 } })))
+        c.enqueue(enc.encode(ev('message_stop', {})))
+        c.close()
+      },
+    })
+  }
+
+  function setup(waitForVoice = false, scribe = 'はい、初めてです。') {
+    const sentToModel: { system: { cache_control?: unknown }[] }[] = []
+    let voiced: () => void = () => {}
+    const voicing = new Promise<void>((ok) => (voiced = ok))
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.includes('/v1/messages')) {
+        sentToModel.push(JSON.parse(String(init?.body ?? (await (input as Request).text()))))
+        return new Response(modelStream(JSON.stringify(answer), waitForVoice ? voicing : Promise.resolve()), { headers: { 'content-type': 'text/event-stream' } })
+      }
+      if (url.includes('speech-to-text')) return Response.json({ text: scribe })
+      if (url.includes('elevenlabs.io')) {
+        voiced()
+        return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'audio/mpeg' } })
+      }
+      throw new Error(`unexpected fetch ${url}`)
+    }) as typeof fetch
+    const db = fakeDb()
+    const data = fakeR2({ 'voice/elevenlabs.json': JSON.stringify({ 冥鳴ひまり: { id: 'el-1' } }) })
+    const env = { DB: db, DATA: data, ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: 'https://api.anthropic.test', ELEVENLABS_API_KEY: 'x' } as unknown as AiEnv
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) } as unknown as ExecutionContext
+    const post = (extra: object = {}) => {
+      const req = new Request('https://nakanaka.app/api/ai/reply', {
+        method: 'POST',
+        headers: { origin: 'https://nakanaka.app', 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },
+        body: JSON.stringify({ player: '00000000-0000-4000-8000-000000000001', ...request(), ...extra }),
+      })
+      return npcReply(req, env, new URL(req.url), ctx)
+    }
+    return { db, data, waits, sentToModel, post }
+  }
+
+  it('comes back with its voice inside, timings, and few trips to the database', async () => {
+    const { db, data, waits, sentToModel, post } = setup()
+    const res = await post()
+    const body = (await res.json()) as { reply: { ja: string }; voiced: string; audio?: string; timing: Record<string, number>; allowance: { left: number } }
+    expect(res.status).toBe(200)
+    expect(body.reply.ja).toBe('いいですね！')
+    expect(body.voiced).toBe('ok')
+    expect(body.audio).toBe(btoa(String.fromCharCode(1, 2, 3, 4)))
+    expect(Object.keys(body.timing)).toEqual(['checks', 'ai', 'voice', 'rest'])
+    expect(res.headers.get('server-timing')).toContain('ai;dur=')
+    expect(body.allowance.left).toBe(29)
+    // The clip is kept for "Huh?" and replays, after answering.
+    await Promise.all(waits)
+    expect([...data.kept.keys()].some((k) => k.includes('elevenlabs'))).toBe(true)
+    // The prompt went with cache markers.
+    expect(sentToModel[0].system[0].cache_control).toEqual({ type: 'ephemeral' })
+    // Before: ~8 trips one after another before the AI was even asked.
+    expect(db.trips).toBeLessThanOrEqual(12)
+  })
+
+  it('streamed: says their line, with its voice, while the rest is still being written', async () => {
+    const { post } = setup(true)
+    const res = await post({ stream: true })
+    expect(res.headers.get('content-type')).toContain('ndjson')
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; ja?: string; audio?: string; reply?: { ja: string; en: string }; timing?: Record<string, number>; allowance?: { left: number } })
+    expect(events.map((e) => e.type)).toEqual(['line', 'done'])
+    expect(events[0]).toEqual({ type: 'line', ja: 'いいですね！', audio: btoa(String.fromCharCode(1, 2, 3, 4)) })
+    // (The model's stream waited for the voice to start before writing the
+    // rest, so the line can only have come before the English.)
+    expect(events[1].reply).toMatchObject({ ja: 'いいですね！', en: 'Nice!' })
+    expect(Object.keys(events[1].timing!)).toContain('first-line')
+    expect(events[1].allowance!.left).toBe(29)
+  })
+
+  it('hears a recorded turn on the way: one trip for the game', async () => {
+    const { post, sentToModel } = setup(true)
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ stream: true, turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm;codecs=opus' })
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; text?: string; heard?: string })
+    expect(events.map((e) => e.type)).toEqual(['heard', 'line', 'done'])
+    expect(events[0].text).toBe('はい、初めてです。')
+    expect(events[2].heard).toBe('はい、初めてです。')
+    // The model answered what Scribe heard, not the placeholder.
+    const sent = sentToModel[0] as unknown as { messages: { role: string; content: string | { text: string }[] }[] }
+    const last = sent.messages.filter((m) => m.role === 'user').at(-1)!
+    expect(Array.isArray(last.content) ? last.content[0].text : last.content).toBe('はい、初めてです。')
+  })
+
+  it('says so when the recording had nothing in it, and uses nothing up', async () => {
+    const { post, db } = setup(false, '')
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
+    expect(res.status).toBe(422)
+    expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
+  })
+
+  it('knows when what they say is fully written', () => {
+    expect(spokenSoFar('{"ja":"いいで')).toBeNull()
+    expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
+    expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
+  })
+})
+
+describe('Spanish speakers', () => {
+  it('keeps who speaks Spanish, tells the model, and voices Spanish lines as Spanish', async () => {
+    const { cleanRequest } = await import('./npc-reply')
+    const { isSpanish } = await import('./elevenlabs')
+    const { persona } = await import('../src/game/npc-prompt')
+    const r = cleanRequest({ person: { id: 'room:agave:bartender-2', name: 'マリアナ', approach: { openness: 'chatty', register: 'keigo', topics: [], knows: [], avoids: '', spanish: 'native' } }, turns: [{ who: 'player', ja: 'Hola, ¿hablas español?' }] })
+    expect(r?.person.approach?.spanish).toBe('native')
+    expect(cleanRequest({ person: { id: 'x', name: 'ユキ', approach: { openness: 'chatty', register: 'keigo', topics: [], knows: [], avoids: '', spanish: 'klingon' } }, turns: [{ who: 'player', ja: 'Hola, ¿hablas español?' }] })?.person.approach?.spanish).toBeUndefined()
+    expect(JSON.stringify(persona(r!))).toContain('answer in Spanish')
+    expect(isSpanish('¡Claro! Te recomiendo un reposado, es muy suave.')).toBe(true)
+    expect(isSpanish('レポサドがおすすめです。¡Salud!')).toBe(false)
+    expect(isSpanish('Good evening, welcome.')).toBe(false)
+  })
+})

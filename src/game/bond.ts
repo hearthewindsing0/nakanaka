@@ -10,6 +10,13 @@ export interface Memory {
   at: string
 }
 
+export interface Who {
+  name: string
+  nameEn: string
+  job: string
+  age: number
+}
+
 export interface Bond {
   met: number
   /** First and last meeting (ms since epoch). */
@@ -18,6 +25,12 @@ export interface Bond {
   /** How they feel about you, -5 (cold) to 10 (very warm). */
   warmth: number
   memories: Memory[]
+  /** Who they are, as you last saw them, for the phone's contacts (a
+   *  passer-by can't be looked up later). */
+  who?: Who
+  /** When you swapped phone numbers (ms): only contacts can text you or
+   *  make plans with you. */
+  contact?: number
   /** When this bond last changed (ms), to merge copies. */
   updated: number
 }

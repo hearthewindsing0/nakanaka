@@ -1,15 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Button, ChoiceList, DialogueBox, Furigana, Kbd, cn } from '../ui'
+import { Button, ChoiceList, DialogueBox, Subtitle, Furigana, Kbd, cn } from '../ui'
 import { npcReplyMutation, type Turn } from './ai'
 import { useTalkSettings } from '../state/talk'
 import { setChat, useChat } from '../state/chat'
-import { talkHintSeen } from '../state/prefs'
-import { GameAiError, gameReplyMutation, useAllowance, type Out } from './game-ai'
+import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
+import { toast } from '../ui/components/Toast'
+import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
 import type { AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
-import { againLine, bondOf, LEVEL_NAME, levelOf, meet, TONE } from './bonds'
+import { againLine, allBonds, bondOf, LEVEL_NAME, levelOf, meet, TONE } from './bonds'
 import { ENGLISH_BADGE, ENGLISH_LINES, englishAnswer, englishOf } from './english'
 import type { Dict } from './dict'
 import { chatView, inputLock } from './input'
@@ -18,10 +19,24 @@ import { jaSegments, pickWord, type WordPick } from './JaText'
 import { holdUp, lifeLive, type Approachable, type ApproachLine, type LifePerson } from './life'
 import { expressionFor } from './people3d/expressions'
 import { chatFace } from './people3d/mode'
-import { hush, speak, useListen } from './speech'
+import { hush, speak, useListen, warmClip } from './speech'
+import { FILLER_AFTER_MS, FILLERS, fillerFor } from './fillers'
+import { HUH_ASK, HUH_PREFACE } from './huh'
+import { loadAvatar } from './avatar'
+import { voiceFor } from './voices'
+import { playerId } from '../state/player'
+import { toRomaji } from './romaji'
+import { usePrefs } from '../state/prefs'
+import { useBag } from '../state/bag'
+import { styleOf } from './speech-style'
+import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
+import { tokyoWeekMinute } from './hours'
+import type { Newcomer, TipBrief } from './npc-prompt'
+import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
+import { answersTo, askFor } from './asks'
 
 // Walking up to someone: a "Join the conversation" prompt (Space, or tap
-// it), then they greet you and you talk back. Say it out loud (hold V, or
+// it), then they greet you and you talk back. Say it out loud (hold Space, or
 // the mic button), type it, or pick one of a few stock replies. They stop
 // (and their group with them) while you talk, and carry on after.
 //
@@ -31,16 +46,101 @@ import { hush, speak, useListen } from './speech'
 // if the player says so. Otherwise what you say is matched to the nearest stock reply and they
 // answer with their scripted line (intent.ts), so it's free.
 
-type Step = 'greet' | 'recommend' | 'directions' | 'topic' | 'english' | 'bye' | 'live' | 'again'
+type Step = 'greet' | 'recommend' | 'directions' | 'topic' | 'english' | 'bye' | 'live' | 'again' | 'number'
 
 /** Stock replies, with the kind of answer each gets. */
-const REPLIES: { step: Step; ja: string; en: string }[] = [
-  { step: 'recommend', ja: 'このへんで、おすすめはありますか？', en: 'Anything around here you’d recommend?' },
-  { step: 'directions', ja: 'すみません、道を教えてもらえますか？', en: 'Excuse me, could you tell me the way?' },
-  { step: 'topic', ja: '最近どうですか？', en: 'How have you been?' },
-  { step: 'english', ja: '英語、話せますか？', en: 'Do you speak English?' },
-  { step: 'bye', ja: 'ありがとうございました！', en: 'Thank you! (say goodbye)' },
+const REPLIES: { step: Step; ja: string; en: string; romaji: string }[] = [
+  { step: 'recommend', ja: 'このへんで、おすすめはありますか？', en: 'Anything around here you’d recommend?', romaji: 'Kono hen de, osusume wa arimasu ka?' },
+  { step: 'directions', ja: 'すみません、道を教えてもらえますか？', en: 'Excuse me, could you tell me the way?', romaji: 'Sumimasen, michi o oshiete moraemasu ka?' },
+  { step: 'topic', ja: '最近どうですか？', en: 'How have you been?', romaji: 'Saikin dō desu ka?' },
+  { step: 'english', ja: '英語、話せますか？', en: 'Do you speak English?', romaji: 'Eigo, hanasemasu ka?' },
+  { step: 'bye', ja: 'ありがとうございました！', en: 'Thank you! (say goodbye)', romaji: 'Arigatō gozaimashita!' },
 ]
+
+type Fit = { ja: string; en: string; romaji?: string; step?: Step }
+
+/** The stock replies, worded for this person and what they're about to
+ *  say (asks.ts): each asks the question their next line of that kind
+ *  answers. Answers first when their line asked you something. */
+function stockReplies(c: Chat): Fit[] {
+  const p = c.person
+  const next = c.turn + 1
+  const known = (bondOf(p.id)?.met ?? 0) > 0
+  const at = p.approach?.at ?? 'street'
+  const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
+  const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
+  const asks: Fit[] = REPLIES.map((r) => (r.step === 'recommend' || r.step === 'directions' || r.step === 'topic' ? { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step } : r))
+  return [...answers, ...asks]
+}
+
+/** Which kind of line they just said, to answer it with the next of the
+ *  same kind (the konbini clerk's next question). */
+function stepOfLine(c: Chat): Step {
+  return c.step === 'recommend' || c.step === 'directions' || c.step === 'topic' || c.step === 'bye' ? c.step : 'recommend'
+}
+
+/** Live chats, before their AI has written replies that fit (the greeting
+ *  is scripted): an answer to the greeting when it needs one, then the
+ *  questions that fit who they are and where you are (asks.ts). */
+function liveOpeners(c: Chat): Fit[] {
+  const p = c.person
+  const known = (bondOf(p.id)?.met ?? 0) > 0
+  const at = p.approach?.at ?? 'street'
+  const answers: Fit[] = answersTo(c.line, { greeting: c.step === 'greet', live: true }).slice(0, 2)
+  const ask = (step: 'recommend' | 'directions' | 'topic'): Fit => askFor(step, lineFor(p, step, c.turn + 1), at, known)
+  // On the street, small talk before asking the way; at someone's work,
+  // what you'd ask staff.
+  const order = at === 'street' || at === 'guest' ? (['recommend', 'topic', 'directions'] as const) : (['recommend', 'directions', 'topic'] as const)
+  const asks = order.map(ask).filter((a, i, all) => all.findIndex((b) => b.ja === a.ja) === i)
+  // On the street, something you might be after (a phone, lunch...):
+  // the person can point you somewhere (tips.ts).
+  const need = at === 'street' ? needReply(c) : null
+  return [...answers, ...(need ? [need] : []), ...asks].slice(0, 3)
+}
+
+/** After swapping numbers (or not): what you'd say to that. */
+function numberReplies(yes: boolean): Fit[] {
+  return yes
+    ? [
+        { ja: 'ありがとうございます！また連絡します。', en: 'Thank you! I’ll be in touch.', romaji: 'Arigatō gozaimasu! Mata renraku shimasu.' },
+        { ja: 'じゃあ、またね！', en: 'See you, then!', romaji: 'Jā, mata ne!' },
+      ]
+    : [
+        { ja: 'そうですか。大丈夫です。', en: 'I see. That’s OK.', romaji: 'Sō desu ka. Daijōbu desu.' },
+        { ja: 'ありがとうございました！', en: 'Thank you! (say goodbye)', romaji: 'Arigatō gozaimashita!' },
+      ]
+}
+
+/** Asking to swap numbers: offered once you have a Japanese phone (bought at
+ *  a carrier shop, PhoneShop.tsx) and they're not a contact yet. */
+const NUMBER_ASK = { step: 'number' as const, ja: '番号交換しませんか？', en: 'Shall we swap numbers?', romaji: 'Bangō kōkan shimasen ka?' }
+
+/** Whether they'll swap numbers with you, and what they say. Decided by the
+ *  game, never by the AI, so it's fair and the same each time: people who
+ *  won't talk to foreigners or are in a hurry say no; anyone who's met you
+ *  before, or warmed to you in this chat, or is chatty by nature, says yes. */
+function numberAnswer(c: Chat): { yes: boolean; line: ApproachLine } {
+  const p = c.person
+  const b = bondOf(p.id)
+  const { foreigners } = englishOf(p)
+  const said = c.log.filter((t) => t.who === 'player').length
+  const open = p.approach?.openness
+  const yes = foreigners !== 'refuses' && open !== 'busy' && ((b?.met ?? 0) >= 1 || c.warmth >= 2 || (open === 'chatty' && said >= 2) || (b?.warmth ?? 0) >= 2)
+  const reg = styleOf(p).register
+  const casual = reg === 'casual' || reg === 'rough'
+  const line = yes
+    ? casual
+      ? { ja: 'いいよ！LINEでいい？…はい、送っといた。', en: 'Sure! LINE OK? …There, sent you mine.' }
+      : { ja: 'いいですよ。じゃあ、私の番号です。また連絡しますね。', en: 'Sure. Here’s my number. I’ll be in touch.' }
+    : foreigners === 'refuses' || open === 'busy'
+      ? casual
+        ? { ja: 'いや、ちょっと…ごめん、急いでるんで。', en: 'Nah, um… sorry, I’m in a hurry.' }
+        : { ja: 'すみません、それはちょっと…。', en: 'Sorry, that’s a bit…' }
+      : casual
+        ? { ja: 'えー、今日会ったばっかじゃん。また今度ね！', en: 'Eh, we only just met. Next time!' }
+        : { ja: 'うーん、また今度会ったときに、ぜひ。', en: 'Hmm, next time we meet, for sure.' }
+  return { yes, line }
+}
 
 /** What the player said last, as heard, with the AI's reading of it. */
 interface Heard {
@@ -66,12 +166,16 @@ export interface Chat {
   heard: Heard | null
   thinking: boolean
   error: string | null
+  /** What they said when the reply failed, to say again with one tap. */
+  retry?: string
   /** How this meeting is going (bonds.ts): summed tone of your turns, and
    *  what they picked up about you. */
   warmth: number
   facts: string[]
-  /** A phrase they offered for you to try (live replies). */
+  /** A phrase they offered for you to try (live replies), with its romaji
+   *  and English when the AI gave them. */
   suggest: string
+  suggestHelp?: { romaji: string; en: string }
   /** The game's AI stopped answering: free ones used up, card low, or
    *  paying needs an account. They're back to scripted lines. */
   out: Out | null
@@ -79,10 +183,101 @@ export interface Chat {
   quiet: boolean
   /** They've given a live (unscripted) reply. */
   live?: boolean
+  /** You swapped numbers this chat. */
+  contact?: boolean
+  /** "Huh?" on their latest line (`of`, its Japanese): asked once, they
+   *  say it again slowly (or more simply); twice, its English shows. */
+  huh?: { of: string; n: number; pre?: boolean }
+  /** An easier way to say their latest line (`of`), from a live reply. */
+  easy?: { of: string; ja: string; en: string; romaji?: string; sig?: string }
+  /** The player has said "Huh?" in this chat: from then on they keep it
+   *  simple, say everything slowly, and the replies show romaji and English. */
+  slow?: boolean
+  /** After a "Huh?", the offer to keep that help on everywhere: slow mode
+   *  after the first, English mode after the second. Shown while their
+   *  line (`of`) is; asked at most once each chat. */
+  offer?: { mode: 'slow' | 'english'; of: string }
+  offered?: ('slow' | 'english')[]
+  /** Things the player could say next, from the latest live reply. */
+  replies?: { ja: string; en: string; romaji?: string }[]
+  /** A story beat being played (story/engine.ts): which, and where in its
+   *  talk you are, with the sum of your choices' tone so far. */
+  story?: { arc: string; beat: string; node: string; tone: number }
+  /** A beat was played to its end (it already counted as a meeting). */
+  storyDone?: boolean
+  /** Their live line is being said, and the rest of the reply (English,
+   *  romaji, what you could say next) is still on its way. */
+  partial?: boolean
+  /** Places nearby they could point you to (tips.ts), worked out once
+   *  when the chat starts so the prompt stays the same (and cached). */
+  tips?: TipHere[]
+  newcomer?: Newcomer
+  /** The place their latest line pointed you to. */
+  pointed?: string
+}
+
+/** The game's clock (App.tsx sets the offset for ?time and ?day). */
+const gameWeek = () => tokyoWeekMinute(new Date(Date.now() + tipsWorld.offset))
+
+/** What a stranger can tell about you: new in town, no phone yet. */
+function newcomerNow(): Newcomer {
+  const met = Object.values(allBonds()).filter((b) => b.met > 0).length
+  return { fresh: met < 3, noPhone: !useBag.getState().items.phone }
+}
+
+/** The places worth bringing up from where they stand (not in a story). */
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
+  const at = near.spots()[0] ?? near.where()
+  const newcomer = newcomerNow()
+  if (!at) return { tips: [], newcomer }
+  const { day, minute } = gameWeek()
+  const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
+  return { tips: tipsNear(at, day, minute, { keep }), newcomer }
+}
+
+/** The places as the prompt has them. */
+const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
+  tips?.map((t) => ({ id: t.id, name: `${t.en} (${t.ja})`, what: t.pitch, where: tipDistance(t), open: t.open ? 'open now' : `closed now, opens ${t.opens}` }))
+
+/** They point you somewhere: the compass shows the way until you're there. */
+function pointed(c: Chat, id: string | undefined) {
+  const tip = id ? c.tips?.find((t) => t.id === id) : undefined
+  if (!tip) return undefined
+  pointTo(tip, `${c.person.family}${c.person.name}`)
+  return tip.id
+}
+
+/** Without live AI: a place you named, or one for what you're after. */
+function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line: ApproachLine } | null {
+  if (!c.tips?.length) return null
+  const named = namedIn(said, c.tips)
+  let need = needOf(said)
+  if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
+    // "Anything you'd recommend?": what fits the hour.
+    const { minute } = gameWeek()
+    need = minute >= 660 && minute < 840 ? 'lunch' : minute >= 1020 || minute < 240 ? 'drinks' : minute < 660 ? 'coffee' : 'hungry'
+  }
+  const tip = named ?? (need ? pickFor(need, c.tips) : null)
+  const t = tip && tipById(tip.id)
+  if (!tip || !t) return null
+  return { tip, line: casualOf(c.person) ? t.line.casual : t.line.polite }
+}
+
+/** Something you might be after, for the reply buttons: a phone first if
+ *  you have none, else what fits the hour. */
+function needReply(c: Chat): Fit | null {
+  if (!c.tips?.length) return null
+  const has = (n: Need) => c.tips!.some((t) => t.needs.includes(n))
+  if (c.newcomer?.noPhone && has('phone')) return { ja: '携帯を買いたいんですが、どこがいいですか？', en: 'I want to get a phone. Where’s good?', romaji: 'Keitai o kaitai n desu ga, doko ga ii desu ka?' }
+  const { minute } = gameWeek()
+  if (minute >= 660 && minute < 840 && has('lunch')) return { ja: 'おなかがすきました。お昼はどこがいいですか？', en: 'I’m hungry. Where’s good for lunch?', romaji: 'Onaka ga sukimashita. Ohiru wa doko ga ii desu ka?' }
+  if ((minute >= 1080 || minute < 180) && has('friends')) return { ja: '友達を作りたいです。いいお店、ありますか？', en: 'I want to make friends. Know a good place?', romaji: 'Tomodachi o tsukuritai desu. Ii omise, arimasu ka?' }
+  if (has('learn')) return { ja: '日本語を勉強したいです。', en: 'I want to study Japanese.', romaji: 'Nihongo o benkyō shitai desu.' }
+  return null
 }
 
 const lineFor = (p: LifePerson, step: Step, turn: number): ApproachLine => {
-  if (step === 'again' || step === 'live') return NOT_CAUGHT[turn % NOT_CAUGHT.length]
+  if (step === 'again' || step === 'live' || step === 'number') return NOT_CAUGHT[turn % NOT_CAUGHT.length]
   if (step === 'english') {
     const { english, foreigners } = englishOf(p)
     const bank = ENGLISH_LINES[englishAnswer(english, foreigners)]
@@ -110,11 +305,52 @@ export function startChat(near: Approachable | null) {
   talkHintSeen()
   const turn = Math.floor(Math.random() * 3)
   // Someone who knows you says so.
+  // Someone in a story, at their beat: the beat's talk instead.
+  const found = arcFor(near.person.id)
+  if (found) {
+    const { arc, beat } = found
+    const node = typeof beat.start === 'string' ? beat.start : beat.start(storyCtx(arc))
+    const say = beat.nodes[node].say
+    setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line: say, turn, log: [{ who: 'npc', ja: say.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, story: { arc: arc.id, beat: beat.id, node, tone: 0 } })
+    return
+  }
   const line = againLine(near.person, turn) ?? lineFor(near.person, 'greet', turn)
-  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false })
+  setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...chatTips(near), ...(near.person.approach?.slow || usePrefs.getState().slow ? { slow: true } : {}) })
 }
 
-/** Leaves the conversation (Escape, goodbye, opening the stamp book).
+/** The reply choices in a story beat, right now. */
+function storyChoices(c: Chat) {
+  const arc = c.story && ARCS.find((a) => a.id === c.story!.arc)
+  const beat = arc?.beats[c.story!.beat]
+  const node = beat?.nodes[c.story!.node]
+  if (!arc || !beat || !node) return null
+  const ctx = storyCtx(arc)
+  return { arc, beat, choices: node.choices.filter((ch) => !ch.if || ch.if(ctx)) }
+}
+
+/** The player picks a reply in a story beat: on to the next line, or the
+ *  beat ends and its outcome happens. */
+function storyChoose(i: number) {
+  const c = useChat.getState().chat
+  const s = c && storyChoices(c)
+  const ch = s?.choices[i]
+  if (!c || !c.story || !s || !ch) return
+  const { arc, beat } = s
+  const log: Turn[] = [...c.log, { who: 'player', ja: ch.ja }]
+  const turn = c.turn + 1
+  const tone = c.story.tone + (ch.tone ?? 0)
+  const next = beat.nodes[ch.to]
+  if (next) {
+    setChat({ ...c, line: next.say, turn, log: [...log, { who: 'npc', ja: next.say.ja }], heard: { ja: ch.ja }, story: { ...c.story, node: ch.to, tone } })
+    return
+  }
+  const p = c.person
+  finishBeat(arc, beat, ch.to, tone, { name: `${p.family}${p.name}`, nameEn: p.nameEn, job: p.occupation, age: p.age })
+  const line = beat.outcomes[ch.to]?.say ?? lineFor(p, 'bye', turn)
+  setChat({ ...c, line, step: 'bye', turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja: ch.ja }, story: undefined, storyDone: true })
+}
+
+/** Leaves the conversation (Escape, goodbye).
  *  True when it counted as a meeting: the player said something. */
 export function endChat() {
   const c = useChat.getState().chat
@@ -122,10 +358,148 @@ export function endChat() {
   hush()
   setChat(null)
   if (!c.log.some((t) => t.who === 'player')) return false
+  // A finished beat has already counted (finishBeat).
+  if (c.storyDone) return true
   // Live replies say how you came across; a friendly scripted chat warms
   // them a little.
-  meet(c.person.id, { warmth: c.live ? c.warmth : 1, facts: c.facts })
+  meet(c.person.id, {
+      warmth: c.live ? c.warmth : 1,
+      facts: c.facts,
+      who: { name: `${c.person.family}${c.person.name}`, nameEn: c.person.nameEn, job: c.person.occupation, age: c.person.age },
+      contact: c.contact,
+    })
   return true
+}
+
+/** How many times the player has said "Huh?" to their latest line. */
+export const huhCount = (c: Chat) => (c.huh?.of === c.line.ja ? c.huh.n : 0)
+
+/** What they're saying now, after any "Huh?": the line, or, said again,
+ *  "I'll say it slowly" and the line (or an easier way to say it). */
+export function shownLine(c: Chat, dict: Dict | null): { ja: string; en: string; romaji: string | null; again: boolean } {
+  const romaji = (l: { ja: string; romaji?: string }) => l.romaji || toRomaji(l.ja, dict)
+  if (!huhCount(c)) return { ...c.line, romaji: romaji(c.line), again: false }
+  const easy = c.easy?.of === c.line.ja ? c.easy : null
+  const r = romaji(easy ?? c.line)
+  const line = { ja: easy?.ja ?? c.line.ja, en: easy?.en || c.line.en, romaji: r, again: true }
+  // "I'll say it slowly" only the first time in a chat; after that they just do.
+  if (!c.huh?.pre) return line
+  const pre = prefaceFor(c.person)
+  return { ja: `${pre.ja}\n${line.ja}`, en: `${pre.en} ${line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
+}
+
+const casualOf = (p: LifePerson) => {
+  const reg = styleOf(p).register
+  return reg === 'casual' || reg === 'rough'
+}
+
+/**
+ * While a live reply is on its way: after the player's own line (and a
+ * moment, in case the answer is quick), they fill the silence with a short
+ * えーと or うーん, like anyone thinking of what to say. Their answer waits
+ * for it to finish (playerTalk), so it never cuts them off mid-sound.
+ */
+function fillSilence(p: LifePerson, turn: number, thinking: () => boolean) {
+  const filler = fillerFor(casualOf(p), turn)
+  if (!filler) return
+  playerTalk = playerTalk.then(
+    () =>
+      new Promise<void>((done) => {
+        window.setTimeout(() => {
+          if (!thinking()) return done()
+          void speak(filler, p, () => done(), { huh: true })
+          // Never hold their answer up for long.
+          window.setTimeout(done, 2500)
+        }, FILLER_AFTER_MS)
+      }),
+  )
+}
+
+const prefaceFor = (p: LifePerson) => {
+  const reg = styleOf(p).register
+  return reg === 'casual' || reg === 'rough' ? HUH_PREFACE.casual : HUH_PREFACE.polite
+}
+
+/** The player didn't follow. First time: they ask "once more, please" and
+ *  the person says it again slowly (more simply, when there's an easier
+ *  way from the AI). Second time: the line's English shows. Called inside
+ *  the tap, so phones let the voice play. */
+export function huh(muted = false) {
+  const c = useChat.getState().chat
+  if (!c || c.thinking || c.partial) return
+  const n = huhCount(c)
+  if (n >= 2) return
+  // Slow mode on: they already speak slowly, so the button asks for the
+  // English straight away.
+  const slowMode = usePrefs.getState().slow
+  // Both modes on: nothing left to ask for (the ? key lands here too).
+  if (usePrefs.getState().english && (n === 1 || slowMode)) return
+  // Each "Huh?" also offers to keep that help on: slow mode after the
+  // first, English mode after the second (once a chat, unless it's on).
+  const offer = (mode: 'slow' | 'english') => (offerMode(mode) && !c.offered?.includes(mode) ? { offer: { mode, of: c.line.ja }, offered: [...(c.offered ?? []), mode] } : { offer: undefined })
+  if (n === 1 || slowMode) {
+    setChat({ ...c, huh: { of: c.line.ja, n: 2 }, ...offer('english') })
+    return
+  }
+  // Said "I'll say it slowly" once already (or always slow, like a
+  // beginners' teacher): now they just say it slowly, no preface.
+  const pre = c.slow ? null : prefaceFor(c.person)
+  const easy = c.easy?.of === c.line.ja ? c.easy : null
+  const again = easy?.ja ?? c.line.ja
+  setChat({
+    ...c,
+    slow: true,
+    huh: { of: c.line.ja, n: 1, pre: !!pre },
+    ...offer('slow'),
+    log: [...c.log, { who: 'player', ja: HUH_ASK.ja }, { who: 'npc', ja: `${pre?.ja ?? ''}${again}` }],
+    heard: { ja: HUH_ASK.ja, en: HUH_ASK.en },
+    error: null,
+  })
+  if (muted) return
+  const p = c.person
+  // Still on that line (they haven't moved on, or left).
+  const still = () => {
+    const now = useChat.getState().chat
+    return now?.person.id === p.id && now.line.ja === c.line.ja
+  }
+  // The player's "once more, please" shows on screen but isn't voiced.
+  const slowly = () => still() && void speak(again, p, undefined, { huh: true, slow: true, sig: easy?.sig })
+  if (pre) void speak(pre.ja, p, slowly, { huh: true })
+  else slowly()
+}
+
+/** Yes or not now to the offer after a "Huh?". Yes turns the mode on for
+ *  every chat from now on (the menu turns it off again). */
+export function answerOffer(yes: boolean) {
+  const c = useChat.getState().chat
+  if (!c?.offer) return
+  const { mode } = c.offer
+  setChat({ ...c, offer: undefined })
+  if (!yes) return declineMode(mode)
+  if (mode === 'slow') {
+    setSlow(true)
+    toast({ title: 'ゆっくりモード · Slow mode on', body: 'Everyone will speak slowly and simply, with romaji and English on your replies. Turn it off in the menu.', duration: 6000 })
+  } else {
+    setEnglish(true)
+    toast({ title: '英語モード · English mode on', body: 'English shows under everything people say. Turn it off in the menu.', duration: 6000 })
+  }
+}
+
+/** The player's line being said, so their answer waits for it. */
+let playerTalk: Promise<void> = Promise.resolve()
+
+/** Says the player's line in their character's voice (what they picked or
+ *  typed; not what they said into the mic, which they just heard). */
+function sayAsPlayer(ja: string) {
+  const woman = loadAvatar()?.gender === 'woman'
+  const me = { id: `player:${playerId() ?? ''}`, gender: woman ? 'female' : 'male', age: 27 }
+  const who = { ...me, voice: voiceFor(me) } as unknown as LifePerson
+  playerTalk = new Promise<void>((done) => {
+    void speak(ja, who, () => done(), { huh: true, me: true })
+    // Never hold their answer up for long.
+    window.setTimeout(done, 6000)
+  })
+  return playerTalk
 }
 
 export function Approach({
@@ -140,6 +514,8 @@ export function Approach({
   onAiSettings,
   onSignIn,
   onCharge,
+  quiet = false,
+  compact = false,
 }: {
   near: Approachable | null
   dict: Dict | null
@@ -158,8 +534,19 @@ export function Approach({
   onSignIn: () => void
   /** Open the card window, to charge it. */
   onCharge: () => void
+  /** No "Space: join" prompt: the bubble over their heads is the invite
+   *  (the clean screen). Space and the bubble still start a chat. */
+  quiet?: boolean
+  /** Fewer controls while talking (the clean screen): no explainer, the
+   *  AI button only once it's connected, three replies until you ask for
+   *  more. */
+  compact?: boolean
 }) {
+  const [more, setMore] = useState(false)
+  const romajiOn = usePrefs((s) => s.reading === 'romaji')
+  const slowMode = usePrefs((s) => s.slow)
   const chat = useChat((s) => s.chat)
+  const canSwap = useBag((s) => !!s.items.phone)
   const ai = useTalkSettings((s) => s.ownKey)
   const payCard = useTalkSettings((s) => s.payByCard)
   // The game's own AI, for players without one of their own.
@@ -167,10 +554,20 @@ export function Approach({
   const gameOn = !ai && !!allowance?.on
   const gameLive = gameOn && (allowance!.left > 0 || payCard)
   const live = !!ai || gameLive
+  // Their thinking sounds, fetched as the chat opens, so they play at once.
+  const chatWith = chat?.person
+  useEffect(() => {
+    if (!chatWith || !live || muted) return
+    for (const f of casualOf(chatWith) ? FILLERS.casual : FILLERS.polite) warmClip(f, chatWith, { huh: true })
+  }, [chatWith, live, muted])
   const game = useMutation(gameReplyMutation)
   // Signing in only helps where accounts are switched on.
   const canSignIn = useAccount().status === 'guest'
   const [typed, setTyped] = useState('')
+  /** Talking is the main way in; the keyboard button slides the text box
+   *  open for the times you'd rather type. */
+  const [keyboard, setKeyboard] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const reply = useMutation(npcReplyMutation)
   // The chat boxes' top edge, so the camera frames faces above them.
   const box = useRef<HTMLDivElement>(null)
@@ -205,41 +602,98 @@ export function Approach({
     if (endChat()) onTalked()
   }
 
-  /** The player says something: out loud, typed, or a stock reply. */
-  const say = async (ja: string, stock?: Step) => {
+  /** The player says something: out loud, typed, or a stock reply. `clip`:
+   *  said into the mic, and the game's AI will write it down on the way. */
+  const say = async (said: string, stock?: Step, spoken = false, clip?: Blob) => {
     const c = useChat.getState().chat
-    if (!c || c.thinking || !ja.trim()) return
-    const log: Turn[] = [...c.log, { who: 'player', ja }]
+    if (!c || c.thinking || c.partial || !said.trim()) return
+    if (!spoken && !muted) void sayAsPlayer(said)
+    // What they said: the recording's words replace the browser's when
+    // they come back with the reply.
+    let ja = said
+    let log: Turn[] = [...c.log, { who: 'player', ja }]
     const turn = c.turn + 1
+    // Swapping numbers is the game's call, not the AI's (numberAnswer).
+    if (stock === 'number') {
+      const { yes, line } = numberAnswer(c)
+      setChat({ ...c, step: 'number', line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja }, thinking: false, error: null, suggest: '', replies: numberReplies(yes), contact: c.contact || yes })
+      return
+    }
     // Scripted: the nearest stock reply gets their line for it.
     const scripted = (now: Chat, out: Out | null = now.out): Chat => {
+      // Something you're after, or a place you named: they point the way.
+      const tipped = scriptedTip(now, ja, stock)
+      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'asking where to go' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id) }
       const intent = stock ?? matchIntent(ja)
       const step: Step = intent ?? 'again'
       const line = lineFor(now.person, step, turn)
-      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, error: null, suggest: '', out }
+      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out }
     }
     if (ai || gameLive) {
       setChat({ ...c, log, heard: { ja }, thinking: true, error: null })
+      if (!muted) fillSilence(c.person, turn, () => useChat.getState().chat?.person.id === c.person.id && !!useChat.getState().chat?.thinking)
       try {
-        const ctx = { place: place.where, time: place.time }
+        // In a story beat, the AI steers it and says which ending it reached.
+        const beat = c.story && storyChoices(c)
+        // Said in their own words: the ideas move along the beat anyway, so
+        // they don't sit on the opening lines.
+        if (beat && c.story && !beat.choices.some((ch) => ch.ja === ja)) {
+          const on = beat.choices.find((ch) => beat.beat.nodes[ch.to])
+          if (on) setChat((now) => (now?.story ? { ...now, story: { ...now.story, node: on.to } } : now))
+        }
+        const ctx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow, ...(!beat && { tips: tipBriefs(c.tips), newcomer: c.newcomer }) }
         const r = ai
           ? await reply.mutateAsync({ ai, person: c.person, group: c.group, turns: log, ctx })
-          : await game.mutateAsync({ person: c.person, group: c.group, turns: log, ctx, pay: payCard })
+          : await game.mutateAsync({
+              person: c.person,
+              group: c.group,
+              turns: log,
+              ctx,
+              pay: payCard,
+              clip,
+              heard: (text) => {
+                ja = text
+                log = [...log.slice(0, -1), { who: 'player', ja }]
+                setChat((now) => (now && now.person.id === c.person.id && now.thinking ? { ...now, log, heard: { ja } } : now))
+              },
+              // Their line is ready (with its voice) before the rest of the
+              // reply: they start saying it now, and the English, romaji
+              // and what you could say next fill in when they come.
+              said: (line) =>
+                setChat((now) =>
+                  now && now.person.id === c.person.id && now.thinking
+                    ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', replies: undefined, easy: undefined, live: true, pointed: undefined }
+                    : now,
+                ),
+            })
+        // The ending is the game's to check: only one of the beat's own.
+        const ended = beat && r.ending && beat.beat.outcomes[r.ending] ? r.ending : null
+        if (beat && ended) {
+          const p = c.person
+          const tone = (useChat.getState().chat?.story?.tone ?? 0) + TONE[r.tone]
+          finishBeat(beat.arc, beat.beat, ended, tone, { name: `${p.family}${p.name}`, nameEn: p.nameEn, job: p.occupation, age: p.age })
+        }
         setChat((now) =>
           now && now.person.id === c.person.id
             ? {
                 ...now,
-                step: r.end ? 'bye' : 'live',
-                line: { ja: r.ja, en: r.en },
+                ...(beat && now.story && { story: ended ? undefined : { ...now.story, tone: now.story.tone + TONE[r.tone] }, storyDone: now.storyDone || !!ended }),
+                step: r.end || ended ? 'bye' : 'live',
+                line: { ja: r.ja, en: r.en, romaji: r.romaji || undefined },
                 turn,
                 log: [...log, { who: 'npc', ja: r.ja }],
                 heard: { ja, en: r.heardEn, tip: r.tip, register: r.heardRegister || undefined },
                 thinking: false,
+                partial: false,
                 warmth: now.warmth + TONE[r.tone],
                 facts: [...now.facts, ...r.facts],
                 suggest: r.suggest,
+                suggestHelp: r.suggest ? { romaji: r.suggestRomaji, en: r.suggestEn } : undefined,
+                replies: r.replies.length ? r.replies : undefined,
+                easy: r.easy ? { of: r.ja, ja: r.easy, en: r.easyEn, romaji: r.easyRomaji || undefined, sig: r.easySig } : undefined,
                 out: null,
                 live: true,
+                pointed: pointed(now, r.point),
               }
             : now,
         )
@@ -252,17 +706,67 @@ export function Approach({
           return
         }
         const msg = e instanceof Error ? e.message : String(e)
-        setChat((now) => (now ? { ...now, thinking: false, error: msg } : now))
+        // No answer, so the line wasn't said: take it back out of the talk.
+        // Left in, the screen showed it under their previous answer (as if
+        // that answered it), and the next reply answered it instead of the
+        // newest line: the talk ran one step behind.
+        setChat((now) => (now && now.person.id === c.person.id ? { ...now, line: c.line, log: c.log, heard: c.heard, replies: c.replies, thinking: false, partial: false, error: msg, retry: ja === NOTHING ? undefined : ja } : now))
       }
       return
     }
     setChat(scripted(c))
   }
 
-  const mic = useListen((text) => void say(text))
+  const mic = useListen(
+    (text) => void say(text, undefined, true),
+    // Live with the game's AI: the recording goes with the reply request,
+    // heard and answered in one trip, and they react the moment you let go.
+    (clip, words) => {
+      const c = useChat.getState().chat
+      if (!gameLive || ai || !c || c.thinking || c.partial || c.step === 'bye') return false
+      void say(words.trim() || NOTHING, undefined, true, clip)
+      return true
+    },
+  )
+  /** The mic button: press and hold to speak, let go to say it. */
+  const holdToTalk = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return
+      // Keep the pointer, so letting go anywhere ends the turn.
+      e.currentTarget.setPointerCapture(e.pointerId)
+      hush()
+      mic.start()
+    },
+    onPointerUp: () => mic.stop(),
+    onPointerCancel: () => mic.stop(),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      // Enter on the focused button: toggle, for keyboards without Space.
+      if (e.key !== 'Enter' || e.repeat) return
+      e.preventDefault()
+      if (mic.listening) mic.stop()
+      else {
+        hush()
+        mic.start()
+      }
+    },
+  }
 
-  // Space to join, Escape to leave, hold V to speak.
+  /** With live replies, a story choice is just something to say: the AI
+   *  answers it, and the choices move on to ideas for the next turn. */
+  const sayChoice = async (i: number) => {
+    const c = useChat.getState().chat
+    const s = c && storyChoices(c)
+    const ch = s?.choices[i]
+    if (!c?.story || !s || !ch) return
+    if (s.beat.nodes[ch.to]) setChat({ ...c, story: { ...c.story, node: ch.to } })
+    await say(ch.ja)
+  }
+
+  // Space to join; in a chat, hold Space (or V) to speak and let go to say
+  // it; hold it again for another turn. Escape to leave.
   useEffect(() => {
+    const talkKey = (e: KeyboardEvent) => e.code === 'Space' || e.code === 'KeyV' 
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
     const onKey = (e: KeyboardEvent) => {
       if (typing(e)) return
@@ -272,20 +776,27 @@ export function Approach({
       } else if (chat && (e.key === 'Escape' || (chat.step === 'bye' && (e.code === 'Space' || e.key === 'Enter')))) {
         e.preventDefault()
         end()
-      } else if (chat && chat.step !== 'bye' && e.code === 'KeyV' && !e.repeat) {
+      } else if (chat && e.key === '?' && !e.repeat) {
         e.preventDefault()
+        huh(muted)
+      } else if (chat && chat.step !== 'bye' && talkKey(e) && mic.supported) {
+        // Before the reply list sees it (Space there picks a reply).
+        e.preventDefault()
+        e.stopPropagation()
+        if (e.repeat || chat.thinking || chat.partial || mic.hearing) return
         hush()
         mic.start()
       }
     }
     const onUp = (e: KeyboardEvent) => {
-      if (chat && e.code === 'KeyV' && mic.listening) mic.stop()
+      if (chat && talkKey(e) && !typing(e)) mic.stop()
     }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('keyup', onUp)
+    // Capture: ahead of the focused reply list.
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onUp, true)
     return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onUp, true)
     }
   })
 
@@ -327,16 +838,25 @@ export function Approach({
     chatFace.expression = chat.thinking ? 'thinking' : expressionFor(chat.line.ja, chat.line.en)
   }, [chat])
 
-  // They say each line out loud.
+  // They say each line out loud, after the player's own line; slowly once
+  // the player has said "Huh?".
   const said = chat && !chat.thinking ? chat.line.ja : null
   useEffect(() => {
     const c = useChat.getState().chat
-    if (said && !muted && c) speak(said, c.person)
+    if (!said || muted || !c) return
+    let off = false
+    void playerTalk.then(() => {
+      const now = useChat.getState().chat
+      if (!off && now?.line.ja === said) void speak(said, now.person, undefined, now.slow ? { huh: true, slow: true } : {})
+    })
+    return () => {
+      off = true
+    }
   }, [said, muted])
   useEffect(() => hush, [])
 
   if (!chat) {
-    if (!near) return null
+    if (!near || quiet) return null
     const p = near.person
     const group = near.group.length > 1
     const level = levelOf(bondOf(p.id))
@@ -365,7 +885,12 @@ export function Approach({
 
   const p = chat.person
   const bye = chat.step === 'bye'
-  const choose = (i: number) => void say(REPLIES[i].ja, REPLIES[i].step)
+  // With a phone, ask to swap numbers (until you have, or they've said no).
+  const canAsk = canSwap && !chat.contact && !bondOf(chat.person.id)?.contact && !chat.log.some((t) => t.who === 'player' && t.ja === NUMBER_ASK.ja)
+  // Worded for who they are and what they'll say next (asks.ts).
+  const stock = stockReplies(chat)
+  const replies: Fit[] = canAsk ? [...stock, NUMBER_ASK] : stock
+  const choose = (i: number) => void say(replies[i].ja, replies[i].step)
   const send = () => {
     const t = typed.trim()
     if (!t) return
@@ -373,57 +898,153 @@ export function Approach({
     void say(t)
   }
   const h = chat.heard
+  // The mic is open, or what was said is still being written down.
+  const ear = mic.listening || mic.hearing
+  // Compact: ask for a tip, ask how they are, or say goodbye; "more" for the rest.
+  // In a live story beat the beat's ideas start it off; after that the
+  // AI's replies (it knows the beat) fit what was just said, the ideas don't.
+  const story = chat.story && !(live && chat.replies?.length) ? storyChoices(chat) : null
+  // Live replies come with a few fitting things to say (plus swapping
+  // numbers, when that's on offer); scripted chats use the stock list.
+  // Until their first answer (the greeting is scripted), a few openers
+  // that fit it. Never the last line's replies under a new line: while the
+  // rest of a streamed reply comes in, they wait (pending).
+  const swap = canAsk ? [NUMBER_ASK] : []
+  const pending = live && !!chat.partial
+  const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
+  // Compact: answers to what they asked, then a recommendation, small talk
+  // and goodbye; "more" for the rest.
+  const lead = stock.length - REPLIES.length
+  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), lead, lead + 2, lead + 4, ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
+  // "Huh?": said again (with furigana), then its English.
+  const asked = huhCount(chat)
+  const now = shownLine(chat, dict)
+  // Romaji under what they say, and on the replies, for players who can't
+  // read kana yet (the reading switch, F).
+  const helped = romajiOn || !!chat.slow
+  const hint = (r: { ja: string; en: string; romaji?: string }) => [helped && (r.romaji || toRomaji(r.ja, dict)), (english || chat.slow) && r.en].filter(Boolean).join(' · ') || undefined
+  const tryRomaji = chat.suggest ? chat.suggestHelp?.romaji || toRomaji(chat.suggest, dict) : null
+  // Waiting on them: their answer, or the rest of it.
+  const busy = chat.thinking || !!chat.partial
+  const pointedTip = chat.pointed ? chat.tips?.find((t) => t.id === chat.pointed) : undefined
+  const offer = !busy && chat.offer?.of === chat.line.ja ? chat.offer.mode : null
+  // Slow mode on: no "Huh?" (they already speak slowly), just "English?".
+  // English mode on: no "English?" (it's already showing).
+  const askSlow = !slowMode && asked === 0
+  const askEnglish = !english && asked < 2 && (asked === 1 || slowMode)
+  const huhButton = !busy && (askSlow || askEnglish || offer) && (
+    <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
+      {(askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
+      {offer && <ModeOffer mode={offer} compact={compact} />}
+    </div>
+  )
   return (
     <div ref={box} className="pointer-events-auto flex w-full flex-col gap-2">
+      {/* Leave any time (Escape on a keyboard; phones had no way out but
+          saying goodbye). */}
+      {!bye && (
+        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm hover:bg-black/60 hover:text-white">
+          ✕ Leave
+        </button>
+      )}
       {/* What you said, as the game heard it. */}
-      {(h || mic.listening) && (
+      {(h || ear) && (
         <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink drop-hard-sm [&_rt]:text-ink/60">
           <div className="flex items-baseline gap-2">
-            <span className="shrink-0 font-pixel text-[0.75em] text-shu">{mic.listening ? '🎤 …' : 'あなた'}</span>
-            {!mic.listening && h?.register && <span className="shrink-0 rounded-full border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
+            <span className="shrink-0 font-pixel text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
+            {!ear && h?.register && <span className="shrink-0 rounded-full border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
             <span className="text-[1.1em] leading-[1.8]">
-              {mic.listening ? (
-                mic.interim || <span className="text-ink/50">聞いています… Listening</span>
+              {ear ? (
+                <>
+                  {mic.interim && <span className={cn(mic.hearing && 'text-ink/50')}>{mic.interim}</span>}
+                  {mic.hearing ? (
+                    <span className="ml-1 text-[0.8em] text-ink/50">聞き取り中… catching your words</span>
+                  ) : (
+                    !mic.interim && <span className="text-ink/50">聞いています… Listening</span>
+                  )}
+                </>
               ) : (
                 <Furigana text={jaSegments(h!.ja, dict)} furigana={furigana} onWord={pickWord(onWord)} />
               )}
             </span>
           </div>
-          {!mic.listening && h?.en && english && <p className="text-[0.85em] text-ink/70">“{h.en}”</p>}
-          {!mic.listening && h?.as && <p className="text-[0.8em] text-ink/60">Heard as {h.as}.</p>}
-          {!mic.listening && h?.tip && <p className="mt-0.5 border-l-4 border-kin pl-2 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
+          {!ear && h?.en && english && <p className="text-[0.85em] text-ink/70">“{h.en}”</p>}
+          {!ear && h?.as && <p className="text-[0.8em] text-ink/60">Heard as {h.as}.</p>}
+          {!ear && h?.tip && <p className="mt-0.5 border-l-4 border-kin pl-2 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
         </div>
       )}
-      <DialogueBox
-        className="w-full"
-        mode="talk"
-        speaker={`${p.family}${p.name}`}
-        speakerIndex={1}
-        text={chat.thinking ? '……' : jaSegments(chat.line.ja, dict)}
-        english={chat.thinking ? undefined : chat.line.en}
-        showEnglish={english}
-        furigana={furigana}
-        typeSpeed={chat.thinking ? 6 : 28}
-        more={bye}
-        onNext={bye ? end : undefined}
-        onWord={pickWord(onWord)}
-      />
+      {compact ? (
+        <Subtitle
+          speaker={`${p.family}${p.name}`}
+          speakerIndex={1}
+          text={chat.thinking ? '……' : jaSegments(now.ja, dict)}
+          english={chat.thinking ? undefined : now.en}
+          showEnglish={english || asked >= 2}
+          furigana={(furigana || asked > 0 || !!chat.slow) && !romajiOn}
+          romaji={romajiOn && !chat.thinking ? now.romaji : null}
+          onWord={pickWord(onWord)}
+        >
+          {huhButton}
+          {bye && (
+            <button type="button" onClick={end} className="mt-2 rounded-full bg-black/30 px-4 py-1 text-[0.85em] text-white/80 backdrop-blur-sm hover:bg-black/50 hover:text-white">
+              またね · Walk on ▸
+            </button>
+          )}
+        </Subtitle>
+      ) : (
+        <DialogueBox
+          className="w-full"
+          mode="talk"
+          speaker={`${p.family}${p.name}`}
+          speakerIndex={1}
+          text={chat.thinking ? '……' : jaSegments(now.ja, dict)}
+          english={chat.thinking ? undefined : now.en}
+          showEnglish={english || asked >= 2}
+          furigana={furigana || asked > 0}
+          typeSpeed={chat.thinking ? 6 : 28}
+          more={bye}
+          onNext={bye ? end : undefined}
+          onWord={pickWord(onWord)}
+        />
+      )}
+      {!compact && huhButton}
+      {/* They pointed you somewhere: it's on the compass now. */}
+      {pointedTip && !chat.thinking && (
+        <p className={cn('self-start px-3 py-1 text-[0.85em]', compact ? 'mx-auto rounded-full bg-black/35 text-white/90 backdrop-blur-sm' : 'corner-sm bg-paper text-ink drop-hard-sm')}>
+          📍 <b>{pointedTip.ja}</b> · {pointedTip.m < 1000 ? `${Math.round(pointedTip.m / 10) * 10} m` : `${(pointedTip.m / 1000).toFixed(1)} km`} · on your compass
+        </p>
+      )}
       {chat.suggest && !bye && !chat.thinking && (
         <button
           type="button"
           onClick={() => void say(chat.suggest)}
-          className="corner-sm self-start bg-kin px-3 py-1.5 text-left text-sumi drop-hard-sm"
+          className={cn('self-start px-3 py-1.5 text-left', compact ? 'mx-auto rounded-full bg-black/35 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'corner-sm bg-kin text-sumi drop-hard-sm')}
           title="Say this"
         >
           <span className="font-pixel text-[0.75em]">Try saying</span>{' '}
           <span className="text-[1.05em]">
             <Furigana text={jaSegments(chat.suggest, dict)} furigana={furigana} />
           </span>
+          {/* How to say it and what it means, for players who can't read it yet. */}
+          {(tryRomaji || chat.suggestHelp?.en) && (
+            <span className="block text-[0.8em] leading-snug opacity-80">
+              {tryRomaji && <i>{tryRomaji}</i>}
+              {tryRomaji && chat.suggestHelp?.en && ' · '}
+              {chat.suggestHelp?.en}
+            </span>
+          )}
         </button>
       )}
-      {chat.error && <div className="corner-sm bg-shu px-3 py-1.5 text-sm text-white">{chat.error}</div>}
+      {chat.error &&
+        (chat.retry && !chat.thinking ? (
+          <button type="button" onClick={() => void say(chat.retry!)} className="corner-sm bg-shu px-3 py-1.5 text-left text-sm text-white" title="Say it again">
+            {chat.error} <span className="font-bold underline">Say 「{chat.retry}」 again</span>
+          </button>
+        ) : (
+          <div className="corner-sm bg-shu px-3 py-1.5 text-sm text-white">{chat.error}</div>
+        ))}
       {out && !bye && !ai && allowance && (
         <OutOfFree
           out={out}
@@ -445,64 +1066,287 @@ export function Approach({
       )}
       {mic.error && !mic.listening && <div className="corner-sm bg-ink-3 px-3 py-1.5 text-sm text-paper">🎤 {mic.error}</div>}
       {!bye && (
-        <div className="corner flex flex-col gap-2 bg-ink/95 p-2 frame">
+        <div className={cn('flex flex-col gap-2 p-2', compact ? 'mx-auto w-[min(30rem,100%)] rounded-2xl bg-black/30 backdrop-blur-sm' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">
-            {mic.supported && (
-              <Button
-                size="md"
-                variant={mic.listening ? 'primary' : 'gold'}
-                aria-pressed={mic.listening}
-                disabled={chat.thinking}
-                onClick={() => {
-                  if (mic.listening) mic.stop()
-                  else {
-                    hush()
-                    mic.start()
-                  }
+            {compact ? (
+              <CompactTalkRow
+                mic={mic}
+                holdToTalk={holdToTalk}
+                busy={busy}
+                typing={keyboard || !mic.supported || !!typed}
+                canTalk={mic.supported}
+                keyboard={keyboard}
+                onKeyboard={() => {
+                  const open = !keyboard
+                  setKeyboard(open)
+                  // Straight into the box (and the phone's keyboard comes up).
+                  if (open) requestAnimationFrame(() => field.current?.focus())
                 }}
-                title="Speak Japanese (hold V)"
               >
-                🎤 <span className="hidden sm:inline">{mic.listening ? '話し中… tap to stop' : '話す'}</span>
-                {!mic.listening && <Kbd className="hidden text-[0.7em] sm:inline-flex">V</Kbd>}
-              </Button>
+                <input
+                  ref={field}
+                  className="h-10 w-full min-w-0 rounded-full bg-white/8 px-3 text-white outline-none placeholder:text-white/45 focus:bg-white/12"
+                  value={typed}
+                  lang="ja"
+                  placeholder="日本語で入力… type it"
+                  disabled={busy}
+                  tabIndex={keyboard || !mic.supported || typed ? 0 : -1}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Not while the IME is still choosing kanji.
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
+                    if (e.key === 'Escape') {
+                      ;(e.target as HTMLInputElement).blur()
+                      if (!typed) setKeyboard(false)
+                    }
+                    e.stopPropagation()
+                  }}
+                />
+              </CompactTalkRow>
+            ) : (
+              <>
+                {mic.supported && (
+                  <Button
+                    size="md"
+                    variant={mic.listening ? 'primary' : 'gold'}
+                    aria-pressed={mic.listening}
+                    disabled={busy || mic.hearing}
+                    {...holdToTalk}
+                    className="touch-none select-none"
+                    title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
+                  >
+                    🎤 <span className="hidden sm:inline">{mic.listening ? '話し中… let go to say it' : '押して話す'}</span>
+                    {!mic.listening && <Kbd className="hidden text-[0.7em] sm:inline-flex">Space</Kbd>}
+                  </Button>
+                )}
+                <input
+                  className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none placeholder:text-paper-dim/70 focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
+                  value={typed}
+                  lang="ja"
+                  placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
+                  disabled={busy}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Not while the IME is still choosing kanji.
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
+                    if (e.key === 'Escape') (e.target as HTMLInputElement).blur()
+                    e.stopPropagation()
+                  }}
+                />
+              </>
             )}
-            <input
-              className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper placeholder:text-paper-dim/70 outline-none focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
-              value={typed}
-              lang="ja"
-              placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
-              disabled={chat.thinking}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                // Not while the IME is still choosing kanji.
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) send()
-                if (e.key === 'Escape') (e.target as HTMLInputElement).blur()
-                e.stopPropagation()
-              }}
-            />
-            <button
+            {(!compact || ai) && <button
               type="button"
               onClick={onAiSettings}
-              className={cn('corner-sm h-10 shrink-0 px-2 text-[0.75em] leading-tight', ai ? 'bg-matcha text-sumi' : 'bg-ink-3 text-paper-dim hover:text-paper')}
+              className={cn('h-10 shrink-0 px-2 text-[0.75em] leading-tight', compact ? 'rounded-full bg-white/8 text-white/70 hover:text-white' : cn('corner-sm', ai ? 'bg-matcha text-sumi' : 'bg-ink-3 text-paper-dim hover:text-paper'))}
               title={ai ? 'Talking through your own key. Click for settings.' : 'Use your own key, or change how you pay for conversations.'}
             >
               🔑 Own key
-            </button>
+            </button>}
           </div>
-          {!live && !out && chat.log.length <= 3 && (
+          {!live && !out && !compact && chat.log.length <= 3 && (
             <p className="px-1 text-[0.75em] text-paper-dim">
               Say or type anything. For now they understand the questions below; with your own key they answer whatever you say.
             </p>
           )}
-          <ChoiceList
-            key={`${chat.step}:${chat.turn}`}
-            autoFocus={!typed}
-            numbered
-            items={REPLIES.map((r) => ({ label: r.ja, hint: english ? r.en : undefined, disabled: chat.thinking }))}
-            onChoose={choose}
-          />
+          {story && live && <p className="px-1 text-[0.75em] text-paper-dim">Ideas: pick one, or say anything.</p>}
+          {story ? (
+            <ChoiceList
+              key={`story:${chat.story!.node}:${chat.turn}`}
+              autoFocus={!typed}
+              numbered
+              subtle={compact}
+              items={story.choices.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
+              onChoose={(i) => (live ? void sayChoice(i) : storyChoose(i))}
+            />
+          ) : pending ? (
+            // Their line is out; what you could say back is still coming.
+            <p className="px-2 py-1 text-[0.8em] text-white/45" aria-live="polite">
+              …
+            </p>
+          ) : fitting ? (
+            // Live: a few things to say that fit what they just said.
+            <ChoiceList
+              key={`fit:${chat.turn}`}
+              autoFocus={!typed}
+              numbered
+              subtle={compact}
+              items={fitting.map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
+              onChoose={(i) => void say(fitting[i].ja, fitting[i].step === 'number' ? 'number' : undefined)}
+            />
+          ) : (
+            <ChoiceList
+              key={`${chat.step}:${chat.turn}`}
+              autoFocus={!typed}
+              numbered
+              subtle={compact}
+              items={shown.map((i) => replies[i]).map((r) => ({ label: r.ja, hint: hint(r), disabled: busy }))}
+              onChoose={(i) => choose(shown[i])}
+            />
+          )}
+          {compact && !more && !story && !fitting && (
+            <button type="button" onClick={() => setMore(true)} className="self-start px-2 text-[0.8em] text-white/50 hover:text-white">
+              もっと · more replies
+            </button>
+          )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** "Huh?" under their line: small, so it's there when you need it and easy
+ *  to ignore when you don't. Asked once already, it offers the English. */
+/** The clean screen's talk row: one wide hold-to-talk button, and a keyboard
+ *  button at the end that slides the text box open (mic shrinks to a dot). */
+function CompactTalkRow({
+  mic,
+  holdToTalk,
+  busy,
+  typing,
+  canTalk,
+  keyboard,
+  onKeyboard,
+  children,
+}: {
+  mic: { listening: boolean; hearing: boolean }
+  holdToTalk: React.HTMLAttributes<HTMLButtonElement>
+  busy: boolean
+  typing: boolean
+  canTalk: boolean
+  keyboard: boolean
+  onKeyboard: () => void
+  children: React.ReactNode
+}) {
+  const slide = 'transition-[flex-grow,opacity] duration-300 ease-out motion-reduce:transition-none'
+  return (
+    <>
+      {canTalk && (
+        <button
+          type="button"
+          aria-pressed={mic.listening}
+          disabled={busy || mic.hearing}
+          {...holdToTalk}
+          title="Hold to speak (Japanese, English or both), let go to say it (or hold Space)"
+          aria-label="Hold to speak (Japanese, English or both)"
+          style={{ flexGrow: typing ? 0 : 1 }}
+          className={cn(
+            'flex shrink-0 basis-10 touch-none items-center justify-center gap-2 overflow-hidden rounded-full whitespace-nowrap select-none disabled:opacity-40',
+            slide,
+            typing ? 'h-10' : 'h-12',
+            mic.listening ? 'animate-pulse bg-shu/85 text-white' : typing ? 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white' : 'bg-white/15 text-white hover:bg-white/25',
+          )}
+        >
+          <span className={cn('shrink-0', typing ? 'text-[1em]' : 'text-[1.25em]')}>🎤</span>
+          {!typing && (
+            <span className="flex min-w-0 items-center gap-1.5 text-[0.95em]">
+              {mic.listening ? (
+                <span>話し中… let go to say it</span>
+              ) : mic.hearing ? (
+                <span className="text-white/70">聞いています…</span>
+              ) : (
+                <>
+                  <span className="font-bold">押して話す</span>
+                  <span className="text-white/75">Hold to talk</span>
+                  <span className="hidden items-center gap-1 text-[0.85em] text-white/60 pointer-fine:inline-flex">
+                    or hold <Kbd className="text-[0.85em]">Space</Kbd>
+                  </span>
+                </>
+              )}
+            </span>
+          )}
+        </button>
+      )}
+      <div style={{ flexGrow: typing ? 1 : 0 }} className={cn('min-w-0 basis-0 overflow-hidden', slide, typing ? 'opacity-100' : 'pointer-events-none opacity-0')} aria-hidden={!typing}>
+        {children}
+      </div>
+      {canTalk && (
+        <button
+          type="button"
+          onClick={onKeyboard}
+          aria-pressed={keyboard}
+          aria-label={keyboard ? 'Hide the text box' : 'Type instead'}
+          title={keyboard ? 'Hide the text box' : 'Type instead'}
+          className={cn(
+            // Same height as the button beside it: the wide talk button, or the text box.
+            'grid shrink-0 place-items-center rounded-full transition-colors',
+            typing ? 'size-10' : 'size-12',
+            keyboard ? 'bg-white/85 text-sumi' : 'bg-white/8 text-white/70 hover:bg-white/20 hover:text-white',
+          )}
+        >
+          <KeyboardIcon />
+        </button>
+      )}
+    </>
+  )
+}
+
+function KeyboardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 14h5" />
+    </svg>
+  )
+}
+
+function HuhButton({ asked, compact, onClick }: { asked: number; compact: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={asked ? 'Still lost? Show the English (?)' : 'Didn’t catch that? Ask them to say it again, slowly (?)'}
+      className={cn(
+        'mt-1.5 inline-flex items-baseline gap-1.5 rounded-full px-3 py-0.5 text-[0.85em] transition-colors',
+        compact ? 'bg-black/25 text-white/70 backdrop-blur-sm hover:bg-black/45 hover:text-white' : 'corner-sm self-start bg-ink/80 text-paper-dim hover:text-paper',
+      )}
+    >
+      {asked ? (
+        <>
+          <span lang="ja">英語で？</span>
+          <span className="text-[0.85em] opacity-75">English</span>
+        </>
+      ) : (
+        <>
+          <span lang="ja">え？</span>
+          <span className="text-[0.85em] opacity-75">Huh?</span>
+        </>
+      )}
+    </button>
+  )
+}
+
+const OFFERS = {
+  slow: { ja: 'ゆっくりモードにする？', en: 'Turn on slow mode?', why: 'Everyone speaks slowly and simply, in every chat.' },
+  english: { ja: '英語モードにする？', en: 'Turn on English mode?', why: 'English under everything people say.' },
+}
+
+/** "Keep this on?" after a "Huh?": slow mode, then English mode. */
+function ModeOffer({ mode, compact }: { mode: 'slow' | 'english'; compact: boolean }) {
+  const o = OFFERS[mode]
+  return (
+    <div
+      role="group"
+      aria-label={o.en}
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-[0.85em]',
+        compact ? 'rounded-2xl bg-black/45 text-white/90 backdrop-blur-sm' : 'corner-sm bg-ink/90 text-paper drop-hard-sm',
+      )}
+    >
+      <span className="flex flex-col leading-tight">
+        <span>
+          <span lang="ja">{o.ja}</span> <span className="opacity-80">{o.en}</span>
+        </span>
+        <span className="text-[0.85em] opacity-60">{o.why}</span>
+      </span>
+      <span className="flex gap-1.5">
+        <button type="button" onClick={() => answerOffer(true)} className="rounded-full bg-kin px-3 py-0.5 text-sumi hover:brightness-110">
+          うん · Yes
+        </button>
+        <button type="button" onClick={() => answerOffer(false)} className={cn('rounded-full px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
+          Not now
+        </button>
+      </span>
     </div>
   )
 }

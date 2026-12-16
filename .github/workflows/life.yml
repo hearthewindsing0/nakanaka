@@ -17,6 +17,10 @@ on:
         description: Write the first circles again instead of adding new ones
         type: boolean
         default: false
+      talks_only:
+        description: Only rewrite what the people already written say to each other (Claude Opus with the native-ear check); keeps who they are and their days
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,10 +34,10 @@ jobs:
   write:
     runs-on: ubuntu-latest
     env:
-      FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01T5XFwJ7McLYY82fDczBjWb' }}
-      ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '1a3e9e83-d269-4efb-a5c2-45d2526e4aa2' }}
-      SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_015WB58YXMX7QY8Y1r1VUrqB' }}
-      WORKSPACE: ${{ vars.ANTHROPIC_WORKSPACE_ID || 'wrkspc_01HZPyjjTo7hpoCcPfiRnSC8' }}
+      FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01UNAhap6SQSABUkBS6NXfp9' }}
+      ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '5112f997-eab8-4aa8-9d04-ddb9e55cb41f' }}
+      SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_01X9HgVA9E6mptY3XyYUz6Bp' }}
+      WORKSPACE: ${{ vars.ANTHROPIC_WORKSPACE_ID || 'wrkspc_01L2hBhzg9BLBjPyq2v5VNrt' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
@@ -77,19 +81,18 @@ jobs:
         run: bun scripts/life/places.mjs
       - name: Write the people and their days
         run: |
-          # A long run outlives GitHub's identity token (about 5 minutes),
-          # and the SDK signs in again from the token file when its access
-          # token runs out, so keep the file fresh in the background.
+          # GitHub's identity token lasts about 5 minutes and can be traded
+          # only once, and the SDK signs in again from the token file when
+          # its access token runs out. So take a new token now (the one from
+          # the sign-in step is minutes old) and every 2 minutes after.
           if [ -n "$ANTHROPIC_IDENTITY_TOKEN_FILE" ]; then
-            (
-              while sleep 180; do
-                curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-                  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" \
-                  && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" "$ANTHROPIC_IDENTITY_TOKEN_FILE"
-              done
-            ) &
+            get() { curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" \
+              && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" "$ANTHROPIC_IDENTITY_TOKEN_FILE"; }
+            get
+            ( while sleep 120; do get; done ) &
           fi
-          bun scripts/life/write-life.mjs --circles=${{ inputs.circles }} ${{ inputs.redo && '--redo' || '' }}
+          bun scripts/life/write-life.mjs --circles=${{ inputs.circles }} ${{ inputs.redo && '--redo' || '' }} ${{ inputs.talks_only && '--talks-only' || '' }}
       # Keep the circles that were written even if a later one failed.
       - name: Check their days and work out their walks
         if: ${{ !cancelled() }}

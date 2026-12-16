@@ -8,6 +8,10 @@ export interface SeeThroughUniforms {
   uPlayer: { value: THREE.Vector3 }
   uCam: { value: THREE.Vector3 }
   uCone: { value: number }
+  /** The chat cut (chatCut below), shared. */
+  uAim: { value: THREE.Vector3 }
+  uChat: { value: number }
+  uChatCam: { value: THREE.Vector3 }
 }
 
 /** How big the hole is, 1 = as usual. Shared by every material: the
@@ -15,10 +19,26 @@ export interface SeeThroughUniforms {
  *  sits right behind you and a big hole would eat the walls beside you. */
 export const seeThroughCone = { value: 1 }
 
+/** While talking, over your shoulder: trees (whose crowns hang at about
+ *  head height) open up along the line from the camera to the face you're
+ *  looking at, so a branch never fills the shot; buildings too (in
+ *  seeThroughGlsl), and the walls of the rooms you walk into. Set by
+ *  Player.tsx. */
+export const chatCut = {
+  uCam: { value: new THREE.Vector3() },
+  uAim: { value: new THREE.Vector3() },
+  /** 0: off (the usual view from above), 1: fully open. */
+  uCut: { value: 0 },
+}
+
+
 export const seeThroughUniforms = (): SeeThroughUniforms => ({
   uPlayer: { value: new THREE.Vector3() },
   uCam: { value: new THREE.Vector3() },
   uCone: seeThroughCone,
+  uAim: chatCut.uAim,
+  uChat: chatCut.uCut,
+  uChatCam: chatCut.uCam,
 })
 
 /**
@@ -50,21 +70,20 @@ export function seeThroughGlsl({ cone = 3.2, overhead = 0 } = {}) {
     }
     float dither = fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25)) + 0.125);
     if (t > 0.03 && vWorld.y - vBase > 0.7 && edge < dither) discard;
+    // Talking: nothing between the camera and the face you're looking at
+    // (a wall, the corner of a building).
+    if (uChat > 0.01) {
+      vec3 qa = vWorld - uChatCam;
+      vec3 qb = uAim - uChatCam;
+      float s = clamp(dot(qa, qb) / dot(qb, qb), 0.0, 1.0);
+      float r2 = uChat * mix(1.5, 0.6, s) * step(s, 0.95);
+      if (vWorld.y - vBase > 0.3 && smoothstep(r2 * 0.6, r2, length(qa - qb * s)) < dither) discard;
+    }
   }`
 }
 
 /** The uniforms' GLSL declarations, for the fragment shader's top. */
-export const SEE_THROUGH_UNIFORMS = 'uniform vec3 uPlayer; uniform vec3 uCam; uniform float uCone;'
-
-/** While talking, over your shoulder: trees (whose crowns hang at about
- *  head height) open up along the line from the camera to the face you're
- *  looking at, so a branch never fills the shot. Set by Player.tsx. */
-export const chatCut = {
-  uCam: { value: new THREE.Vector3() },
-  uAim: { value: new THREE.Vector3() },
-  /** 0: off (the usual view from above), 1: fully open. */
-  uCut: { value: 0 },
-}
+export const SEE_THROUGH_UNIFORMS = 'uniform vec3 uPlayer; uniform vec3 uCam; uniform float uCone; uniform vec3 uAim; uniform float uChat; uniform vec3 uChatCam;'
 
 /** Adds the chat cut to a material (needs no attributes of its own). */
 export function withChatCut<M extends THREE.Material>(m: M) {
@@ -100,4 +119,50 @@ export function withChatCut<M extends THREE.Material>(m: M) {
   }
   m.customProgramCacheKey = () => 'chat-cut'
   return m
+}
+
+/**
+ * Inside a room, while you're talking: walls (and anything tall and boxy)
+ * standing between the camera and the two of you are hidden, whole. A hole
+ * cut in a wall the camera is right up against shows mostly the wall's dark
+ * outside; with the wall gone you see straight into the room. `walls` is
+ * the room's tall boxes (wallsOf), found now and then; returns how many it
+ * hid.
+ */
+const ray = new THREE.Ray()
+const box = new THREE.Box3()
+const hit = new THREE.Vector3()
+export function hideBetween(walls: THREE.Mesh[]) {
+  const on = chatCut.uCut.value > 0.01
+  const cam = chatCut.uCam.value
+  const aim = chatCut.uAim.value
+  const far = cam.distanceTo(aim) - 0.25
+  ray.origin.copy(cam)
+  ray.direction.copy(aim).sub(cam).normalize()
+  let n = 0
+  for (const w of walls) {
+    let show = true
+    if (on && far > 0) {
+      if (!w.geometry.boundingBox) w.geometry.computeBoundingBox()
+      box.copy(w.geometry.boundingBox!).applyMatrix4(w.matrixWorld)
+      show = !(ray.intersectBox(box, hit) && hit.distanceTo(cam) < far) || box.containsPoint(aim)
+    }
+    if (w.visible !== show) w.visible = show
+    if (!show) n++
+  }
+  return n
+}
+
+/** A room's tall boxes (walls, partitions, shelves): what hideBetween may hide. */
+export function wallsOf(root: THREE.Object3D) {
+  const out: THREE.Mesh[] = []
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh || !(mesh.geometry instanceof THREE.BoxGeometry)) return
+    const { width, height, depth } = mesh.geometry.parameters
+    const s = new THREE.Vector3()
+    mesh.getWorldScale(s)
+    if (height * s.y >= 1.4 && Math.max(width * s.x, depth * s.z) >= 0.8) out.push(mesh)
+  })
+  return out
 }

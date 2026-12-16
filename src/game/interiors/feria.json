@@ -1,0 +1,65 @@
+{
+  "id": "feria",
+  "name": "FERIA TOKYO",
+  "nameEn": "Feria Tokyo",
+  "kind": "レストラン・ラウンジ・クラブ",
+  "kindEn": "restaurant, lounges and club",
+  "floor": "地下1階〜4階",
+  "floorEn": "five floors, B1 to 4F",
+  "chip": "B1–4F",
+  "address": "東京都港区六本木7-13-7",
+  "years": "2006年〜2015年12月",
+  "yearsEn": "2006 to December 2015",
+  "door": {
+    "t": "FERIA TOKYO",
+    "en": "Feria Tokyo",
+    "n": "フェリア: five floors, each its own place (B1 music lounge, 1F brasserie, 2F hip-hop studio, 3F crystal lounge, 4F terrace bar), behind the green wall a block from Tokyo Midtown. Closed at the end of 2015; this is it as it was. Dress code: no shorts or sandals. 階 (かい) counts floors: 2階 is the 2nd floor, 地下1階 (ちか いっかい) is B1."
+  },
+  "enter": "Walk in under the green wall; the stairs at the back go down to B1 and up to 2F, 3F and the terrace.",
+  "hours": "ブラッセリー 18:00〜23:00 ／ ラウンジ・クラブ 21:00〜5:00",
+  "hoursEn": "Brasserie 6 pm to 11 pm; lounges and club 9 pm to 5 am, Fridays and Saturdays packed",
+  "floors": [
+    { "level": -1, "chip": "B1", "t": "ミュージックラウンジ", "en": "Music lounge", "n": "Red walls, a glowing bar, red leather banquettes and a screen: the DJ plays easy house and the videos run. ラウンジ is a lounge." },
+    { "level": 0, "chip": "1F", "t": "ブラッセリー", "en": "Brasserie", "n": "The restaurant floor: California-style food, wine and cocktails. 予約 (よやく) is a booking: 予約してないんですが、大丈夫ですか？ (I haven't booked, is that OK?)." },
+    { "level": 1, "chip": "2F", "t": "フェリア スタジオ", "en": "Feria Studio", "n": "The dance floor: hip-hop and R&B, old and new, and live acts on the little stage. ヒップホップ is hip-hop; 踊ろう！ (おどろう) is let's dance!" },
+    { "level": 2, "chip": "3F", "t": "クリスタル ラウンジ", "en": "Crystal Lounge", "n": "The grown-up floor: a gold mosaic vault, crystal chandeliers, long sofas and bottle service. 大人 (おとな) is grown-up: 大人の雰囲気 (ふんいき) is a grown-up feel." },
+    { "level": 3, "chip": "4F", "t": "テラス＆バー", "en": "Terrace and bar", "n": "Up on the roof: white statues, candles on a black glass bar and the night over Roppongi. 夜景 (やけい) is a night view: 夜景がきれいですね (the view's beautiful)." }
+  ],
+  "signs": {
+    "floors": { "t": "フロアガイド", "en": "Floor guide", "n": "B1 ミュージックラウンジ, 1F ブラッセリー, 2F フェリアスタジオ, 3F クリスタルラウンジ, 4F テラス＆バー. 上 (うえ) is up and 下 (した) is down: 上の階 (うえのかい) is the floor above." },
+    "reception": { "t": "受付", "en": "Reception", "n": "受付 (うけつけ) is the front desk. On club nights the cover is paid here, with a drink included (ワンドリンク付き): around ¥3,000 for men, less for women, depending on the event. Show photo ID: 20 and over." },
+    "dress": { "t": "ドレスコード", "en": "Dress code", "n": "短パン (たんぱん, shorts) and サンダル (sandals) can get you turned away at the door. ドレスアップ (dressing up) is the safe bet." },
+    "stairsUp": { "t": "上の階へ", "en": "Stairs up", "n": "階段 (かいだん) are stairs. 上の階へ (うえのかいへ) is to the floors above. Each floor is its own bar, and you can go between them all night." },
+    "stairsDown": { "t": "地下へ", "en": "Stairs down", "n": "地下 (ちか) is underground: 地下1階 (ちかいっかい) is B1, the music lounge." },
+    "bar": { "t": "バー", "en": "Bar", "n": "Cocktails ¥1,000 to ¥1,500, a glass of champagne ¥1,800. カクテル is a cocktail; おすすめは何ですか？ (what do you recommend?)." },
+    "dj": { "t": "DJブース", "en": "DJ booth", "n": "Hip-hop and R&B, old and new (新旧, しんきゅう). リクエスト is a request: リクエストできますか？ (can I make a request?)." },
+    "stage": { "t": "ライブステージ", "en": "Live stage", "n": "Live acts some nights. ライブ is a live show: 今日はライブありますか？ (is there a show tonight?)." },
+    "vip": { "t": "VIP席", "en": "VIP seats", "n": "VIP席 (せき) come with a bottle (ボトル): champagne or vodka for the table. 予約席 (よやくせき) means reserved." },
+    "terrace": { "t": "テラス", "en": "Terrace", "n": "The rooftop terrace. 外 (そと) is outside: 外で飲みませんか？ (shall we drink outside?). The statues are copies of the Winged Victory and other Greek and Roman figures." },
+    "toilet": { "t": "トイレ", "en": "Restroom", "n": "トイレ or お手洗い (おてあらい). On every floor, by the stairs." },
+    "kitchen": { "t": "厨房", "en": "Kitchen", "n": "厨房 (ちゅうぼう) is a restaurant kitchen. スタッフ以外立入禁止 (staff only)." },
+    "exit": { "t": "出口", "en": "Exit", "n": "出口 (でぐち) is the way out, back to the street." }
+  },
+  "drinks": [
+    ["モヒート", "Mojito", "¥1,200"],
+    ["ジントニック", "Gin and tonic", "¥1,000"],
+    ["カシスオレンジ", "Cassis and orange", "¥1,000"],
+    ["コロナ", "Corona", "¥1,000"],
+    ["シャンパン グラス", "Champagne by the glass", "¥1,800"],
+    ["ウォッカ ボトル", "Vodka bottle (VIP)", "¥25,000〜"]
+  ],
+  "food": [
+    ["カリフォルニアロール", "California roll"],
+    ["アボカドとサーモンのタルタル", "Avocado and salmon tartare"],
+    ["グリルチキンのシーザーサラダ", "Grilled chicken Caesar salad"],
+    ["和牛のハンバーガー", "Wagyu burger"],
+    ["魚介のリングイネ", "Seafood linguine"],
+    ["チョコレートフォンダン", "Chocolate fondant"]
+  ],
+  "sources": [
+    "https://www.tokyo-club.net/feria-tokyo/",
+    "https://www.timeout.com/tokyo/clubs/feria",
+    "https://www.yonder.fr/cityguides/tokyo/night-life/feria",
+    "https://www.goodcomasset.co.jp/genovia/megurominami/design/index.html"
+  ]
+}

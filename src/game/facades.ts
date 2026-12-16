@@ -26,7 +26,7 @@ export type CellFn = (x: number, y: number) => number
 export const ATLAS = { size: 1024, tenant: { w: 64, h: 256, cols: 16, n: 32 }, board: { w: 256, h: 128, cols: 4, n: 16, y: 512 } }
 
 /** Kinds of building that hand-made landmarks replace: no extras on those. */
-const LANDMARK = /^(ALMOND|ママン|六本木ヒルズ森タワー|ドン・キホーテ|国立新美術館|ミッドタウンタワー)/
+const LANDMARK = /^(ALMOND|ママン|六本木ヒルズ森タワー|ドン・キホーテ|国立新美術館|ミッドタウンタワー|蔦屋書店[123]$|六本木WAN$|Hard Rock Cafe|Fr[ae]y's Famous|フレイズ フェイマス|El Caf[eé] Latino|エル・カフェ・ラティーノ|DMビル$|アガヴェ|Agave$)/
 
 const LIVELY = new Set(['food', 'bar', 'cafe', 'konbini'])
 const STREET = new Set<number>([T.ROAD, T.SIDEWALK, T.FOOTWAY, T.CROSSING])
@@ -328,7 +328,7 @@ export function buildFacades(tile: MapTile, cell: CellFn, height: HeightFn): Fac
     if (ring.length < 3) return
     const area = footprintArea(b.p)
     if (area < 20) return
-    if (landmarkPois.some((p) => inside(ring, p.x, p.y))) return
+    if (b.lm || landmarkPois.some((p) => inside(ring, p.x, p.y))) return
     const kind = buildingKind(b)
     const hash = buildingHash(b.p)
     const rand = seeded(hash)

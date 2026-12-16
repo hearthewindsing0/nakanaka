@@ -1,9 +1,24 @@
+import { Afuri } from './landmarks/Afuri'
 import { Almond } from './Almond'
+import { BrewDog } from './landmarks/BrewDog'
+import { Freys } from './landmarks/Freys'
+import { Wan } from './landmarks/Wan'
+import { Color } from './landmarks/Color'
+import { Feria } from './landmarks/Feria'
+import { Shamrock } from './landmarks/Shamrock'
+import { R2 } from './landmarks/R2'
 import { DonQuijote } from './landmarks/DonQuijote'
+import { Frijoles } from './landmarks/Frijoles'
+import { EbisuStatue } from './landmarks/EbisuStatue'
 import { Maman } from './landmarks/Maman'
 import { Midtown } from './landmarks/Midtown'
 import { MoriTower } from './landmarks/MoriTower'
 import { Nact } from './landmarks/Nact'
+import { Ujs } from './landmarks/Ujs'
+import { Kamasutra } from './landmarks/Kamasutra'
+import { TSite } from './landmarks/TSite'
+import { HardRock } from './landmarks/HardRock'
+import { WalkInFronts } from './walkins/Scenes'
 import type { GameMap, MapTile } from './map'
 import type { Focus } from './World'
 
@@ -19,6 +34,21 @@ export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.
       <DonQuijote {...props} />
       <Nact {...props} />
       <Midtown {...props} />
+      <Ujs {...props} />
+      <Kamasutra {...props} />
+      <EbisuStatue {...props} />
+      <BrewDog {...props} />
+      <Freys {...props} />
+      <Wan {...props} />
+      <Color {...props} />
+      <Feria {...props} />
+      <Shamrock {...props} />
+      <R2 {...props} />
+      <TSite {...props} />
+      <Afuri {...props} />
+      <HardRock {...props} />
+      <WalkInFronts {...props} />
+      <Frijoles {...props} />
     </>
   )
 }

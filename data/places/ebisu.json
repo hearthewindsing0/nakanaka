@@ -1,0 +1,44 @@
+{
+  "about": "Hand-picked places for the Ebisu & Naka-Meguro map, same format as data/places/roppongi.json. `find` (optional) = names of the OpenStreetMap place to snap to within 150 m of lat/lon, so a rough lat/lon is enough when OSM has the place. `precision: 'estimate'` = placed from the address without a geocoder; check it after the first Map data run.",
+  "places": [
+    {
+      "id": "good-honest-grub",
+      "ja": "グッド・オネスト・グラブ",
+      "en": "Good Honest Grub",
+      "kind": "food",
+      "lat": 35.653442,
+      "lon": 139.709259,
+      "precision": "address",
+      "address": "渋谷区東2-20-8",
+      "years": "1999-c.2020",
+      "status": "closed",
+      "note": "Henry's breakfast spot: breakfast, weekend brunch and home-style Western cooking in a house on a residential street, halfway between Ebisu and Shibuya. Run by Newfoundland-born chef Don Foley, with vegetables from the owners' own farm at the foot of Mt Fuji. Eggs benedict, the 'Lumber Jack' plate, carrot cake, Thanksgiving turkey dinners. Position from the GSI address geocoder (2026-12-15); walk-in in src/game/walkins/grub.ts.",
+      "sources": [
+        "https://en.japantravel.com/tokyo/good-honest-grub-restaurant/15579",
+        "https://www.timeout.com/tokyo/restaurants/good-honest-grub",
+        "https://metropolisjapan.com/don-foley/"
+      ]
+    },
+    {
+      "id": "unit",
+      "ja": "UNIT",
+      "en": "UNIT",
+      "kind": "bar",
+      "find": [
+        "UNIT",
+        "ユニット"
+      ],
+      "lat": 35.647052,
+      "lon": 139.702382,
+      "precision": "building",
+      "address": "渋谷区恵比寿西1-34-17 ザ・ハウスビル",
+      "years": "by 2009-",
+      "status": "open",
+      "note": "Medium-sized live house and club in The House building, 2 minutes from Daikanyama Station, 5 from Naka-Meguro and 7 from Ebisu. Books Japanese indie bands and touring international acts, with club nights after. Events listed for 2026.",
+      "sources": [
+        "https://eplus.jp/sf/venue/1500720",
+        "https://www.timeout.com/tokyo/clubs/unit"
+      ]
+    }
+  ]
+}

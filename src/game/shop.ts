@@ -7,6 +7,7 @@
 // reading them is practice too. Only the charge packs are made up.
 
 import { ANTNBEE } from './interiors/antnbee'
+import { fareOf, MAX_RIDE_M } from './taxi/fare'
 
 /** Yen a new card starts with, so everyone can try it before paying. */
 export const STARTER_YEN = 1000
@@ -33,12 +34,39 @@ export const FARE_YEN = 178
  *  up (worker/npc-reply.ts). A reply costs the game about $0.0005. */
 export const AI_REPLY_YEN = 10
 
+/** A prepaid Japanese phone at the phone shop, on a shop campaign price
+ *  (real shops shout キャンペーン prices too). Kept under the starter balance
+ *  so nobody has to pay real money to get a number and meet people. */
+export const PHONE_YEN = 500
+
+/** The most a ぼったくり bill can take from the KAERU card: card yen may be
+ *  real money, so the shock is in the story, not the wallet. */
+export const KAMASUTRA_BILL_YEN = 8000
+
 /** One thing to pay for, by id:
  *    fare:H04           a subway ride from that station number
  *    ai:reply           one live AI reply (AI_REPLY_YEN)
  *    antnbee:<size>     a beer at Ant 'n Bee, by glass size
+ *    phone:prepaid      a prepaid Japanese phone (PHONE_YEN)
+ *    kamasutra:bill     the club's padded bill, capped (KAMASUTRA_BILL_YEN)
+ *    kamasutra:bill-fair  the bill after arguing it down (¥3,500)
+ *    taxi:<m>:<s>:<d|n> a taxi ride on the meter: meters driven, seconds
+ *                       at a crawl, day or late night (taxi/fare.ts). The
+ *                       game's meter counts these; the price is worked out
+ *                       here from them, never sent.
  *  Null for anything else. */
 export function priceOf(item: string): { yen: number; ja: string; en: string } | null {
+  // Kamasutra's padded bill: what you see is the real ぼったくり shock, but
+  // the card is only ever charged this much (story/tout.ts).
+  if (item === 'kamasutra:bill') return { yen: KAMASUTRA_BILL_YEN, ja: 'カーマスートラ お会計', en: 'Kamasutra bill (capped)' }
+  if (item === 'kamasutra:bill-fair') return { yen: 3500, ja: 'カーマスートラ お会計', en: 'Kamasutra bill (argued down)' }
+  if (item === 'phone:prepaid') return { yen: PHONE_YEN, ja: 'プリペイド携帯', en: 'Prepaid phone' }
+  const taxi = /^taxi:(\d{1,5}):(\d{1,4}):([dn])$/.exec(item)
+  if (taxi) {
+    const m = Number(taxi[1])
+    if (m > MAX_RIDE_M) return null
+    return { yen: fareOf(m, Number(taxi[2]), taxi[3] === 'n'), ja: 'タクシー', en: `Taxi ride (${(m / 1000).toFixed(1)} km)` }
+  }
   if (item === 'ai:reply') return { yen: AI_REPLY_YEN, ja: '会話', en: 'Conversation reply' }
   const fare = /^fare:([A-Z]{1,2}\d{2})$/.exec(item)
   if (fare) return { yen: FARE_YEN, ja: `乗車 ${fare[1]}`, en: `Subway ride from ${fare[1]}` }

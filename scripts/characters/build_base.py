@@ -1,6 +1,12 @@
 """Builds the base character for Naka Naka: one rigged body with swappable
 hair, clothes and extras, a face with blendable expressions (shape keys),
-and a set of animations. Writes public/characters/base.glb.
+and a set of animations. Writes public/characters/base.glb (the chibi base).
+
+`-- --gender male|female` writes man.glb / woman.glb instead: the same rig,
+clips, clothes and body keys, with anime proportions (a smaller head), a
+bust on the feminine key, and gendered anime faces (big lashed eyes, a
+small V chin and thin brows for women; sharper eyes, thick brows and a
+square jaw for men). These are what the game and /characters/ load.
 
 Run with Blender 4.2+ (or the `bpy` pip wheel):
 
@@ -25,10 +31,27 @@ import bmesh
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
+HEAD_PIVOT = Vector((0, 0.01, 1.39))
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'public', 'characters', 'base.glb')
 argv = sys.argv[sys.argv.index('--') + 1 :] if '--' in sys.argv else []
 BLEND = argv[argv.index('--blend') + 1] if '--blend' in argv else None
+# --gender male|female builds man.glb / woman.glb: same rig, clips, clothes
+# and body keys, but a gendered head, face and proportions.
+GENDER = argv[argv.index('--gender') + 1] if '--gender' in argv else None
+if GENDER:
+    OUT = os.path.join(ROOT, 'public', 'characters', {'male': 'man', 'female': 'woman'}[GENDER] + '.glb')
+WOMAN = GENDER == 'female'
+MAN = GENDER == 'male'
+# Anime proportions: a smaller head than the chibi base (about 6.5 heads).
+HEAD_SCALE = 0.84 if GENDER else 1.0
+# Overrides, for the style range (see src/game/people3d/styles.ts):
+# `--head 1.0 --out chibi-woman.glb` keeps the chibi head with anime faces.
+if '--head' in argv:
+    HEAD_SCALE = float(argv[argv.index('--head') + 1])
+if '--out' in argv:
+    OUT = os.path.join(ROOT, 'public', 'characters', argv[argv.index('--out') + 1])
 
 FPS = 30
 
@@ -188,8 +211,13 @@ HEAD_R = Vector((0.141, 0.145, 0.172))
 A = math.radians(48)  # arms in an A pose
 
 
+# Shoulder joints: narrower for the gendered (anime) people, most for women,
+# so shoulders read soft rather than padded (Henry 2026-12-08).
+SHOULDER_X = 0.142 if WOMAN else 0.152 if MAN else 0.165
+
+
 def arm_points(side):
-    sh = Vector((0.165 * side, 0.005, 1.262))
+    sh = Vector((SHOULDER_X * side, 0.005, 1.262))
     up = Vector((math.sin(A) * side, 0, -math.cos(A)))
     el = sh + up * 0.255
     wr = el + up * 0.225
@@ -379,12 +407,14 @@ def body_parts(fem=0.0, sturdy=0.0, slim=0.0, parts=('torso', 'arms', 'legs', 'n
 
     if 'torso' in parts:
         prof = [
-            (hem, 0.158 + 0.02 * fem, 0.104 + 0.008 * fem, 0.0),
-            (0.92, 0.152 + 0.022 * fem, 0.106 + 0.01 * fem, 0.0),
-            (1.03, 0.13 - 0.016 * fem, 0.092 - 0.004 * fem, 0.0),
-            (1.13, 0.146 - 0.01 * fem, 0.1 + 0.016 * fem, -0.006 - 0.008 * fem),
-            (1.21, 0.156 - 0.018 * fem, 0.098 + 0.004 * fem, 0.0),
-            (1.27, 0.14 - 0.016 * fem, 0.086, 0.006),
+            # Men: narrow hips, straight waist, broad chest and shoulders
+            # (a V). fem=1 gives the hourglass the women had before.
+            (hem, 0.142 + 0.036 * fem, 0.104 + 0.008 * fem, 0.0),
+            (0.92, 0.142 + 0.032 * fem, 0.106 + 0.01 * fem, 0.0),
+            (1.03, 0.15 - 0.036 * fem, 0.096 - 0.008 * fem, 0.0),
+            (1.13, 0.164 - 0.038 * fem, 0.106 + 0.01 * fem, -0.006 - 0.008 * fem),
+            (1.21, 0.164 - 0.054 * fem, 0.102 - 0.004 * fem, 0.0),
+            (1.27, 0.142 - 0.044 * fem, 0.086 - 0.004 * fem, 0.006),
         ]
         ctrl = []
         for z, rx, ry, dy in prof:
@@ -393,25 +423,36 @@ def body_parts(fem=0.0, sturdy=0.0, slim=0.0, parts=('torso', 'arms', 'legs', 'n
             x_, y_ = r(rx, ry, core)
             ctrl.append(((0, dy, z), x_, y_))
         if hem > 0.84:
-            ctrl[0] = ((0, 0, hem), *r(0.155 + 0.02 * fem, 0.104, core))
+            ctrl[0] = ((0, 0, hem), *r(0.144 + 0.034 * fem, 0.104, core))
         # Shoulder line to the neck: a soft dome.
-        top = [((0, 0.008, 1.305), *r(0.085, 0.07, core))]
+        top = [((0, 0.008, 1.305), *r(0.1 - 0.015 * fem, 0.076 - 0.006 * fem, core))]
         if top_to == 'collar':
-            top = [((0, 0.008, 1.3), *r(0.09, 0.074))]
-        tubes.append(tube(ctrl + top, seg=24, sub=5, cap0=0.06 if pad else 0.5, cap1=0.25))
+            top = [((0, 0.008, 1.3), *r(0.104 - 0.014 * fem, 0.08 - 0.006 * fem))]
+        tv, tf = tube(ctrl + top, seg=24, sub=5, cap0=0.06 if pad else 0.5, cap1=0.25)
+        if fem:
+            # A bust: two soft bumps on the front of the chest. Garments
+            # are padded copies, so tops follow it.
+            for v in tv:
+                if v.y < 0.02:
+                    front = smoothstep(0.02, -0.06, v.y)
+                    dz = v.z - 1.155
+                    dz = dz / (0.058 if dz > 0 else 0.042)
+                    dx = (abs(v.x) - 0.066) / 0.056
+                    v.y -= fem * 0.044 * front * math.exp(-(dx * dx + dz * dz))
+        tubes.append((tv, tf))
     if 'pelvis' in parts:
-        tubes.append(tube([((0, 0, 0.84), *r(0.15 + 0.02 * fem, 0.102 + 0.008 * fem)), ((0, 0, 0.92), *r(0.148 + 0.022 * fem, 0.104 + 0.01 * fem)), ((0, 0, 1.0), *r(0.134 - 0.006 * fem, 0.095))], seg=24, sub=4, cap0=0.45, cap1=0.15))
+        tubes.append(tube([((0, 0, 0.84), *r(0.138 + 0.032 * fem, 0.102 + 0.008 * fem)), ((0, 0, 0.92), *r(0.138 + 0.032 * fem, 0.104 + 0.01 * fem)), ((0, 0, 0.985), *r(0.14 - 0.03 * fem, 0.095 - 0.006 * fem))], seg=24, sub=4, cap0=0.45, cap1=0.15))
     if 'neck' in parts:
-        tubes.append(tube([((0, 0.008, 1.27), 0.052, 0.052), ((0, 0.01, 1.35), 0.048 - 0.004 * fem, 0.048 - 0.004 * fem), ((0, 0.012, 1.43), 0.045 - 0.004 * fem, 0.045 - 0.004 * fem)], seg=14, sub=3, cap0=0.3, cap1=0.3))
+        tubes.append(tube([((0, 0.008, 1.27), 0.064 - 0.012 * fem, 0.06 - 0.008 * fem), ((0, 0.01, 1.35), 0.057 - 0.013 * fem, 0.055 - 0.011 * fem), ((0, 0.012, 1.43), 0.049 - 0.008 * fem, 0.049 - 0.008 * fem)], seg=14, sub=3, cap0=0.3, cap1=0.3))
     if 'arms' in parts:
         for side in (1, -1):
             sh, el, wr, tip = arm_points(side)
-            s0 = Vector((0.125 * side, 0.004, 1.252))
-            ctrl = [(s0, *r(0.066, 0.066, core)), (sh, *r(0.066 - 0.008 * fem, 0.064 - 0.008 * fem, 0.5 + 0.5 * core)), ((sh + el) / 2, *r(0.056 - 0.007 * fem, 0.055 - 0.006 * fem))]
+            s0 = Vector(((SHOULDER_X - 0.04) * side, 0.004, 1.252))
+            ctrl = [(s0, *r(0.062 - 0.012 * fem, 0.06 - 0.01 * fem, core)), (sh, *r(0.058 - 0.014 * fem, 0.056 - 0.012 * fem, 0.5 + 0.5 * core)), ((sh + el) / 2, *r(0.052 - 0.012 * fem, 0.052 - 0.01 * fem))]
             if arm_to == 'sleeve':
                 tubes.append(tube(ctrl, seg=16, sub=4, cap0=0.4, cap1=0.12))
                 continue
-            ctrl += [(el, *r(0.047 - 0.005 * fem, 0.046 - 0.005 * fem)), (el + (wr - el) * 0.45, *r(0.044 - 0.005 * fem, 0.041 - 0.005 * fem))]
+            ctrl += [(el, *r(0.045 - 0.008 * fem, 0.045 - 0.008 * fem)), (el + (wr - el) * 0.45, *r(0.044 - 0.009 * fem, 0.041 - 0.008 * fem))]
             if arm_to == 'cuff':
                 ctrl.append((wr - (wr - el).normalized() * 0.02, *r(0.036 - 0.004 * fem, 0.034 - 0.004 * fem)))
                 tubes.append(tube(ctrl, seg=16, sub=4, cap0=0.4, cap1=0.15))
@@ -461,13 +502,150 @@ def body_variant(name, material, keys=None, **kw):
     return ob
 
 
+# ---------------------------------------------------------------- body types
+# `--bodies` adds Body_b0..Body_b9 to the model: candidate body types for
+# the playground's "All body types" view. Each is the body as one fused,
+# smooth surface (tubes unioned by a voxel remesh) instead of tubes that
+# poke through each other, with simple sportswear on it so the shape
+# reads. Lengths (legs) are bone sizes at runtime (src/characters).
+
+BODY_BASE = dict(sh=1.0, chest=1.0, bust=0.0, pecs=0.0, waist=1.0, hips=1.0, butt=0.0, belly=0.0, thigh=1.0, calf=1.0, arm=1.0, fore=1.0, neck=1.0, delt=0.0, hand=1.0)
+def body_id(label):
+    return label.lower().replace(' ', '-')
+
+
+BODY_TYPES = {
+    'female': [
+        ('Petite', dict(sh=0.92, chest=0.94, bust=0.6, waist=0.95, hips=0.98, thigh=0.95, calf=0.95, arm=0.9, fore=0.9, neck=0.95, hand=0.9)),
+        ('Slim model', dict(sh=0.95, chest=0.92, bust=0.5, waist=0.86, hips=0.95, thigh=0.88, calf=0.9, arm=0.85, fore=0.85, neck=0.92)),
+        ('Hourglass', dict(bust=1.4, waist=0.82, hips=1.12, butt=0.6, thigh=1.05)),
+        ('Athletic', dict(sh=1.06, chest=1.02, bust=0.7, waist=0.92, hips=1.0, butt=0.5, thigh=1.08, calf=1.06, arm=1.05, delt=0.5)),
+        ('Curvy', dict(bust=1.6, waist=0.95, hips=1.2, butt=0.9, thigh=1.18, calf=1.08, arm=1.08, belly=0.2)),
+        ('Tall elegant', dict(sh=0.96, bust=0.9, waist=0.85, hips=1.02, thigh=0.95, calf=0.92, arm=0.88, fore=0.88, neck=0.92)),
+        ('Soft round', dict(sh=0.98, chest=1.08, bust=1.2, waist=1.12, hips=1.12, belly=0.7, butt=0.5, thigh=1.16, calf=1.1, arm=1.15, fore=1.1, neck=1.08)),
+        ('Chibi doll', dict(sh=0.94, chest=1.04, bust=0.3, waist=1.05, hips=1.0, belly=0.3, thigh=1.05, calf=1.05, arm=1.0, fore=1.0, hand=0.95)),
+    ],
+    'male': [
+        ('Lean', dict(sh=0.95, chest=0.92, waist=0.92, hips=0.95, thigh=0.9, calf=0.92, arm=0.88, fore=0.9, neck=0.92)),
+        ('Athletic V', dict(sh=1.12, chest=1.05, pecs=0.6, waist=0.88, hips=0.95, thigh=1.05, calf=1.04, arm=1.08, fore=1.05, delt=0.6)),
+        ('Muscular hero', dict(sh=1.22, chest=1.15, pecs=1.2, waist=0.95, hips=1.0, butt=0.3, thigh=1.18, calf=1.15, arm=1.3, fore=1.2, neck=1.2, delt=1.0)),
+        ('Stocky', dict(sh=1.1, chest=1.12, waist=1.1, hips=1.08, belly=0.3, thigh=1.15, calf=1.12, arm=1.15, fore=1.12, neck=1.15)),
+        ('Tall slim', dict(sh=0.98, chest=0.94, waist=0.9, hips=0.94, thigh=0.9, calf=0.9, arm=0.9, fore=0.9)),
+        ('Dad bod', dict(sh=1.02, chest=1.08, pecs=0.2, waist=1.18, hips=1.08, belly=1.0, thigh=1.08, calf=1.02, arm=1.05, fore=1.02, neck=1.1)),
+        ('Heavyweight', dict(sh=1.2, chest=1.22, pecs=0.6, waist=1.28, hips=1.18, belly=1.2, butt=0.4, thigh=1.3, calf=1.22, arm=1.35, fore=1.25, neck=1.3, delt=0.6, hand=1.1)),
+        ('Chibi buddy', dict(sh=1.0, chest=1.08, waist=1.08, hips=1.04, belly=0.4, thigh=1.08, calf=1.08, arm=1.05, fore=1.05)),
+    ],
+}
+
+
+def body_type_tubes(fem, q):
+    """Tubes for one body type (q = BODY_BASE overrides), hands excluded."""
+    tubes = []
+    torso = [
+        (0.835, 0.135 * q['hips'] + 0.03 * fem, 0.1 + 0.012 * q['butt'], 0.004 * q['butt']),
+        (0.9, 0.143 * q['hips'] + 0.034 * fem, 0.106 + 0.02 * q['butt'], 0.012 * q['butt']),
+        (1.0, 0.134 * q['waist'] - 0.024 * fem, 0.09 * q['waist'] + 0.035 * q['belly'], -0.025 * q['belly']),
+        (1.08, 0.148 * q['chest'] * q['waist'] ** 0.4 - 0.026 * fem, 0.096 * q['chest'] + 0.02 * q['belly'], -0.012 * q['belly']),
+        (1.17, 0.165 * q['sh'] * q['chest'] ** 0.5 - 0.042 * fem, 0.104 * q['chest'], -0.004),
+        (1.235, 0.162 * q['sh'] - 0.05 * fem, 0.09 * q['chest'], 0.004),
+        (1.29, 0.11 * q['sh'] - 0.012 * fem, 0.074, 0.008),
+    ]
+    tv, tf = tube([((0, dy, z), rx, ry) for z, rx, ry, dy in torso], seg=32, sub=6, cap0=0.5, cap1=0.3)
+    for v in tv:
+        if v.y < 0.03:
+            front = smoothstep(0.03, -0.06, v.y)
+            if fem and q['bust']:
+                dz = v.z - 1.15
+                dz = dz / (0.06 if dz > 0 else 0.044)
+                dx = (abs(v.x) - 0.064) / 0.058
+                v.y -= q['bust'] * 0.036 * front * math.exp(-(dx * dx + dz * dz))
+            if q['pecs']:
+                dz = (v.z - 1.175) / 0.05
+                dx = (abs(v.x) - 0.07) / 0.07
+                v.y -= q['pecs'] * 0.014 * front * math.exp(-(dx * dx + dz * dz))
+    tubes.append((tv, tf))
+    k = q['neck']
+    tubes.append(tube([((0, 0.008, 1.26), (0.062 - 0.012 * fem) * k, (0.058 - 0.008 * fem) * k), ((0, 0.01, 1.35), (0.054 - 0.012 * fem) * k, (0.052 - 0.01 * fem) * k), ((0, 0.012, 1.44), 0.048 * k, 0.048 * k)], seg=16, sub=3, cap0=0.3, cap1=0.3))
+    for side in (1, -1):
+        sh, el, wr, tip = arm_points(side)
+        a, f = q['arm'], q['fore']
+        d = 1 - 0.2 * fem
+        tubes.append(tube([
+            (Vector(((SHOULDER_X - 0.035) * side, 0.004, 1.245)), 0.058 * a * d, 0.056 * a * d),
+            (sh, (0.056 + 0.01 * q['delt']) * a * d, (0.054 + 0.008 * q['delt']) * a * d),
+            (sh + (el - sh) * 0.45, 0.054 * a * d, 0.056 * a * d),
+            (el, 0.044 * a * d, 0.045 * a * d),
+            (el + (wr - el) * 0.35, 0.046 * f * d, 0.042 * f * d),
+            (wr, 0.031 * f * d, 0.027 * f * d),
+        ], seg=18, sub=4, cap0=0.4, cap1=0.5))
+        hip, knee, ankle, ball, toe = leg_points(side)
+        t, c = q['thigh'], q['calf']
+        tubes.append(tube([
+            (hip + Vector((-0.02 * side, 0, 0.0)), (0.082 + 0.012 * fem) * t, (0.088 + 0.01 * fem) * t),
+            (hip + Vector((-0.006 * side, -0.004, -0.06)), (0.086 + 0.014 * fem) * t, (0.09 + 0.008 * fem) * t),
+            ((hip + knee) / 2 + Vector((0, -0.008, 0)), (0.074 + 0.006 * fem) * t, (0.078 + 0.004 * fem) * t),
+            (knee + Vector((0, 0, 0.03)), 0.056 * c, 0.058 * c),
+            (knee + (ankle - knee) * 0.3 + Vector((0, 0.012, 0)), (0.058 - 0.004 * fem) * c, (0.064 - 0.004 * fem) * c),
+            (knee + (ankle - knee) * 0.75, (0.042 - 0.003 * fem) * c, (0.044 - 0.003 * fem) * c),
+            (ankle + Vector((0, 0, 0.02)), 0.036 * c ** 0.5, 0.038 * c ** 0.5),
+        ], seg=20, sub=4, cap0=0.3, cap1=0.6))
+    return tubes
+
+
+def body_type(name, fem, q, skin, top, bottom):
+    q = {**BODY_BASE, **q}
+    verts, faces = [], []
+    for vs, fs in body_type_tubes(fem, q):
+        o = len(verts)
+        verts += vs
+        faces += [tuple(i + o for i in f) for f in fs]
+    ob = mesh_object(name, verts, faces, skin)
+    # One surface: union the tubes, smooth the joins, thin it out.
+    rm = ob.modifiers.new('remesh', 'REMESH')
+    rm.mode = 'VOXEL'
+    rm.voxel_size = 0.0065
+    sm = ob.modifiers.new('smooth', 'SMOOTH')
+    sm.factor = 0.6
+    sm.iterations = 8
+    dc = ob.modifiers.new('decimate', 'DECIMATE')
+    dc.ratio = 0.16
+    ob = bake(ob, name)
+    # Hands stay separate (the remesh would melt the thumbs).
+    hv, hf = body_parts(fem=fem, parts=('hands',))
+    hands = mesh_object('hands', [v * 1 for v in hv], hf, skin)
+    if q['hand'] != 1.0:
+        for side in (1, -1):
+            wr = arm_points(side)[2]
+            for v in hands.data.vertices:
+                if (v.co.x > 0) == (side > 0):
+                    v.co = wr + (v.co - wr) * q['hand']
+    # Clothes are painted on at runtime from the rest position (Person3D
+    # zones), so the surface needs nothing more here.
+    ob = join([ob, hands], name)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return ob
+
+
 # ---------------------------------------------------------------- head & face
 
 
 def head_shape(n):
     # Narrower jaw, a fuller back of the skull, a soft chin.
     k = 1.0
-    if n.z < 0:
+    if n.z < 0 and GENDER:
+        # Anime: women get a small pointed chin (a V face); men a broader,
+        # squarer jaw with a longer chin.
+        lo = (-n.z) ** 1.3
+        side = abs(n.x)
+        if WOMAN:
+            k *= 1 - 0.28 * lo * (1 - abs(n.y) * 0.35) - 0.12 * lo * side
+        else:
+            # Broad cheeks into square jaw corners and a flatter chin.
+            k *= 1 - 0.05 * lo
+            k *= 1 + 0.07 * smoothstep(0.3, 0.75, side) * smoothstep(0.1, 0.55, -n.z) * smoothstep(0.5, -0.2, n.y)
+            k *= 1 - 0.05 * smoothstep(0.75, 0.98, -n.z)
+    elif n.z < 0:
         k *= 1 - 0.16 * (-n.z) ** 1.4 * (1 - abs(n.y) * 0.3)
     if n.y > 0:
         k *= 1 + 0.04 * n.y * max(0, n.z + 0.3)
@@ -476,7 +654,12 @@ def head_shape(n):
 
 def make_head(skin):
     head = ellipsoid('HeadMesh', HEAD_C, HEAD_R, skin, seg=40, rings=28, shape=head_shape)
-    nose = ellipsoid('nose', HEAD_C + Vector((0, -0.137, -0.055)), (0.0115, 0.012, 0.012), skin, 12, 8)
+    if WOMAN:  # a tiny button nose
+        nose = ellipsoid('nose', HEAD_C + Vector((0, -0.134, -0.05)), (0.0085, 0.009, 0.009), skin, 12, 8)
+    elif MAN:  # a longer bridge
+        nose = ellipsoid('nose', HEAD_C + Vector((0, -0.135, -0.042)), (0.011, 0.013, 0.022), skin, 12, 10, shape=lambda n: 1 - 0.3 * max(0, n.z))
+    else:
+        nose = ellipsoid('nose', HEAD_C + Vector((0, -0.137, -0.055)), (0.0115, 0.012, 0.012), skin, 12, 8)
     ears = [ellipsoid('ear', HEAD_C + Vector((0.137 * s, 0.006, -0.014)), (0.02, 0.024, 0.035), skin, 12, 8) for s in (1, -1)]
     # Not 'Head': that's the bone, and three.js binds skeletons by name.
     return join([head, nose] + ears, 'HeadMesh')
@@ -686,6 +869,202 @@ def sweat_fn(shape):
     return point(0, 0.3)
 
 
+# ---- anime eyes (gendered builds): sclera, iris, pupil, two highlights and
+# a lash line, all clipped to one lid shape so every expression stays tidy.
+
+
+def lids(side, shape):
+    """(top(x), bottom(x)) of the open eye in eye units; x = -1..1 across,
+    outer(x) = +1 at the outer corner."""
+    outer = lambda x: x * side
+    q = lambda x: max(0.0, 1 - x * x)
+    if WOMAN:
+        top = lambda x: 0.98 * q(x) ** 0.42 + 0.14 * outer(x) * (1 - x * x) - 0.12
+        bot = lambda x: -0.88 * q(x) ** 0.6 + 0.05 * outer(x)
+    else:
+        top = lambda x: 0.74 * q(x) ** 0.45 + 0.1 * outer(x) - 0.02 - 0.1 * max(0, -outer(x))
+        bot = lambda x: -0.62 * q(x) ** 0.65 + 0.04 * outer(x)
+    if shape == 'wide':
+        t0, b0 = top, bot
+        top = lambda x: t0(x) + 0.22 * (1 - x * x)
+        bot = lambda x: b0(x) - 0.1 * (1 - x * x)
+    elif shape == 'halfLid':
+        t0 = top
+        top = lambda x: min(t0(x), 0.12 + 0.05 * outer(x))
+    elif shape == 'sadLid':
+        t0 = top
+        top = lambda x: min(t0(x), 0.6 - 0.55 * (outer(x) + 1) * 0.6 - (0.2 if MAN else 0))
+    elif shape == 'blink':  # closed: a soft downward curve
+        c = lambda x: -0.3 - 0.22 * (1 - x * x) + 0.05 * outer(x)
+        return c, c
+    elif shape == 'happy':  # ^ ^
+        c = lambda x: -0.25 + 0.55 * (1 - x * x)
+        return c, c
+    return top, bot
+
+
+EYE_LOOK = {'lookLeft': (0.3, 0), 'lookRight': (-0.3, 0), 'lookUp': (0, 0.25), 'lookDown': (0, -0.25)}
+
+
+def clipped(side, rx, ry, dx=0.0, dy=0.0, wide_k=1.0):
+    def fn(shape):
+        top, bot = lids(side, shape)
+        ldx, ldy = EYE_LOOK.get(shape, (0, 0))
+        k = wide_k if shape == 'wide' else 1.0
+        out = []
+        for x0 in xs():
+            x = dx + ldx + x0 * rx * k
+            h = ry * k * math.sqrt(max(0, 1 - x0 * x0))
+            cy = dy + ldy
+            t, b = min(cy + h, top(x)), max(cy - h, bot(x))
+            if t < b:  # outside the lids: collapse onto the lid line
+                t = b = max(bot(x), min(top(x), cy))
+            out.append((x, t, b))
+        return out
+
+    return fn
+
+
+def lash_fn(side):
+    outer = lambda x: x * side
+
+    def fn(shape):
+        top, _ = lids(side, shape)
+        th = (0.16 if WOMAN else 0.13)
+        if shape in ('blink', 'happy'):
+            th *= 0.8
+        out = []
+        for x0 in xs():
+            x = x0 * 1.1
+            xc = max(-1, min(1, x))
+            m = top(xc) - 0.6 * max(0, abs(x) - 1)
+            t = th * (0.55 + 0.45 * math.sqrt(max(0, 1 - x0 * x0)))
+            if WOMAN and outer(x) > 0.55 and shape not in ('blink', 'happy'):
+                # A small upswept wing at the outer corner.
+                w = smoothstep(0.55, 1.1, outer(x))
+                m += 0.16 * w
+                t += 0.07 * w
+            out.append((x, m + t * 0.8, m - t * 0.4))
+        return out
+
+    return fn
+
+
+def lower_lash_fn(side):
+    outer = lambda x: x * side
+
+    def fn(shape):
+        _, bot = lids(side, shape)
+        out = []
+        for x0 in xs():
+            x = 0.25 * side + x0 * 0.72  # outer part of the lower lid
+            m = bot(x)
+            t = 0.045 * math.sqrt(max(0, 1 - x0 * x0))
+            if shape in ('blink', 'happy'):
+                t = 0
+            out.append((x, m + t * 0.3, m - t))
+        return out
+
+    return fn
+
+
+def shine_fn(side, big=True):
+    def fn(shape):
+        top, bot = lids(side, shape)
+        ldx, ldy = EYE_LOOK.get(shape, (0, 0))
+        if big:
+            hx, hy, r = -0.22 * side + ldx, 0.3 + ldy, (0.24 if WOMAN else 0.18)
+        else:
+            hx, hy, r = 0.2 * side + ldx, -0.35 + ldy, (0.1 if WOMAN else 0.07)
+        if shape in ('blink', 'happy') or hy + r * 0.5 > top(hx):
+            return point(hx, bot(hx))
+        return oval(r, r, hx, hy)
+
+    return fn
+
+
+def brow_fn_g(side):
+    inner = lambda x: -x * side
+    arch = 0.22 if WOMAN else 0.06
+    th = 0.085 if WOMAN else 0.2
+
+    def taper(mid, thick, tilt=0.0):
+        out = []
+        for x in xs():
+            m = mid(x)
+            # Women: thin, tapering to the outer tail. Men: a solid bar.
+            k = (0.55 + 0.45 * smoothstep(-1, 0.4, inner(x))) if WOMAN else (0.75 + 0.25 * math.sqrt(max(0, 1 - x * x)))
+            t = thick * k
+            out.append((x * 1.12, m + t, m - t))
+        return out
+
+    def fn(shape):
+        if shape == 'browUp':
+            return taper(lambda x: 0.6 + (arch + 0.15) * (1 - x * x), th)
+        if shape == 'browAngry':
+            return taper(lambda x: -0.12 - 0.5 * inner(x) + arch * 0.5 * (1 - x * x), th * 1.1)
+        if shape == 'browWorried':
+            return taper(lambda x: 0.08 + 0.45 * inner(x) + 0.1 * (1 - x * x), th)
+        if shape == 'browDown':
+            return taper(lambda x: -0.32 + arch * 0.5 * (1 - x * x), th * 1.1)
+        if MAN:  # straight, slightly lower toward the nose: a steady look
+            return taper(lambda x: arch * (1 - x * x) - 0.08 * inner(x), th)
+        return taper(lambda x: arch * (1 - x * x) - 0.04 * inner(x), th)
+
+    return fn
+
+
+def make_face_anime(head):
+    lash = mat('eye', '#20160f', 0.4)
+    sclera = mat('sclera', '#fbf8f2', 0.5)
+    iris = mat('iris', '#5a3a26', 0.35)
+    pupil = mat('pupil', '#1a110c', 0.3)
+    shine = mat('eyeShine', '#ffffff', 0.2)
+    brow = mat('brow', '#3a2a22')
+    mouth = mat('mouth', '#6e3434')
+    tongue = mat('tongue', '#e27b7b')
+    blush = mat('blush', '#ff8f9a')
+    sweat = mat('sweat', '#9fd8ff', 0.1)
+    f = Face(head)
+    if WOMAN:
+        ez, ex, hw = HEAD_C.z - 0.022, 0.057, 0.03
+    else:
+        ez, ex, hw = HEAD_C.z - 0.012, 0.058, 0.03
+    keys = FACE_KEYS_EYE
+    for side in (1, -1):
+        f.strip(sclera, COLS, clipped(side, 1.0, 1.2), ex * side, ez, hw, 0.0016, keys, rows=6)
+        if WOMAN:
+            f.strip(iris, COLS, clipped(side, 0.6, 0.86, 0.04 * side, -0.06, 0.85), ex * side, ez, hw, 0.0026, keys, rows=6)
+            f.strip(pupil, COLS, clipped(side, 0.3, 0.46, 0.04 * side, -0.02, 0.8), ex * side, ez, hw, 0.0034, keys, rows=5)
+        else:
+            f.strip(iris, COLS, clipped(side, 0.52, 0.72, 0.03 * side, -0.02, 0.85), ex * side, ez, hw, 0.0026, keys, rows=6)
+            f.strip(pupil, COLS, clipped(side, 0.24, 0.36, 0.03 * side, -0.01, 0.8), ex * side, ez, hw, 0.0034, keys, rows=5)
+        f.strip(shine, COLS, shine_fn(side, True), ex * side, ez, hw, 0.0042, keys)
+        f.strip(shine, COLS, shine_fn(side, False), ex * side, ez, hw, 0.0042, keys)
+        f.strip(lash, COLS, lash_fn(side), ex * side, ez, hw, 0.0048, keys, rows=3)
+        if WOMAN:
+            f.strip(lash, COLS, lower_lash_fn(side), ex * side, ez, hw, 0.0046, keys, rows=3)
+        bz = ez + (0.044 if WOMAN else 0.038)
+        f.strip(brow, COLS, brow_fn_g(side), ex * side * 1.06, bz, 0.03, 0.0025, FACE_KEYS_BROW, rows=3)
+        f.strip(blush, COLS, blush_fn, 0.084 * side, ez - 0.045, 0.024, 0.0012, ['blush'])
+    mz, mhw = (HEAD_C.z - 0.098, 0.019) if WOMAN else (HEAD_C.z - 0.1, 0.026)
+    f.strip(mouth, COLS, mouth_fn if WOMAN else man_mouth_fn, 0, mz, mhw, 0.0015, FACE_KEYS_MOUTH)
+    f.strip(tongue, COLS, tongue_fn, 0, mz, mhw, 0.0028, ['laugh', 'aa'])
+    f.strip(sweat, COLS, sweat_fn, 0.11, HEAD_C.z + 0.06, 0.017, 0.006, ['sweat'])
+    return f.build()
+
+
+def man_mouth_fn(shape):
+    # Thinner, straighter lines than the women's mouth; open shapes as usual.
+    if shape == 'smile':
+        return band(lambda x: -0.24 * (1 - x * x) + 0.04, 0.09, 1.1)
+    if shape == 'basis':
+        return band(lambda x: -0.04 * (1 - x * x), 0.075, 0.9)
+    if shape in ('frown', 'pout', 'wavy'):
+        return [(x, (t + b) / 2 + (t - b) * 0.35, (t + b) / 2 - (t - b) * 0.35) for x, t, b in mouth_fn(shape)]
+    return mouth_fn(shape)
+
+
 FACE_KEYS_EYE = ['blink', 'happy', 'wide', 'halfLid', 'sadLid', 'lookLeft', 'lookRight', 'lookUp', 'lookDown']
 FACE_KEYS_BROW = ['browUp', 'browAngry', 'browWorried', 'browDown']
 FACE_KEYS_MOUTH = ['smile', 'laugh', 'frown', 'pout', 'wavy', 'mouthO', 'aa', 'ih', 'ee', 'oh', 'ou']
@@ -719,7 +1098,9 @@ HEAD_BVH = None
 
 def head_radius(n):
     hit = HEAD_BVH.ray_cast(HEAD_C + n * 0.5, -n)
-    return (hit[0] - HEAD_C).length if hit[0] else HEAD_R.z
+    # The skull without the ears, so hair doesn't bulge over them.
+    skull = head_shape(n) / math.sqrt((n.x / HEAD_R.x) ** 2 + (n.y / HEAD_R.y) ** 2 + (n.z / HEAD_R.z) ** 2)
+    return min((hit[0] - HEAD_C).length, skull * 1.02) if hit[0] else skull
 
 
 def hair_shell(name, material, hairline, thick, seg=64, rings=44, extra=None):
@@ -774,9 +1155,10 @@ def make_hair(styles=None):
     out = {}
 
     def short(n):
-        return hairline_mix(n, fringe_line(n, 0.37, 0.07, 6), lerp(-0.45, -0.05, smoothstep(-0.2, 0.25, -n.y)))
+        # A men's cut: fringe off the brow, sides above the ears, short back.
+        return hairline_mix(n, fringe_line(n, 0.44, 0.05, 6), lerp(-0.34, 0.16, smoothstep(-0.25, 0.2, -n.y)))
 
-    out['short'] = hair_shell('Hair_short', hair, short, lambda n: 0.016 + 0.012 * max(0, n.z))
+    out['short'] = hair_shell('Hair_short', hair, short, lambda n: 0.01 + 0.02 * max(0, n.z))
     out['buzz'] = hair_shell('Hair_buzz', hair, lambda n: hairline_mix(n, 0.5, lerp(-0.4, 0.1, smoothstep(-0.2, 0.3, -n.y))), 0.005)
 
     def spiky_t(n):
@@ -788,9 +1170,9 @@ def make_hair(styles=None):
     out['spiky'] = hair_shell('Hair_spiky', hair, short, spiky_t)
 
     def side(n):
-        return hairline_mix(n, 0.38 + 0.24 * n.x / 0.8 + 0.04 * abs(math.sin(math.atan2(n.x, -n.y) * 3)), lerp(-0.45, -0.05, smoothstep(-0.2, 0.25, -n.y)))
+        return hairline_mix(n, 0.38 + 0.24 * n.x / 0.8 + 0.04 * abs(math.sin(math.atan2(n.x, -n.y) * 3)), lerp(-0.34, 0.16, smoothstep(-0.25, 0.2, -n.y)))
 
-    out['side'] = hair_shell('Hair_side', hair, side, lambda n: 0.018 + 0.018 * max(0, n.z) + 0.012 * max(0, -n.x) * max(0, n.z))
+    out['side'] = hair_shell('Hair_side', hair, side, lambda n: 0.012 + 0.022 * max(0, n.z) + 0.012 * max(0, -n.x) * max(0, n.z))
 
     def bob(n):
         return hairline_mix(n, fringe_line(n, 0.31, 0.05, 7), -0.78, 0.5, 0.62)
@@ -821,6 +1203,77 @@ def make_hair(styles=None):
 # ---------------------------------------------------------------- clothes & extras
 
 
+# Skirt and dress: fitted to the body from the waist over the hips (so
+# it follows the feminine/sturdy/slim keys), then draping down and
+# flaring out from the widest point of the hips.
+def skirt_rings(z0, z1, flare, fem=0.0, sturdy=0.0, slim=0.0, rings=14, seg=40, pad=0.01, outline=None):
+    """Per ring, per angle: the body's outline there (its support in that
+    direction, so thighs never poke through), kept from shrinking below
+    the hips (cloth hangs), plus a flare that grows toward the hem."""
+    # Outline of a top (tee padding), so the skirt sits over it: tucked in.
+    # (Or a body type's own outline, already padded.)
+    vs = outline if outline is not None else body_parts(fem, sturdy, slim, parts=('torso', 'legs', 'pelvis'), pad=0.008)[0]
+    dirs = [(math.cos(2 * math.pi * i / seg), math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    out_r = []
+    prev = [0.0] * seg
+    widest, hip_z = 0.0, None
+    for r in range(rings + 1):
+        z = lerp(z0, z1, (r / rings) ** 1.15)
+        band = [v for v in vs if abs(v[2] - z) < 0.014]
+        sup = [max((v[0] * dx + v[1] * dy for v in band), default=0.0) for dx, dy in dirs]
+        if sup[0] >= widest:
+            widest, hip_z = sup[0], z
+        # Below the widest point of the hips the cloth only hangs down.
+        cur = [max(a, b) for a, b in zip(sup, prev)] if hip_z is not None and z < hip_z else sup
+        prev = cur
+        drop = 0.0 if hip_z is None else max(0.0, hip_z - z)
+        k = flare * smoothstep(0.0, 1.0, drop / max(0.01, hip_z - z1)) if hip_z is not None else 0.0
+        out_r.append((z, [c + pad + k for c in cur]))
+    return out_r, dirs
+
+def skirt(name, material, z0, z1, flare, seg=40, thick=0.008, outline=None):
+    def geo(**kw):
+        rs, dirs = skirt_rings(z0, z1, flare, seg=seg, outline=outline, **kw)
+        verts = []
+        for layer in (0, 1):
+            for z, rad in rs:
+                for (dx, dy), rr in zip(dirs, rad):
+                    verts.append((dx * (rr - thick * layer), dy * (rr - thick * layer), z))
+        return verts
+
+    n = 0
+    faces = []
+    rings = len(skirt_rings(z0, z1, flare, seg=seg, outline=outline)[0])
+    lay = rings * seg
+    for r in range(rings - 1):
+        for i in range(seg):
+            a, b = r * seg + i, r * seg + (i + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+            faces.append((lay + a + seg, lay + b + seg, lay + b, lay + a))
+    for r in (0, rings - 1):
+        for i in range(seg):
+            a, b = r * seg + i, r * seg + (i + 1) % seg
+            faces.append((a, lay + a, lay + b, b) if r else (b, lay + b, lay + a, a))
+    ob = mesh_object(name, geo(), faces, material)
+    if outline is None:
+        ob.shape_key_add(name='Basis', from_mix=False)
+        for key, args in BUILD_KEYS.items():
+            sk = ob.shape_key_add(name=key, from_mix=False)
+            sk.value = 0.0
+            for i, v in enumerate(geo(**args)):
+                sk.data[i].co = v
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    ob.data.update()
+    return ob
+
+
+def skirt_weights(co):
+    side = 'Left' if co.x > 0 else 'Right'
+    k = smoothstep(0.95, 0.62, co.z) * min(1, abs(co.x) / 0.08)
+    return {'Hips': 1 - k * 0.7, side + 'UpLeg': k * 0.7}
+
+
 def make_clothes(rig):
     """Garments are the body graph cut and padded out, so they follow the
     same bones and shape keys."""
@@ -837,28 +1290,8 @@ def make_clothes(rig):
     out['Pants'] = body_variant('Pants', bottom, pad=0.006, parts=('legs', 'pelvis'))
     out['Shorts'] = body_variant('Shorts', bottom, pad=0.006, parts=('legs', 'pelvis'), leg_to='knee')
 
-    # Skirt and dress: a flared cone from the waist, weighted to hips + thighs.
-    def skirt(name, material, z0, z1, r0, r1):
-        verts, faces = [], []
-        seg, rings = 40, 8
-        for r in range(rings + 1):
-            t = r / rings
-            z = lerp(z0, z1, t)
-            rad = lerp(r0, r1, t**0.8)
-            for s in range(seg):
-                a = 2 * math.pi * s / seg
-                verts.append((math.cos(a) * rad, math.sin(a) * rad * 0.78, z))
-        for r in range(rings):
-            for s in range(seg):
-                a, b = r * seg + s, r * seg + (s + 1) % seg
-                faces.append((a, b, b + seg, a + seg))
-        ob = mesh_object(name, verts, faces, material)
-        sol = ob.modifiers.new('sol', 'SOLIDIFY')
-        sol.thickness = 0.008
-        return bake(ob, name)
-
-    out['Skirt'] = skirt('Skirt', bottom, 0.97, 0.6, 0.165, 0.23)
-    out['Dress_skirt'] = skirt('Dress_skirt', top, 0.93, 0.52, 0.17, 0.245)
+    out['Skirt'] = skirt('Skirt', bottom, 1.0, 0.6, 0.06)
+    out['Dress_skirt'] = skirt('Dress_skirt', top, 0.95, 0.52, 0.075)
 
     # Hood (on the upper back), collar, shirt placket, hoodie strings.
     out['Hood'] = ellipsoid('Hood', (0, 0.1, 1.29), (0.13, 0.065, 0.065), top, 24, 14, shape=lambda n: 1 + 0.2 * max(0, n.z))
@@ -925,17 +1358,68 @@ def make_extras():
     pom = ellipsoid('pom', HEAD_C + Vector((0, 0.01, 0.225)), (0.032, 0.032, 0.03), accent, 12, 8)
     out['Hat_beanie'] = join([bean, band, pom], 'Hat_beanie')
 
-    bag = mat('bag', '#f0b429', 0.75)
-    out['Backpack'] = join(
-        [
-            rounded_box('pack', (0, 0.18, 1.12), (0.24, 0.12, 0.3), bag, 0.3),
-            rounded_box('pocket', (0, 0.245, 1.06), (0.16, 0.04, 0.12), bag, 0.35),
-        ]
-        + [rounded_box('strap', (0.075 * s, -0.112, 1.16), (0.032, 0.014, 0.2), bag, 0.3) for s in (1, -1)]
-        + [rounded_box('strapTop', (0.075 * s, -0.0, 1.282), (0.034, 0.22, 0.014), bag, 0.3) for s in (1, -1)],
-        'Backpack',
-    )
+    out['Backpack'] = backpack('Backpack')
     return out
+
+
+def backpack(name, back=0.12, front=-0.113, top=1.275, over=True):
+    """A backpack against a back at y=back, front straps over a chest at
+    y=front (above the bust), over shoulders whose top is at z=top."""
+    bag = mat('bag', '#f0b429', 0.75)
+    return join(
+        [
+            rounded_box('pack', (0, back + 0.06, 1.12), (0.24, 0.12, 0.3), bag, 0.3),
+            rounded_box('pocket', (0, back + 0.125, 1.06), (0.16, 0.04, 0.12), bag, 0.35),
+        ]
+        # Front straps stop above the bust and the clothes' folds, so they
+        # never sink into a top.
+        + [rounded_box('strap', (0.075 * s, front - 0.007, 1.235), (0.032, 0.014, 0.1), bag, 0.3) for s in (1, -1)]
+        + ([rounded_box('strapTop', (0.075 * s, (front + back) / 2, top + 0.007), (0.034, back - front + 0.02, 0.014), bag, 0.3) for s in (1, -1)] if over else []),
+        name,
+    )
+
+
+def backpack_for(name, body):
+    """A backpack fitted to a body type's own surface."""
+    vs = [v.co for v in body.data.vertices]
+    back = max((v.y for v in vs if abs(v.x) < 0.11 and 1.0 < v.z < 1.25), default=0.12)
+    front = min((v.y for v in vs if abs(abs(v.x) - 0.075) < 0.02 and 1.185 < v.z < 1.285), default=-0.113)
+    # Shoulder top just outside the neck (the neck itself rises higher).
+    back, front = back + 0.004, front - 0.002
+    pack = backpack(name, back, front, 1.27, over=False)
+    # Shoulder straps that follow this body's shoulder, front strap top to
+    # the pack: a flat band laid on the surface.
+    bag = pack.data.materials[0]
+    bands = []
+    for s in (1, -1):
+        x = 0.075 * s
+        near = [v for v in vs if abs(v.x - x) < 0.014 and v.z > 1.15]
+        pts = []
+        for i in range(9):
+            y = lerp(front + 0.006, back - 0.006, i / 8)
+            col = [v.z for v in near if abs(v.y - y) < 0.012 and v.z < 1.36]
+            if col:
+                pts.append(Vector((x, y, max(col) + 0.004)))
+        pts = [Vector((x, front - 0.007, 1.272))] + pts + [Vector((x, back + 0.012, 1.2))]
+        verts, faces = [], []
+        for i, p in enumerate(pts):
+            a = pts[max(0, i - 1)]
+            b = pts[min(len(pts) - 1, i + 1)]
+            t = (b - a).normalized()
+            n = Vector((1, 0, 0)).cross(t).normalized()
+            if n.z < 0:
+                n = -n
+            for dx, dn in ((-0.016, 0), (0.016, 0), (0.016, 0.007), (-0.016, 0.007)):
+                verts.append(p + Vector((dx, 0, 0)) + n * dn)
+        for i in range(len(pts) - 1):
+            o, q = i * 4, i * 4 + 4
+            for k in range(4):
+                faces.append((o + k, o + (k + 1) % 4, q + (k + 1) % 4, q + k))
+        faces.append((3, 2, 1, 0))
+        last = (len(pts) - 1) * 4
+        faces.append((last, last + 1, last + 2, last + 3))
+        bands.append(mesh_object('band', verts, faces, bag))
+    return join([pack] + bands, name)
 
 
 # ---------------------------------------------------------------- animation
@@ -1185,6 +1669,20 @@ def make_clips(rig):
 # ---------------------------------------------------------------- build
 
 
+def scale_head(ob):
+    """Shrink a head-attached mesh about the neck top (anime proportions),
+    shape keys included."""
+    if HEAD_SCALE == 1.0:
+        return
+    f = lambda co: HEAD_PIVOT + (co - HEAD_PIVOT) * HEAD_SCALE
+    if ob.data.shape_keys:
+        for kb in ob.data.shape_keys.key_blocks:
+            for d in kb.data:
+                d.co = f(d.co)
+    for v in ob.data.vertices:
+        v.co = f(v.co)
+
+
 def main():
     global HEAD_BVH
     clear_scene()
@@ -1198,8 +1696,10 @@ def main():
 
     head = make_head(skin)
     HEAD_BVH = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
-    face = make_face(head)
+    face = make_face_anime(head) if GENDER else make_face(head)
     hairs = make_hair()
+    for ob in [head, face, *hairs.values()]:
+        scale_head(ob)
     on_head = lambda co: {'Head': 1.0}
     skin_to(head, rig, fixed=on_head)
     skin_to(face, rig, fixed=on_head)
@@ -1216,11 +1716,7 @@ def main():
     clothes = make_clothes(rig)
     for name, ob in clothes.items():
         if name in ('Skirt', 'Dress_skirt'):
-
-            def w(co):
-                side = 'Left' if co.x > 0 else 'Right'
-                k = smoothstep(0.95, 0.62, co.z) * min(1, abs(co.x) / 0.08)
-                return {'Hips': 1 - k * 0.6, side + 'UpLeg': k * 0.6}
+            w = skirt_weights
 
             skin_to(ob, rig, fixed=w)
         elif name == 'Shoes':
@@ -1229,8 +1725,35 @@ def main():
             skin_to(ob, rig, fixed={'Spine2': 1.0})
         else:
             skin_to(ob, rig, allow=[b for b in BODY_BONES if b not in ('Head',)], sigma=0.03 if name.startswith('Top') else 0.018)
+    if GENDER and '--bodies' in argv:
+        fem = 1.0 if GENDER == 'female' else 0.0
+        top, bottom = mat('top', '#e5484d', 0.85), mat('bottom', '#2b3445', 0.85)
+        for label, q in BODY_TYPES[GENDER]:
+            bid = body_id(label)
+            ob = body_type(f'Body_{bid}', fem, q, skin, top, bottom)
+            skin_to(ob, rig, allow=[b for b in BODY_BONES if b != 'Head'])
+            print('  body type', bid, len(ob.data.vertices), 'verts')
+            bp = backpack_for(f'Backpack_{bid}', ob)
+            skin_to(bp, rig, fixed={'Spine2': 1.0})
+            # Skirt and dress fitted to this body's own outline.
+            qq = {**BODY_BASE, **q}
+            outline = []
+            for vs, _ in body_type_tubes(fem, qq):
+                outline += vs
+            # Torso and legs only: the arms hang beside the hips (|x| > 0.25).
+            outline = [Vector((v[0], v[1], v[2])) for v in outline if abs(v[0]) < 0.25]
+            # Padded out like a tee: push each point away from the body's axis.
+            padded = []
+            for v in outline:
+                r = math.hypot(v.x, v.y) or 1.0
+                padded.append((v.x * (r + 0.008) / r, v.y * (r + 0.008) / r, v.z))
+            for nm, mt, z0, z1, fl in ((f'Skirt_{bid}', bottom, 1.0, 0.6, 0.06), (f'Dress_{bid}', top, 0.95, 0.52, 0.075)):
+                sk = skirt(nm, mt, z0, z1, fl, outline=padded)
+                skin_to(sk, rig, fixed=skirt_weights)
     extras = make_extras()
     for name, ob in extras.items():
+        if name != 'Backpack':
+            scale_head(ob)
         skin_to(ob, rig, fixed={'Spine2': 1.0} if name == 'Backpack' else {'Head': 1.0})
 
     make_clips(rig)
@@ -1259,4 +1782,5 @@ def main():
     print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')
 
 
-main()
+if __name__ == '__main__':
+    main()

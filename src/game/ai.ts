@@ -15,14 +15,27 @@ import { loadAvatar } from './avatar'
 import { briefFor } from './bonds'
 import { englishOf } from './english'
 import type { LifePerson } from './life'
-import { chatMessages, parseReply, persona, type Reply, type ReplyRequest, type Turn } from './npc-prompt'
+import { chatMessages, parseReply, persona, type Newcomer, type Reply, type ReplyRequest, type StoryBrief, type TipBrief, type Turn } from './npc-prompt'
 import { listenerFrom, styleOf } from './speech-style'
+import { voiceFor } from './voices'
 import { useTalkSettings } from '../state/talk'
 
 export type { Reply, Turn } from './npc-prompt'
 
+/** Where and when the talk is, and the story beat it's in, if any. */
+export interface ReplyCtx {
+  place: string
+  time: string
+  story?: StoryBrief
+  /** The player said "Huh?": keep it simple from now on. */
+  simple?: boolean
+  /** Places nearby they could point the player to (tips.ts). */
+  tips?: TipBrief[]
+  newcomer?: Newcomer
+}
+
 /** What the prompt needs to play this person (npc-prompt.ts). */
-export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: { place: string; time: string }): ReplyRequest {
+export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx): ReplyRequest {
   const { id, name, family, nameEn, age, gender, occupation, personality, mood, approach: a } = p
   return {
     person: {
@@ -35,8 +48,9 @@ export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], 
       occupation,
       personality,
       mood,
+      voice: voiceFor(p),
       style: styleOf(p),
-      approach: a && { openness: a.openness, register: a.register, topics: a.topics, knows: a.knows, avoids: a.avoids, ...englishOf(p) },
+      approach: a && { openness: a.openness, register: a.register, topics: a.topics, knows: a.knows, avoids: a.avoids, ...englishOf(p), ...(a.at && { at: a.at }), ...(a.spanish && { spanish: a.spanish }) },
     },
     others: group
       .filter((g) => g.id !== p.id)
@@ -49,6 +63,10 @@ export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], 
     time: ctx.time,
     player: loadAvatar()?.kana || undefined,
     bond: briefFor(p),
+    story: ctx.story,
+    simple: ctx.simple || undefined,
+    tips: ctx.tips?.length ? ctx.tips : undefined,
+    newcomer: ctx.newcomer,
   }
 }
 
@@ -136,7 +154,7 @@ export async function npcReply(
   p: LifePerson,
   group: LifePerson[],
   turns: Turn[],
-  ctx: { place: string; time: string },
+  ctx: ReplyCtx,
 ): Promise<Reply> {
   const req = replyRequest(p, group, turns, ctx)
   const system = persona(req)
@@ -151,7 +169,7 @@ export async function npcReply(
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true',
       },
-      body: JSON.stringify({ model: ai.model, max_tokens: 400, system, messages }),
+      body: JSON.stringify({ model: ai.model, max_tokens: 800, system, messages }),
     })
   } else {
     res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -162,7 +180,7 @@ export async function npcReply(
         'X-Title': 'Naka Naka',
         'HTTP-Referer': location.origin,
       },
-      body: JSON.stringify({ model: ai.model, max_tokens: 400, messages: [{ role: 'system', content: system }, ...messages] }),
+      body: JSON.stringify({ model: ai.model, max_tokens: 800, messages: [{ role: 'system', content: system }, ...messages] }),
     })
   }
   const body = (await res.json().catch(() => ({}))) as {
@@ -175,7 +193,7 @@ export async function npcReply(
     throw new Error(res.status === 401 ? 'Your key was refused. Reconnect it under 🔑 Own key.' : (msg ?? `They didn’t answer (${res.status}). Try again.`))
   }
   const text = ai.provider === 'anthropic' ? (body.content?.find((c) => c.type === 'text')?.text ?? '') : (body.choices?.[0]?.message?.content ?? '')
-  return parseReply(text)
+  return parseReply(text, true)
 }
 
 // OpenRouter's model list: openRouterModelsQuery (src/query/queries.ts).
@@ -187,6 +205,6 @@ export const npcReplyMutation = mutationOptions({
   mutationKey: ['ai', 'reply'],
   networkMode: 'always',
   retry: 0,
-  mutationFn: (v: { ai: AiSettings; person: LifePerson; group: LifePerson[]; turns: Turn[]; ctx: { place: string; time: string } }) =>
+  mutationFn: (v: { ai: AiSettings; person: LifePerson; group: LifePerson[]; turns: Turn[]; ctx: ReplyCtx }) =>
     npcReply(v.ai, v.person, v.group, v.turns, v.ctx),
 })

@@ -47,11 +47,12 @@
       "lon": 139.7334482,
       "precision": "building",
       "address": "港区六本木5-3-2",
-      "years": "2014-",
+      "years": "2014-2025",
       "status": "unknown",
-      "note": "Scottish craft brewery's first Japan bar, opened March 2014, a short walk down Gaien-Higashi-dori from the crossing.",
+      "note": "Scottish craft brewery's first Japan bar, opened March 2014, a short walk down Gaien-Higashi-dori from the crossing. Closed for good on 28 December 2025 (Tabelog, Retty: 閉店); kept open in the game as it was in Henry's mid-2010s, and you can walk in (src/game/landmarks/BrewDog.tsx).",
       "sources": [
         "https://www.timeout.com/tokyo/bars-and-pubs/brewdog-roppongi",
+        "https://retty.me/restaurant/100000871469/",
         "https://www.phileweb.com/news/hobby/201403/03/1365.html"
       ]
     },
@@ -66,13 +67,14 @@
       "lat": 35.664042,
       "lon": 139.7305223,
       "precision": "building",
-      "address": "港区六本木7-13-7 Feriaビル",
-      "years": "-2010s",
-      "status": "closed",
-      "note": "Five-floor nightclub with a vertical garden on the front.",
+      "address": "港区六本木7-13-7",
+      "years": "2006–2015",
+      "status": "open",
+      "note": "Five-floor restaurant, lounges and club (2006 to December 2015) on the lane a block from Tokyo Midtown, with a vertical garden in a bronze frame up its black front: B1 red music lounge, 1F brasserie, 2F Feria Studio (DJ, small stage), 3F Crystal Lounge, 4F roof terrace with white statues. Gone now, but open in the game as it was in the mid-2010s, and you can walk in (src/game/landmarks/Feria.tsx). Shamrock by Abbot's Choice is next door; R2 Supperclub across the lane.",
       "sources": [
         "https://www.timeout.com/tokyo/clubs/feria",
-        "https://www.yonder.fr/cityguides/tokyo/night-life/feria"
+        "https://www.yonder.fr/cityguides/tokyo/night-life/feria",
+        "https://tokyo-club.net/feria/"
       ]
     },
     {
@@ -82,15 +84,17 @@
       "sign": "COLOR",
       "kind": "bar",
       "club": true,
-      "lat": 35.659634,
-      "lon": 139.732834,
-      "precision": "block",
-      "address": "港区六本木5-10-25",
-      "years": "2014",
-      "status": "unknown",
-      "note": "Café by day, club and 'entertainment restaurant' at night (Time Out, 2014).",
+      "lat": 35.659339,
+      "lon": 139.732473,
+      "precision": "pin",
+      "address": "港区六本木5-10-25 EXけやき坂ビル R棟 1F",
+      "years": "2012–2016",
+      "status": "open",
+      "note": "ColoR. TOKYO NIGHT CAFE: café and Italian dining room by day, club 22:00–5:00 at night (Time Out, 2014), on the ground floor of The Terrace, the black-and-gold block on the corner where the street from Keyakizaka meets 環状三号線. Closed at the end of 2016 and the building is gone (a car park in today's map), but it's open in the game as it was in the mid-2010s: src/game/restored.ts puts the building back and you can walk in (src/game/landmarks/Color.tsx). Position = its front door (Yelp's pin is 35.659383, 139.732495).",
       "sources": [
-        "https://www.timeout.com/tokyo/clubs/color"
+        "https://www.timeout.com/tokyo/clubs/color",
+        "https://japan-nightclub.com/en/tokyo/color.html",
+        "https://www.partylabel.net/close/color-tokyo/"
       ]
     },
     {
@@ -117,16 +121,18 @@
       "en": "Frey's Famous Pizzeria",
       "sign": "FREY'S PIZZA",
       "kind": "food",
-      "lat": 35.665005,
-      "lon": 139.732468,
-      "precision": "block",
-      "address": "港区六本木4-5-15 1F",
+      "lat": 35.665159,
+      "lon": 139.732602,
+      "precision": "building",
+      "find": ["Fray's Famous Pizzeria"],
+      "address": "港区六本木4-5-15 シティ六本木第一ビル 1F",
       "years": "2011-",
       "status": "open",
-      "note": "American-style pizza on a backstreet near Tokyo Midtown.",
+      "note": "Neapolitan pizza by way of New York, on the backstreet near Tokyo Midtown beside the steps up from the lane; Michelin Bib Gourmand. Moved to its OpenStreetMap point (\"Fray's Famous Pizzeria\"); you can walk in (src/game/landmarks/Freys.tsx).",
       "sources": [
         "https://ssl.tabelog.com/en/tokyo/A1307/A130701/13124749/",
-        "https://tokyocheapo.com/restaurant/freys-famous-pizzeria"
+        "https://tokyocheapo.com/restaurant/freys-famous-pizzeria",
+        "https://openkyoto.com/tokyo-roppongi-pizza-freys-famous-pizzeria/"
       ]
     },
     {
@@ -221,8 +227,8 @@
       "en": "Kamasutra",
       "kind": "bar",
       "club": true,
-      "status": "closed",
-      "note": "Buy-me-a-drink / hostess bar for foreigners, up an elevator (about the 4th floor). On Gaien-Higashi-dori toward Tokyo Tower, same side as Gas Panic (3-15-24) but further down. Placed from Henry's memory, so the exact building is a guess.",
+      "status": "open",
+      "note": "Buy-me-a-drink / hostess bar for foreigners, up an elevator (about the 4th floor). On Gaien-Higashi-dori toward Tokyo Tower, same side as Gas Panic (3-15-24) but further down. Placed from Henry's memory, so the exact building is a guess. Closed in real life, but open in the game as it was in the mid-2010s, since you can walk in (src/game/landmarks/Kamasutra.tsx).",
       "sign": "KAMASUTRA",
       "lat": 35.66195,
       "lon": 139.7366,
@@ -281,10 +287,49 @@
       "address": "港区六本木4-12-7 R&Bビル 1F",
       "years": "2007-",
       "status": "open",
-      "note": "Puppies and kittens in the window on Gaien-Higashi-dori, on the way from the crossing to Midtown. The only pet shop on that stretch.",
+      "note": "Pet Super WAN (ペットスーパーWAN 六本木店), the WAN GROUP's Tokyo flagship: puppies and kittens in glass cases in the window on Gaien-Higashi-dori, on the way from the crossing to Midtown. The only pet shop on that stretch. You can walk in (src/game/landmarks/Wan.tsx).",
       "sources": [
+        "https://www.1wangroup.com/shop/detail.php?id=11",
         "https://www.ekiten.jp/shop_776528/",
         "https://media.inudia.com/petshop-roppongi"
+      ]
+    },
+    {
+      "id": "agave",
+      "ja": "アガヴェ",
+      "en": "Agave",
+      "sign": "AGAVE",
+      "kind": "bar",
+      "lat": 35.662039,
+      "lon": 139.729205,
+      "precision": "building",
+      "address": "港区六本木7-18-11 DMビル B1F",
+      "years": "1998-",
+      "status": "open",
+      "note": "Tequila and cigar bar down the stairs on Roppongi-dori, next to the Izumo Taisha shrine: about 450 tequilas and 120 mezcals, orange stone walls, equipal chairs. Henry's pick (2026-12-15); walk-in.",
+      "sources": [
+        "https://tabelog.com/en/tokyo/A1307/A130701/13002079/",
+        "https://www.timeout.com/tokyo/bars-and-pubs/agave"
+      ]
+    },
+    {
+      "id": "el-cafe-latino",
+      "ja": "エル・カフェ・ラティーノ",
+      "en": "El Café Latino",
+      "sign": "El Café Latino",
+      "kind": "bar",
+      "club": true,
+      "lat": 35.662563,
+      "lon": 139.735489,
+      "precision": "building",
+      "find": [
+        "El Cafe Latino"
+      ],
+      "address": "港区六本木3-15-24 WIN六本木 1F・B1",
+      "status": "open",
+      "note": "Roppongi's best-known salsa bar: lesson early evening, then social dancing; bar at street level, bigger dance floor downstairs. Henry's 'popular salsa club in a basement' (picked 2026-12-15); walk-in.",
+      "sources": [
+        "https://www.salsavida.com/?p=20876"
       ]
     }
   ]

@@ -1,4 +1,5 @@
-# Writes the conversations people have at the talking spots (Claude),
+# Writes the conversations people have at the talking spots (Claude Opus,
+# with a native-ear critic pass; see scripts/fetch-conversations.mjs),
 # voices them with VOICEVOX (run here as a service container, nothing to
 # sign up for), then rebuilds the dictionary so their words get furigana and
 # word cards, and uploads the result to the server (R2, see scripts/data.mjs;
@@ -8,14 +9,12 @@
 # Signing in to the Claude API, without a stored key: GitHub gives each run a
 # short-lived identity token, and the Anthropic SDK trades it for an access
 # token through workload identity federation. One-time setup in the Claude
-# Console (Settings > Workload identity > Connect workload > GitHub Actions):
-#   - issuer https://token.actions.githubusercontent.com (discovery)
-#   - rule with subject prefix
-#     repo:hearthewindsing0@268776739/nakanaka@1464781344:ref:refs/heads/main
-#     (GitHub now puts the owner and repo IDs in the subject; the repo was
-#     called japango until 2026-12, so an older rule says japango), audience
-#     https://api.anthropic.com, scope workspace:developer, and no
-#     event_name claim, so both pushes and manual runs can sign in
+# Console (platform.claude.com/keys/workload-identity > Connect workload >
+# GitHub Actions), redone 2026-12-10 in the Naka Naka org after the rename:
+#   - rule nakanaka-gh-actions: GitHub owner hearthewindsing0 (numeric ID
+#     268776739), repository nakanaka, branch refs/heads/main; it must allow
+#     both push and manual (workflow_dispatch) runs; one workspace
+#   - service account nakanaka-conversations
 # The rule, organization, service account and workspace IDs below are that
 # setup's (they aren't secret). Repository variables of the same names
 # override them.
@@ -29,6 +28,10 @@ on:
         description: Write every conversation again (otherwise only new scenes)
         type: boolean
         default: false
+      preview:
+        description: 'Preview only: scene ids to write (comma-separated, or "all"). Makes a before/after page to download; the game is not changed'
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
@@ -53,10 +56,10 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
-      FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01T5XFwJ7McLYY82fDczBjWb' }}
-      ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '1a3e9e83-d269-4efb-a5c2-45d2526e4aa2' }}
-      SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_015WB58YXMX7QY8Y1r1VUrqB' }}
-      WORKSPACE: ${{ vars.ANTHROPIC_WORKSPACE_ID || 'wrkspc_01HZPyjjTo7hpoCcPfiRnSC8' }}
+      FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01UNAhap6SQSABUkBS6NXfp9' }}
+      ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '5112f997-eab8-4aa8-9d04-ddb9e55cb41f' }}
+      SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_01X9HgVA9E6mptY3XyYUz6Bp' }}
+      WORKSPACE: ${{ vars.ANTHROPIC_WORKSPACE_ID || 'wrkspc_01L2hBhzg9BLBjPyq2v5VNrt' }}
     services:
       voicevox:
         image: voicevox/voicevox_engine:cpu-latest
@@ -98,13 +101,62 @@ jobs:
             echo "ANTHROPIC_API_KEY=$KEY" >> "$GITHUB_ENV"
             echo "Using the ANTHROPIC_API_KEY secret."
           fi
+      - name: Keeping the sign-in fresh
+        # A long run outlives GitHub's identity token (about 5 minutes), and
+        # each script signs in again from the token file, so every step that
+        # calls Claude starts this first: a new token now and every 3 minutes.
+        run: |
+          cat > "$RUNNER_TEMP/fresh-token.sh" <<'EOF'
+          if [ -n "$ANTHROPIC_IDENTITY_TOKEN_FILE" ]; then
+            get() { curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" \
+              && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" "$ANTHROPIC_IDENTITY_TOKEN_FILE"; }
+            get
+            ( while sleep 180; do get; done ) &
+          fi
+          EOF
       - name: The conversations and map so far, from the server
         run: bun scripts/data.mjs pull sources talk
       - name: Write the conversations
-        run: bun scripts/fetch-conversations.mjs ${{ inputs.redo && '--redo' || '' }}
+        if: ${{ !inputs.preview }}
+        run: |
+          . "$RUNNER_TEMP/fresh-token.sh"
+          bun scripts/fetch-conversations.mjs ${{ inputs.redo && '--redo' || '' }}
       - name: Voice them with VOICEVOX
-        run: bun scripts/voice-conversations.mjs
+        if: ${{ !inputs.preview }}
+        run: |
+          . "$RUNNER_TEMP/fresh-token.sh"
+          bun scripts/voice-conversations.mjs
       - name: Dictionary for the new words
+        if: ${{ !inputs.preview }}
         run: bash scripts/build-dict.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Upload to the server
+        if: ${{ !inputs.preview }}
         run: bun scripts/data.mjs push talk dict
+      # Preview: the chosen scenes written and voiced on the side, next to
+      # the live ones on one page, kept as a download of this run.
+      - name: Write the preview
+        if: ${{ inputs.preview }}
+        env:
+          SCENES: ${{ inputs.preview }}
+        run: |
+          . "$RUNNER_TEMP/fresh-token.sh"
+          bun scripts/fetch-conversations.mjs --preview "--only=$SCENES"
+      - name: Voice the preview
+        if: ${{ inputs.preview }}
+        run: |
+          . "$RUNNER_TEMP/fresh-token.sh"
+          bun scripts/voice-conversations.mjs --preview
+      - name: Before and after page
+        if: ${{ inputs.preview }}
+        run: |
+          bun scripts/talk-compare.mjs --out=compare
+          cp public/talk/*.preview.json compare/
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.preview }}
+        with:
+          name: conversations-preview
+          path: compare/
+          retention-days: 30

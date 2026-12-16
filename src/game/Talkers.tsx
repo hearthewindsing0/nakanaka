@@ -2,10 +2,12 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { PARTS, UMBRELLAS, hasPart, paintOf, randomLook, type Look } from './character'
+import type { Avatar } from './avatar'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
-import { avatarFromLook, chatFace, MODELED_RANGE, usePeopleMode } from './people3d/mode'
-import { Person3D } from './people3d/Person3D'
+import { avatarFromLook, chatFace, MODELED_RANGE } from './people3d/mode'
+import { Person3D, type Dance } from './people3d/Person3D'
+import type { Hold } from './people3d/hold'
 import { isSpeaking } from './speech'
 import { talkLive, type Talk } from './talk'
 
@@ -14,11 +16,11 @@ import { talkLive, type Talk } from './talk'
 // the voices of the conversation going on (or the last one).
 
 // VOICEVOX voices (scripts/voices.mjs).
-const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
+export const FEMALE = /冥鳴ひまり|春日部つむぎ|九州そら|東北イタコ/
 const OLDER = /東北イタコ|麒ヶ島宗麟/
 
 /** A look that fits a voice: same voice, same person. */
-function lookFor(voice: string): Look {
+export function lookFor(voice: string): Look {
   let seed = 7
   for (const c of voice) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0
   const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
@@ -122,7 +124,7 @@ function stateOf(spot: string, who: number): PersonState {
   return s?.spot !== spot ? null : s.s === who ? 'speak' : 'listen'
 }
 
-type Limb = 'armL' | 'armR'
+type Limb = 'armL' | 'armR' | 'handL' | 'handR'
 
 /** What someone is doing, for how they move. */
 export type PersonState = 'speak' | 'listen' | 'walk' | null
@@ -135,18 +137,29 @@ interface PersonArgs {
   /** Who this is (lifeLive ids), so their face can follow a chat. */
   id?: string
   female?: boolean
+  /** Sitting on a chair (seat height). */
+  sit?: boolean
+  /** Work clothes and build, over what the look picks (modeled only). */
+  dress?: Partial<Avatar>
+  /** Dressed up for a night's work: lipstick, heels, jewelry (modeled only). */
+  glam?: boolean
+  /** Dancing now, and how (null while they stop to talk). */
+  dance?: () => Dance | null
+  /** Flirting (a hostess at work; modeled only). */
+  flirt?: boolean
+  /** A cigar or a drink in hand (modeled only). */
+  hold?: Hold
 }
 
-/** One person: a toy, or a modeled person when that preview is on and
- *  they're near the player (people3d/). */
+/** One person: a modeled person near the player (people3d/), the simple
+ *  chibi build (character.ts) farther off. */
 export function Person(props: PersonArgs) {
-  const mode = usePeopleMode()
   const here = useRef<THREE.Group>(null)
   const [near, setNear] = useState(false)
   const check = useRef(props.phase % 0.5)
   const v = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
-    if (mode !== 'modeled' || !here.current) return
+    if (!here.current) return
     check.current -= dt
     if (check.current > 0) return
     check.current = 0.5
@@ -157,11 +170,15 @@ export function Person(props: PersonArgs) {
     const want = near ? d < MODELED_RANGE + 3 : d < MODELED_RANGE
     if (want !== near) setNear(want)
   })
-  return <group ref={here}>{mode === 'modeled' && near ? <ModeledPerson {...props} /> : <ToyPerson {...props} />}</group>
+  return <group ref={here}>{near ? <ModeledPerson {...props} /> : <SimplePerson {...props} />}</group>
 }
 
-function ModeledPerson({ look, state, id, female }: PersonArgs) {
-  const avatar = useMemo(() => avatarFromLook(look, female, id), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id]) // eslint-disable-line react-hooks/exhaustive-deps
+/** Lipstick, black heels, gold trim. */
+const GLAM_PAINT = { lips: '#b3123f', shoes: '#0d0d0d', trim: '#d4af37' }
+
+function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt, dance, hold }: PersonArgs) {
+  const dressKey = dress ? JSON.stringify(dress) : ''
+  const avatar = useMemo(() => ({ ...avatarFromLook(look, female, id), ...dress }), [look.shirt, look.pants, look.hair, look.skin, look.longHair, look.backpack, look.height, female, id, dressKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const drive = () => {
     const st = state()
     const mine = !!id && chatFace.id === id
@@ -169,23 +186,27 @@ function ModeledPerson({ look, state, id, female }: PersonArgs) {
       speed: st === 'walk' ? 1.3 : 0,
       talking: st === 'speak' && (!mine || isSpeaking()),
       stance: st === 'speak' ? ('Talk' as const) : ('Idle' as const),
-      expression: mine ? chatFace.expression : st === 'listen' ? ('happy' as const) : ('neutral' as const),
+      expression: mine ? chatFace.expression : st === 'listen' ? ('happy' as const) : dance?.() ? ('happy' as const) : ('neutral' as const),
+      sit,
+      dance: dance?.() ?? null,
     }
   }
   return (
     <Suspense fallback={null}>
-      <Person3D avatar={avatar} drive={drive} />
+      <Person3D avatar={avatar} drive={drive} flirt={flirt} hold={hold} {...(glam ? { paint: GLAM_PAINT, jewelry: '#e8c766' } : {})} />
     </Suspense>
   )
 }
 
-/** One toy person, standing on the spot: talking hands when they speak, a nod
+/** One simple chibi person (character.ts), standing on the spot: talking hands when they speak, a nod
  *  when they listen, arms swinging when they walk. */
-function ToyPerson({ look, phase, rain, state }: PersonArgs) {
+function SimplePerson({ look, phase, rain, state, sit, dance }: PersonArgs) {
   const body = useRef<THREE.Group>(null)
   const armL = useRef<THREE.Group>(null)
   const armR = useRef<THREE.Group>(null)
-  const limbs: Partial<Record<string, React.RefObject<THREE.Group | null>>> = { armL, armR }
+  const handL = useRef<THREE.Group>(null)
+  const handR = useRef<THREE.Group>(null)
+  const limbs: Partial<Record<string, React.RefObject<THREE.Group | null>>> = { armL, armR, handL, handR }
   const umbrella = UMBRELLAS[Math.floor(look.height * 1000) % UMBRELLAS.length]
   const parts = useMemo(
     () => PARTS.filter((p) => hasPart(look, p.name, rain)).map((spec) => ({ spec, geo: spec.make(0.8) })),
@@ -204,8 +225,14 @@ function ToyPerson({ look, phase, rain, state }: PersonArgs) {
     // Talking hands and a bobbing head; the listener nods now and then; a
     // walker swings their arms and bobs with each step.
     const swing = Math.sin(time * 8.5) * 0.45
-    if (armR.current) armR.current.rotation.x = speaking ? -0.5 - Math.sin(time * 5) * 0.25 : walking ? swing : 0
-    if (armL.current) armL.current.rotation.x = speaking ? -0.2 - Math.sin(time * 3.3 + 1) * 0.15 : walking ? -swing : 0
+    const moves = dance?.()
+    // Far off, a dancer just throws their arms up on the beat.
+    const up = moves ? -2.5 - Math.max(0, Math.sin(time * 6.7 + moves.ph)) * 0.4 : 0
+    if (armR.current) armR.current.rotation.x = moves ? up : speaking ? -0.5 - Math.sin(time * 5) * 0.25 : walking ? swing : 0
+    if (armL.current) armL.current.rotation.x = moves ? (moves.style === 1 ? -0.3 : up) : speaking ? -0.2 - Math.sin(time * 3.3 + 1) * 0.15 : walking ? -swing : 0
+    // Hands go with their arms.
+    if (handL.current && armL.current) handL.current.rotation.x = armL.current.rotation.x
+    if (handR.current && armR.current) handR.current.rotation.x = armR.current.rotation.x
     if (body.current) {
       body.current.rotation.x = speaking ? Math.sin(time * 6) * 0.03 : listening ? Math.max(0, Math.sin(time * 1.7)) * 0.05 : 0
       body.current.position.y = walking ? Math.abs(Math.sin(time * 8.5)) * 0.04 : Math.sin(time * 1.3) * 0.006
@@ -213,7 +240,8 @@ function ToyPerson({ look, phase, rain, state }: PersonArgs) {
   })
 
   return (
-    <group scale={look.height}>
+    // Far off, someone sitting is just lower (their legs under the desk).
+    <group scale={look.height} position-y={sit ? -0.3 : 0}>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.08, 0]}>
         <circleGeometry args={[0.4, 20]} />
         <meshBasicMaterial color="#000" transparent opacity={0.2} depthWrite={false} />
@@ -221,7 +249,7 @@ function ToyPerson({ look, phase, rain, state }: PersonArgs) {
       <group ref={body}>
         {parts.map(({ spec, geo }) => {
           const color = paintOf(look, spec.paint, umbrella)
-          const mat = spec.paint === 'eyes' ? <meshBasicMaterial color={color} /> : <meshLambertMaterial color={color} />
+          const mat = spec.paint === 'eyes' || spec.paint === 'shine' ? <meshBasicMaterial color={color} /> : <meshLambertMaterial color={color} />
           const limb = spec.pivot ? limbs[spec.name as Limb] : undefined
           if (!spec.pivot || !limb)
             return (

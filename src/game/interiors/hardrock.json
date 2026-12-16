@@ -1,0 +1,93 @@
+{
+  "id": "hardrock",
+  "name": "ハードロックカフェ 東京",
+  "nameEn": "Hard Rock Cafe Tokyo (Roppongi)",
+  "kind": "アメリカンレストラン",
+  "kindEn": "American restaurant and bar",
+  "floor": "1階・2階",
+  "floorEn": "ground floor and first floor",
+  "chip": "1F",
+  "address": "東京都港区六本木5-4-20",
+  "hours": "日〜木 11:30〜翌2:00・金土 11:30〜翌4:00",
+  "hoursEn": "Sunday to Thursday 11:30 am to 2 am, Friday and Saturday to 4 am, as in the mid-2010s",
+  "years": "1983年〜",
+  "yearsEn": "Since 1983 (the chain's fourth café in the world); as it looked after the 2012 makeover",
+  "door": {
+    "t": "ハードロックカフェ",
+    "en": "Hard Rock Cafe",
+    "n": "Opened in 1983, the fourth Hard Rock Cafe in the world. Foreign names are written in katakana: ハードロックカフェ (hādo rokku kafe). The long vowel mark ー stretches the sound before it: ハー is 'haa'."
+  },
+  "enter": "Walk in under the black canopy by the giant guitar.",
+  "menuNote": "Mid-2010s menu, prices approximate (yen, tax included). A 10% service charge (サービス料) is added after 16:00.",
+  "dishes": [
+    { "ja": "レジェンダリーバーガー", "en": "Legendary Burger (bacon, cheese, onion ring)", "yen": 1980 },
+    { "ja": "ヒッコリー・スモークBBQバーガー", "en": "Hickory-smoked BBQ bacon cheeseburger", "yen": 1880 },
+    { "ja": "レジェンダリーナチョス", "en": "Legendary nachos", "yen": 1580 },
+    { "ja": "チキンウィング", "en": "Chicken wings", "yen": 1480 },
+    { "ja": "フィッシュ&チップス", "en": "Fish and chips", "yen": 1780 },
+    { "ja": "ツイスト・マック&チーズ", "en": "Twisted mac and cheese", "yen": 1680 },
+    { "ja": "ホットファッジ・ブラウニー", "en": "Hot fudge brownie", "yen": 980 },
+    { "ja": "生ビール", "en": "Draft beer", "yen": 850 },
+    { "ja": "ハリケーン", "en": "Hurricane (rum cocktail in the souvenir glass)", "yen": 1500 },
+    { "ja": "コーラ", "en": "Cola", "yen": 500 }
+  ],
+  "goods": [
+    { "ja": "シティTシャツ", "en": "City T-shirt (TOKYO on the logo)", "yen": 3500 },
+    { "ja": "ピンバッジ", "en": "Pin badge", "yen": 1200 },
+    { "ja": "パーカー", "en": "Hoodie", "yen": 7800 },
+    { "ja": "ショットグラス", "en": "Shot glass", "yen": 1500 }
+  ],
+  "signs": {
+    "host": {
+      "t": "こちらでお待ちください",
+      "en": "Please wait to be seated",
+      "n": "The host (ホスト) shows you to a table: 何名様ですか？ (なんめいさま) is 'how many of you?' Answer with the counter 名 (めい): 二人です or 2名です. お待ちください is 'please wait', the very polite form of 待って."
+    },
+    "shop": {
+      "t": "ロックショップ",
+      "en": "Rock Shop",
+      "n": "The café's shop for T-shirts, pins and glasses with the city's name on the logo. Collectors trade pins (ピンバッジ). To buy: これ、Mサイズありますか？ (do you have this in medium?). 試着 (しちゃく) is trying clothes on: 試着できますか？"
+    },
+    "bar": {
+      "t": "バー",
+      "en": "Bar",
+      "n": "You can sit at the bar (カウンター席, かうんたーせき) without a booking. 生 (なま) is draft beer; 生ひとつ is 'one draft'. The Hurricane comes in a glass you can keep: グラスは持って帰れますか？"
+    },
+    "menu": {
+      "t": "メニュー",
+      "en": "Menu",
+      "n": "Burgers, ribs and nachos. Ordering: レジェンダリーバーガーをひとつください. Japanese restaurants ask how you want it cooked less often than in the US, but here they do: 焼き加減 (やきかげん) is doneness, ミディアム is medium."
+    },
+    "stairs": {
+      "t": "2階 ダイニング",
+      "en": "Upstairs dining",
+      "n": "階 (かい) counts floors: 1階 is the ground floor, 2階 (にかい) is one up. 上 (うえ) is up and 下 (した) is down: 2階へどうぞ means 'please go upstairs'."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restrooms",
+      "n": "お手洗い (おてあらい) is the polite word for restroom; トイレ is also fine. Asking: お手洗いはどこですか？"
+    },
+    "stage": {
+      "t": "ステージ",
+      "en": "Stage",
+      "n": "Bands play here on event nights. ライブ in Japanese means a live show, not 'alive': 今夜ライブはありますか？ is 'is there a show tonight?'"
+    },
+    "memorabilia": {
+      "t": "メモラビリア",
+      "en": "Memorabilia",
+      "n": "Guitars, jackets and gold records from rock stars line the walls. 本物 (ほんもの) is 'the real thing': これ、本物ですか？ 着ていた (きていた) is 'wore': ジミ・ヘンドリックスが着ていたジャケット."
+    },
+    "service": {
+      "t": "16時以降 サービス料10%",
+      "en": "10% service charge after 4 pm",
+      "n": "There's no tipping in Japan; some restaurants add a service charge (サービス料, サービスりょう) instead. 以降 (いこう) is 'from then on': 16時以降 is 'from 4 pm'. お会計 (おかいけい) お願いします asks for the bill."
+    }
+  },
+  "sources": [
+    "https://www.timeout.com/tokyo/restaurants/hard-rock-cafe-tokyo",
+    "https://en.japantravel.com/tokyo/hard-rock-cafe-tokyo-roppongi/18452",
+    "https://metropolisjapan.com/reopen-2",
+    "https://r.gnavi.co.jp/g038914/"
+  ]
+}

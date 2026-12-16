@@ -1,21 +1,30 @@
+import { isAloft } from './game/walkins/ritz'
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
+import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
-import { hoursToday, isOpen, tokyoWeekMinute } from './game/hours'
-import { autopilot, chatView, input, turnView, view } from './game/input'
+import { tokyoWeekMinute } from './game/hours'
+import { autopilot, chatView, view } from './game/input'
 import { LabelLayerSync, Labels } from './game/Labels'
-import { discoveryNear, gameMap, nearestPoi, slopeNear, streetNear, type GameMap } from './game/map'
+import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
-import { ControlsHelp, DPad, DiscoveryCard, Hotbar, Panel, PanelTitle, PlaceCard, SignCard, StampBook, Toaster, UiRoot, Window, cn, toast } from './ui'
+import { ControlsHelp, FadeTip, PullTab, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
 import { Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
+import { TaxiCab } from './game/taxi/TaxiCab'
+import { TaxiPanel } from './game/taxi/TaxiPanel'
+import { DESTS_BY_AREA } from './game/taxi/lines'
+import { resumeRide, taxiLive } from './game/taxi/ride'
+import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
+import { gateClosedNote } from './game/closures'
+import { useTaxi } from './game/taxi/ride'
 import { Toy } from './game/Toy'
 import { World, type Focus } from './game/World'
 import { loadAround, useTileStream } from './game/stream'
@@ -28,12 +37,30 @@ import { Underground, type Station } from './game/station'
 import { Stations, boardRows, liveNote } from './game/Stations'
 import { useLiveTrains, useTimetable, type Timetable } from './game/trains'
 import { useRiders } from './game/riders'
-import { buildInteriors, type InteriorPlace } from './game/interior'
+import { buildInteriors, type Interior, type InteriorPlace } from './game/interior'
 import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
+import { ujsDoor } from './game/landmarks/Ujs'
+import { frijolesDoor } from './game/landmarks/Frijoles'
+import { kamasutraDoor } from './game/landmarks/Kamasutra'
+import { brewdogDoor } from './game/landmarks/BrewDog'
+import { freysDoor } from './game/landmarks/Freys'
+import { wanDoor } from './game/landmarks/Wan'
+import { colorDoor } from './game/landmarks/Color'
+import { feriaDoor } from './game/landmarks/Feria'
+import { shamrockDoor } from './game/landmarks/Shamrock'
+import { r2Door } from './game/landmarks/R2'
+import { tsiteDoor } from './game/landmarks/TSite'
+import { afuriDoor } from './game/landmarks/Afuri'
+import { hardrockDoor } from './game/landmarks/HardRock'
 import { Interiors, type Glass } from './game/Interiors'
+import { walkInDoors } from './game/walkins/places'
+import { passLock } from './state/home'
 import { BarMenu } from './game/BarMenu'
+import { ClassPanel } from './game/ClassPanel'
+import { RentPanel } from './game/walkins/RentPanel'
+import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
@@ -42,7 +69,8 @@ import { ORDER_SPOT, toLocal } from './game/interiors/antnbee'
 import { Talkers } from './game/Talkers'
 import { LifePeople } from './game/LifePeople'
 import { streetLive, useApproachable, useLifeTalk } from './game/life'
-import { Approach, endChat, startChat } from './game/Approach'
+import { obstacleHit, obstacleSets, overlaps } from './game/bodies'
+import { Approach, startChat } from './game/Approach'
 import { ApproachMarker } from './game/ApproachMarker'
 import { VOICES, credit } from './game/voices'
 import { AiSettingsPanel } from './game/AiSettings'
@@ -51,14 +79,31 @@ import { accountState, knownAccounts, markAsked, refresh as refreshAccount, resu
 import { finishSignIn } from './game/ai'
 import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
+import { useStill } from './game/clean'
+import { Compass, GuideWatch } from './game/Compass'
+import { tipsWorld } from './game/tips'
+import { PhoneMenu } from './game/PhoneMenu'
+import { PeoplePanel } from './game/PeopleWindow'
+import { StoryPeople } from './game/story/StoryPeople'
+import { PHONE_SHOP, PhoneShopPanel } from './game/PhoneShop'
+import { unreadTotal, usePhone } from './state/phone'
+import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSlow, nextReading, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
+import { Prologue } from './onboarding/prologue/Prologue'
+import { GOALS } from './onboarding/prologue/script'
+import { goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
+import { TrainRide } from './game/TrainRide'
+import { RideFade, RideHud, useRideDirector } from './game/RideHud'
+import { useRide } from './game/ride'
+import { useShallow } from 'zustand/react/shallow'
+import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
 const MIN_DIST = 10
@@ -71,7 +116,28 @@ const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'p
 
 /** Onboarding, then the game: the title over the turning city, the
  *  character creator, walking up out of the station, then playing. */
-type Phase = 'title' | 'create' | 'arrive' | 'play'
+type Phase = 'title' | 'prologue' | 'create' | 'arrive' | 'play'
+
+/** No walk-in places (yet): one array, so it doesn't change each render. */
+const NO_INTERIORS: Interior[] = []
+
+/** When a closed line's gates last said so (not every step into them). */
+let gateToastAt = 0
+
+/** Where you start after coming from another area (like ?at=): at the
+ *  taxi's destination (the cab picks you up there, already aboard), or out
+ *  of Naka-meguro Station after the train. Arriving in Roppongi by train
+ *  starts on the train itself (TrainRide.tsx). */
+function arrivalAt(): string | null {
+  const a = arrival()
+  if (!a) return null
+  if (a.how === 'taxi') {
+    const d = DESTS_BY_AREA[AREA_ID]?.find((x) => x.id === a.taxi.dest)
+    return d ? `${d.at[0]},${d.at[1]}` : null
+  }
+  if (AREA_ID !== 'roppongi') return `${NAKAMEGURO_EXIT.x},${NAKAMEGURO_EXIT.y}`
+  return null
+}
 
 export default function App() {
   const [map, setMap] = useState<GameMap | null>(null)
@@ -94,23 +160,23 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>(() => {
     const q = new URLSearchParams(location.search)
     // Back from paying for an IC card charge: straight back into play.
-    return q.has('play') || q.has('at') || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
+    return q.has('play') || q.has('at') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
   })
   const phaseRef = useRef(phase)
   phaseRef.current = phase
-  const onboarding = phase === 'title' || phase === 'create'
+  const onboarding = phase === 'title' || phase === 'prologue' || phase === 'create'
   // Closer in for the walk up out of the station.
   const distance = phase === 'title' ? TITLE_DIST : phase === 'arrive' ? Math.min(playDistance, 22) : playDistance
   const focus = useRef<Focus>({ x: 0, y: 0 })
   // In development, expose where you are for testing (screenshots, scripts).
   if (import.meta.env.DEV) (window as unknown as { __focus: typeof focus }).__focus = focus
   // For poking at the player from the console while developing.
-  if (import.meta.env.DEV) (window as unknown as { japango: unknown }).japango = { focus, chatView, streetLive }
+  if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view, overlaps, obstacleHit, obstacleSets })
   const [bigMap, setBigMap] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
-  // Places found and stamps collected (progress.ts).
-  const { found, stamps } = useProgress()
+  // Places found (progress.ts).
+  const found = useProgress((s) => s.found)
   // The account (account.ts): who's signed in, and after a sign-in, this
   // guest saved into it. Then the account's player and character come in
   // (state/player.ts, avatar.ts), and what's kept per player follows.
@@ -144,11 +210,6 @@ export default function App() {
       setAccountOpen(true)
     }, 1200)
   }
-  /** The stamp book takes the screen, so it ends a conversation. */
-  const toggleBook = () => {
-    if (endChat()) askAfterTalking()
-    setBook((b) => !b)
-  }
   /** Charging the card needs an account: a guest signs in first. */
   const askSaveBeforeCharge = () => {
     if (accountState().status !== 'guest') return false
@@ -159,7 +220,18 @@ export default function App() {
   }
   // The KAERU IC card window.
   const [cardOpen, setCardOpen] = useState(false)
-  const [book, setBook] = useState(false)
+  const [peopleOpen, setPeopleOpen] = useState(false)
+  // The phone shop's counter (buying a Japanese phone).
+  const [shopOpen, setShopOpen] = useState(false)
+  const shopRef = useRef(false)
+  const unread = usePhone(unreadTotal)
+  // The menu (pulled down from the top edge, or P), and the sign or
+  // discovery you've chosen to read.
+  const [phoneOpen, setPhoneOpen] = useState(false)
+  const [reading, setReading] = useState<string | null>(null)
+  // What's readable where you stand, and whether anyone's near to talk to
+  // (Space talks first), for the key handler below.
+  const readRef = useRef<{ key: string | null; near: boolean }>({ key: null, near: false })
   const [credits, setCredits] = useState(false)
   // Controls list, opened with the Controls button or H; remembered.
   const help = usePrefs((s) => s.help)
@@ -169,7 +241,9 @@ export default function App() {
   const [barOpen, setBarOpen] = useState(false)
   // Dictionary for furigana and tap-for-meaning.
   const dict = useQuery(dictQuery(AREA_ID)).data ?? null
-  const [furigana, setFurigana] = useState(false)
+  // How Japanese is read (F): plain, ふりがな, or romaji (romaji.ts).
+  const readMode = usePrefs((s) => s.reading)
+  const furigana = readMode === 'kana'
   const [word, setWord] = useState<WordPick | null>(null)
   // A hint about word cards until the player opens their first one.
   const wordHint = usePrefs((s) => s.wordHint)
@@ -182,10 +256,11 @@ export default function App() {
   // The people of the area going about their day.
   const life = useQuery(lifeQuery(AREA_ID)).data ?? null
   const english = usePrefs((s) => s.english)
+  const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
   const soundCredits = useSoundCredits()
-  // Touch screens get the D-pad instead of the keyboard list.
+  // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
   const hud = useHudScale()
   const hudStep = useRef(hud.step)
@@ -199,7 +274,12 @@ export default function App() {
   const clockOffset = useMemo(() => {
     const fixed = params.get('time')
     const start = fixed ? tokyoTimeToday(fixed) : null
-    return start ? start.getTime() - Date.now() : 0
+    // ?day=sat (mon-sun) moves to that day of this week, as Tokyo counts
+    // it: crowds, shop hours and trains follow, for watching a Saturday
+    // night on a Tuesday.
+    const want = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf((params.get('day') ?? '').slice(0, 3).toLowerCase())
+    const days = want < 0 ? 0 : want - tokyoWeekMinute(start ?? new Date()).day
+    return (start ? start.getTime() - Date.now() : 0) + days * 86_400_000
   }, [params])
   useEffect(() => {
     const offset = clockOffset
@@ -226,7 +306,7 @@ export default function App() {
       .then((m) => {
         // ?at=x,y starts somewhere else (map meters), handy for testing.
         // (Or wherever the player was before charging their IC card.)
-        const at = (new URLSearchParams(location.search).get('at') ?? chargeReturn())?.split(',').map(Number)
+        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn())?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
         // Roppongi starts on the pavement in front of ALMOND; turn the camera
@@ -241,6 +321,20 @@ export default function App() {
         // The tiles around the start, before the player appears.
         return loadAround(m, start.x, start.y, 32).then(() => {
           if (!alive) return
+          // A spot inside a building or a vending machine: out to the
+          // nearest open ground, so you aren't stuck.
+          if (at && !focus.current.under && circleBlocked(m, start.x, start.y, 0.35)) {
+            free: for (let r = 0.5; r <= 12; r += 0.5)
+              for (let k = 0; k < 16; k++) {
+                const x = start.x + Math.cos((k / 16) * Math.PI * 2) * r
+                const y = start.y + Math.sin((k / 16) * Math.PI * 2) * r
+                if (!circleBlocked(m, x, y, 0.35)) {
+                  start.x = focus.current.x = x
+                  start.y = focus.current.y = y
+                  break free
+                }
+              }
+          }
           setMap(m)
           setPos({ ...start })
         })
@@ -254,7 +348,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       // Typing a name, or still on the title or in the creator.
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (phaseRef.current === 'title' || phaseRef.current === 'create') return
+      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') return
       // Ctrl/Cmd +/− would zoom the whole page (and shrink the map and info
       // boxes with it); zoom the camera instead.
       const zoomKey = ['+', '=', '-', '_', '0'].includes(e.key)
@@ -263,22 +357,34 @@ export default function App() {
       if (e.key === '-' || e.key === '_') zoomBy(1.25)
       if (e.ctrlKey || e.metaKey) return
       if (e.key === 'm' || e.key === 'M') setBigMap((b) => !b)
-      if (e.key === 'b' || e.key === 'B') toggleBook()
-      if (e.key === 'f' || e.key === 'F') setFurigana((f) => !f)
+      if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
+      if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
       // (C swaps shoulders while talking: see input.ts.)
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
       if (e.key === ']') hudStep.current(1)
       if (e.key === '[') hudStep.current(-1)
       if (e.key === 'Escape') setWord(null)
+      if (!e.shiftKey && (e.key === 'p' || e.key === 'P')) setPhoneOpen((o) => !o)
+      // Clean screen: read the sign or discovery you're at (Enter, or Space
+      // when there's nobody to talk to).
+      const r = readRef.current
+      if (r.key && !chatView.on && !e.repeat && (e.key === 'Enter' || (e.code === 'Space' && !r.near))) {
+        e.preventDefault()
+        const k = r.key
+        setReading((cur) => (cur === k ? null : k))
+      } else if (shopRef.current && !r.key && !chatView.on && !e.repeat && (e.key === 'Enter' || (e.code === 'Space' && !r.near))) {
+        e.preventDefault()
+        setShopOpen(true)
+      }
     }
     // Scrolling and trackpad pinches zoom the camera, never the page. A
     // pinch arrives as a wheel event with ctrlKey set; it has to be stopped
     // in a non-passive listener or the browser zooms the page out.
     const onWheel = (e: WheelEvent) => {
-      if (phaseRef.current === 'title' || phaseRef.current === 'create') {
+      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') {
         if (e.ctrlKey) e.preventDefault()
         return
       }
@@ -301,11 +407,17 @@ export default function App() {
       zoomBy(gestureScale / scale)
       gestureScale = scale
     }
-    // Two-finger pinch on touch screens.
+    // Two fingers on touch screens: pinch to zoom, twist to turn the view
+    // (the street turns with your fingers, like a map app).
     let pinch = 0
+    let twist = 0
     const spread = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const angle = (t: TouchList) => Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX)
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 2) pinch = spread(e.touches)
+      if (e.touches.length === 2) {
+        pinch = spread(e.touches)
+        twist = angle(e.touches)
+      }
     }
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length !== 2 || !pinch) return
@@ -313,6 +425,11 @@ export default function App() {
       const now = spread(e.touches)
       zoomBy(pinch / now)
       pinch = now
+      const a = angle(e.touches)
+      const d = Math.atan2(Math.sin(a - twist), Math.cos(a - twist))
+      twist = a
+      // Not while talking: the camera is framing a face then.
+      if (!chatView.on) view.target += d
     }
     const onTouchEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) pinch = 0
@@ -335,6 +452,13 @@ export default function App() {
     }
   }, [])
 
+  // On the street by a phone carrier's shop (ソフトバンク, ドコモ...).
+  const phoneShop = useMemo(
+    () => (!under && map && pos ? (poisNear(map, pos.x, pos.y, 9, 40).find((p) => p.kind === 'shop' && PHONE_SHOP.test(`${p.name} ${p.nameEn ?? ''}`)) ?? null) : null),
+    // Re-checked as you move a meter, not every frame.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [map, under, pos && Math.round(pos.x), pos && Math.round(pos.y)],
+  )
   // The discovery the player is standing at, if any (found as they walk up).
   const here = map && pos ? discoveryNear(map, pos.x, pos.y) : null
 
@@ -347,27 +471,76 @@ export default function App() {
   const live = useLiveTrains(map?.id, clockOffset === 0)
   const timetable = useTimetable(map?.id, live)
   const trainClock = useMemo(() => ({ timetable, offset: clockOffset }), [timetable, clockOffset])
-  const month = tokyoMonth(now)
+  // ?month=4 shows another season (trees), for testing.
+  const month = Number(new URLSearchParams(location.search).get('month')) || tokyoMonth(now)
   const holiday = isHoliday(now)
-  const when = useMemo(() => ({ month, holiday, hour }), [month, holiday, hour])
+  const weekday = week.day
+  const when = useMemo(() => ({ month, holiday, hour, weekday }), [month, holiday, hour, weekday])
   // Walk-in landmarks found in the loaded tiles (not the map build), such
   // as Don Quijote's ground floor. Kept as a string so the underground is
   // only rebuilt when one appears or changes.
   const landmarkDoors = useMemo(() => {
-    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles)].filter(Boolean))
+    return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
+  // Where the places people point you to are (tips.ts).
+  useEffect(() => {
+    tipsWorld.map = map
+    tipsWorld.doors = [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])]
+    tipsWorld.area = map?.id ?? AREA_ID
+    tipsWorld.offset = clockOffset
+  }, [map, landmarkDoors, clockOffset])
   const ug = useMemo(() => {
     const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
     const u = map?.stations?.length || interiors.length ? new Underground(map?.stations ?? [], interiors) : null
     // The ticket gates read the IC card (card.ts).
-    if (u) u.onGate = tapGate
+    if (u)
+      u.onGate = (station, inward) => {
+        // Locked doors (an autolock, your flat) ask whether you have the key.
+        if (station.startsWith('residia:')) return passLock(station, inward)
+        // A closed line's gates stay shut (closures.ts).
+        const shut = inward ? gateClosedNote(station) : null
+        if (shut) {
+          const now = performance.now()
+          if (now - gateToastAt > 4000) toast({ title: shut.ja, body: shut.en, duration: 5000 })
+          gateToastAt = now
+          return false
+        }
+        return tapGate(station, inward)
+      }
     return u
   }, [map, landmarkDoors])
-  useAmbience({ map, focus, under, when, night: sky.night, rain: sky.rain, muted, credits: soundCredits })
+  // Just come from another area: out of Naka-meguro Station, or still in
+  // the cab (it picks up the ride a few hundred meters out). The train into
+  // Roppongi is TrainRide's.
+  useEffect(() => {
+    const a = map ? arrival() : null
+    if (!map || !a) return
+    if (a.how === 'hibiya') {
+      if (AREA_ID === 'roppongi') return
+      arrived()
+      toast({ kind: 'celebrate', title: '中目黒に着きました', body: 'Naka-meguro. Out of the station onto Yamate-dori; the Meguro River is a block behind it.', duration: 7000 })
+      return
+    }
+    let alive = true
+    let tries = 0
+    const go = () => {
+      if (!alive) return
+      // The traffic's roads come with the tiles.
+      if (!taxiLive.sim?.net && tries++ < 60) return void window.setTimeout(go, 250)
+      void resumeRide(map, a.taxi).then((ok) => {
+        arrived()
+        if (!ok && alive) toast({ title: '着きました', body: 'You got out of the taxi here (the cab couldn’t find the street).', duration: 6000 })
+      })
+    }
+    window.setTimeout(go, 600)
+    return () => void (alive = false)
+  }, [map])
+  // In development, the walk-in places and stations too (for test scripts).
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { ug, map, tiles })
+  }, [ug, map, tiles])
   // Walking up to someone to talk (Space), which pauses listening in.
   const chatting = useChat((s) => !!s.chat)
-  // Which shoulder the chat camera looks over: 1 right (5 o'clock), -1 left.
-  const chatSide = useChat((s) => s.side)
   // Bring-your-own-AI settings (ai.ts), and finishing an OpenRouter sign-in
   // when the page comes back from one.
   const [aiOpen, setAiOpen] = useState(false)
@@ -382,7 +555,7 @@ export default function App() {
         if (r === 'cancelled') toast({ title: 'チャージをキャンセルしました', body: 'Charge cancelled. Nothing was paid.' })
         else if (r === 'pending') toast({ title: 'チャージ中…', body: 'Your payment is still going through; the yen will show up on the card soon.' })
         else if (r) {
-          toast({ kind: 'stamp', title: 'チャージしました！', body: `${yen(r.added)} is on your card now.`, duration: 6000 })
+          toast({ kind: 'celebrate', title: 'チャージしました！', body: `${yen(r.added)} is on your card now.`, duration: 6000 })
           setCardOpen(true)
         }
       })
@@ -395,13 +568,37 @@ export default function App() {
       else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
     })
   }, [])
-  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  // Street scenes go quiet in the character creator too (as ambience below).
+  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting || phase === 'create' })
   // A group meeting nearby, when no talking spot is.
-  const approachable = useApproachable(life, focus, chatting)
+  const seated = useClassroom((s) => !!s.seated)
+  // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
+  // street muffled by the car.
+  const riding = useTaxi((s) => s.phase === 'aboard')
+  // In a seat in class: nobody to walk up to (raise your hand instead).
+  const nearby = useApproachable(life, focus, chatting || seated)
+  const approachable = seated || riding ? null : nearby
+  useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
   const lifeCaption = useLifeTalk(life, focus, !spotCaption && !chatting)
-  const caption = chatting ? null : (spotCaption ?? lifeCaption)
+  // Overheard talk shows once you stop to listen.
+  const still = useStill(focus, 1200, true)
+  // On the train: the announcements, the people around you, small moments.
+  const ride = useRideDirector({ focus, talk, muted, chatting, offset: clockOffset })
+  const onTrain = useRide((s) => s.on)
+  const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
+  const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  // The character creator is a quiet studio: no street sound behind it. The
+  // city stays on the title (its turning view of Roppongi) and fades back in
+  // on the walk up the station stairs (arrive). In a conversation, or while
+  // listening in on one, the street fades to a whisper so the voices carry.
+  useAmbience({
+    map, focus, under, when, night: sky.night, rain: sky.rain,
+    muted: muted || phase === 'create' || phase === 'prologue',
+    duck: chatting || riding || onTrain || (!!caption && caption.clear > 0),
+    credits: soundCredits,
+  })
   // Each spot's people look like the voices of their latest conversation.
   const [voices, setVoices] = useState<Record<string, [string, string]>>({})
   const talkingConv = spotCaption?.conv
@@ -439,11 +636,28 @@ export default function App() {
     setUnder(false)
     setPhase('play')
   }
+  /** On the street for the first time: welcome, then the first goal the
+   *  prologue set (state/start.ts). */
+  const welcome = (a: Avatar) => {
+    askAfterArriving()
+    toast({ kind: 'celebrate', title: 'ようこそ、六本木へ！', body: `Welcome to Roppongi, ${a.kana}さん (${a.name}-san)`, duration: 6000 })
+    const start = useStart.getState().start
+    if (start?.why && !start.goalShown) {
+      const goal = GOALS[start.why]
+      window.setTimeout(() => toast({ kind: 'info', title: goal.title, body: goal.body, duration: 9000 }), 6500)
+      goalShown()
+    }
+  }
   /** A new character: save it, and walk up out of the station. */
   const arrive = (a: Avatar) => {
     saveAvatarEverywhere(a)
     const scene = arrivalPath(map, ug)
-    if (!scene) return play()
+    // The taxi prologue drops you at the crossing: no walk up the stairs.
+    if (!scene || useStart.getState().start?.prologue === 'taxi') {
+      play()
+      welcome(a)
+      return
+    }
     focus.current = { x: scene.start.x, y: scene.start.y, z: scene.start.z, under: true }
     // Camera behind the player, looking up the stairs.
     view.yaw = view.target = Math.atan2(-scene.ux, -scene.uy)
@@ -454,8 +668,7 @@ export default function App() {
       // Turn round to the usual first view (ALMOND, in Roppongi).
       if (AREA_ID === 'roppongi') view.target = Math.PI
       setPhase('play')
-      askAfterArriving()
-      toast({ kind: 'stamp', title: 'ようこそ、六本木へ！', body: `Welcome to Roppongi, ${a.kana}さん (${a.name}-san)`, duration: 6000 })
+      welcome(a)
     }
     setPos({ x: scene.start.x, y: scene.start.y })
     setUnder(true)
@@ -471,7 +684,6 @@ export default function App() {
     autopilot.path = []
     autopilot.done?.()
   }
-  const rally = (map.discoveries ?? []).filter((d) => d.stamp)
   const street = under ? null : streetNear(map, pos.x, pos.y)
   const place = under ? null : nearestPoi(map, pos.x, pos.y)
   const slope = under ? null : slopeNear(map, pos.x, pos.y)
@@ -482,28 +694,71 @@ export default function App() {
   const barAt = inside?.id === 'antnbee' ? toLocal(inside.place, pos.x, pos.y) : null
   const atCounter = !!barAt && barAt[0] < ORDER_SPOT.a && barAt[1] > ORDER_SPOT.b0 && barAt[1] < ORDER_SPOT.b1
   // On the street, right by a walk-in place's door.
-  const door = !under && ug ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
+  const door = !under && ug && !riding ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
   const sign = under && ug ? ug.signNear(pos.x, pos.y, z) : null
+  shopRef.current = !!phoneShop && !door && !sign && !here && !riding
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
-  const bg = under ? UNDERGROUND_BG : sky.background
+  // Up in the Ritz-Carlton's 45th-floor lounge: the city's out there
+  // (drawn below), under the real sky.
+  const aloft = !!inside && isAloft(inside, z)
+  const bg = under && !aloft ? UNDERGROUND_BG : sky.background
+  // Clean screen: signs and discoveries wait to be read (Enter, Space or a
+  // tap), and only the one you're at can be.
+  const readable = riding || onTrain || seated
+      ? null
+      : here
+      ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
+      : sign
+        ? { key: `s:${sign.s.t}`, icon: '🚉', ja: sign.s.t, en: sign.s.en }
+        : door
+          ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
+          : slope
+            ? { key: `sl:${slope.slope.name}`, icon: '⛰', ja: slope.slope.name, en: slope.slope.en ?? 'slope' }
+            : null
+  readRef.current = { key: readable?.key ?? null, near: !!approachable }
+  const shows = (key: string) => reading === key
+  const tipDone = (k: string) => {
+    try {
+      return localStorage.getItem(k) === 'done'
+    } catch {
+      return false
+    }
+  }
+  // The one tip on screen right now (each shows once, then fades).
+  const tipId =
+    talkHint && approachable
+      ? 'talk'
+      : wordHint && dict && caption
+        ? 'word'
+        : readable && !reading && !tipDone('nakanaka.readHint')
+          ? 'read'
+          : coarse && !tipDone('nakanaka.turnHint')
+            ? 'turn'
+            : null
+
+  // Clean screen: the banner says where you are as you get somewhere new.
+  const rideTo = HIBIYA[terminus(rideUi.dir)]
+  const banner = onTrain
+    ? rideUi.standing
+      ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
+      : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
+    : inside
+      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${inside.floorEn}` }
+      : station
+        ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
+        : street
+          ? { id: `rd:${street.name}`, kind: 'street' as const, title: street.name, subtitle: street.nameEn }
+          : { id: `area:${map.name}`, kind: 'street' as const, title: map.name, subtitle: map.nameEn }
   const ja = (t: string) => <JaText text={t} dict={dict} furigana={furigana} onWord={showWord} />
   const seg = (t: string) => jaSegments(t, dict)
   const tap = pickWord(showWord)
-  // Room for the credits in the bottom-left corner, beside the hotbar.
+  // Room for the credits in the bottom-left corner.
   const wide = hud.width >= 700
-  // Something is showing in the bottom-middle stack (talk, a sign, a
-  // discovery). On a short screen the "nearby" card steps aside for it, so
-  // the left column and the bottom stack never grow into each other.
-  const bottomBusy = !book && !!(caption || here || sign || door || (!under && (approachable || chatting)))
-  const tight = hud.height < 640 || hud.width < 520
-  // The chat boxes go to the side away from your back (see Player.tsx).
-  const chatDock = chatting && !book && hud.width >= 900 && hud.width / hud.height >= 1.25 ? (chatSide === 1 ? 'right' : 'left') : null
-  // While talking, the place card and map step out of the way: the chat
-  // boxes and their faces get the whole screen. (You can't walk while
-  // talking, so the d-pad goes too.)
-  const chatClear = chatting && !book
+  // While talking, the map steps out of the way: the chat and their faces
+  // get the whole screen.
+  const chatClear = chatting
   const creditsBox = credits ? (
             <Panel size="sm" className="hud-scroll pointer-events-auto max-h-[calc(var(--hud-h)*0.5)] w-[min(32rem,calc(var(--hud-w)-24px))] overflow-y-auto px-3 py-2.5 text-xs leading-relaxed [&_a]:text-sora [&_a]:underline">
               <PanelTitle
@@ -552,7 +807,7 @@ export default function App() {
     >
       <Canvas
         // Paused behind the creator (it has its own small scene).
-        frameloop={phase === 'create' ? 'never' : 'always'}
+        frameloop={phase === 'create' || phase === 'prologue' ? 'never' : 'always'}
         shadows
         camera={{ fov: 38, near: 0.5, far: 2000 }}
         gl={{ antialias: true, localClippingEnabled: true }}
@@ -562,21 +817,25 @@ export default function App() {
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         <color attach="background" args={[bg]} />
-        <fog attach="fog" args={[bg, under ? distance * 2 : distance * LENS * 2.2 * sky.fogScale, under ? distance * 4 : distance * LENS * 5 * sky.fogScale]} />
+        <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under} distance={distance} />
-        {!under && <Discoveries map={map} tiles={tiles} found={found} stamps={stamps} />}
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} distance={distance} />
+        {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
-          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
-          {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} />}
+          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} outdoorLight={aloft} />}
+          {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under} />}
+          {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
+          {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
         </Toy>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
-        {!under && !onboarding && !chatting && !book && (
-          <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} />
+        {!onboarding && !chatting && (
+          <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
         )}
         {onboarding && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
+        {/* The taxi you hail and ride in. */}
+        {!onboarding && <TaxiCab focus={focus} />}
         {!onboarding && (
           <Player
             avatar={player}
@@ -587,16 +846,18 @@ export default function App() {
             onMove={(x, y, u) => {
               setPos({ x, y })
               setUnder(u)
-              // Walking up to a discovery finds it; a stamp gets stamped.
+              // Walking up to a discovery finds it.
               const d = discoveryNear(map, x, y)
-              if (d && discover(d.id, !!d.stamp)) toast({ kind: 'stamp', title: 'スタンプゲット！', body: d.ja })
+              if (d) discover(d.id)
             }}
           />
         )}
         <LabelLayerSync layer={labelLayer} />
+        {phase !== 'create' && <PostFx night={under && !aloft ? 0.4 : sky.night} />}
       </Canvas>
+      <RideFade />
 
-      {!under && phase === 'play' && !chatting && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
+      {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
 
       {phase === 'title' && (
         <Title
@@ -604,7 +865,7 @@ export default function App() {
           scale={hud.scale}
           width={hud.width}
           height={hud.height}
-          onStart={() => setPhase('create')}
+          onStart={() => setPhase('prologue')}
           onContinue={play}
           signIn={account.status === 'guest' && !avatar ? <AccountPanel reason="returning" /> : null}
           accounts={account.status === 'guest' ? knownAccounts().map((a) => ({ email: a.email, via: VIA[a.method] })) : []}
@@ -613,6 +874,18 @@ export default function App() {
             if (!a) return null
             const r = await resumeAccount(a)
             return r === 'sent' ? `📬 We emailed a sign-in link to ${email}. Open it on this device.` : r
+          }}
+        />
+      )}
+      {phase === 'prologue' && (
+        <Prologue
+          kind={prologueToPlay()}
+          scale={hud.scale}
+          width={hud.width}
+          height={hud.height}
+          onDone={(a) => {
+            setStart({ prologue: prologueToPlay(), ...a })
+            setPhase('create')
           }}
         />
       )}
@@ -640,65 +913,8 @@ export default function App() {
           className="pointer-events-none absolute top-0 left-0"
           style={{ width: hud.width, height: hud.height, '--hud-w': `${hud.width}px`, '--hud-h': `${hud.height}px` } as React.CSSProperties}
         >
-          {/* Top left: where you are, and the place you're next to. */}
-          <div className={cn('absolute top-3 left-3 flex w-[min(22rem,calc(100%-220px))] min-w-[150px] flex-col gap-2', chatClear && 'hidden')}>
-            <Panel size="sm" className="pointer-events-auto px-3.5 py-2.5">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-pixel text-2xl leading-tight">{ja(map.name)}</span>
-                <span className="text-sm text-paper-dim">{map.nameEn}</span>
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
-                <span className="font-pixel text-gold">{japaneseTime(now)}</span>
-                <span>
-                  {words.icon} {ja(words.ja)}
-                </span>
-                <span className="text-[0.85em] text-paper-dim">
-                  {words.kana} ({words.en}){weather.tempC != null && `, ${Math.round(weather.tempC)}°C`}
-                </span>
-              </div>
-              {street && (
-                <div className="mt-1 border-t border-paper/15 pt-1">
-                  {ja(street.name)} {street.nameEn && <span className="text-[0.85em] text-paper-dim">{street.nameEn}</span>}
-                </div>
-              )}
-              {station && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 border-t border-paper/15 pt-1">
-                  <Chip color={station.line.colour}>{station.line.ref}</Chip>
-                  {ja(`${station.name}駅`)} {ja(station.line.ja)}
-                  <span className="text-[0.85em] text-paper-dim">
-                    {station.nameEn} Station, {station.line.en}
-                  </span>
-                </div>
-              )}
-              {inside && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 border-t border-paper/15 pt-1">
-                  <Chip color="var(--color-kin)">
-                    {inside.chip}
-                  </Chip>
-                  {ja(inside.name)} {ja(inside.kind)}
-                  <span className="text-[0.85em] text-paper-dim">
-                    {inside.nameEn}, {inside.kindEn} ({inside.floor}, {inside.floorEn})
-                  </span>
-                </div>
-              )}
-            </Panel>
-            {place && !(tight && bottomBusy) && (
-              <PlaceCard
-                className="pointer-events-auto w-full p-3"
-                name={seg(place.name)}
-                nameEn={place.nameEn}
-                status={place.gone ? 'gone' : place.oh ? (isOpen(place.oh, week.day, week.minute) ? 'open' : 'closed') : undefined}
-                cuisine={place.cu ? seg(place.cu) : undefined}
-                cuisineEn={place.cuEn}
-                hours={place.oh ? hoursToday(place.oh, week.day) : undefined}
-                furigana={furigana}
-                onWord={tap}
-              />
-            )}
-          </div>
-  
-          {/* Top right: the map, with the A−/A+ buttons under it. */}
-          <div className={cn('absolute top-3 right-3 max-w-[calc(100%-24px)]', bigMap && 'z-[5]', chatClear && 'hidden')} onClick={(e) => e.stopPropagation()}>
+          {/* The full map, opened from the menu (M). */}
+          <div className={cn('absolute top-3 right-3 max-w-[calc(100%-24px)]', bigMap && 'z-[5]', (chatClear || !bigMap) && 'hidden')} onClick={(e) => e.stopPropagation()}>
             <Minimap
               map={map}
               tiles={tiles}
@@ -718,46 +934,65 @@ export default function App() {
               }
               onToggleBig={() => setBigMap((b) => !b)}
             />
-            {/* On a narrow screen the credits go under the map, out of the way of
-                the info boxes on the left, and only while nothing is showing below. */}
-            {!wide && (credits || !bottomBusy) && <div className="mt-2 flex flex-col items-end">{creditsBox}</div>}
           </div>
   
           {/* Bottom middle: overheard talk, a discovery, a sign. Stacked so
-              they never overlap, above the hotbar. */}
+              they never overlap. */}
           <div
             className={cn(
               'absolute flex flex-col gap-3',
-              coarse && hud.width < 680 && !chatting ? 'bottom-[228px]' : 'bottom-[76px]',
-              // Talking to someone on a wide screen: off to the side, so
-              // their face has the middle (the camera is over your
-              // shoulder, and your back takes the other side).
-              chatDock
-                ? cn('w-[min(30rem,40%)] items-stretch', chatDock === 'right' ? 'right-3' : 'left-3')
-                : // On a short screen, beside the map instead of under it.
-                  hud.height < 430
-                  ? 'left-3 w-[min(34rem,calc(100%-220px))] items-start'
-                  : 'left-1/2 w-[min(34rem,calc(100%-24px))] -translate-x-1/2 items-center',
+              'bottom-4 left-1/2 w-[min(46rem,calc(100%-24px))] -translate-x-1/2 items-center',
             )}
           >
-            {wordHint && dict && !book && (caption || approachable || chatting) && (
-              <div className="corner-sm w-full animate-pulse bg-kin px-3 py-1.5 text-sm text-sumi drop-hard-sm motion-reduce:animate-none">
-                👆 Tap an <u>underlined</u> Japanese word for its word card: meaning, kanji and an example.
-              </div>
+            {AREA_ID !== 'roppongi' && !under && !chatting && !riding && Math.hypot(pos.x - NAKAMEGURO_GATE.x, pos.y - NAKAMEGURO_GATE.y) < NAKAMEGURO_GATE.r && (
+              <button
+                type="button"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                onClick={() => {
+                  // Through the gates with the KAERU card, onto the next
+                  // train for Roppongi.
+                  if (tapGate(HIBIYA[NAKAMEGURO].ref, true)) travel('roppongi', { how: 'hibiya' })
+                }}
+              >
+                <span className="text-[1.3em] leading-none" aria-hidden>
+                  🚇
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="text-[1.05em]" lang="ja">
+                    日比谷線で六本木へ
+                  </span>
+                  <span className="text-[0.8em] text-paper-dim">Take the Hibiya Line to Roppongi (tap your card at the gate)</span>
+                </span>
+              </button>
             )}
-            {talkHint && !onboarding && !book && !under && !chatting && !caption && !here && !sign && !door && (
-              <div className="corner-sm pointer-events-auto w-full bg-kin px-3 py-1.5 text-sm text-sumi drop-hard-sm">
-                💬 Anyone on the street will talk to you. Walk right up to someone, then press <b>Space</b> or tap the bubble over their head.
-              </div>
+            {!inside && !station && DESTS_BY_AREA[map.id] && (
+              <TaxiPanel
+                map={map}
+                focus={focus}
+                x={pos.x}
+                y={pos.y}
+                under={under}
+                still={still}
+                hour={hour}
+                month={month}
+                rain={sky.rain > 0.2}
+                dict={dict}
+                furigana={furigana}
+                english={english}
+                muted={muted}
+                coarse={coarse}
+                onWord={showWord}
+                onCharge={() => setCardOpen(true)}
+              />
             )}
-            {!book && !under && (approachable || chatting) && (
+            {!(barOpen && inside) && (approachable || chatting) && (
               <Approach
                 near={approachable}
                 dict={dict}
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: 'Roppongi', time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -766,17 +1001,61 @@ export default function App() {
                   setAccountOpen(true)
                 }}
                 onCharge={() => setCardOpen(true)}
+                quiet
+                compact
               />
             )}
-            {caption && !book && !(barOpen && inside) && (
-              <TalkCaption caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
+            <RideHud focus={focus} moment={ride.moment} onChoose={ride.choose} dict={dict} furigana={furigana} english={english} onWord={showWord} coarse={coarse} chatting={chatting} />
+            {inside?.id === 'ujs' && (seated || !chatting) && (
+              <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
             )}
-            {here && !book && !(barOpen && inside) && (
+            {inside?.id === 'residia' && (
+              <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+            )}
+            {caption && !(barOpen && inside) && (
+              <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
+            )}
+            {readable && reading !== readable.key && !chatting && !seated && (
+              <button
+                type="button"
+                onClick={() => setReading(readable.key)}
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+              >
+                <span className="text-[1.3em] leading-none" aria-hidden>
+                  {readable.icon}
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-[1.05em]" lang="ja">
+                    {readable.ja}
+                  </span>
+                  <span className="truncate text-[0.8em] text-paper-dim">{readable.en}</span>
+                </span>
+                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
+              </button>
+            )}
+            {phoneShop && shopRef.current && !shopOpen && !chatting && (
+              <button
+                type="button"
+                onClick={() => setShopOpen(true)}
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+              >
+                <span className="text-[1.3em] leading-none" aria-hidden>
+                  📱
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-[1.05em]" lang="ja">
+                    {phoneShop.name}
+                  </span>
+                  <span className="truncate text-[0.8em] text-paper-dim">{phoneShop.nameEn && phoneShop.nameEn !== phoneShop.name ? `${phoneShop.nameEn} · ` : ''}phone shop</span>
+                </span>
+                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
+              </button>
+            )}
+            {here && !(barOpen && inside) && shows(`d:${here.id}`) && (
               <DiscoveryCard
                 className="pointer-events-auto w-full"
                 name={seg(here.ja)}
                 nameEn={here.en}
-                stamp={!!here.stamp}
                 textJa={here.jt ? seg(here.jt) : undefined}
                 textEn={here.et}
                 links={[
@@ -787,13 +1066,15 @@ export default function App() {
                 onWord={tap}
               />
             )}
-            {sign && !(barOpen && inside) && (
+            {sign && !chatting && !seated && !(barOpen && inside) && shows(`s:${sign.s.t}`) && (
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="station"
-                title={seg(board?.[0] ? (board[0].done ? `本日の運転は終了しました　始発 ${board[0].time} ${board[0].to}` : `先発 ${board[0].time} ${board[0].to}`) : sign.s.t)}
+                title={seg(board?.[0] ? (board[0].done ? `本日の運転は終了しました　始発 ${board[0].time} ${board[0].to}` : `先発 ${board[0].time} ${board[0].to}`) : board && boardNote ? `運休　${boardNote.ja}` : sign.s.t)}
                 english={
-                  board?.[0]
+                  board && !board[0] && boardNote
+                    ? `No service. ${boardNote.en}`
+                    : board?.[0]
                     ? (board[0].done
                         ? `No more trains tonight. First train (始発): ${board[0].time} for ${board[0].toEn || board[0].to}`
                         : `Next train: ${board[0].time} for ${board[0].toEn || board[0].to}` +
@@ -807,7 +1088,7 @@ export default function App() {
                 onWord={tap}
               />
             )}
-            {door && !sign && (
+            {door && !sign && shows(`door:${door.name}`) && (
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
@@ -818,7 +1099,7 @@ export default function App() {
                 onWord={tap}
               />
             )}
-            {slope && !here && !door && !caption && (
+            {slope && !here && !door && !caption && shows(`sl:${slope.slope.name}`) && (
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="slope"
@@ -832,7 +1113,7 @@ export default function App() {
             )}
           </div>
   
-          {inside?.id === 'antnbee' && (
+          {inside?.id === 'antnbee' && (atCounter || barOpen) && (
             <BarMenu
               open={barOpen}
               onOpenChange={setBarOpen}
@@ -846,83 +1127,19 @@ export default function App() {
             />
           )}
   
-          {wide && (
+          {wide && credits && (
             <div className="absolute bottom-3 left-3 flex flex-col items-start" onClick={(e) => e.stopPropagation()}>
               {creditsBox}
             </div>
           )}
   
-          {/* Bottom: the hotbar, and the D-pad on touch screens. */}
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2" onClick={(e) => e.stopPropagation()}>
-            <Hotbar
-              compact
-              className="pointer-events-auto"
-              slots={[
-                { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', active: bigMap, onClick: () => setBigMap((b) => !b) },
-                ...(rally.length > 0
-                  ? [{ id: 'stamps', icon: '🎴', label: 'Stamps', shortcut: 'B', active: book, badge: `${rally.filter((d) => stamps.has(d.id)).length}/${rally.length}`, onClick: toggleBook }]
-                  : []),
-                { id: 'furigana', icon: 'あ', label: 'ふりがな', shortcut: 'F', active: furigana, onClick: () => setFurigana((f) => !f) },
-                { id: 'english', icon: 'EN', label: 'English', shortcut: 'T', active: english, onClick: () => setEnglish((v) => !v) },
-                {
-                  id: 'card',
-                  icon: '🐸',
-                  label: cardSt.status === 'ready' ? yen(cardSt.card.balance) : 'IC card',
-                  shortcut: 'C',
-                  active: cardOpen,
-                  onClick: () => setCardOpen((o) => !o),
-                },
-                ...(account.status === 'guest' || account.status === 'signed'
-                  ? [
-                      {
-                        id: 'account',
-                        icon: account.status === 'signed' ? '☁' : '💾',
-                        label: account.status === 'signed' ? 'Saved' : 'Save',
-                        active: accountOpen,
-                        onClick: () => {
-                          setSaveReason(null)
-                          setAccountOpen((o) => !o)
-                        },
-                      },
-                    ]
-                  : []),
-                { id: 'ai', icon: '🔑', label: aiOn ? 'Key on' : 'Own key', active: aiOn || aiOpen, onClick: () => setAiOpen((o) => !o) },
-                { id: 'sound', icon: muted ? '🔇' : '🔊', label: muted ? 'Muted' : 'Sound', shortcut: 'N', active: !muted, onClick: () => setMuted((m) => !m) },
-                ...(coarse
-                  ? []
-                  : [
-                      {
-                        id: 'keys',
-                        icon: '⌨',
-                        label: 'Keys',
-                        shortcut: 'H',
-                        active: help,
-                        onClick: () => {
-                          setHelp((h) => !h)
-                          setCredits(false)
-                        },
-                      },
-                    ]),
-              ]}
-            />
-          </div>
-          {coarse && !chatting && (
-            <div className={`pointer-events-auto absolute right-3 ${hud.width >= 680 ? 'bottom-3' : 'bottom-[76px]'}`} onClick={(e) => e.stopPropagation()}>
-              <DPad size={140} onPress={input.press} onRelease={input.release} onTurn={turnView} />
-            </div>
-          )}
-  
           {word && dict && <WordPopup key={word.key} pick={word} dict={dict} furigana={furigana} onWord={showWord} onClose={() => setWord(null)} />}
   
-          <Window
-            open={book}
-            onOpenChange={setBook}
-            tone="paper"
-            width={560}
-            title="スタンプラリー"
-            subtitle="Stamp rally · B closes"
-          >
-            <StampBook stampSize={68} spots={rally.map((d) => ({ id: d.id, ja: d.ja, en: d.en, got: stamps.has(d.id) }))} found={found.size} total={map.discoveries?.length ?? 0} />
+          <Window open={shopOpen} onOpenChange={setShopOpen} width={480} title="携帯ショップ" subtitle="Phone shop">
+            {shopOpen && <PhoneShopPanel shop={phoneShop?.name ?? '携帯ショップ'} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />}
+          </Window>
+          <Window open={peopleOpen} onOpenChange={setPeopleOpen} width={480} title="トーク" subtitle="People you know · texts">
+            <PeoplePanel dict={dict} furigana={furigana} english={english} onWord={showWord} />
           </Window>
           <Window open={cardOpen} onOpenChange={setCardOpen} width={520} title="カエルカード" subtitle="KAERU IC card · C closes">
             <CardPanel askSave={askSaveBeforeCharge} where={() => [focus.current.x, focus.current.y, ...(focus.current.under ? [focus.current.z ?? 0] : [])].map((n) => n.toFixed(2)).join(',')} />
@@ -947,24 +1164,122 @@ export default function App() {
           <Window open={help && !coarse} onOpenChange={setHelp} width={440} title="操作" subtitle="Controls · H closes">
             <ControlsHelp controls={HELP} />
           </Window>
+          {!chatting && banner && (
+            <div className="pointer-events-none absolute top-3 left-3">
+              <PlaceTitle id={banner.id} kind={banner.kind} line={'line' in banner ? banner.line : undefined} title={ja(banner.title)} subtitle={banner.subtitle} />
+            </div>
+          )}
+          {!chatting && !riding && (
+            <div className="pointer-events-none absolute inset-x-0 top-7 flex flex-col items-center gap-2 px-16">
+              <Compass focus={focus} marks={(map.discoveries ?? []).filter((d) => !found.has(d.id))} visible={!still && !under && !bigMap && !riding} />
+              <GuideWatch focus={focus} />
+              <FadeTip
+                id={tipId}
+                onDone={(id) => {
+                  try {
+                    localStorage.setItem(id === 'talk' ? 'japango.talkHint' : id === 'word' ? 'japango.wordHint' : id === 'turn' ? 'nakanaka.turnHint' : 'nakanaka.readHint', 'done')
+                  } catch {
+                    // Shown again next visit; fine.
+                  }
+                }}
+              >
+                {tipId === 'talk'
+                  ? coarse
+                    ? 'Tap the 💬 bubble to talk to them.'
+                    : 'Press Space (or click the 💬 bubble) to talk to them.'
+                  : tipId === 'word'
+                    ? 'Tap an underlined word for its meaning.'
+                    : tipId === 'turn'
+                      ? 'Pinch to zoom · twist to look around'
+                      : coarse
+                        ? 'Tap the card at the bottom to read it.'
+                        : 'Press Space to read it.'}
+              </FadeTip>
+            </div>
+          )}
+          {!wide && credits && (
+            <div className="absolute top-3 right-3 left-3" onClick={(e) => e.stopPropagation()}>
+              {creditsBox}
+            </div>
+          )}
+          {!bigMap && !phoneOpen && (
+            // Tokyo time and the card balance, faint in the top-right corner.
+            <div
+              className="pointer-events-auto absolute top-2.5 right-3 flex items-center gap-2.5 text-[0.8em] text-white/75 tabular-nums [text-shadow:0_0_2px_rgb(0_0_0/0.9),0_1px_3px_rgb(0_0_0/0.7)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span title="Tokyo time">
+                {String(clock.h).padStart(2, '0')}:{String(clock.m).padStart(2, '0')}
+                <span className="ml-1 text-[0.8em] text-white/55">東京</span>
+              </span>
+              {cardSt.status === 'ready' && (
+                <button type="button" className="hover:text-white" title="KAERU card balance (C)" onClick={() => setCardOpen(true)}>
+                  🐸 {yen(cardSt.card.balance)}
+                </button>
+              )}
+            </div>
+          )}
+          {!chatting && (
+            <div className={cn('absolute top-0 left-1/2 -translate-x-1/2', bigMap && 'hidden')} onClick={(e) => e.stopPropagation()}>
+              <PullTab label="Menu (P)" hint={coarse ? 'メニュー' : 'メニュー · P'} onOpen={() => setPhoneOpen(true)} />
+            </div>
+          )}
+          {(
+            <PhoneMenu
+              open={phoneOpen}
+              onOpenChange={setPhoneOpen}
+              lock={
+                <div className="flex flex-col gap-0.5">
+                  <div className="font-pixel text-[2.2em] leading-none text-gold">{japaneseTime(now)}</div>
+                  <div>
+                    {words.icon} {ja(words.ja)}{' '}
+                    <span className="text-[0.85em] text-paper-dim">
+                      {words.kana} ({words.en}){weather.tempC != null && `, ${Math.round(weather.tempC)}°C`}
+                    </span>
+                  </div>
+                  <div className="mt-1 border-t border-paper/15 pt-1">
+                    {ja(map.name)} <span className="text-[0.85em] text-paper-dim">{map.nameEn}</span>
+                    {banner && banner.title !== map.name && (
+                      <>
+                        {' · '}
+                        {ja(banner.title)} <span className="text-[0.85em] text-paper-dim">{banner.subtitle}</span>
+                      </>
+                    )}
+                  </div>
+                  {place && (
+                    <div className="text-[0.9em]">
+                      <span className="text-paper-dim">近く · nearby:</span> {ja(place.name)} {place.nameEn && <span className="text-[0.85em] text-paper-dim">{place.nameEn}</span>}
+                    </div>
+                  )}
+                </div>
+              }
+              apps={[
+                { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
+                { id: 'people', icon: '💬', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
+                { id: 'card', icon: '🐸', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },
+                ...(account.status === 'guest' || account.status === 'signed'
+                  ? [{ id: 'account', icon: account.status === 'signed' ? '☁' : '💾', label: account.status === 'signed' ? 'Saved' : 'Save game', onClick: () => { setPhoneOpen(false); setSaveReason(null); setAccountOpen(true) } }]
+                  : []),
+                { id: 'ai', icon: '🔑', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
+                ...(coarse ? [] : [{ id: 'keys', icon: '⌨', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
+              ]}
+              switches={[
+                { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
+                { id: 'english', icon: 'EN', label: 'English mode', note: english ? 'on' : 'off', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
+                { id: 'slow', icon: '🐢', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
+                { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
+                { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
+                { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },
+                { id: 'credits', icon: '©', label: 'Credits', onClick: () => { setPhoneOpen(false); setCredits(true) } },
+              ]}
+            />
+          )}
           <HumanCheck />
           <Toaster />
         </UiRoot>
       )}
+      {phase === 'play' && <Thumbstick enabled={coarse && !chatting && !phoneOpen && !riding} />}
     </div>
-  )
-}
-
-/** A station number like the ones on Tokyo Metro signs (H04): the line's
- *  color as a ring on white. */
-function Chip({ color, children }: { color: string; children: React.ReactNode }) {
-  return (
-    <span
-      className="corner-sm inline-block bg-white px-1.5 py-1 font-arcade text-[0.55em] leading-none text-[#1d1a24]"
-      style={{ boxShadow: `inset 0 0 0 2px ${color}` }}
-    >
-      {children}
-    </span>
   )
 }
 
@@ -1128,13 +1443,14 @@ const HELP: [string, string][] = [
   ['+ / −, mouse wheel', 'Zoom'],
   ['Q / E, right-drag', 'Turn'],
   ['M', 'Big map'],
-  ['B', 'Stamp book'],
   ['C', 'KAERU IC card'],
-  ['F', 'Furigana'],
+  ['F', 'Furigana, romaji or neither'],
   ['N', 'Sound on/off'],
   ['T', 'English under talk'],
   ['Space', 'Talk to someone nearby'],
-  ['V (hold)', 'Speak Japanese while talking'],
+  ['X', 'Hail a taxi (stand still at the curb), get in'],
+  ['1-9', 'Tell the taxi driver where to'],
+  ['Space (hold)', 'Speak Japanese while talking; let go to say it'],
   ['[ / ]', 'Smaller / bigger'],
   ['H', 'This list'],
   ['Tap a word', 'Word card'],

@@ -1,0 +1,78 @@
+{
+  "id": "latino",
+  "name": "エル・カフェ・ラティーノ",
+  "nameEn": "El Café Latino",
+  "kind": "サルサバー",
+  "kindEn": "salsa bar and club",
+  "floor": "1階・地下1階",
+  "floorEn": "ground floor bar, dance floor downstairs",
+  "chip": "1F/B1",
+  "address": "東京都港区六本木3-15-24 WIN六本木 1F・B1",
+  "hours": "18:00〜24:00（金・土は翌5:00まで）",
+  "hoursEn": "6 pm to midnight, Fridays and Saturdays to 5 am",
+  "door": {
+    "t": "El Café Latino",
+    "en": "El Café Latino",
+    "n": "El Café Latino (エル・カフェ・ラティーノ) has been Roppongi's best-known salsa bar for years: a lesson early in the evening, then social dancing to salsa, bachata and merengue. Entry (入場料, にゅうじょうりょう) was about ¥1,500 with one drink. The bigger dance floor is downstairs."
+  },
+  "enter": "Walk in under the neon; the dance floor is down the stairs.",
+  "menu": [
+    ["入場料（1ドリンク付き）", "Entry with one drink", 1500],
+    ["レッスン＋入場", "Lesson plus entry", 2000],
+    ["モヒート", "Mojito", 900],
+    ["クバ・リブレ", "Cuba libre", 800],
+    ["コロナ", "Corona beer", 800],
+    ["テキーラ ショット", "Tequila shot", 600],
+    ["ピニャ・コラーダ", "Piña colada", 900],
+    ["ソフトドリンク", "Soft drink", 500]
+  ],
+  "phrases": [
+    { "ja": "一緒に踊りませんか？", "en": "Would you like to dance?" },
+    { "ja": "サルサは初めてです。", "en": "It's my first time dancing salsa." },
+    { "ja": "ステップを教えてもらえますか？", "en": "Could you show me the steps?" },
+    { "ja": "モヒートを一つください。", "en": "One mojito, please." },
+    { "ja": "踊ってくれてありがとう！", "en": "Thanks for the dance!" }
+  ],
+  "signs": {
+    "entry": {
+      "t": "入場料",
+      "en": "Entry",
+      "n": "入場料 (にゅうじょうりょう) is the entry charge, here with a ドリンクチケット (drink ticket). ワンドリンク付き means one drink included."
+    },
+    "bar": {
+      "t": "バー",
+      "en": "Bar",
+      "n": "モヒート (mojito) and クバ・リブレ (Cuba libre, rum and cola) are the favorites. ドリンクチケットで (with the drink ticket) is how you use the free one."
+    },
+    "downstairs": {
+      "t": "ダンスフロア↓",
+      "en": "Dance floor downstairs",
+      "n": "下 (した) is down and 階段 (かいだん) the stairs: ダンスフロアは下です (the dance floor is downstairs). 地下 (ちか) is underground."
+    },
+    "floor": {
+      "t": "ダンスフロア",
+      "en": "Dance floor",
+      "n": "踊る (おどる) is to dance. To ask someone: 踊りませんか？ (shall we dance?). It's normal here to ask anyone, and to say thank you, ありがとう, after one song."
+    },
+    "lesson": {
+      "t": "レッスン",
+      "en": "Lesson",
+      "n": "The レッスン (lesson) is early in the evening: 初心者 (しょしんしゃ, beginners) welcome. ワン、ツー、スリー… the teacher counts in Spanish, English and Japanese."
+    },
+    "dj": {
+      "t": "DJ",
+      "en": "DJ",
+      "n": "The DJ mixes サルサ, バチャータ (bachata) and メレンゲ (merengue). リクエスト (a request) is fine if you ask politely."
+    },
+    "toilet": {
+      "t": "お手洗い",
+      "en": "Restroom",
+      "n": "お手洗い (おてあらい) is the restroom."
+    }
+  },
+  "sources": [
+    "https://www.salsavida.com/?p=20876",
+    "https://www.tripadvisor.com/Restaurant_Review-g14129735-d6061111-Reviews-El_Cafe_Latino_Roppongi-Roppongi_Minato_Tokyo_Tokyo_Prefecture_Kanto.html",
+    "https://where-to-dance-salsa.com/salsa/tokyo/"
+  ]
+}

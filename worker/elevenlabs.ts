@@ -6,20 +6,38 @@
 const API = 'https://api.elevenlabs.io/v1'
 /** Fast and cheap, with Japanese; quick enough to answer mid-conversation. */
 export const MODEL = 'eleven_flash_v2_5'
+/** The most expressive model with Japanese (follows audio tags such as
+ *  [laughs] or [sighs]); its API list price per character is twice Flash's. */
+export const EXPRESSIVE = 'eleven_v4'
 /** Longest line we'll voice (people say a sentence or two). */
 export const MAX_CHARS = 200
 
-/** One Japanese line as an MP3. */
-export async function elevenSpeak(key: string, voiceId: string, text: string): Promise<ArrayBuffer> {
+/** Audio tags ([laughs], [whispers]...) only the expressive models follow;
+ *  the others would read them out, so they're taken out. */
+export const stripTags = (text: string) => text.replace(/\s*\[[^\]\n]{1,30}\]\s*/g, ' ').trim()
+
+/** A line in Spanish (the Spanish-speaking staff answering a player who
+ *  speaks it): no Japanese in it, and Spanish letters or words. */
+export const isSpanish = (text: string) =>
+  !/[\u3040-\u30ff\u3400-\u9fff]/.test(text) && /[ñáéíóú¿¡]|\b(que|qué|es|el|la|los|las|y|de|por|para|muy|bien|gracias|hola|tú|usted|aquí|bailar|vamos)\b/i.test(text)
+
+/** One line as an MP3: Japanese, or English (`lang` 'en', the prologue's
+ *  English-speaking Japanese people, in the same voices). */
+/** `speed` (0.7 to 1.2) overrides the usual pace, e.g. for a line said slowly. */
+export async function elevenSpeak(key: string, voiceId: string, text: string, model = MODEL, speed?: number, lang: 'ja' | 'en' | 'es' = 'ja'): Promise<ArrayBuffer> {
+  const expressive = model.startsWith('eleven_v3') || model.startsWith('eleven_v4')
   const res = await fetch(`${API}/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_64`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json', accept: 'audio/mpeg' },
     body: JSON.stringify({
-      text,
-      model_id: MODEL,
-      language_code: 'ja',
-      // A little steadier and slower than default, for learners.
-      voice_settings: { stability: 0.6, similarity_boost: 0.75, speed: 0.92 },
+      text: expressive ? text : stripTags(text),
+      model_id: model,
+      language_code: lang,
+      voice_settings: expressive
+        ? // Lower stability lets the delivery move with the words.
+          { stability: 0.45, similarity_boost: 0.75, ...(speed && { speed }) }
+        : // A little steadier and slower than default, for learners.
+          { stability: 0.6, similarity_boost: 0.75, speed: speed ?? 0.92 },
     }),
   })
   if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 300)}`)

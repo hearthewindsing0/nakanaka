@@ -15,6 +15,9 @@ type RoadClass = 'main' | 'mid' | 'minor' | 'expressway'
 
 export interface Way {
   idx: number
+  /** The road's signature (its points), the same in every network built
+   *  from the same tiles. */
+  sig: string
   /** Flat x, y points along the center line. */
   p: Flat
   /** Height of each point if it's off the ground (viaduct, bridge). */
@@ -82,9 +85,35 @@ export interface Car {
   /** Seconds held up by a car across its path; after a long wait it
    *  edges through (no two drivers wait for each other for ever). */
   blocked?: number
+  /** A planned route (a taxi taking a fare, taxi/route.ts) and the leg
+   *  it's on: it follows it instead of wandering, turns where the route
+   *  turns (not only at a road's end) and stops at the end of the last
+   *  leg, pulled over to the curb. */
+  plan?: RouteLeg[]
+  leg?: number
+  /** The side of the road it pulls over to at the end: 1 left, -1 right
+   *  (a one-way street, with the fare waiting on the right). */
+  curbSide?: 1 | -1
+  /** How far it has pulled over, 0..1. */
+  curb?: number
+  /** The player's taxi: never sent away for being far off, and drawn by
+   *  taxi/TaxiCab.tsx instead of with the traffic. */
+  ours?: boolean
+  /** On its way to a fare who hailed it: doesn't wait at the lights. */
+  hurry?: boolean
 }
 
-const key = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
+/** One stretch of a planned route: along `way` in `dir`, from distance
+ *  `from` to `to`. `turn`: how sharply the car turns onto it (radians). */
+export interface RouteLeg {
+  way: Way
+  dir: 1 | -1
+  from: number
+  to: number
+  turn: number
+}
+
+export const key = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
 
 const CLASS: Record<string, RoadClass> = {
   trunk: 'main',
@@ -200,7 +229,7 @@ export function cutAtZebras(lines: Flat[], zebras: { p: Flat; w: number }[]) {
   return out
 }
 
-function offsetLine(p: Flat, off: number) {
+export function offsetLine(p: Flat, off: number) {
   if (!off) return p
   const out: number[] = []
   const n = p.length / 2
@@ -241,11 +270,11 @@ export function buildNetwork(tiles: MapTile[], old: Network | null): Network {
   const ways: Way[] = []
   const at = new Map<string, Link[]>()
   const sig = new Map<string, Way>()
-  const add = (w: Omit<Way, 'idx'>, s: string) => {
+  const add = (w: Omit<Way, 'idx' | 'sig'>, s: string) => {
     if (sig.has(s)) return
     // Reuse the old object for a road we already had, so cars on it stay.
     const prev = old?.sig.get(s)
-    const way = prev ?? { ...w, idx: 0 }
+    const way = prev ?? { ...w, idx: 0, sig: s }
     way.idx = ways.length
     ways.push(way)
     sig.set(s, way)
@@ -299,7 +328,7 @@ export function buildNetwork(tiles: MapTile[], old: Network | null): Network {
         }
       }
       const len = cumulative(p)
-      const way: Omit<Way, 'idx'> = {
+      const way: Omit<Way, 'idx' | 'sig'> = {
         p,
         z,
         len,
@@ -453,6 +482,10 @@ export class Traffic {
     // Cars on roads that went away (their tile unloaded) go too.
     const live = new Set(net.ways)
     this.cars = this.cars.filter((c) => {
+      if (c.plan) {
+        this.onLiveWays(c)
+        return true
+      }
       if (live.has(c.way)) {
         if (c.next && !live.has(c.next.way)) c.next = null
         return true
@@ -460,6 +493,21 @@ export class Traffic {
       this.release(c)
       return false
     })
+  }
+
+  /** A routed car's roads come from the route's own network (it reaches
+   *  past the loaded tiles): swap each for the same road in the traffic's
+   *  network once that's loaded, so lanes and lights are shared. */
+  private onLiveWays(c: Car) {
+    const net = this.net
+    if (!net || !c.plan) return
+    for (const leg of c.plan) {
+      const w = net.sig.get(leg.way.sig)
+      if (w && w !== leg.way) {
+        if (c.way === leg.way) c.way = w
+        leg.way = w
+      }
+    }
   }
 
   private release(c: Car) {
@@ -524,6 +572,67 @@ export class Traffic {
       return true
     }
     return false
+  }
+
+  /** Puts a car on a planned route (the taxi the player hails), at the
+   *  start of its first leg. Null if there's no slot free. */
+  addRouted(kind: VehicleKind, color: string, plan: RouteLeg[], curbSide: 1 | -1 = 1): Car | null {
+    const slot = this.free.get(kind)!.pop()
+    if (slot === undefined || !plan.length) return null
+    const leg = plan[0]
+    const pt = pointAt(leg.way, leg.from)
+    const car: Car = {
+      kind,
+      color,
+      len: vehicleLength(kind),
+      way: leg.way,
+      dir: leg.dir,
+      lane: leg.way.lanes - 1,
+      d: leg.from,
+      v: leg.way.vmax * 0.6,
+      vmax: leg.way.vmax * 0.95,
+      next: null,
+      x: pt.x,
+      y: pt.y,
+      z: 0,
+      ox: 0,
+      oy: 0,
+      heading: Math.atan2(pt.tx * leg.dir, pt.ty * leg.dir),
+      slot,
+      hold: 0,
+      odo: 0,
+      clearTo: 0,
+      plan,
+      leg: 0,
+      curbSide,
+      curb: 0,
+      ours: true,
+    }
+    const o = this.offset(leg.way, leg.dir, car.lane, pt.tx, pt.ty)
+    car.ox = o.x
+    car.oy = o.y
+    car.x = pt.x + o.x
+    car.y = pt.y + o.y
+    this.cars.push(car)
+    return car
+  }
+
+  /** Lets a car go back to driving round on its own (the taxi, once the
+   *  player is out). */
+  setFree(c: Car) {
+    c.plan = undefined
+    c.leg = undefined
+    c.ours = false
+    c.hurry = false
+    c.curb = 0
+    c.next = null
+  }
+
+  /** Takes a car off the road at once (a hail called off). */
+  drop(c: Car) {
+    if (!this.cars.includes(c)) return
+    this.release(c)
+    this.cars = this.cars.filter((o) => o !== c)
   }
 
   /** Lane offset from the center line, keeping left. */
@@ -648,7 +757,10 @@ export class Traffic {
       // The car in front.
       const lane = lanes.get(laneKey(w, c.dir, c.lane))!
       const me = lane.indexOf(c)
-      if (me > 0) {
+      if (me > 0 && lane[me - 1].ours && lane[me - 1].v < 0.2 && (lane[me - 1].curb ?? 0) > 0.5 && w.lanes > 1 && !c.plan) {
+        // The taxi ahead has pulled over for a fare: go round it.
+        c.lane = lane[me - 1].lane > 0 ? lane[me - 1].lane - 1 : 1
+      } else if (me > 0) {
         const lead = lane[me - 1]
         free = prog(lead) - p - (lead.len + c.len) / 2
         c.why = 'lead'
@@ -663,7 +775,7 @@ export class Traffic {
           break
         }
       } else {
-        if (!c.next && left < 60) c.next = this.chooseNext(c)
+        if (!c.next && left < 60 && !c.plan) c.next = this.chooseNext(c)
         if (c.next) {
           const n = c.next
           const nl = lanes.get(laneKey(n.way, n.dir, Math.min(c.lane, n.way.lanes - 1)))
@@ -700,7 +812,7 @@ export class Traffic {
       }
       // Red lights.
       for (const s of w.stops) {
-        if (s.dir !== c.dir || c.odo < c.clearTo) continue
+        if (s.dir !== c.dir || c.odo < c.clearTo || c.hurry) continue
         const ahead = (s.d - c.d) * c.dir - c.len / 2
         if (ahead < -0.5 || ahead > 60) continue
         const pt = pointAt(w, s.d)
@@ -730,9 +842,14 @@ export class Traffic {
           c.why = why
         }
       }
-      if (playerOnStreet) yieldTo(px, py, 1.7, 'player')
+      // (A taxi pulling in for the player who hailed it comes right up to
+      // them.)
+      const fare = c.ours && c.plan && c.leg === c.plan.length - 1 && Math.abs(c.plan[c.leg].to - c.d) < 25
+      if (playerOnStreet && !fare) yieldTo(px, py, 1.7, 'player')
       // Any other car in the way: its front, middle and back.
-      if ((c.blocked ?? 0) < 6) {
+      // (Stuck for a while, a car squeezes past; a taxi on its way to a fare
+      // sooner.)
+      if ((c.blocked ?? 0) < (c.hurry ? 2 : 6)) {
         let car = Infinity
         const gx = Math.floor(c.x / 12)
         const gy = Math.floor(c.y / 12)
@@ -759,18 +876,55 @@ export class Traffic {
       // People on a zebra: a driver stops for them anywhere on it, not only
       // in their own lane.
       for (const q of streetPeople) if (Math.abs(q.x - c.x) < 26 && Math.abs(q.y - c.y) < 26) yieldTo(q.x, q.y, 4, 'walker')
+      // On a planned route: slow for its turns, and stop at its end.
+      let turnCap = Infinity
+      if (c.plan) {
+        const li = c.leg ?? 0
+        const leg = c.plan[li]
+        const toEnd = (leg.to - c.d) * c.dir
+        if (li === c.plan.length - 1) {
+          if (toEnd + 2 < free) {
+            free = Math.max(0, toEnd + 2)
+            c.why = 'goal'
+          }
+        } else if (c.plan[li + 1].turn > 0.5 && toEnd < 30) turnCap = 3.5 + Math.max(0, toEnd) * 0.35
+      }
       // Speed: as fast as the road allows, slowing to stop ~2 m short.
       const room = free - 2
       const safe = room <= 0 ? 0 : Math.sqrt(2 * 4 * room)
-      const want = Math.min(c.vmax, safe)
+      const want = Math.min(c.vmax, safe, turnCap)
       if (want > c.v) c.v = Math.min(want, c.v + 2.8 * dt)
       else c.v = Math.max(want, c.v - 7 * dt)
       if (room <= 0) c.v = 0
       c.d += c.v * dt * c.dir
       c.odo += c.v * dt
 
-      // End of the way: on to the next, or gone.
-      if (c.d > w.total || c.d < 0) {
+      // A planned route: on to its next leg past this one's end, wherever
+      // that is along the road.
+      if (c.plan) {
+        let leg = c.plan[c.leg ?? 0]
+        while ((c.leg ?? 0) < c.plan.length - 1 && (c.d - leg.to) * c.dir >= 0) {
+          const over = (c.d - leg.to) * c.dir
+          c.leg = (c.leg ?? 0) + 1
+          leg = c.plan[c.leg]
+          c.way = leg.way
+          c.dir = leg.dir
+          c.d = leg.from + over * leg.dir
+          c.lane = Math.min(c.lane, leg.way.lanes - 1)
+          c.vmax = leg.way.vmax * 0.95
+        }
+        if (c.leg === c.plan.length - 1 && (c.d - leg.to) * c.dir > 0) {
+          c.d = leg.to
+          c.v = 0
+        }
+        c.d = Math.max(0, Math.min(c.way.total, c.d))
+        // Into the curb lane for the last stretch.
+        const toEnd = (leg.to - c.d) * c.dir
+        const last = c.leg === c.plan.length - 1
+        if (last && toEnd < 90) c.lane = (c.curbSide ?? 1) > 0 || !c.way.oneway ? c.way.lanes - 1 : 0
+        const pull = last && toEnd < 30 ? 1 : 0
+        c.curb = (c.curb ?? 0) + (pull - (c.curb ?? 0)) * (1 - Math.exp(-1.5 * dt))
+      } else if (c.d > w.total || c.d < 0) {
         const over = c.dir > 0 ? c.d - w.total : -c.d
         const n = c.next ?? this.chooseNext(c)
         c.next = null
@@ -786,13 +940,19 @@ export class Traffic {
         c.vmax = n.way.vmax * (c.kind === 'bus' || c.kind === 'truck' ? 0.85 : 0.88 + this.rand() * 0.2)
       }
       // Too far from the player: bring it back elsewhere.
-      if (Math.hypot(c.x - px, c.y - py) > radius * 1.15) {
+      if (!c.ours && !c.plan && Math.hypot(c.x - px, c.y - py) > radius * 1.15) {
         remove.add(c)
         continue
       }
       // Draw it on its lane, easing the offset after turns.
       const pt = pointAt(c.way, c.d)
       const o = this.offset(c.way, c.dir, c.lane, pt.tx, pt.ty)
+      if (c.curb) {
+        // Pulled over: closer to the curb than the lane's middle.
+        const side = c.curbSide ?? 1
+        o.x += pt.ty * c.dir * side * c.curb * c.way.laneW * 0.32
+        o.y += -pt.tx * c.dir * side * c.curb * c.way.laneW * 0.32
+      }
       const ease = 1 - Math.exp(-5 * dt)
       c.ox += (o.x - c.ox) * ease
       c.oy += (o.y - c.oy) * ease

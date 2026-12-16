@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Look } from './character'
 import type { English, Foreigners } from './english'
+import type { Spanish } from './npc-prompt'
 import type { SpeechStyle } from './speech-style'
 import { walkPhase, walkSignal } from './signals'
 import type { Caption, Conversation } from './talk'
@@ -36,6 +37,11 @@ export interface LifePerson {
 export interface ApproachLine {
   ja: string
   en: string
+  /** Its romaji, when the AI gave it (live replies). */
+  romaji?: string
+  /** What the player says that this line answers, for the reply list in
+   *  scripted chats (asks.ts; most lines are listed there instead). */
+  q?: { ja: string; en: string; romaji?: string }
 }
 
 export interface Approach {
@@ -48,7 +54,17 @@ export interface Approach {
    *  (english.ts; made up from who they are when not written). */
   english?: English
   foreigners?: Foreigners
+  /** They speak Spanish too (npc-prompt.ts spanishText). */
+  spanish?: Spanish
   lines: Record<'greet' | 'recommend' | 'directions' | 'topic' | 'bye', ApproachLine[]>
+  /** Where the player meets them, when it isn't out on the street: at
+   *  their work, serving the player (staff); a fellow customer or visitor
+   *  somewhere (guest); driving the player's taxi (ride). Fits what the
+   *  player can say (asks.ts) and tells the AI who the player is to them. */
+  at?: 'work' | 'guest' | 'ride'
+  /** They speak slowly and simply from the first line (a teacher of a
+   *  beginners' class), as if "Huh?" had been asked. */
+  slow?: boolean
 }
 
 export interface Leg {
@@ -333,6 +349,9 @@ export const lifeLive = {
   /** How far behind their day each person is after stopping to talk to
    *  the player: seconds, as of a moment (ms). */
   late: new Map<string, { s: number; at: number }>(),
+  /** Where each of the area's people is drawn now (LifePeople.tsx): their
+   *  day's spot plus any step aside to pass someone. */
+  drawn: new Map<string, { x: number; y: number }>(),
 }
 
 /** After a chat they pick up their walk where they stopped, then walk a
@@ -353,7 +372,7 @@ function lateBy(id: string, now = Date.now()) {
  *  behind their day (and catch up after). */
 export function holdUp(id: string, seconds: number) {
   // Passers-by and talking pairs (streetLive) have no day to keep to.
-  if (/^(crowd|spot):/.test(id)) return
+  if (/^(crowd|spot|room|rider|staff|story):/.test(id)) return
   const now = Date.now()
   lifeLive.late.set(id, { s: lateBy(id, now) * 60 + seconds, at: now })
 }
@@ -369,6 +388,11 @@ export interface StreetFigure {
   person: () => LifePerson
   /** Figures with the same group stand and talk together. */
   group?: string
+  /** Busy (in class): not someone you can walk up to. */
+  quiet?: boolean
+  /** Floor height, for someone below the street (in a walk-in place):
+   *  only talkable while you're down there too. */
+  z?: number
 }
 
 /** Each source of street figures, by key: a function listing them now. */
@@ -386,12 +410,14 @@ export interface Approachable {
   walking: boolean
   /** Where they are now, for the marker over their head. */
   where: () => { x: number; y: number } | null
+  /** Their floor height, when they're below the street. */
+  z?: number
   /** Where each of `group` is now (same order), for the chat camera. */
   spots: () => { x: number; y: number }[]
 }
 
 /** Polls who is close enough to talk to, a few times a second. */
-export function useApproachable(life: Life | null, focus: { current: { x: number; y: number; under?: boolean } }, frozen: boolean): Approachable | null {
+export function useApproachable(life: Life | null, focus: { current: { x: number; y: number; z?: number; under?: boolean } }, frozen: boolean): Approachable | null {
   const [near, setNear] = useState<Approachable | null>(null)
   const stop = useRef(frozen)
   useEffect(() => {
@@ -410,18 +436,20 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
         const d = Math.hypot(w.x - f.x, w.y - f.y)
         if (d < (w.walking ? NEAR : NEAR_GROUP) && d < bd && w.person.approach) [bd, best] = [d, w]
       }
-      // Everyone else on the street: passers-by and talking pairs.
+      // Everyone else on the street: passers-by and talking pairs; below
+      // it, only the people on your floor (in a bar, say).
       let fig: StreetFigure | null = null
       let figs: StreetFigure[] = []
       let figKey = ''
-      if (!f.under)
-        for (const [key, list] of streetLive) {
-          const here = list()
-          for (const w of here) {
-            const d = Math.hypot(w.x - f.x, w.y - f.y)
-            if (d < (w.walking ? NEAR : NEAR_GROUP) && d < bd) [bd, fig, best, figs, figKey] = [d, w, null, here, key]
-          }
+      const level = (w: StreetFigure) => (f.under ? w.z !== undefined && Math.abs(w.z - (f.z ?? 0)) < 1.5 : w.z === undefined)
+      for (const [key, list] of streetLive) {
+        const here = list().filter(level)
+        for (const w of here) {
+          if (w.quiet) continue
+          const d = Math.hypot(w.x - f.x, w.y - f.y)
+          if (d < (w.walking ? NEAR : NEAR_GROUP) && d < bd) [bd, fig, best, figs, figKey] = [d, w, null, here, key]
         }
+      }
       let next: Approachable | null = null
       if (best) {
         const b = best
@@ -433,7 +461,7 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
           group,
           spots: () => {
             const now = life ? whereabouts(life, tokyoMinute(new Date())) : []
-            return group.map((p) => now.find((w) => w.person.id === p.id) ?? b).map((w) => ({ x: w.x, y: w.y }))
+            return group.map((p) => lifeLive.drawn.get(p.id) ?? now.find((w) => w.person.id === p.id) ?? b).map((w) => ({ x: w.x, y: w.y }))
           },
           outing: b.outing,
           walking: b.walking,
@@ -451,6 +479,7 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
           person: people[mates.indexOf(fig)],
           group: people,
           walking: fig.walking,
+          z: fig.z,
           spots: () => {
             const now = streetLive.get(src)?.() ?? []
             return mates.map((m) => now.find((w) => w.id === m.id) ?? m).map((w) => ({ x: w.x, y: w.y }))

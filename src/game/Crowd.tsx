@@ -1,42 +1,59 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { UMBRELLAS, crowdAttributes, crowdDepthMaterial, crowdGeometry, crowdMaterial, packColor, randomLook, type Look } from './character'
+import { UMBRELLAS, crowdAttributes, crowdDepthMaterial, crowdGeometry, crowdMaterial, packColor, type Look } from './character'
+import { KIND_NAMES, lookOf, mixAt, mostOf, placeOf, type CrowdKind, type StreetTime } from './crowd-mix'
 import { lifeLive, streetLive } from './life'
 import { inReach } from './lod'
+import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies, type Dodge } from './bodies'
+import { T } from './tiles'
 import { tileGroundAt, type MapTile } from './map'
 import { passerby } from './passersby'
-import { people } from './people3d/mode'
+import { MODELED_RANGE, people } from './people3d/mode'
+import { LOW_POWER, QUALITY } from './quality'
 import { Person, type PersonState } from './Talkers'
-import { streetLevel, type FlowTime, type PeopleFlow } from './people-flow'
+import type { PeopleFlow } from './people-flow'
 
-// Passers-by walking the sidewalks and footpaths. How many are out comes
-// from measured people counts for the square kilometer around the tile, by
-// month, hour and weekday or holiday (people-flow.ts), less in the rain;
-// in the rain they carry umbrellas.
+// Passers-by walking the sidewalks and footpaths. Who is out and how many
+// follows the hour, the day of the week and the place (crowd-mix.ts): office
+// workers at rush hour and lunch, school kids, shoppers and sightseers in
+// the afternoon, the night crowd and the people who work it after dark, the
+// first-train stragglers and joggers at dawn. Fewer in the rain, and those
+// out carry umbrellas.
 
-// Most walkers a tile can hold (a busy 256 m square in Roppongi).
-const MAX = 400
-const PER_WALKER = 25
-
-/** Share of the crowd out at a given Tokyo hour (0-23), 0..1. Only a
- *  fallback now, for maps fetched before they had people-flow data. */
-export function crowdLevel(hour: number) {
-  // Rough shape of Roppongi foot traffic: a morning commute, a lunch peak,
-  // and a long evening that runs past midnight.
-  const curve = [0.35, 0.3, 0.22, 0.12, 0.06, 0.06, 0.12, 0.3, 0.55, 0.5, 0.45, 0.55, 0.8, 0.7, 0.55, 0.55, 0.6, 0.7, 0.85, 0.95, 1, 0.95, 0.8, 0.55]
-  return curve[Math.max(0, Math.min(23, Math.floor(hour)))]
-}
+// Most walkers a tile can hold (a busy 256 m square in Roppongi), and the
+// meters of busy sidewalk per walker on a full street. Phones keep the
+// lighter count; desktops fill the street up (QUALITY.crowd, quality.ts).
+const MAX = Math.round(400 * QUALITY.crowd)
+const PER_WALKER = 25 / QUALITY.crowd
+/** Crowd build detail (character.ts) near the player and past NEAR_DETAIL
+ *  meters: the simple chibi at its fewest faces far off, where a person
+ *  is a few pixels tall. */
+const DETAIL = [0.34, 0]
+const NEAR_DETAIL = 45
+/** Most passers-by drawn as modeled people at once (the nearest ones);
+ *  the rest are the simple chibi build. Fewer on phones. */
+const MODELED_WALKERS = LOW_POWER ? 10 : 24
 
 interface Walker {
   line: number[] // flat x, y points
   len: number[] // cumulative lengths
   d: number // distance along
+  /** The stretch of the line they walk: this tile's part, a little past. */
+  lo: number
+  hi: number
   dir: 1 | -1
   speed: number
   side: number // lateral offset
+  /** Stepping aside to pass people (bodies.ts), on top of `side`. */
+  dodge: Dodge
   phase: number // walk cycle
   look: Look
+  female: boolean
+  /** What kind of person (crowd-mix.ts), and their place in the queue of
+   *  that kind: the first ones are out first as the street fills. */
+  kind: CrowdKind
+  rank: number
   umbrella: string
   /** Stable id, so the same walker is the same person (passersby.ts). */
   id: string
@@ -46,6 +63,36 @@ interface Walker {
   y: number
   facing: number
   on: boolean
+}
+
+/** How far past the tile's edge a walker goes before turning back, out of
+ *  sight (each tile only draws its own ground). */
+const OFF_TILE = 12
+/** Sample step along a line, meters, for spanOnTile. */
+const SPAN_STEP = 4
+
+/** Where a walk line is on the tile: meters on it (for its share of the
+ *  tile's people) and the stretch from its first to last point on it. */
+function spanOnTile(l: { line: number[]; len: number[] }, tile: MapTile) {
+  let on = 0
+  let lo = Infinity
+  let hi = -Infinity
+  for (let s = 1; s < l.len.length; s++) {
+    const a = (s - 1) * 2
+    const segLen = l.len[s] - l.len[s - 1]
+    const n = Math.max(1, Math.ceil(segLen / SPAN_STEP))
+    for (let k = 0; k < n; k++) {
+      const f = (k + 0.5) / n
+      const x = l.line[a] + (l.line[a + 2] - l.line[a]) * f
+      const y = l.line[a + 1] + (l.line[a + 3] - l.line[a + 1]) * f
+      if (x < tile.x0 || x >= tile.x1 || y < tile.y0 || y >= tile.y1) continue
+      const d = l.len[s - 1] + segLen * f
+      on += segLen / n
+      lo = Math.min(lo, d - segLen / n / 2)
+      hi = Math.max(hi, d + segLen / n / 2)
+    }
+  }
+  return on > 0 ? { on, lo: Math.max(0, lo), hi: Math.min(l.len[l.len.length - 1], hi) } : { on: 0, lo: 0, hi: 0 }
 }
 
 /** Walkable lines: footpaths, plus a line down each sidewalk. */
@@ -142,25 +189,32 @@ function keepOffBigRoads(lines: { p: number[]; busy: number }[], map: MapTile) {
   return out
 }
 
-export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: THREE.Plane[]; flow?: PeopleFlow; when: FlowTime; rain: number }) {
+export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: THREE.Plane[]; flow?: PeopleFlow; when: StreetTime; rain: number }) {
   const lines = useMemo(() => walkLines(tile), [tile])
-  const walkers = useMemo<Walker[]>(() => {
+  const { walkers, full } = useMemo(() => {
     // Seeded so the same people appear each visit.
     let seed = 12345 + tile.col * 7919 + tile.row * 104729
     const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
     // Longer lines get more people. Only the part of a line on this tile
-    // counts, roughly: lines are shared with the neighbors.
-    const onTile = (l: (typeof lines)[number]) => {
-      let n = 0
-      for (let i = 0; i < l.line.length; i += 2) if (l.line[i] >= tile.x0 && l.line[i] < tile.x1 && l.line[i + 1] >= tile.y0 && l.line[i + 1] < tile.y1) n++
-      return n / (l.line.length / 2)
-    }
-    const weights = lines.map((l) => l.len[l.len.length - 1] * l.busy * onTile(l))
+    // counts (lines are shared with the neighbors), and this tile's walkers
+    // keep to that part: the rest is clipped out of sight, so people put
+    // there would never be seen.
+    const spans = lines.map((l) => spanOnTile(l, tile))
+    const weights = lines.map((l, i) => spans[i].on * l.busy)
     const total = weights.reduce((a, w) => a + w, 0)
     const out: Walker[] = []
-    // About one walker per 25 m of busy sidewalk.
-    const n = Math.min(MAX, Math.round(total / PER_WALKER))
-    for (let i = 0; i < n && total > 0; i++) {
+    // A full street: about one walker per PER_WALKER m of busy sidewalk. Each kind
+    // of person gets as many as can ever be out at once (a Saturday night's
+    // drinkers, a weekday's 8:30 office crowd), so the tile keeps more people
+    // than are ever out together; most are at home at any hour.
+    const full = Math.min(MAX, Math.round(total / PER_WALKER))
+    const kinds: CrowdKind[] = []
+    if (total > 0) for (const k of KIND_NAMES) for (let j = 0; j < Math.ceil(full * mostOf(k)); j++) kinds.push(k)
+    const ranks = new Map<CrowdKind, number>()
+    for (let i = 0; i < kinds.length; i++) {
+      const kind = kinds[i]
+      const rank = ranks.get(kind) ?? 0
+      ranks.set(kind, rank + 1)
       let pick = rand() * total
       let li = 0
       for (; li < lines.length - 1; li++) {
@@ -169,17 +223,25 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         pick -= l
       }
       const l = lines[li]
+      const who = lookOf(kind, rand)
       out.push({
         line: l.line,
         len: l.len,
-        d: rand() * l.len[l.len.length - 1],
+        d: spans[li].lo + rand() * (spans[li].hi - spans[li].lo),
+        lo: Math.max(0, spans[li].lo - OFF_TILE),
+        hi: Math.min(l.len[l.len.length - 1], spans[li].hi + OFF_TILE),
         dir: rand() < 0.5 ? 1 : -1,
-        speed: 1.1 + rand() * 0.6,
+        speed: who.speed,
         side: (rand() - 0.5) * 1.2,
+        dodge: newDodge(),
         phase: rand() * Math.PI * 2,
-        look: randomLook(rand),
+        look: who.look,
+        female: who.female,
+        kind,
+        rank,
         umbrella: UMBRELLAS[Math.floor(rand() * UMBRELLAS.length)],
-        id: `crowd:${tile.col}:${tile.row}:${i}`,
+        // The kind is in the id, so the same id is always the same person.
+        id: `crowd:${tile.col}:${tile.row}:${kind}:${rank}`,
         seed: Math.floor(rand() * 4294967296),
         x: 0,
         y: 0,
@@ -187,9 +249,13 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         on: false,
       })
     }
-    return out
-  }, [lines])
+    return { walkers: out, full }
+  }, [lines, tile])
 
+  const hourNow = useRef(when.hour)
+  useEffect(() => {
+    hourNow.current = when.hour
+  }, [when.hour])
   // Shared with useApproachable: everyone on this tile is someone you can
   // walk up to and talk to.
   useEffect(() => {
@@ -201,7 +267,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       // Walk lines run on into the next tile, but each tile only draws its
       // own ground (clipped at the edges): past it, they're out of sight.
       const seen = (w: Walker) => w.x >= tile.x0 && w.x < tile.x1 && w.y >= tile.y0 && w.y < tile.y1
-      for (const w of walkers) if (w.on && seen(w) && Math.abs(w.x - f.x) < 8 && Math.abs(w.y - f.y) < 8) out.push({ id: w.id, x: w.x, y: w.y, walking: true, person: () => passerby(w.id, w.seed, w.look) })
+      for (const w of walkers) if (w.on && seen(w) && Math.abs(w.x - f.x) < 8 && Math.abs(w.y - f.y) < 8) out.push({ id: w.id, x: w.x, y: w.y, walking: true, person: () => passerby(w.id, w.seed, w.look, w.female, undefined, undefined, { kind: w.kind, hour: hourNow.current }) })
       return out
     })
     return () => {
@@ -209,9 +275,11 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
     }
   }, [walkers, tile])
 
-  const measured = streetLevel(flow, (tile.x0 + tile.x1) / 2, (tile.y0 + tile.y1) / 2, when)
-  const level = (measured ?? crowdLevel(when.hour)) * (rain > 0 ? 0.6 : 1)
-  const count = Math.round(walkers.length * level)
+  // Who's out now: how many of each kind, for this place and time.
+  const place = useMemo(() => placeOf(flow, (tile.x0 + tile.x1) / 2, (tile.y0 + tile.y1) / 2, when.month), [flow, tile, when.month])
+  const mix = mixAt(place, when, rain)
+  const outOf = {} as Record<CrowdKind, number>
+  for (const k of KIND_NAMES) outOf[k] = Math.round(full * mix.out[k])
   const wet = rain > 0
 
   // Everyone on the tile is one instanced mesh (see character.ts): the same
@@ -225,24 +293,26 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
     },
     [mat, depthMat],
   )
-  // Each tile's crowd has its own copy of the body geometry, carrying its
-  // people's colors and poses.
-  const { geo, attrs } = useMemo(() => {
-    // Lower detail than the player (one bevel step on the rounded boxes):
-    // there can be a thousand of them on screen at the widest zoom.
-    const g = crowdGeometry(0.34)
-    const a = crowdAttributes(Math.max(1, walkers.length))
-    walkers.forEach((w, i) => {
-      a.iColorsA.setXYZ(i, packColor(w.look.pants), packColor(w.look.shirt), packColor(w.look.skin))
-      a.iColorsB.setXYZ(i, packColor(w.look.hair), packColor(w.look.bag), packColor(w.umbrella))
-    })
-    g.setAttribute('iColorsA', a.iColorsA)
-    g.setAttribute('iColorsB', a.iColorsB)
-    g.setAttribute('iPose', a.iPose)
-    return { geo: g, attrs: a }
-  }, [walkers])
-  useEffect(() => () => geo.dispose(), [geo])
-  const mesh = useRef<THREE.InstancedMesh>(null)
+  // Each tile's crowd has its own copies of the body geometry, carrying its
+  // people's colors and poses: one bevel step on the rounded boxes for those
+  // near the player, plain boxes (a sixth of the triangles) past NEAR_DETAIL.
+  // Which walker each drawn slot holds: only walkers within reach of the
+  // player (lod.ts) are drawn, packed to the front of the instance buffers,
+  // so their colors follow them into whatever slot they get.
+  const bands = useMemo(
+    () =>
+      DETAIL.map((detail) => {
+        const geo = crowdGeometry(detail)
+        const attrs = crowdAttributes(Math.max(1, walkers.length))
+        geo.setAttribute('iColorsA', attrs.iColorsA)
+        geo.setAttribute('iColorsB', attrs.iColorsB)
+        geo.setAttribute('iPose', attrs.iPose)
+        return { geo, attrs, slotOf: new Int32Array(Math.max(1, walkers.length)).fill(-1), count: 0, recolor: false }
+      }),
+    [walkers],
+  )
+  useEffect(() => () => bands.forEach((b) => b.geo.dispose()), [bands])
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([])
 
   const m = useMemo(() => new THREE.Matrix4(), [])
   const q = useMemo(() => new THREE.Quaternion(), [])
@@ -252,38 +322,45 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
 
   const [standIns, setStandIns] = useState<Walker[]>([])
   const standKey = useRef('')
-  // Which walker each drawn slot holds: only walkers within reach of the
-  // player (lod.ts) are drawn, packed to the front of the instance buffers,
-  // so their colors follow them into whatever slot they get.
-  const slotOf = useMemo(() => new Int32Array(Math.max(1, walkers.length)).fill(-1), [walkers])
+  const standSet = useRef(new Set<string>())
 
-  useFrame((_, dtRaw) => {
+  useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
+    tickBodies(state.clock.elapsedTime)
+    // Modeled people preview: the nearest passers-by (and anyone you stop
+    // to talk to) are drawn as modeled people instead of instances.
+    const modeled = people.mode === 'modeled'
     const talking: Walker[] = []
-    for (let i = count; i < walkers.length; i++) walkers[i].on = false
-    let k = 0
-    let recolor = false
+    const close: [number, Walker][] = []
+    const pl = lifeLive.player
+    const shown = standSet.current
+    for (const b of bands) b.count = 0
     const draw = (i: number, w: Walker, swing: number) => {
-      mesh.current?.setMatrixAt(k, m)
-      attrs.iPose.setXYZW(k, swing, w.look.backpack ? 1 : 0, w.look.longHair ? 1 : 0, wet ? 1 : 0)
-      if (slotOf[k] !== i) {
-        slotOf[k] = i
-        attrs.iColorsA.setXYZ(k, packColor(w.look.pants), packColor(w.look.shirt), packColor(w.look.skin))
-        attrs.iColorsB.setXYZ(k, packColor(w.look.hair), packColor(w.look.bag), packColor(w.umbrella))
-        recolor = true
+      // Near the player: the rounded build; further off: plain boxes.
+      const b = bands[(w.x - pl.x) ** 2 + (w.y - pl.y) ** 2 < NEAR_DETAIL ** 2 ? 0 : 1]
+      const k = b.count++
+      meshes.current[b === bands[0] ? 0 : 1]?.setMatrixAt(k, m)
+      b.attrs.iPose.setXYZW(k, swing, w.look.backpack ? 1 : 0, w.look.longHair ? 1 : 0, wet ? 1 : 0)
+      if (b.slotOf[k] !== i) {
+        b.slotOf[k] = i
+        b.attrs.iColorsA.setXYZ(k, packColor(w.look.pants), packColor(w.look.shirt), packColor(w.look.skin))
+        b.attrs.iColorsB.setXYZ(k, packColor(w.look.hair), packColor(w.look.bag), packColor(w.umbrella))
+        b.recolor = true
       }
-      k++
     }
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < walkers.length; i++) {
       const w = walkers[i]
-      w.on = true
+      // Out now, or at home. Someone talking to you stays till you're done.
+      w.on = w.rank < outOf[w.kind] || lifeLive.paused.has(w.id)
+      if (!w.on) continue
       // Stopped to talk to the player: stand still and face them.
       if (lifeLive.paused.has(w.id)) {
-        if (people.mode === 'modeled') talking.push(w)
+        if (modeled) talking.push(w)
         const f = lifeLive.player
         let df = Math.atan2(f.x - w.x, f.y - w.y) - w.facing
         df = Math.atan2(Math.sin(df), Math.cos(df))
         w.facing += df * Math.min(1, dt * 6)
+        addBody(w.id, w.x, w.y, BODY_R * w.look.height)
         p.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
         q.setFromAxisAngle(up, w.facing)
         // A modeled person stands in for them while you talk (below).
@@ -292,13 +369,14 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         draw(i, w, 0)
         continue
       }
-      const end = w.len[w.len.length - 1]
-      w.d += w.speed * w.dir * dt
-      if (w.d > end) {
-        w.d = end
+      // Back and forth along their stretch; the turns past the tile's edge
+      // are out of sight. Slower while waiting for room to pass someone.
+      w.d += w.speed * w.dodge.slow * w.dir * dt
+      if (w.d > w.hi) {
+        w.d = w.hi
         w.dir = -1
-      } else if (w.d < 0) {
-        w.d = 0
+      } else if (w.d < w.lo) {
+        w.d = w.lo
         w.dir = 1
       }
       // Find the segment.
@@ -309,16 +387,38 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       const f = (w.d - w.len[s - 1]) / segLen
       const dx = (w.line[a + 2] - w.line[a]) / segLen
       const dy = (w.line[a + 3] - w.line[a + 1]) / segLen
-      const x = w.line[a] + dx * segLen * f - dy * w.side
-      const y = w.line[a + 1] + dy * segLen * f + dx * w.side
+      const lx = w.line[a] + dx * segLen * f
+      const ly = w.line[a + 1] + dy * segLen * f
+      // Near the player, on this tile (past its edge they're out of
+      // sight): step round people and poles (bodies.ts).
+      const r = BODY_R * w.look.height
+      const onTile = lx >= tile.x0 && lx < tile.x1 && ly >= tile.y0 && ly < tile.y1
+      const steering = onTile && Math.abs(lx - pl.x) < STEER_RANGE && Math.abs(ly - pl.y) < STEER_RANGE
+      if (steering) {
+        const ox = lx - dy * (w.side + w.dodge.o)
+        const oy = ly + dx * (w.side + w.dodge.o)
+        steer(w.dodge, w.id, ox, oy, dx * w.dir, dy * w.dir, -dy, dx, w.speed, r, dt, (ddx, ddy) => walkable(tile, ox + ddx, oy + ddy, ox, oy) && !obstacleHit(ox + ddx, oy + ddy, r, false))
+      } else {
+        w.dodge.o = 0
+        w.dodge.slow = 1
+      }
+      const x = lx - dy * (w.side + w.dodge.o)
+      const y = ly + dx * (w.side + w.dodge.o)
+      if (steering) addBody(w.id, x, y, r, undefined, dx * w.dir * w.speed * w.dodge.slow, dy * w.dir * w.speed * w.dodge.slow, true)
       // Walk cycle, like the player's: about one stride a second.
-      w.phase += dt * w.speed * 4
+      w.phase += dt * w.speed * w.dodge.slow * 4
       w.x = x
       w.y = y
       w.facing = Math.atan2(dx * w.dir, dy * w.dir)
       // Out of reach: keep walking, but don't draw them.
       if (!inReach(x, y)) continue
-      const swing = Math.sin(w.phase) * 0.45
+      if (modeled) {
+        const d = Math.hypot(x - pl.x, y - pl.y)
+        // A little slack for those already modeled, so they don't flicker.
+        if (d < MODELED_RANGE + (shown.has(w.id) ? 3 : 0)) close.push([d, w])
+        if (shown.has(w.id)) continue
+      }
+      const swing = Math.sin(w.phase) * 0.45 * Math.min(1, w.dodge.slow * 1.5)
       const bob = Math.abs(Math.cos(w.phase)) * 0.04
       p.set(x, tileGroundAt(tile, x, y) + bob, y)
       q.setFromAxisAngle(up, w.facing)
@@ -326,31 +426,43 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       m.compose(p, q, scale)
       draw(i, w, swing)
     }
-    if (mesh.current) {
-      mesh.current.count = k
-      mesh.current.instanceMatrix.needsUpdate = true
-    }
-    attrs.iPose.needsUpdate = true
-    if (recolor) {
-      attrs.iColorsA.needsUpdate = true
-      attrs.iColorsB.needsUpdate = true
-    }
-    const key = talking.map((w) => w.id).join()
+    bands.forEach((b, j) => {
+      const mesh = meshes.current[j]
+      if (mesh) {
+        mesh.count = b.count
+        mesh.instanceMatrix.needsUpdate = true
+      }
+      b.attrs.iPose.needsUpdate = true
+      if (b.recolor) {
+        b.attrs.iColorsA.needsUpdate = true
+        b.attrs.iColorsB.needsUpdate = true
+        b.recolor = false
+      }
+    })
+    close.sort((a, b) => a[0] - b[0])
+    const next = [...talking, ...close.slice(0, MODELED_WALKERS).map(([, w]) => w)]
+    const key = next.map((w) => w.id).join()
     if (key !== standKey.current) {
       standKey.current = key
-      setStandIns(talking)
+      standSet.current = new Set(next.map((w) => w.id))
+      setStandIns(next)
     }
   })
 
   return (
     <>
-      <instancedMesh
-        ref={mesh}
-        args={[geo, mat, Math.max(1, walkers.length)]}
-        customDepthMaterial={depthMat}
-        frustumCulled={false}
-        castShadow
-      />
+      {bands.map((b, j) => (
+        <instancedMesh
+          key={j}
+          ref={(el) => {
+            meshes.current[j] = el
+          }}
+          args={[b.geo, mat, Math.max(1, walkers.length)]}
+          customDepthMaterial={depthMat}
+          frustumCulled={false}
+          castShadow
+        />
+      ))}
       {standIns.map((w) => (
         <StandIn key={w.id} w={w} tile={tile} />
       ))}
@@ -358,16 +470,35 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
   )
 }
 
-/** A passer-by you stopped to talk to, as a modeled person (people3d/). */
+/** Somewhere a passer-by can step to: not a wall, a tree or water, and not
+ *  off the curb into the road unless they're already walking on it. */
+function walkable(tile: MapTile, x: number, y: number, fromX: number, fromY: number) {
+  const at = (px: number, py: number) => {
+    const cx = Math.floor(px / tile.cell) - tile.gx
+    const cy = Math.floor(py / tile.cell) - tile.gy
+    if (cx < 0 || cy < 0 || cx >= tile.gridW || cy >= tile.gridH) return -1
+    return tile.grid[cy * tile.gridW + cx]
+  }
+  const c = at(x, y)
+  if (c === -1) return true
+  if (c === T.BUILDING || c === T.WATER || c === T.TREE || c === T.VOID) return false
+  if (c === T.ROAD && at(fromX, fromY) !== T.ROAD) return false
+  return true
+}
+
+/** A passer-by near you, or one you stopped to talk to, as a modeled
+ *  person (people3d/). */
 function StandIn({ w, tile }: { w: Walker; tile: MapTile }) {
   const g = useRef<THREE.Group>(null)
   // Same person (and voice) as passersby.ts makes them.
-  const female = useMemo(() => passerby(w.id, w.seed, w.look).gender === 'female', [w])
+  const female = w.female
   useFrame(() => {
     g.current?.position.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
     if (g.current) g.current.rotation.y = w.facing
   })
   const state = (): PersonState => {
+    // (Standing, waiting for room to get past someone.)
+    if (!lifeLive.paused.has(w.id)) return w.dodge.slow < 0.25 ? null : 'walk'
     const sp = lifeLive.speaking
     return sp?.outing === 'player' && sp.person === w.id ? 'speak' : 'listen'
   }
