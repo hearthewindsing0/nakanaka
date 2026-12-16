@@ -22,10 +22,19 @@ function windowTexture(seed: number) {
   for (let y = 4; y < 256; y += 12)
     for (let x = 4; x < 128; x += 10) {
       const lit = r()
-      if (lit < 0.42) continue
+      if (lit < 0.42) {
+        g.globalAlpha = 1
+        g.fillStyle = lit < 0.28 ? '#181d30' : '#1f2a41'
+        g.fillRect(x, y, 6, 7)
+        continue
+      }
       g.fillStyle = lit > 0.93 ? '#cfe6ff' : lit > 0.7 ? '#ffd890' : '#a8875a'
       g.globalAlpha = 0.45 + r() * 0.55
       g.fillRect(x, y, 6, 7)
+      g.fillStyle = '#13172c'
+      g.globalAlpha = 0.56
+      if (lit < 0.65) g.fillRect(x, y, 6, 1 + Math.floor(lit * 13) % 4)
+      if (x % 30 === 4) g.fillRect(x + 3, y, 1, 7)
     }
   g.globalAlpha = 1
   const t = new THREE.CanvasTexture(c)
@@ -120,7 +129,10 @@ export function CityLights({ seed = 7, count = 26000, x0 = -6000, x1 = 3000, til
     const white = new THREE.Color('#fff4dc')
     const blue = new THREE.Color('#9fc8ff')
     const sodium = new THREE.Color('#ff9a3c')
+    // A winding channel breaks up the grid, continuous across tiles.
+    const river = (z: number) => x0 + w * (0.397 + 0.057 * Math.sin(z * Math.PI * 2 / tile) + 0.024 * Math.cos(z * Math.PI * 4 / tile))
     const push = (x: number, z: number, c: THREE.Color) => {
+      if (c !== sodium && Math.abs(x - river(z)) < 100) return
       pos.push(x, 0, z)
       col.push(c.r, c.g, c.b)
     }
@@ -190,6 +202,21 @@ export function CityLights({ seed = 7, count = 26000, x0 = -6000, x1 = 3000, til
       bl.addColorStop(1, 'rgba(255,190,120,0)')
       gg.fillStyle = bl
       gg.fillRect(cx - rad, cy - rad, rad * 2, rad * 2)
+    }
+    gg.globalCompositeOperation = 'source-over'
+    for (let y = 0; y < gc.height; y++) {
+      const x = px(river(y * m - tile / 2))
+      const half = 94 / m
+      gg.fillStyle = '#101832'
+      gg.fillRect(x - half, y, 2 * half, 1)
+      for (const sign of [-1, 1]) {
+        gg.fillStyle = y % 5 === 0 ? '#ffb26d' : '#925148'
+        gg.fillRect(x + half * sign, y, 2, 1)
+      }
+    }
+    for (const z of avenuesZ) {
+      gg.fillStyle = '#c27c47'
+      gg.fillRect(px(river(z)) - 34, pz(z) - 1, 68, 3)
     }
     const ground = new THREE.CanvasTexture(gc)
     ground.colorSpace = THREE.SRGBColorSpace

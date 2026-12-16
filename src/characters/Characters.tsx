@@ -144,9 +144,9 @@ function Lineup({ s, target }: { s: Settings; target: [number, number, number] }
   useEffect(() => setLabels(true), [])
   return (
     <>
-      <hemisphereLight args={['#fff6e8', '#c9b49a', 1.6]} />
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
-      <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#dfe8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       {MODEL_STYLES.map((m, i) => {
         const url = m.file ? m.file(s.avatar.gender) : null
         return (
@@ -184,9 +184,9 @@ function BodyLineup({ s, target }: { s: Settings; target: [number, number, numbe
   const turn = (Number(params.get('turn') ?? 0) * Math.PI) / 180
   return (
     <>
-      <hemisphereLight args={['#fff6e8', '#c9b49a', 1.6]} />
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
-      <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#dfe8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       {types.map((t, i) => (
         <group key={t.id} position={row(i)} rotation-y={turn}>
           <Suspense fallback={null}>
@@ -219,9 +219,9 @@ function LooksLineup({ s, target }: { s: Settings; target: [number, number, numb
   const b = LOOK_BODY[g]
   return (
     <>
-      <hemisphereLight args={['#fff6e8', '#c9b49a', 1.6]} />
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
-      <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#dfe8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       {MATERIAL_LOOKS.map((l, i) => (
         <group key={l.id} position={[lookSpot(i)[0], 0, 0]}>
           <Suspense fallback={null}>
@@ -268,11 +268,11 @@ function Stage({ s, url, gesture, gestureKey, onInfo }: { s: Settings; url: stri
   if (s.shot === 'looks') return <LooksLineup s={s} target={[0, 1.0, 0]} />
   return (
     <>
-      <hemisphereLight args={['#fff6e8', '#c9b49a', 1.6]} />
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}>
         <orthographicCamera attach="shadow-camera" args={[-3, 3, 3, -3, 0.5, 20]} />
       </directionalLight>
-      <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#dfe8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       <group position={[gap, 0, 0]}>
         <Spin on={s.spin}>
           <Suspense fallback={null}>
@@ -411,7 +411,7 @@ export function Characters() {
       }}
     >
       <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, left: panel }}>
-        <Canvas key={s.shot + s.avatar.gender + style.id} shadows dpr={[1, 2]} camera={cam} gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}>
+        <Canvas key={s.shot + s.avatar.gender + style.id} shadows="percentage" dpr={[1, 2]} camera={cam} gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}>
           <color attach="background" args={['#efe6d6']} />
           <Stage s={s} url={url} gesture={gesture} gestureKey={gestureKey} onInfo={setInfo} />
         </Canvas>

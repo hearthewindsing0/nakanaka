@@ -620,8 +620,8 @@ export function Traffic({ cab }: { cab: React.RefObject<{ z: number; v: number }
     const r = seeded(27)
     const kinds: CarKind[] = ['sedan', 'sedan', 'van', 'taxi', 'truck', 'sedan', 'taxi']
     return [
-      ...[45, 110, 170, 240, 320, 410, 520].map((d, i) => ({ x: LANES[i % 2], d, v: 24 * (0.82 + (i % 3) * 0.06), same: true, kind: kinds[i % kinds.length], color: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })),
-      ...[70, 180, 300, 420, 560, 690, 820, 950].map((d, i) => ({ x: -LANES[i % 2], d, v: -24 * (1 + r() * 0.2), same: false, kind: kinds[(i + 3) % kinds.length], color: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })),
+      ...[45, 110, 170, 240, 320, 410, 520].map((d, i) => ({ x: LANES[i % 2], d, v: 0, same: true, kind: kinds[i % kinds.length], color: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })),
+      ...[70, 180, 300, 420, 560, 690, 820, 950].map((d, i) => ({ x: -LANES[i % 2], d, v: i % 2 ? -26 : -29, same: false, kind: kinds[(i + 3) % kinds.length], color: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })),
     ]
   }, [])
   const refs = useRef<(THREE.Group | null)[]>([])
@@ -629,12 +629,15 @@ export function Traffic({ cab }: { cab: React.RefObject<{ z: number; v: number }
     const dt = Math.min(dtRaw, 0.05)
     const me = cab.current
     cars.forEach((c, i) => {
-      c.d += (c.v - me.v) * dt
-      if (!c.same && c.d < -40) c.d += 1000
-      if (c.same && c.d < 18) c.d += 560
-      if (c.same && c.d > 600) c.d -= 560
+      // Traffic ahead keeps pace, varying its gap without ever
+      // teleporting out of the windscreen. Oncoming lanes recycle behind us.
+      if (!c.same) {
+        c.d += (c.v - me.v) * dt
+        if (c.d < -40) c.d += 1000
+      }
+      const gap = c.same ? c.d + 13 * Math.sin(me.z * 0.009 + i) : c.d
       const g = refs.current[i]
-      if (g) g.position.set(c.x, 0, me.z - c.d)
+      if (g) g.position.set(c.x, 0, me.z - gap)
     })
   })
   return (

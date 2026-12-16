@@ -375,7 +375,12 @@ export function crowdMaterial(clip: THREE.Plane[]) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPaint;')
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vPaint, opacity );')
+      .replace('#include <opaque_fragment>', `
+        float rim = 1.0 - smoothstep(0.08, 0.55, dot(normal, normalize(vViewPosition)));
+        outgoingLight += (vPaint + vec3(0.07, 0.065, 0.08)) * (0.09 + rim * 0.11);
+        #include <opaque_fragment>`)
   }
+  m.userData.character = true
   m.customProgramCacheKey = () => 'crowd'
   return m
 }

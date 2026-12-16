@@ -55,12 +55,12 @@ export function Cars({
     sim.setNetwork(buildNetwork(tiles, sim.net as Network | null))
   }, [sim, tiles])
 
-  const bodyMat = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), [])
+  const bodyMat = useMemo(() => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 18, specular: '#34313a' }), [])
   const trimMat = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), [])
   const lampMat = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), [])
   // Lamps glow at night and are just colored glass by day.
   useEffect(() => {
-    lampMat.color.setScalar(0.55 + 0.6 * night)
+    lampMat.color.setScalar(0.55 + 1.05 * night)
   }, [lampMat, night])
 
   const meshes = useMemo(() => {

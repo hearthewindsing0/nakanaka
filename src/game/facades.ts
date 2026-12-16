@@ -23,7 +23,7 @@ type Pt = [number, number]
 export type CellFn = (x: number, y: number) => number
 
 /** Sign texture layout: vertical tenant signs on top, billboards below. */
-export const ATLAS = { size: 1024, tenant: { w: 64, h: 256, cols: 16, n: 32 }, board: { w: 256, h: 128, cols: 4, n: 16, y: 512 } }
+export const ATLAS = { size: 1024, tenant: { w: 64, h: 256, cols: 16, n: 32 }, board: { w: 256, h: 96, cols: 4, n: 16, y: 512 }, drinks: { size: 128, n: 8 } }
 
 /** Kinds of building that hand-made landmarks replace: no extras on those. */
 const LANDMARK = /^(ALMOND|ママン|六本木ヒルズ森タワー|ドン・キホーテ|国立新美術館|ミッドタウンタワー|蔦屋書店[123]$|六本木WAN$|Hard Rock Cafe|Fr[ae]y's Famous|フレイズ フェイマス|El Caf[eé] Latino|エル・カフェ・ラティーノ|DMビル$|アガヴェ|Agave$)/
@@ -70,7 +70,6 @@ const COL = {
   vending: ['#f2f2ef', '#d8343c', '#2e6cc7', '#3a9a5b', '#f2f2ef', '#e9842c', '#34363c'].map(c),
   display: c('#eef6ff'),
   slot: c('#3a3c42'),
-  drinks: ['#e8463c', '#f2b632', '#3a7bd5', '#46a35a', '#8c5a3c', '#f3f0e8'].map(c),
   bin: c('#3d6db5'),
   penthouse: ['#efe9df', '#e3e6ea', '#eadfd2', '#dfe5dc', '#ece2e6'].map(c),
   door: c('#7d8794'),
@@ -394,7 +393,7 @@ export function buildFacades(tile: MapTile, cell: CellFn, height: HeightFn): Fac
       if (e) {
         const n = Math.min(1 + Math.floor(rand() * 3), Math.floor((e.len - 1.2) / 1.05))
         const s0 = 0.6 + rand() * (e.len - 1.2 - n * 1.05)
-        if (n > 0 && !nearSign(e, s0 + n * 0.5, 1.4)) vending(w, e, s0, n, height, rand)
+        if (n > 0 && !nearSign(e, s0 + n * 0.5, 1.4)) vending(w, sw, e, s0, n, height, rand)
       }
     }
 
@@ -537,7 +536,7 @@ function awning(w: Writer, e: Edge, s: number, base: number, color: THREE.Color,
 }
 
 /** A row of drinks vending machines, lit up, and a can bin. */
-function vending(w: Writer, e: Edge, s0: number, n: number, height: HeightFn, rand: () => number) {
+function vending(w: Writer, sw: SignWriter, e: Edge, s0: number, n: number, height: HeightFn, rand: () => number) {
   const { box, rbox } = tpl()
   const f = e.f
   for (let i = 0; i < n; i++) {
@@ -547,11 +546,12 @@ function vending(w: Writer, e: Edge, s0: number, n: number, height: HeightFn, ra
     const body = pick(rand, COL.vending)
     w.add(rbox, at(f, s, g + 0.93, 0.42, 1.0, 1.86, 0.74), body)
     w.add(box, at(f, s, g + 1.32, 0.8, 0.84, 0.8, 0.03), COL.display, 1)
-    for (const dy of [-0.22, 0.02, 0.26]) {
-      w.add(box, at(f, s - 0.2, g + 1.32 + dy, 0.82, 0.3, 0.13, 0.02), pick(rand, COL.drinks), 0.6)
-      w.add(box, at(f, s + 0.2, g + 1.32 + dy, 0.82, 0.3, 0.13, 0.02), pick(rand, COL.drinks), 0.6)
-    }
-    w.add(box, at(f, s, g + 0.6, 0.8, 0.84, 0.12, 0.03), COL.display, 0.5)
+    const size = ATLAS.drinks.size
+    const u = Math.floor(rand() * ATLAS.drinks.n) * size
+    sw.quad(pt(f, s, g + 1.32, 0.822), f.n, 0.84, 0.8, [(u + 1) / S, 1 / S, (u + size - 1) / S, (size - 1) / S])
+    w.add(box, at(f, s + 0.26, g + 0.7, 0.8, 0.31, 0.31, 0.04), COL.slot)
+    w.add(box, at(f, s + 0.26, g + 0.75, 0.83, 0.19, 0.05, 0.02), COL.display, 0.65)
+    w.add(box, at(f, s - 0.17, g + 0.7, 0.8, 0.41, 0.14, 0.03), COL.display, 0.45)
     w.add(box, at(f, s, g + 0.32, 0.8, 0.62, 0.2, 0.04), COL.slot)
   }
   if (rand() < 0.75) {

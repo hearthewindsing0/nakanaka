@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { paintDrinks } from './drinkDisplay'
 import { ATLAS, PART_SHAPES, buildFacades, tpl, type PartInstances, type PartShape } from './facades'
 import type { HeightFn } from './geometry'
 import { cellAt, groundAt, type GameMap, type MapTile } from './map'
@@ -107,11 +108,13 @@ function drawAtlas(ctx: CanvasRenderingContext2D) {
     ctx.roundRect(x + 8, y + 8, board.w - 16, board.h - 16, 9)
     ctx.fill()
     ctx.fillStyle = fg
-    ctx.font = `900 46px ${FONT}`
-    ctx.fillText(title, x + board.w / 2, y + 50, board.w - 30)
-    ctx.font = `700 22px ${FONT}`
-    ctx.fillText(sub, x + board.w / 2, y + 96, board.w - 30)
+    ctx.font = `900 39px ${FONT}`
+    ctx.fillText(title, x + board.w / 2, y + 39, board.w - 30)
+    ctx.font = `700 18px ${FONT}`
+    ctx.fillText(sub, x + board.w / 2, y + 71, board.w - 30)
   })
+  const { n, size } = ATLAS.drinks
+  for (let i = 0; i < n; i++) paintDrinks(ctx, i * size, ATLAS.size - size, size, i)
 }
 
 let atlas: THREE.CanvasTexture | null = null
@@ -128,7 +131,7 @@ function useAtlas() {
     atlas.colorSpace = THREE.SRGBColorSpace
     atlas.anisotropy = 4
     const text = [...TENANTS.map((t) => t[0]), ...BOARDS.flatMap((b) => [b[0], b[1]])].join('')
-    Promise.all([document.fonts.load(`800 40px ${FONT}`, text), document.fonts.load(`900 46px ${FONT}`, text), document.fonts.load(`700 22px ${FONT}`, text)])
+    Promise.all([document.fonts.load(`800 40px ${FONT}`, text), document.fonts.load(`900 39px ${FONT}`, text), document.fonts.load(`700 18px ${FONT}`, text)])
       .then(() => {
         drawAtlas(ctx)
         if (atlas) atlas.needsUpdate = true

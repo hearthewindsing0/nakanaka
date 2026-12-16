@@ -23,7 +23,11 @@ function toyMaterial(m: THREE.Material, lift: number) {
   const c = (m as THREE.MeshStandardMaterial).color as THREE.Color | undefined
   if (!c) return
   if (basic && (m as THREE.MeshBasicMaterial).map) return
-  toyLift(c, basic ? lift * 0.5 : lift)
+  // Small dark details and silhouette lines need to retain their ink.
+  // Avoid repainting character shaders, which handle their own shadow tints.
+  if (m.userData.character) return
+  const value = Math.max(c.r, c.g, c.b)
+  toyLift(c, lift * (basic ? 0.45 : 0.55 + 0.45 * Math.min(value * 3, 1)))
   const std = m as THREE.MeshStandardMaterial
   if (std.isMeshStandardMaterial) {
     std.roughness = Math.max(std.roughness, 0.55)

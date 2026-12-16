@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { HEIGHT_SCALE, tuneBones, type Avatar } from '../avatar'
@@ -62,12 +62,18 @@ export interface PersonProps {
   /** Sitting on a chair (seat about 0.45 m up): thighs forward, shins
    *  down, hips lowered onto the seat. Laid over whatever clip plays. */
   sit?: boolean
+  /** Additive seated acting over the idle clip in the opening scenes.
+   *  Turn the upper body independently so knees keep pointing forward. */
+  seatedRole?: 'driver' | 'seatmate' | 'passenger'
+  /** How far the diner has raised the chopsticks, from bowl to mouth. */
+  bite?: React.RefObject<number>
+  glance?: number
   /** Dancing, laid over the idle clip: `style` picks the moves (0 hands
    *  up, 1 fist pump, 2 groove, 3 the DJ: a hand on the headphones, one on
    *  the decks, 4 and 5 salsa in hold leading and following, 6 salsa
    *  alone), `ph` puts each dancer a little off the others. */
   dance?: Dance | null
-  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit' | 'dance'>>
+  drive?: () => Partial<Pick<PersonProps, 'speed' | 'talking' | 'stance' | 'expression' | 'sit' | 'dance' | 'glance'>>
   /** Earrings and a necklace in this color (dressed up for a night's work). */
   jewelry?: string
   /** Flirting (a hostess at work): leaning in with her head tilted, now
@@ -270,14 +276,19 @@ function animeMaterial(name: string, color: string, a: AnimeLook, head = false, 
         // A touch more saturation: tone mapping washes flat colors out.
         vec3 aBase = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.2), 0.0);
         vec3 aCol = mix(aBase * mix(uShadow, uShadowCloth, aCloth), aBase, aT);
-        float aRim = smoothstep(0.55, 0.75, 1.0 - max(dot(aN, aV), 0.0)) * uRim * (0.3 + 0.7 * aT);
-        aCol += mix(aBase, vec3(1.0), 0.65) * aRim * 0.45;
+        // A soft form under the cel band. Use world up so the light stays
+        // on the crown as the camera drops from overhead to eye level.
+        float up = inverseTransformDirection(aN, viewMatrix).y;
+        float facing = max(dot(aN, aV), 0.0);
+        aCol *= 0.93 + 0.09 * up + 0.09 * dot(aN, aL);
+        float aRim = (1.0 - smoothstep(0.12, 0.52, facing)) * uRim * (0.45 + 0.55 * aT);
+        aCol += mix(aBase, vec3(0.83, 0.87, 1.0), 0.55) * aRim * 0.48;
         vec3 aH = normalize(aL + aV);
-        float aS = smoothstep(0.55, 0.6, pow(max(dot(aN, aH), 0.0), uSpecPow)) * uSpec * aT * (1.0 - uHair);
+        float aS = smoothstep(0.28, 0.86, pow(max(dot(aN, aH), 0.0), uSpecPow)) * uSpec * aT * (1.0 - uHair);
         aCol += vec3(1.0, 0.97, 0.92) * aS * 0.3;
         // Hair: the anime "angel ring", a band of shine around the crown.
-        float aRing = smoothstep(0.3, 0.4, aN.y) * (1.0 - smoothstep(0.58, 0.68, aN.y)) * smoothstep(0.2, 0.5, dot(aN, aV));
-        aCol += mix(aBase, vec3(0.85, 0.8, 0.9), 0.5) * aRing * uSpec * uHair * 0.6;
+        float aRing = (1.0 - smoothstep(0.045, 0.24, abs(up - 0.5))) * smoothstep(0.2, 0.6, facing);
+        aCol += mix(aBase, vec3(0.99, 0.83, 0.76), 0.47) * aRing * uSpec * uHair * (0.22 + 0.46 * aT);
         // Keep the scene's light level (day, night) without its shading:
         // sun plus sky, where the playground's lights (2.3 + 1.6) are 1.
         // 0.74 matches the matte look's brightness after tone mapping.
@@ -286,7 +297,10 @@ function animeMaterial(name: string, color: string, a: AnimeLook, head = false, 
         aSky = max(max(hemisphereLights[0].skyColor.r, hemisphereLights[0].skyColor.g), hemisphereLights[0].skyColor.b);
         #endif
         float aLevel = 0.74 * clamp((max(max(aC.r, aC.g), aC.b) + aSky) / 3.9, 0.3, 1.2);
-        outgoingLight = aCol * aLevel;
+        // Pick up local lanterns and coloured club lights without losing
+        // the painted tones or letting a nearby bulb bleach the face.
+        vec3 bounce = min(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, aBase * 1.35);
+        outgoingLight = aCol * (aLevel + 0.07) + 0.14 * (bounce - aBase * aLevel);
         #include <opaque_fragment>`,
       )
   }
@@ -421,7 +435,7 @@ const SEAT_H = 0.47
 /** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
 const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
+export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -473,9 +487,10 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltf])
 
-  // Show the avatar's parts and paint them.
+  // The GLB starts with every body and hairstyle visible. Select and
+  // paint the avatar before Three can draw the newly mounted clone.
   const look = JSON.stringify({ ...avatar, name: '', kana: '' })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const has = (p: string) => meshes.some((m) => m.part === p)
     const on = parts ? new Set(parts) : partsFor(avatar, has)
     const paint = { ...paintFor(avatar), ...paintOver }
@@ -483,7 +498,11 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const made = new Map<string, THREE.Material>()
     const mat = (name: string, head = false, dressed = false) => {
       const key = (head ? name + '@head' : name) + (dressed ? '@dressed' : '')
-      if (!made.has(key)) made.set(key, makeMaterial(name, paint[name] ?? '#ff00ff', shading, anime, head, dressed ? wear : undefined))
+      if (!made.has(key)) {
+        const material = makeMaterial(name, paint[name] ?? '#ff00ff', shading, anime, head, dressed ? wear : undefined)
+        material.userData.character = true
+        made.set(key, material)
+      }
       return made.get(key)!
     }
     for (const { mesh, part, mats } of meshes) {
@@ -545,8 +564,12 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     return () => mixer.removeEventListener('finished', done)
   }, [gesture, gestureKey, actions, mixer])
 
-  const seated = useRef({ drop: 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
-  const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 2, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
+  const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
+  const seatDrop = 0.79 * legs * k - SEAT_H
+  // Actors already seated when mounted should never fall into their
+  // chairs. Later sit/stand transitions still ease from the current pose.
+  const seated = useRef({ drop: sitProp ? seatDrop : 0, q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), bent: new Map<THREE.Object3D, { base: THREE.Quaternion; out: THREE.Quaternion }>() })
+  const face_ = useRef({ w: {} as Partial<Record<FaceKey, number>>, blinkAt: 0, blinkT: -1, gazeAt: 1, gaze: [0, 0] as [number, number], vowelT: 0, vowelI: 0, vowel: 'aa' as FaceKey, open: 0 })
   const vowels = useMemo(() => (say ? vowelsOf(say) : []), [say])
   // Each flirt starts at her own point in the loop.
   const flirtSeed = useMemo(() => Math.random() * 14, [])
@@ -554,14 +577,13 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
   const held = useMemo(() => (hold ? makeHeld(hold) : null), [hold])
   const sipSeed = useMemo(() => Math.random() * 20, [])
   const sipW = useRef(0)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!held) return
     root.add(held.group)
     root.add(held.smoke)
     return () => held.dispose()
   }, [held, root])
 
-  const k = PERSON_SCALE * HEIGHT_SCALE[avatar.height]
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1)
     const t = clock.elapsedTime
@@ -645,8 +667,54 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
         turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
         turn(boneMap.get(`${s}Leg`), Math.PI / 2)
       }
+      if (bite) {
+        const lift = bite.current
+        turn(boneMap.get('Spine'), 0.08 + lift * 0.09)
+        turn(boneMap.get('Head'), 0.16 + lift * 0.04)
+        turn(boneMap.get('RightArm'), -0.68 - lift * 0.26)
+        turn(boneMap.get('RightArm'), -0.16, FWD)
+        turn(boneMap.get('RightForeArm'), -1.15 - lift * 0.74)
+        turn(boneMap.get('RightForeArm'), -0.31, FWD)
+        turn(boneMap.get('RightForeArm'), 0.28, UP)
+        turn(boneMap.get('RightHand'), 0.53)
+        turn(boneMap.get('LeftArm'), -1.04)
+        turn(boneMap.get('LeftForeArm'), -0.56)
+        turn(boneMap.get('LeftHand'), 0.2)
+      } else if (seatedRole === 'driver') {
+        // Left and right hands at nine and three. Bend the elbows
+        // first, then lift the arms toward the steering wheel.
+        for (const side of ['Left', 'Right']) {
+          turn(boneMap.get(side + 'Arm'), -0.52)
+          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.25 : 0.25, FWD)
+          turn(boneMap.get(side + 'ForeArm'), -1.29)
+        }
+        turn(boneMap.get('Head'), 0.28 * (d.glance ?? 0), UP)
+      } else if (seatedRole === 'passenger') {
+        // Keep forearms over the lap, clear of the shared armrests.
+        for (const side of ['Left', 'Right']) {
+          turn(boneMap.get(side + 'Arm'), -0.32)
+          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.24 : 0.24, FWD)
+          turn(boneMap.get(side + 'ForeArm'), -1.02)
+          turn(boneMap.get(side + 'ForeArm'), side === 'Left' ? -0.64 : 0.64, UP)
+        }
+      } else if (seatedRole === 'seatmate') {
+        const glance = d.glance ?? 0
+        turn(boneMap.get('Spine'), 0.38 * glance, UP)
+        turn(boneMap.get('Spine1'), 0.3 * glance, UP)
+        turn(boneMap.get('Head'), 0.82 * glance, UP)
+        // Pitch around the turned face, keeping the chin up as she
+        // turns from looking forward to looking across the aisle.
+        const pitch = -0.19 + 0.023 * Math.sin(t * 2.1)
+        turn(boneMap.get('Head'), pitch * Math.cos(1.5 * glance), SIDE)
+        turn(boneMap.get('Head'), -pitch * Math.sin(1.5 * glance), FWD)
+        for (const side of ['Left', 'Right']) {
+          turn(boneMap.get(side + 'Arm'), -0.46)
+          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.16 : 0.16, FWD)
+          turn(boneMap.get(side + 'ForeArm'), -1.11)
+        }
+      }
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
-      seat.drop = damp(seat.drop, 0.79 * legs * k - SEAT_H, 10, dt)
+      seat.drop = damp(seat.drop, seatDrop, 10, dt)
     } else seat.drop = damp(seat.drop, 0, 10, dt)
     if (flirt) {
       const w = flirtWeights(t + flirtSeed)
@@ -799,7 +867,18 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     if (!faces.length) return
     const f = face_.current
     const target: Partial<Record<FaceKey, number>> = { ...(faceOver ?? EXPRESSIONS[expression]) }
+    // Keep eye contact through a spoken smile. A laugh still closes
+    // the eyes fully, and natural blinks run over both expressions.
+    if (bite) {
+      target.happy = 0.2 + bite.current * 0.7
+      target.mouthO = Math.max(0, bite.current * 4 - 3) * 0.8
+    }
+    if (seatedRole && expression === 'happy') {
+      target.happy = 0.06
+      target.browUp = 0.2
+    }
     // Blink every few seconds (not while eyes are already closed in a smile).
+    if (!f.blinkAt) f.blinkAt = t + 1.5 + Math.random() * 2
     if (t > f.blinkAt && f.blinkT < 0) {
       f.blinkT = 0
       f.blinkAt = t + 2 + Math.random() * 3.5
@@ -842,7 +921,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     for (const key of Object.keys(faces[0].morphTargetDictionary ?? {}) as FaceKey[]) {
       const goal = Math.min(1, target[key] ?? 0)
       const speedK = key === 'blink' || VISEMES.includes(key) ? 40 : 9
-      cur[key] = damp(cur[key] ?? 0, goal, speedK, dt)
+      cur[key] = damp(cur[key] ?? goal, goal, speedK, dt)
     }
     for (const m of faces) {
       const d = m.morphTargetDictionary!

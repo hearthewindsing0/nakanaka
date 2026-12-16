@@ -52,6 +52,27 @@ export const texture = (cv: HTMLCanvasElement, repeat = false) => {
   return t
 }
 
+/** Behind the curtain wall, a few roller shades and the fluorescent
+ *  strips just under the slab. Mask the same parts of the night map. */
+export function officeBay(c: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, n: number, panes: number) {
+  const pw = w / panes
+  for (let i = 0; i < panes; i++) {
+    const left = x + i * pw
+    const drop = ((n * 19 + i * 0.39) % 1) ** 4 * h * 0.53
+    c.fillStyle = 'rgba(197,211,220,0.41)'
+    c.fillRect(left, y + 0.2 * h, pw, drop)
+    c.fillStyle = 'rgba(24,38,65,0.25)'
+    c.fillRect(left, y + 0.2 * h + drop, pw, h * 0.025)
+    e.fillStyle = 'rgba(9,15,24,0.55)'
+    e.fillRect(left, y + 0.2 * h, pw, drop)
+    e.fillRect(left, y, 4, h)
+    if (n > 0.35 && drop < h * 0.09) {
+      e.fillStyle = n > 0.7 ? '#fffbdc' : '#ddf1ff'
+      e.fillRect(left + pw * 0.12, y + 0.32 * h, pw * 0.73, h * 0.033)
+    }
+  }
+}
+
 export function canvas(w: number, h: number) {
   const cv = document.createElement('canvas')
   cv.width = w
@@ -69,6 +90,10 @@ export function seeThrough<M extends THREE.Material>(m: M, uniforms: SeeThroughU
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${SEE_THROUGH_UNIFORMS} varying vec3 vWorld;\nconst float vBase = ${base.toFixed(2)};`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${seeThroughGlsl(opts)}`)
+      // Ground the handmade facades in the same soft contact shade as
+      // the surrounding blocks, including on the low-power renderer.
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= mix(vec3(0.75, 0.74, 0.81), vec3(1.0), smoothstep(0.0, 1.45, vWorld.y - vBase));`)
   }
   m.customProgramCacheKey = () => `see-${base.toFixed(2)}-${JSON.stringify(opts ?? {})}`
   return m

@@ -134,6 +134,20 @@ function packetsTex(seed: number, hues: [number, number]) {
           const w = 14 + n * 18
           c.fillStyle = `hsl(${Math.round(hues[0] + n * (hues[1] - hues[0]))},${50 + n * 40}%,${45 + noise(x + row) * 25}%)`
           c.fillRect(x, y + 4 + n * 8, w - 2, 36 - n * 8)
+          const top = y + 4 + n * 8
+          c.fillStyle = 'rgba(45,22,36,.22)'
+          c.fillRect(x, y + 36, w - 2, 4)
+          c.fillStyle = 'rgba(255,255,245,.88)'
+          c.fillRect(x + 1, top + 2, w - 4, 2)
+          c.fillRect(x + 2, top + 8, w - 6, 9)
+          c.fillStyle = '#343241'
+          c.font = `bold 7px ${GOTHIC}`
+          const labels = [['塩', 'のり', '豆'], ['そば', 'うどん', '麺'], ['洗剤', '泡', '水'], ['S', 'M', 'K']]
+          c.fillText(labels[seed - 1][Math.floor(n * 3)], x + 3, top + 15, w - 8)
+          c.fillStyle = n > 0.75 ? '#ffce35' : '#fff8dc'
+          c.fillRect(x + 1, y + 41, w - 4, 5)
+          c.fillStyle = '#694951'
+          c.fillRect(x + 2, y + 43, w * 0.4, 1.5)
           x += w
         }
       }
@@ -325,7 +339,16 @@ export function KonbiniRoom({ it }: { it: Interior }) {
                     <planeGeometry args={[s.ha * 2, s.h - 0.1]} />
                   </mesh>
                 )}
-                {s.kind === 'gondola' && <Blk a={s.a} b={s.b - s.hb - 0.15} ha={s.ha} hb={0.15} h={1.2} y={y} mat={mats.orange} />}
+                {s.kind === 'gondola' && (
+                  <>
+                    <Blk a={s.a} b={s.b - s.hb - 0.15} ha={s.ha} hb={0.15} h={1.2} y={y} mat={mats.orange} />
+                    <mesh position={[s.a, y + 0.61, s.b - s.hb - 0.305]} rotation-y={Math.PI} material={face}>
+                      <planeGeometry args={[s.ha * 1.8, 1.08]} />
+                    </mesh>
+                    <Blk a={s.a} b={s.b} ha={s.ha} hb={s.hb} y={y + s.h} h={0.035} mat={mats.green} cast={false} />
+                    <Blk a={s.a} b={s.b} ha={s.ha} hb={s.hb} y={y + s.h + 0.035} h={0.055} mat={mats.orange} cast={false} />
+                  </>
+                )}
               </group>
             )
           }

@@ -16,6 +16,7 @@ interface Part {
   at: [number, number, number]
   color?: string
   wheel?: boolean
+  flat?: boolean
 }
 
 interface Spec {
@@ -153,16 +154,22 @@ function build(parts: Part[], white = false) {
   const pieces = parts.map((p) => {
     const g = p.wheel
       ? new THREE.CylinderGeometry(p.size[0], p.size[0], p.size[1], 12).rotateZ(Math.PI / 2)
-      : new RoundedBoxGeometry(...p.size, 2, Math.min(0.22, Math.min(...p.size) / 2 - 0.005))
+      : p.flat
+        ? new THREE.BoxGeometry(...p.size)
+        : new RoundedBoxGeometry(...p.size, 1, Math.min(0.18, Math.min(...p.size) / 2 - 0.005))
     g.translate(...p.at)
     const geo = g.index ? g.toNonIndexed() : g
     c.set(white ? '#ffffff' : (p.color ?? '#ffffff'))
     // Colors are in linear space, like three's own material colors.
     const cols = new Float32Array(geo.attributes.position.count * 3)
+    const glass = p.color === GLASS
     for (let i = 0; i < cols.length; i += 3) {
-      cols[i] = c.r
-      cols[i + 1] = c.g
-      cols[i + 2] = c.b
+      const height = (geo.attributes.position.getY(i / 3) - p.at[1]) / p.size[1] + 0.5
+      // Baked sky reflection and a little shade along the rocker panels.
+      const v = glass ? 0.56 + height * 1.12 : white ? 0.76 + height * 0.3 : 1
+      cols[i] = c.r * v
+      cols[i + 1] = c.g * v
+      cols[i + 2] = c.b * v
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3))
     return geo
@@ -174,5 +181,24 @@ function build(parts: Part[], white = false) {
 
 export function vehicleGeometries(kind: VehicleKind) {
   const s = SPECS[kind]
-  return { body: build(s.body, true), trim: build(s.trim), lamps: build(s.lamps) }
+  const trim = [...s.trim]
+  const windows = s.trim.find((p) => p.color === GLASS)!
+  const [width, height, depth] = windows.size
+  const [, cy, cz] = windows.at
+  for (const part of s.trim) {
+    if (!part.wheel) continue
+    const [x, y, z] = part.at
+    const side = Math.sign(x)
+    const edge = Math.max(Math.abs(x) + 0.12, width / 2 + 0.012)
+    trim.push({ wheel: true, at: [side * edge, y, z], size: [y * 0.56, 0.034, y * 0.56], color: '#acb7bf' })
+  }
+  // Pillars split the glass band into individual windows. All the small
+  // trim shares the existing instanced draw.
+  const bays = kind === 'bus' ? 8 : depth > 2 ? 2 : 1
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < bays; i++)
+      trim.push({ flat: true, at: [side * (width / 2 + 0.005), cy, cz + depth * (i / bays - 0.5)], size: [0.024, height, 0.084], color: '#293445' })
+    trim.push({ flat: true, at: [side * (width / 2 + 0.012), cy - height * 0.37, cz + depth * 0.36], size: [0.18, 0.105, 0.16], color: '#364352' })
+  }
+  return { body: build(s.body, true), trim: build(trim), lamps: build(s.lamps) }
 }

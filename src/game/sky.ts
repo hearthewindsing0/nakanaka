@@ -145,23 +145,22 @@ export function skyState(date: Date, weather: Weather, rotationDeg: number): Sky
   const lightDir = new THREE.Vector3(horiz.x * Math.cos(el), Math.sin(el), horiz.y * Math.cos(el)).normalize()
 
   // Diorama light: a warm, late-afternoon sun all day, warmer still when low.
-  const sunColor = mix(c(0xffe6c4), c(0xffb36b), low * day)
-  const moonColor = c(0xa9b8ec)
+  const sunColor = mix(c(0xffeacb), c(0xffab70), low * (1 - overcast))
   const sun = {
-    color: day > 0.02 ? sunColor : moonColor,
-    intensity: day > 0.02 ? 1.7 * day * (1 - overcast * 0.75) : 0.5,
+    color: mix(c(0xb4caff), sunColor, day),
+    intensity: 0.56 * (1 - day) + 1.96 * day * (1 - overcast * 0.74),
   }
   // A warm cream backdrop by day, like the board behind a model.
-  const daySky = mix(c(0xf2e4cf), c(0xd9d4cc), overcast)
-  const duskSky = c(0xf0b98e)
-  const nightSky = c(0x1c2540)
+  const daySky = mix(c(0xffebd1), c(0xc4ced7), overcast)
+  const duskSky = c(0xffae86)
+  const nightSky = c(0x252e54)
   const background = mix(mix(nightSky, daySky, day), duskSky, low * day * (1 - overcast) * 0.6)
   const hemi = {
-    sky: mix(c(0x7486c4), mix(c(0xfff4e2), c(0xe2dfda), overcast), day),
-    ground: mix(c(0x6b5a4e), c(0xb9a389), day),
+    sky: mix(c(0x879ada), mix(c(0xf3f5ff), c(0xdbe6f5), overcast), day),
+    ground: mix(c(0x866064), c(0xccaa93), day),
     // Night: the street lights and shop fronts bounce warm light up the
     // walls, as in any Tokyo street after dark.
-    intensity: 1.12 + day * (0.33 + overcast * 0.45),
+    intensity: 1.19 + day * (0.43 + overcast * 0.48),
   }
   const rain = weather.kind === 'rain' ? 1 : weather.kind === 'storm' ? 1.3 : weather.kind === 'drizzle' ? 0.4 : 0
   const snow = weather.kind === 'snow' ? 1 : 0
