@@ -14,24 +14,18 @@ import { CityLights, seeded, type Block } from './city'
 import { Skytree, TokyoTowerLit } from './lights'
 
 // "There's so much to do in Tokyo": a montage of moments cut together
-// after the seatmate (or the driver) says so. Six short shots, each a
+// after the seatmate (or the driver) says so. Seven short shots, each a
 // little set of its own with a slow camera move: a toast at a bar, a club,
-// a class, friends laughing in an alley, a bowl of ramen, the city from up
-// high. Each gets its verb in big type (飲む Drink…) and a beat of music
-// made on the spot (no files). A tap skips it (Prologue.tsx).
+// a class, friends laughing in an alley, a bouncer throwing you out of
+// Kamasutra, a bowl of ramen, the city from up high. No words on screen,
+// just the scenes and a beat of music made on the spot (no files). A tap
+// skips it (Prologue.tsx).
 
 export const SHOT_S = 2.5
 const DIP_MS = 320
 
-export const MONTAGE: { id: string; ja: string; kana: string; romaji: string; en: string }[] = [
-  { id: 'bar', ja: '飲む', kana: 'のむ', romaji: 'nomu', en: 'Drink' },
-  { id: 'club', ja: '踊る', kana: 'おどる', romaji: 'odoru', en: 'Dance' },
-  { id: 'class', ja: '学ぶ', kana: 'まなぶ', romaji: 'manabu', en: 'Learn' },
-  { id: 'friends', ja: '話す', kana: 'はなす', romaji: 'hanasu', en: 'Talk' },
-  { id: 'thrown', ja: '追い出される', kana: 'おいだされる', romaji: 'oidasareru', en: 'Get thrown out' },
-  { id: 'ramen', ja: '食べる', kana: 'たべる', romaji: 'taberu', en: 'Eat' },
-  { id: 'view', ja: '眺める', kana: 'ながめる', romaji: 'nagameru', en: 'Take it all in' },
-]
+/** The shots, in order (no titles: just the scenes). */
+export const MONTAGE = ['bar', 'club', 'class', 'friends', 'thrown', 'ramen', 'view']
 
 /** The length of the whole montage, in ms (with the fade back out). */
 export const MONTAGE_MS = MONTAGE.length * SHOT_S * 1000 + 700
@@ -1310,10 +1304,10 @@ function useMusic(on: boolean) {
       o.start(at)
       o.stop(at + dur + 0.05)
     }
-    MONTAGE.forEach((s, k) => {
+    MONTAGE.forEach((id, k) => {
       const at = t0 + k * SHOT_S
-      const club = s.id === 'club'
-      const soft = s.id === 'class' || s.id === 'view'
+      const club = id === 'club'
+      const soft = id === 'class' || id === 'view'
       const last = k === MONTAGE.length - 1
       // A warm pad: the chord on detuned saws, softly filtered.
       for (const n of CHORDS[k]) for (const d of [-6, 6]) {
@@ -1367,7 +1361,7 @@ function useMusic(on: boolean) {
 /** DEV: ?shot=N holds one shot on screen (for screenshots). */
 const HOLD = import.meta.env.DEV ? new URLSearchParams(location.search).get('shot') : null
 
-export function Montage({ onEnd, muted, romaji }: { onEnd: () => void; muted: boolean; romaji: boolean }) {
+export function Montage({ onEnd, muted }: { onEnd: () => void; muted: boolean }) {
   const [at, setAt] = useState(HOLD ? Number(HOLD) : 0)
   const [black, setBlack] = useState(true)
   const [out, setOut] = useState(false)
@@ -1395,12 +1389,10 @@ export function Montage({ onEnd, muted, romaji }: { onEnd: () => void; muted: bo
     return () => ts.forEach((t) => window.clearTimeout(t))
   }, [])
   const Shot = SHOTS[at]
-  const cap = MONTAGE[at]
   return (
     <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-700" style={{ opacity: out ? 0 : 1 }}>
-      <style>{`@keyframes mtg-in{0%{opacity:0;transform:translateY(14px);letter-spacing:.3em}100%{opacity:1;transform:none}} @keyframes mtg-line{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}`}</style>
       <Canvas shadows={!LOW_POWER} dpr={[1, 1.75]} camera={{ fov: 45, near: 0.02, far: 20000 }} gl={{ antialias: true }}>
-        <Shot key={cap.id} />
+        <Shot key={MONTAGE[at]} />
         {!/[?&]fx=0/.test(location.search) && (
           <EffectComposer multisampling={LOW_POWER ? 0 : 4}>
             <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={LOW_POWER ? 0.6 : 0.9} radius={0.6} />
@@ -1409,19 +1401,6 @@ export function Montage({ onEnd, muted, romaji }: { onEnd: () => void; muted: bo
           </EffectComposer>
         )}
       </Canvas>
-      {/* The verb, big, the way a film titles its chapters. */}
-      <div key={`c${at}`} className="absolute bottom-[13%] left-[7%] text-white" style={{ textShadow: '0 2px 24px rgba(0,0,0,0.6)', fontFamily: GOTHIC }}>
-        <div className="text-[clamp(0.85rem,1.6vw,1.15rem)] tracking-[0.35em] opacity-80" style={{ animation: 'mtg-in 700ms 150ms both ease-out' }}>
-          {romaji ? cap.romaji : cap.kana}
-        </div>
-        <div className="text-[clamp(3rem,8vw,6.5rem)] leading-none font-black" style={{ animation: 'mtg-in 800ms 200ms both cubic-bezier(.2,.8,.2,1)' }}>
-          {cap.ja}
-        </div>
-        <div className="mt-3 h-[2px] w-24 origin-left bg-white/80" style={{ animation: 'mtg-line 600ms 450ms both ease-out' }} />
-        <div className="mt-2 text-[clamp(0.9rem,1.8vw,1.35rem)] tracking-[0.25em] uppercase opacity-90" style={{ animation: 'mtg-in 700ms 500ms both ease-out' }}>
-          {cap.en}
-        </div>
-      </div>
       <div className={cn('absolute inset-0 bg-black transition-opacity ease-in-out')} style={{ opacity: black ? 1 : 0, transitionDuration: `${DIP_MS}ms` }} />
     </div>
   )

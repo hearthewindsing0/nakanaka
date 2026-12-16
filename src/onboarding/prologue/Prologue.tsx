@@ -231,7 +231,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
         </EffectComposer>}
       </Canvas>
       {/* "So much to do in Tokyo": the montage, over the paused scene. */}
-      {montage && <Montage onEnd={next} muted={muted} romaji={reading === 'romaji'} />}
+      {montage && <Montage onEnd={next} muted={muted} />}
       {/* Letterbox bars, for the film look. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[7%] bg-black" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[7%] bg-black" />
