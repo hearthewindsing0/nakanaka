@@ -4,7 +4,7 @@ import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
 import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
 import { tokyoWeekMinute } from './game/hours'
 import { autopilot, chatView, view } from './game/input'
@@ -54,6 +54,7 @@ import { r2Door } from './game/landmarks/R2'
 import { tsiteDoor } from './game/landmarks/TSite'
 import { afuriDoor } from './game/landmarks/Afuri'
 import { hardrockDoor } from './game/landmarks/HardRock'
+import { RoomBackdrop } from './game/RoomBackdrop'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock } from './state/home'
@@ -116,7 +117,8 @@ const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'p
 
 /** Onboarding, then the game: the title over the turning city, the
  *  character creator, walking up out of the station, then playing. */
-type Phase = 'title' | 'prologue' | 'create' | 'arrive' | 'play'
+type CityPhase = 'title' | 'enter' | 'arrive' | 'play'
+type Phase = CityPhase | 'prologue' | 'create'
 
 /** No walk-in places (yet): one array, so it doesn't change each render. */
 const NO_INTERIORS: Interior[] = []
@@ -140,6 +142,86 @@ function arrivalAt(): string | null {
 }
 
 export default function App() {
+  // ?play (or ?at=) skips the title, for testing and screenshots; with no
+  // saved character the default one plays.
+  const [phase, setPhase] = useState<Phase>(() => {
+    const q = new URLSearchParams(location.search)
+    // Back from paying for an IC card charge: straight back into play.
+    return q.has('play') || q.has('at') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
+  })
+  // The KAERU IC card window.
+  const [cardOpen, setCardOpen] = useState(false)
+  // At start: who's signed in, and what this player has saved elsewhere
+  // (found places, who they've met). Signing in syncs them again.
+  useEffect(() => {
+    void refreshAccount()
+    void syncProgress()
+    void syncBonds()
+  }, [])
+  useEffect(() => {
+    loadCard()
+      .then(async (fresh) => {
+        if (fresh) toast({ title: 'カエルカードをもらいました', body: `You got a KAERU IC card with ${yen(STARTER_YEN)} on it. Tap it at the station gates; C opens it.`, duration: 7000 })
+        const r = await finishCharge()
+        if (r === 'cancelled') toast({ title: 'チャージをキャンセルしました', body: 'Charge cancelled. Nothing was paid.' })
+        else if (r === 'pending') toast({ title: 'チャージ中…', body: 'Your payment is still going through; the yen will show up on the card soon.' })
+        else if (r) {
+          toast({ kind: 'celebrate', title: 'チャージしました！', body: `${yen(r.added)} is on your card now.`, duration: 6000 })
+          setCardOpen(true)
+        }
+      })
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    finishSignIn().then((r) => {
+      if (r === 'connected') toast({ title: 'Key connected', body: 'Walk up to anyone and talk: they’ll answer whatever you say.' })
+      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
+    })
+  }, [])
+
+  // The title needs the live city. The intro and character creator have
+  // their own scenes, with no street simulation or audio running behind them.
+  if (phase === 'prologue' || phase === 'create') return <NewGame phase={phase} setPhase={setPhase} />
+  return <City phase={phase} setPhase={setPhase} cardOpen={cardOpen} setCardOpen={setCardOpen} />
+}
+
+function NewGame({ phase, setPhase }: { phase: 'prologue' | 'create'; setPhase: (phase: Phase) => void }) {
+  const hud = useHudScale()
+  const avatar = useAvatar((s) => s.avatar)
+  const kind = prologueToPlay()
+  const size = { scale: hud.scale, width: hud.width, height: hud.height }
+  return (
+    <div className="game" onContextMenu={(e) => e.preventDefault()}>
+      {phase === 'prologue' ? (
+        <Prologue
+          kind={kind}
+          {...size}
+          onDone={(a) => {
+            setStart({ prologue: kind, ...a })
+            setPhase('create')
+          }}
+        />
+      ) : (
+        <Creator
+          initial={avatar ?? DEFAULT_AVATAR}
+          {...size}
+          onDone={(a) => {
+            saveAvatarEverywhere(a)
+            setPhase('enter')
+          }}
+          onBack={() => setPhase('title')}
+        />
+      )}
+    </div>
+  )
+}
+
+function City({ phase, setPhase, cardOpen, setCardOpen }: {
+  phase: CityPhase
+  setPhase: (phase: Phase) => void
+  cardOpen: boolean
+  setCardOpen: React.Dispatch<React.SetStateAction<boolean>>
+}) {
   const [map, setMap] = useState<GameMap | null>(null)
   // Device pixel ratio range for the 3D view (lowered on phones, and when
   // the frame rate drops).
@@ -155,16 +237,9 @@ export default function App() {
   })
   // The player's character, made in the creator and kept in this browser.
   const avatar = useAvatar((s) => s.avatar)
-  // ?play (or ?at=) skips the title, for testing and screenshots; with no
-  // saved character the default one plays.
-  const [phase, setPhase] = useState<Phase>(() => {
-    const q = new URLSearchParams(location.search)
-    // Back from paying for an IC card charge: straight back into play.
-    return q.has('play') || q.has('at') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
-  })
   const phaseRef = useRef(phase)
   phaseRef.current = phase
-  const onboarding = phase === 'title' || phase === 'prologue' || phase === 'create'
+  const onTitle = phase === 'title'
   // Closer in for the walk up out of the station.
   const distance = phase === 'title' ? TITLE_DIST : phase === 'arrive' ? Math.min(playDistance, 22) : playDistance
   const focus = useRef<Focus>({ x: 0, y: 0 })
@@ -183,13 +258,6 @@ export default function App() {
   const account = useAccount()
   const [accountOpen, setAccountOpen] = useState(false)
   const [saveReason, setSaveReason] = useState<SaveReason>(null)
-  // At start: who's signed in, and what this player has saved elsewhere
-  // (found places, who they've met). Signing in syncs them again.
-  useEffect(() => {
-    void refreshAccount()
-    void syncProgress()
-    void syncBonds()
-  }, [])
   /** A new player who's just walked up into the city is asked, once, to
    *  save to an account (after the welcome has sunk in). */
   const askAfterArriving = () =>
@@ -218,8 +286,6 @@ export default function App() {
     setAccountOpen(true)
     return true
   }
-  // The KAERU IC card window.
-  const [cardOpen, setCardOpen] = useState(false)
   const [peopleOpen, setPeopleOpen] = useState(false)
   // The phone shop's counter (buying a Japanese phone).
   const [shopOpen, setShopOpen] = useState(false)
@@ -346,9 +412,9 @@ export default function App() {
   useEffect(() => {
     const zoomBy = (f: number) => setDistance((d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d * f)))
     const onKey = (e: KeyboardEvent) => {
-      // Typing a name, or still on the title or in the creator.
+      // Typing into a field, or still on the title.
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') return
+      if (phaseRef.current === 'title') return
       // Ctrl/Cmd +/− would zoom the whole page (and shrink the map and info
       // boxes with it); zoom the camera instead.
       const zoomKey = ['+', '=', '-', '_', '0'].includes(e.key)
@@ -384,7 +450,7 @@ export default function App() {
     // pinch arrives as a wheel event with ctrlKey set; it has to be stopped
     // in a non-passive listener or the browser zooms the page out.
     const onWheel = (e: WheelEvent) => {
-      if (phaseRef.current === 'title' || phaseRef.current === 'prologue' || phaseRef.current === 'create') {
+      if (phaseRef.current === 'title') {
         if (e.ctrlKey) e.preventDefault()
         return
       }
@@ -450,7 +516,7 @@ export default function App() {
       window.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('touchend', onTouchEnd)
     }
-  }, [])
+  }, [setCardOpen])
 
   // On the street by a phone carrier's shop (ソフトバンク, ドコモ...).
   const phoneShop = useMemo(
@@ -547,29 +613,9 @@ export default function App() {
   // The KAERU card (card.ts): found or made at the start, and charged when
   // the page comes back from Stripe Checkout.
   const cardSt = useCard()
-  useEffect(() => {
-    loadCard()
-      .then(async (fresh) => {
-        if (fresh) toast({ title: 'カエルカードをもらいました', body: `You got a KAERU IC card with ${yen(STARTER_YEN)} on it. Tap it at the station gates; C opens it.`, duration: 7000 })
-        const r = await finishCharge()
-        if (r === 'cancelled') toast({ title: 'チャージをキャンセルしました', body: 'Charge cancelled. Nothing was paid.' })
-        else if (r === 'pending') toast({ title: 'チャージ中…', body: 'Your payment is still going through; the yen will show up on the card soon.' })
-        else if (r) {
-          toast({ kind: 'celebrate', title: 'チャージしました！', body: `${yen(r.added)} is on your card now.`, duration: 6000 })
-          setCardOpen(true)
-        }
-      })
-      .catch(() => {})
-  }, [])
   const aiOn = useTalkSettings((s) => !!s.ownKey)
-  useEffect(() => {
-    finishSignIn().then((r) => {
-      if (r === 'connected') toast({ title: 'Key connected', body: 'Walk up to anyone and talk: they’ll answer whatever you say.' })
-      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
-    })
-  }, [])
-  // Street scenes go quiet in the character creator too (as ambience below).
-  const spotCaption = useTalk({ map, talk, focus, hour, rain: sky.rain, muted: muted || chatting || phase === 'create' })
+  // The title can show the crowd without starting conversations.
+  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
@@ -581,21 +627,19 @@ export default function App() {
   useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
-  const lifeCaption = useLifeTalk(life, focus, !spotCaption && !chatting)
+  const lifeCaption = useLifeTalk(life, focus, !onTitle && !spotCaption && !chatting)
   // Overheard talk shows once you stop to listen.
   const still = useStill(focus, 1200, true)
   // On the train: the announcements, the people around you, small moments.
-  const ride = useRideDirector({ focus, talk, muted, chatting, offset: clockOffset })
+  const ride = useRideDirector({ focus, talk, muted: muted || onTitle, chatting, offset: clockOffset })
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
   const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
-  // The character creator is a quiet studio: no street sound behind it. The
-  // city stays on the title (its turning view of Roppongi) and fades back in
-  // on the walk up the station stairs (arrive). In a conversation, or while
+  // Keep street ambience on the title. In a conversation, or while
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
     map, focus, under, when, night: sky.night, rain: sky.rain,
-    muted: muted || phase === 'create' || phase === 'prologue',
+    muted,
     duck: chatting || riding || onTrain || (!!caption && caption.clear > 0),
     credits: soundCredits,
   })
@@ -612,30 +656,6 @@ export default function App() {
   // The people who ride the trains, on the platforms.
   const riders = useRiders(map?.id, ug?.stations ?? NO_STATIONS)
 
-  const error = manifest.error?.message ?? tileError
-  if (error)
-    return (
-      <div className="center-msg">
-        <h1>Map not found</h1>
-        <p>{error}</p>
-        <p>
-          Generate it with <code>npm run map:fetch &amp;&amp; npm run map:build</code>.
-        </p>
-      </div>
-    )
-  if (!map || !pos) return <div className="center-msg">読み込み中… Loading</div>
-
-  const words = WEATHER_WORDS[weather.kind]
-  const player = avatar ?? DEFAULT_AVATAR
-
-  /** Into the game at the start, for a returning player. */
-  const play = () => {
-    focus.current = { ...map.spawn }
-    if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
-    setPos({ ...map.spawn })
-    setUnder(false)
-    setPhase('play')
-  }
   /** On the street for the first time: welcome, then the first goal the
    *  prologue set (state/start.ts). */
   const welcome = (a: Avatar) => {
@@ -648,13 +668,14 @@ export default function App() {
       goalShown()
     }
   }
-  /** A new character: save it, and walk up out of the station. */
-  const arrive = (a: Avatar) => {
-    saveAvatarEverywhere(a)
+  // The city mounts afresh after creation. Set up the arrival before the
+  // first player frame so the flight never flashes the street spawn.
+  const enter = useEffectEvent((map: GameMap) => {
+    const a = avatar ?? DEFAULT_AVATAR
     const scene = arrivalPath(map, ug)
     // The taxi prologue drops you at the crossing: no walk up the stairs.
     if (!scene || useStart.getState().start?.prologue === 'taxi') {
-      play()
+      setPhase('play')
       welcome(a)
       return
     }
@@ -673,6 +694,34 @@ export default function App() {
     setPos({ x: scene.start.x, y: scene.start.y })
     setUnder(true)
     setPhase('arrive')
+  })
+  useEffect(() => {
+    if (phase === 'enter' && map) enter(map)
+  }, [phase, map])
+
+  const error = manifest.error?.message ?? tileError
+  if (error)
+    return (
+      <div className="center-msg">
+        <h1>Map not found</h1>
+        <p>{error}</p>
+        <p>
+          Generate it with <code>npm run map:fetch &amp;&amp; npm run map:build</code>.
+        </p>
+      </div>
+    )
+  if (!map || !pos || phase === 'enter') return <div className="center-msg">読み込み中… Loading</div>
+
+  const words = WEATHER_WORDS[weather.kind]
+  const player = avatar ?? DEFAULT_AVATAR
+
+  /** Into the game at the start, for a returning player. */
+  const play = () => {
+    focus.current = { ...map.spawn }
+    if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
+    setPos({ ...map.spawn })
+    setUnder(false)
+    setPhase('play')
   }
   const skipArrival = () => {
     const end = autopilot.path[autopilot.path.length - 1]
@@ -806,9 +855,7 @@ export default function App() {
       }}
     >
       <Canvas
-        // Paused behind the creator (it has its own small scene).
-        frameloop={phase === 'create' || phase === 'prologue' ? 'never' : 'always'}
-        shadows
+        shadows="percentage"
         camera={{ fov: 38, near: 0.5, far: 2000 }}
         gl={{ antialias: true, localClippingEnabled: true }}
         dpr={dpr}
@@ -816,33 +863,37 @@ export default function App() {
         {/* Drops the resolution when the frame rate sags (and back up when
             it recovers). */}
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
-        <color attach="background" args={[bg]} />
+        {inside && !aloft ? <RoomBackdrop /> : <color attach="background" args={[bg]} />}
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} distance={distance} />
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
-          {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} outdoorLight={aloft} />}
-          {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under} />}
+          {/* A cutaway shows only its own set. Lights in distant rooms also
+              affect the whole scene, even when the rooms are off camera. */}
+          <group visible={!inside}>
+            {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
+            {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under && !inside} />}
+          </group>
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
-          {ug && ug.interiors.length > 0 && <Interiors interiors={ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
+          {ug && ug.interiors.length > 0 && (!under || inside) && <Interiors interiors={inside ? [inside] : ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
         </Toy>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
-        {!onboarding && !chatting && (
+        {!onTitle && !chatting && (
           <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
         )}
-        {onboarding && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
+        {onTitle && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
         {/* The taxi you hail and ride in. */}
-        {!onboarding && <TaxiCab focus={focus} />}
-        {!onboarding && (
+        {!onTitle && <TaxiCab focus={focus} />}
+        {!onTitle && (
           <Player
             avatar={player}
             map={map}
             ug={ug}
             focus={focus}
-            distance={distance}
+            distance={inside && !aloft ? MIN_DIST + (distance - MIN_DIST) * 0.36 : distance}
             onMove={(x, y, u) => {
               setPos({ x, y })
               setUnder(u)
@@ -853,7 +904,7 @@ export default function App() {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
-        {phase !== 'create' && <PostFx night={under && !aloft ? 0.4 : sky.night} />}
+        <PostFx night={under && !aloft ? 0.4 : sky.night} />
       </Canvas>
       <RideFade />
 
@@ -877,19 +928,6 @@ export default function App() {
           }}
         />
       )}
-      {phase === 'prologue' && (
-        <Prologue
-          kind={prologueToPlay()}
-          scale={hud.scale}
-          width={hud.width}
-          height={hud.height}
-          onDone={(a) => {
-            setStart({ prologue: prologueToPlay(), ...a })
-            setPhase('create')
-          }}
-        />
-      )}
-      {phase === 'create' && <Creator initial={avatar ?? DEFAULT_AVATAR} scale={hud.scale} width={hud.width} height={hud.height} onDone={arrive} onBack={() => setPhase('title')} />}
       {phase === 'arrive' && (
         <UiRoot scale={hud.scale} className="pointer-events-none absolute top-0 left-0" style={{ width: hud.width, height: hud.height }}>
           <div className="absolute inset-x-0 bottom-6 flex justify-center px-3">

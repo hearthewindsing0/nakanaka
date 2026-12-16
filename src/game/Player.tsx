@@ -1,3 +1,4 @@
+import { FootShadow } from './FootShadow'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
 import { emptyRig, type AvatarRig } from './AvatarFigure'
@@ -612,10 +613,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   return (
     <group ref={root}>
       {/* soft blob shadow so the player reads even in building shade */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.1, 0]}>
-        <circleGeometry args={[0.42, 24]} />
-        <meshBasicMaterial color="#000" transparent opacity={0.22} depthWrite={false} />
-      </mesh>
+      <FootShadow height={0.1} />
       {/* The modeled person made in the creator. */}
       <Suspense fallback={null}>
         <Person3D avatar={avatar} gesture={wave ? 'Wave' : null} gestureKey={wave} drive={() => ({ speed: s.current.speed, sit: !!classSeat.now || rideLive.seat != null })} />

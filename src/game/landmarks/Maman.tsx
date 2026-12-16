@@ -213,7 +213,7 @@ export function Maman({ map, tiles, focus, night }: { map: GameMap; tiles: MapTi
     const base = tileGroundAt(tile, px, py)
     const bin = new Bin()
     const mat = (color: string, emissive = '#000000') => {
-      const m = bin.add(seeThrough(new THREE.MeshLambertMaterial({ color, emissive, emissiveIntensity: 0 }), uniforms, base))
+      const m = bin.add(seeThrough(new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0, specular: color === MARBLE ? '#d0c9bc' : '#867054', shininess: color === MARBLE ? 52 : 23 }), uniforms, base))
       return m
     }
     const mats = { bronze: mat(BRONZE, '#8a6440'), dark: mat(BRONZE_DARK), marble: mat(MARBLE, '#ffffff') }
@@ -235,8 +235,8 @@ export function Maman({ map, tiles, focus, night }: { map: GameMap; tiles: MapTi
   useEffect(() => {
     if (!built) return
     // Uplit from the paving after dark: warm on the bronze, the eggs glow.
-    ;(built.mats.bronze as THREE.MeshLambertMaterial).emissiveIntensity = night * 0.15
-    ;(built.mats.marble as THREE.MeshLambertMaterial).emissiveIntensity = night * 0.45
+    built.mats.bronze.emissiveIntensity = night * 0.15
+    built.mats.marble.emissiveIntensity = night * 0.45
   }, [built, night])
   return built ? <primitive object={built.group} /> : null
 }

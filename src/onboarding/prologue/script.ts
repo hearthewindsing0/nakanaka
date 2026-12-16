@@ -16,6 +16,8 @@ export type PrologueId = 'plane' | 'taxi'
 
 export interface Line {
   en: string
+  /** Cut back to the view when the speaker points something out. */
+  look?: 'out' | 'them'
   /** Said in Japanese (English shown under it). */
   ja?: string
   /** Romaji for the Japanese, for players who can't read kana. */
@@ -62,7 +64,7 @@ export const PLANE: Script = {
   speaker: { name: 'Nodoka', kana: 'のどか', id: 'c005-nodoka', gender: 'female', age: 33, voice: '九州そら' },
   intro: [
     { en: 'Sorry, I have to ask. Is this your first time? You’ve been glued to that window.', expression: 'happy' },
-    { en: 'That’s Tokyo Bay down there. We land in about ten minutes.' },
+    { en: 'That’s Tokyo Bay down there. We land in about ten minutes.', look: 'out' },
   ],
   askWhy: { en: 'So you’re headed to Tokyo! What for?', expression: 'happy' },
   whyReply: {
@@ -95,7 +97,7 @@ export const TAXI: Script = {
   speaker: { name: 'Mr Ishida', kana: '石田さん', id: 'prologue-ishida', gender: 'male', age: 64, voice: '麒ヶ島宗麟' },
   intro: [
     { en: 'Haneda to Roppongi, OK! Seatbelt, please.', expression: 'happy' },
-    { en: 'First time in Tokyo? Look, look! Rainbow Bridge!', expression: 'laughing' },
+    { en: 'First time in Tokyo? Look, look! Rainbow Bridge!', look: 'out', expression: 'laughing' },
   ],
   askWhy: { en: 'So, what brings you to Tokyo, my friend?', expression: 'happy' },
   whyReply: {
@@ -119,8 +121,8 @@ export const TAXI: Script = {
     job: { en: 'Hungry after work, try Tonchan. Best tonkatsu in Roppongi. Tell the chef Ishida sent you.', expression: 'happy' },
     adventure: { en: 'At night, watch out for the guys with flyers. “Beer, one thousand yen!” Ha. Not true.', expression: 'laughing' },
   },
-  last: { en: 'Here we are. Roppongi Crossing! Ganbatte!', expression: 'happy' },
-  lastJa: { en: 'Here we are, Roppongi Crossing. Good luck!', ja: 'はい、六本木交差点です。頑張って！', romaji: 'Hai, Roppongi kōsaten desu. Ganbatte!', expression: 'happy' },
+  last: { en: 'Here we are. Roppongi Crossing! Ganbatte!', look: 'out', expression: 'happy' },
+  lastJa: { en: 'Here we are, Roppongi Crossing. Good luck!', look: 'out', ja: 'はい、六本木交差点です。頑張って！', romaji: 'Hai, Roppongi kōsaten desu. Ganbatte!', expression: 'happy' },
 }
 
 export const SCRIPTS: Record<PrologueId, Script> = { plane: PLANE, taxi: TAXI }

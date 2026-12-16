@@ -81,11 +81,11 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
 
   return (
     <>
-      <hemisphereLight args={['#fff6e8', '#c9b49a', 1.6]} />
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005}>
         <orthographicCamera attach="shadow-camera" args={[-2, 2, 2, -2, 0.5, 15]} />
       </directionalLight>
-      <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#dfe8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       <group ref={table}>
         {/* The turntable: a wooden disc on a slimmer base. */}
         <mesh position={[0, -0.08, 0]} receiveShadow castShadow>
@@ -95,6 +95,14 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
         <mesh position={[0, -0.005, 0]} receiveShadow>
           <cylinderGeometry args={[1.13, 1.13, 0.012, 48]} />
           <meshLambertMaterial color="#f3dcbc" />
+        </mesh>
+        <mesh rotation-x={-Math.PI / 2} position-y={0.002} receiveShadow>
+          <ringGeometry args={[1.153, 1.178, 80]} />
+          <meshStandardMaterial color="#b27842" roughness={0.36} metalness={0.24} />
+        </mesh>
+        <mesh position-y={-0.127}>
+          <cylinderGeometry args={[1.254, 1.254, 0.019, 64, 1, true]} />
+          <meshStandardMaterial color="#e7b878" roughness={0.34} metalness={0.28} />
         </mesh>
         <mesh position={[0, -0.22, 0]}>
           <cylinderGeometry args={[1.05, 1.1, 0.14, 48]} />
@@ -145,7 +153,7 @@ export function Turntable({ avatar, shot, wave, look }: { avatar: Avatar; shot: 
       }}
     >
       {/* preserveDrawingBuffer: agents can take a snapshot (WebMCP). */}
-      <Canvas shadows camera={{ fov: 30, near: 0.1, far: 50, position: [0, 1.6, 7.2] }} gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }} dpr={[1, 2]}>
+      <Canvas shadows="percentage" camera={{ fov: 30, near: 0.1, far: 50, position: [0, 1.6, 7.2] }} gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }} dpr={[1, 2]}>
         <Stage avatar={avatar} shot={shot} wave={wave} spin={spin} look={look} />
       </Canvas>
     </div>

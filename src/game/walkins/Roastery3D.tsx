@@ -200,6 +200,32 @@ export function RoasteryRoom({ it }: { it: Interior }) {
       petals: petalsTex(),
       ceiling: ceilingTex(),
       bread: breadTex(),
+      shelf: paint(640, 320, (c) => {
+        c.fillStyle = '#452e24'
+        c.fillRect(0, 0, 640, 320)
+        for (let row = 0; row < 4; row++) {
+          const y = row * 80
+          const light = c.createLinearGradient(0, y, 0, y + 80)
+          light.addColorStop(0, '#f4bc74')
+          light.addColorStop(0.45, '#885735')
+          light.addColorStop(1, '#513321')
+          c.fillStyle = light
+          c.fillRect(5, y, 630, 72)
+          for (let j = 0; j < 16; j++) {
+            const x = j * 39 + 14
+            c.fillStyle = ['#f5ede2', '#282424', '#004e42', '#91492e'][(Math.floor(j / 4) + row) % 4]
+            const top = y + (row % 2 ? 21 : 32)
+            c.beginPath()
+            c.roundRect(x, top, 29, y + 71 - top, 3)
+            c.fill()
+            c.fillStyle = '#d9a76d'
+            c.fillRect(x, top + 3, 29, 2)
+            markR(c, x + 14, top + 22, 9, '#d9a76d')
+          }
+          c.fillStyle = '#b97a49'
+          c.fillRect(0, y + 72, 640, 6)
+        }
+      }),
       wall: paint(128, 128, (c) => planks(c, 128, 128, CEDAR, 10, true), true),
     }),
     [],
@@ -207,7 +233,8 @@ export function RoasteryRoom({ it }: { it: Interior }) {
   const mats = useMats(
     () => ({
       petals: new THREE.MeshLambertMaterial({ map: tex.petals, emissive: '#5a2a0e', emissiveIntensity: 0.25 }),
-      copper: new THREE.MeshLambertMaterial({ color: COPPER }),
+      shelf: new THREE.MeshLambertMaterial({ map: tex.shelf, emissive: '#ffdcac', emissiveMap: tex.shelf, emissiveIntensity: 0.24 }),
+      copper: new THREE.MeshStandardMaterial({ color: COPPER, metalness: 0.2, roughness: 0.46 }),
       walnut: new THREE.MeshLambertMaterial({ color: '#4a3324' }),
       marble: new THREE.MeshLambertMaterial({ color: '#ebe7df' }),
       black: new THREE.MeshLambertMaterial({ color: '#1c1c1f' }),
@@ -340,6 +367,7 @@ export function RoasteryRoom({ it }: { it: Interior }) {
             return (
               <group key={i}>
                 <Blk a={s.a} b={s.b} ha={s.ha} hb={s.hb} h={s.h} y={y} mat={mats.cedar} />
+                <Blk a={s.a} b={s.b} ha={s.ha + 0.025} hb={s.hb + 0.025} h={0.045} y={y + s.h - 0.045} mat={mats.walnut} />
                 {Array.from({ length: 6 }, (_, k) => (
                   <mesh key={k} position={[s.a - s.ha + 0.2 + (k % 3) * 0.6, y + s.h + 0.08, s.b - 0.25 + Math.floor(k / 3) * 0.5]} material={k % 2 ? mats.white : mats.green}>
                     <cylinderGeometry args={[0.05, 0.05, 0.16, 10]} />
@@ -347,8 +375,20 @@ export function RoasteryRoom({ it }: { it: Interior }) {
                 ))}
               </group>
             )
-          case 'merchwall':
-            return <Blk key={i} a={s.a} b={s.b} ha={s.ha} hb={s.hb} h={s.h} y={y} mat={mats.cedar} />
+          case 'merchwall': {
+            const side = s.a < mid ? 1 : -1
+            return (
+              <group key={i} position={[s.a, y, s.b]} rotation-y={side * Math.PI / 2}>
+                <Blk a={0} b={0} ha={s.hb} hb={s.ha} h={s.h} mat={mats.walnut} />
+                <mesh position={[0, s.h / 2, s.ha + 0.01]} material={mats.shelf}>
+                  <planeGeometry args={[s.hb * 2 - 0.1, s.h - 0.12]} />
+                </mesh>
+                {[0, 1, 2, 3, 4].map((row) => (
+                  <Blk key={row} a={0} b={s.ha} ha={s.hb} hb={0.085} h={0.045} y={0.02 + row * (s.h - 0.08) / 4} mat={mats.cedar} />
+                ))}
+              </group>
+            )
+          }
           case 'table':
             return (
               <group key={i}>

@@ -181,7 +181,9 @@ function useDisposable<T extends { dispose(): void }>(make: () => T, deps: unkno
   return value
 }
 
-function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; night: number }) {
+function Ground({ tile, clip, sky }: { tile: MapTile; clip: THREE.Plane[]; sky: SkyState }) {
+  const { night, rain } = sky
+  const wet = useMemo(() => new THREE.Uniform(Math.min(1, rain)), [rain])
   const hole = useMemo(() => groundHole(tile), [tile])
   useEffect(() => () => hole?.tex.dispose(), [hole])
   const areaLayers = useMemo(() => {
@@ -222,19 +224,19 @@ function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; nig
       Object.entries(AREA_COLOR).map(([t, color]) => {
         const pattern = AREA_PATTERN[Number(t)]
         const m = pattern
-          ? patternedMaterial(color, pattern, clip, hole)
+          ? patternedMaterial(color, pattern, clip, hole, wet)
           : new THREE.MeshLambertMaterial({ color, clippingPlanes: clip })
         return [t, m]
       }),
     )
     return {
       areas,
-      ground: patternedMaterial(COLORS.ground, 'slabs', clip, hole),
-      sidewalk: patternedMaterial(COLORS.sidewalk, 'bricks', clip),
-      road: patternedMaterial(COLORS.road, 'asphalt', clip),
-      footway: patternedMaterial(COLORS.footway, 'pavers', clip),
+      ground: patternedMaterial(COLORS.ground, 'slabs', clip, hole, wet),
+      sidewalk: patternedMaterial(COLORS.sidewalk, 'bricks', clip, null, wet),
+      road: patternedMaterial(COLORS.road, 'asphalt', clip, null, wet),
+      footway: patternedMaterial(COLORS.footway, 'pavers', clip, null, wet),
     }
-  }, [clip, hole])
+  }, [clip, hole, wet])
   useEffect(
     () => () => {
       Object.values(mats.areas).forEach((m) => m.dispose())
@@ -246,7 +248,7 @@ function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; nig
     [mats],
   )
 
-  const crossingMat = useMemo(
+  const crossingMat = useDisposable(
     () =>
       new THREE.ShaderMaterial({
         clipping: true,
@@ -272,7 +274,9 @@ function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; nig
             if (fract(vUv.x / 0.9) > 0.5) discard;
             // A little asphalt either side of the bars.
             if (vUv.y < 0.04 || vUv.y > 0.96) discard;
-            gl_FragColor = vec4(vec3(0.93) * uBright, 1.0);
+            gl_FragColor = vec4(vec3(0.92, 0.86, 0.76) * uBright, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
           }`,
       }),
     [],
@@ -281,7 +285,7 @@ function Ground({ tile, clip, night }: { tile: MapTile; clip: THREE.Plane[]; nig
     crossingMat.clippingPlanes = clip
   }, [crossingMat, clip])
   // Painted lines are unlit, so dim them by hand after dark.
-  const bright = 1 - night * 0.6
+  const bright = 1 - night * 0.78
   useLayoutEffect(() => {
     crossingMat.uniforms.uBright.value = bright
   }, [crossingMat, bright])
@@ -428,18 +432,42 @@ function buildingMaterial(uniforms: SeeThroughUniforms & { uNight: { value: numb
           }
           float win = max(shop, row);
           diffuseColor.rgb *= 1.0 - frame * 0.08;
-          float cellId = fract(sin(dot(vec2(cellX, floor((y - 3.0) / 3.2)) + vTop * 7.0, vec2(12.9898, 78.233))) * 43758.5453);
+          vec2 room = shop > 0.5 ? vec2(floor(vU / 4.0), -1.0) : vec2(cellX, floor((y - 3.0) / 3.2));
+          float cellId = fract(sin(dot(room + vTop * 7.0, vec2(12.9898, 78.233))) * 43758.5453);
           // Curtains drawn across some home and shop windows.
-          vec3 wc = glass;
+          // A shaded recess, a pale sill, and a broad reflection sweeping
+          // across adjacent panes. Tint each room independently.
+          float paneY = shop > 0.5 ? clamp((y - 0.5) / 2.1, 0.0, 1.0) : fy;
+          float sweep = fract(vU * 0.081 - vWorld.y * 0.047 + vBase * 0.13);
+          float gleam = 1.0 - smoothstep(0.035, 0.115, abs(sweep - 0.47));
+          vec3 wc = glass * (0.58 + 0.26 * paneY + 0.12 * cellId);
+          wc += vec3(0.17, 0.21, 0.24) * gleam;
+          wc *= 1.0 - 0.24 * smoothstep(0.72, 0.92, paneY);
+          wc += vec3(0.08, 0.08, 0.07) * (1.0 - smoothstep(0.26, 0.31, paneY));
           if (st != 1.0 && st != 3.0 && shop < 0.5) {
             float side = step(cellId, 0.4) * step(wu, 0.42) + step(0.82, cellId) * step(0.6, wu);
             wc = mix(wc, mix(vec3(0.96, 0.9, 0.8), vec3(0.93, 0.82, 0.84), step(0.25, fract(cellId * 7.0))), side * 0.85);
           }
+          // Recessed shop displays. Dark divisions and stock silhouettes
+          // cut both the reflected daylight and the light from inside.
+          float shade = 1.0;
+          if (shop > 0.0) {
+            float mullion = 1.0 - smoothstep(0.022, 0.065, abs(abs(sp.x) - 0.52));
+            float transom = 1.0 - smoothstep(0.018, 0.055, abs(sp.y - 0.59));
+            float counter = 1.0 - smoothstep(0.16, 0.23, paneY);
+            float goods = step(0.42, cellId) * step(0.55, abs(sp.x)) *
+              step(paneY, 0.26 + 0.12 * fract(floor(vU * 5.0) * 0.731)) * step(0.15, fract(vU * 5.0));
+            shade -= max(max(mullion, transom) * 0.91, max(counter * 0.66, goods * 0.54));
+            wc = mix(wc, vec3(0.94, 0.72, 0.47), 0.36 * step(0.42, cellId));
+          } else if (cellId > 0.66) {
+            shade -= 0.32 * smoothstep(0.59, 0.64, paneY);
+          }
+          wc *= 0.18 + 0.82 * shade;
           diffuseColor.rgb = mix(diffuseColor.rgb, wc, win * 0.85);
           // At night most shop fronts and some windows light up: offices a
           // cool white, homes warm.
           float lit = shop > 0.5 ? step(0.15, cellId) : step(st == 1.0 || st == 3.0 ? 0.5 : 0.55, cellId);
-          winGlow = win * lit * uNight;
+          winGlow = win * lit * shade * uNight * (0.34 + 0.66 * fract(cellId * 5.7)) * (0.8 + 0.3 * paneY);
           if (st == 1.0 || st == 3.0) winCool = 1.0;
           // Bevel: walls catch a little light near their corners and top,
           // so the blocks look rounded off.
@@ -448,7 +476,8 @@ function buildingMaterial(uniforms: SeeThroughUniforms & { uNight: { value: numb
             diffuseColor.rgb *= 1.0 + 0.09 * (1.0 - smoothstep(0.0, 0.5, d));
           }
           // Soft shade at the foot of the wall, as if from the ground.
-          diffuseColor.rgb *= mix(0.82, 1.0, smoothstep(0.0, 1.6, y));
+          diffuseColor.rgb *= mix(0.69, 1.0, smoothstep(0.0, 1.65, y));
+          diffuseColor.rgb *= mix(0.85, 1.0, smoothstep(0.0, 0.45, vTop - y));
         } else if (vWorld.y - vBase < vTop + 0.05) {
           // Roofs: Tokyo's flat roofs seen from above are mostly grey
           // concrete, green or grey waterproofing and pale tiles, not the
@@ -466,7 +495,7 @@ function buildingMaterial(uniforms: SeeThroughUniforms & { uNight: { value: numb
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += mix(vec3(1.0, 0.78, 0.45), vec3(0.82, 0.9, 1.0), winCool) * winGlow * 0.9;`,
+        totalEmissiveRadiance += mix(vec3(1.0, 0.63, 0.3), vec3(0.72, 0.86, 1.0), winCool) * winGlow * 0.9;`,
       )
   }
   // Different see-through options need their own shader program.
@@ -527,32 +556,35 @@ function Buildings({
 }
 
 /** Sun (or moon) with a shadow box that follows the player. */
-function Sun({ map, focus, sky }: { map: GameMap; focus: React.RefObject<Focus>; sky: SkyState }) {
+function Sun({ map, focus, sky, surface }: { map: GameMap; focus: React.RefObject<Focus>; sky: SkyState; surface: boolean }) {
   const light = useRef<THREE.DirectionalLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame(() => {
     const l = light.current
     if (!l) return
     const { x, y } = focus.current
-    const h = groundAt(map, x, y)
+    const h = surface ? groundAt(map, x, y) : (focus.current.z ?? 0)
     target.position.set(x, h, y)
     target.updateMatrixWorld()
-    l.position.set(x + sky.lightDir.x * 90, h + sky.lightDir.y * 90, y + sky.lightDir.z * 90)
+    if (surface) l.position.set(x + sky.lightDir.x * 90, h + sky.lightDir.y * 90, y + sky.lightDir.z * 90)
+    else l.position.set(x + 28, h + 80, y + 38)
   })
+  const span = surface ? 70 : 22
   return (
     <>
-      <hemisphereLight color={sky.hemi.sky} groundColor={sky.hemi.ground} intensity={sky.hemi.intensity} />
+      {/* A steady softbox indoors. Each room supplies its own practical lights. */}
+      <hemisphereLight color={surface ? sky.hemi.sky : '#ffefdd'} groundColor={surface ? sky.hemi.ground : '#b4a1aa'} intensity={surface ? sky.hemi.intensity : 0.92} />
       <directionalLight
         ref={light}
         target={target}
-        intensity={sky.sun.intensity}
-        color={sky.sun.color}
+        intensity={surface ? sky.sun.intensity : 1.12}
+        color={surface ? sky.sun.color : '#fff1dc'}
         castShadow
         shadow-mapSize={[QUALITY.shadowMap, QUALITY.shadowMap]}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={70}
-        shadow-camera-bottom={-70}
+        shadow-camera-left={-span}
+        shadow-camera-right={span}
+        shadow-camera-top={span}
+        shadow-camera-bottom={-span}
         shadow-camera-near={1}
         shadow-camera-far={220}
         shadow-bias={-0.0004}
@@ -568,7 +600,8 @@ function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; 
   const clip = useClipPlanes(tile)
   const height = useMemo(() => heightFn(tile), [tile])
   // Cherry trees line the rivers; railings stop where a road bridges them.
-  const byRiver = useMemo(() => riverEdgeTest(waterBodies(tile), 7), [tile])
+  const bodies = useMemo(() => waterBodies(tile), [tile])
+  const byRiver = useMemo(() => riverEdgeTest(bodies, 7), [bodies])
   const onBridge = useMemo(() => {
     const segs: number[] = []
     for (const r of tile.roads) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push(r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w / 2 + (r.s || 0) + 0.5)
@@ -589,12 +622,12 @@ function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; 
   const signTile = useMemo(() => (tile.signs.some((s) => LANDMARK_SIGNS.has(s.t)) ? { ...tile, signs: tile.signs.filter((s) => !LANDMARK_SIGNS.has(s.t)) } : tile), [tile])
   return (
     <>
-      <Ground tile={tile} clip={clip} night={sky.night} />
+      <Ground tile={tile} clip={clip} sky={sky} />
       <Streetscape tile={tile} clip={clip} height={height} cell={cellOf(tile)} night={sky.night} />
       <Buildings map={map} tile={tile} clip={clip} focus={focus} night={sky.night} />
       <Facades map={map} tile={tile} clip={clip} height={height} focus={focus} night={sky.night} />
-      <Water tile={tile} clip={clip} cell={cellOf(tile)} onBridge={onBridge} />
-      <Trees tile={tile} clip={clip} month={when.month} byRiver={byRiver} />
+      <Water tile={tile} clip={clip} cell={cellOf(tile)} onBridge={onBridge} lanterns={map.id === 'ebisu' && (when.month === 3 || when.month === 4)} night={sky.night} />
+      <Trees tile={tile} clip={clip} month={when.month} banks={map.id === 'ebisu' ? bodies : undefined} onBridge={onBridge} byRiver={byRiver} streets={map.streets} night={sky.night} />
       <Props tile={tile} slopes={map.slopes} clip={clip} night={sky.night} />
       <Signs tile={signTile} clip={clip} height={height} day={day} minute={minute} night={sky.night} />
       <Crowd tile={tile} clip={clip} flow={map.peopleFlow} when={when} rain={sky.rain} />
@@ -611,6 +644,7 @@ export function World({
   day,
   minute,
   surface = true,
+  outdoors = surface,
   distance = 32,
 }: {
   map: GameMap
@@ -625,6 +659,7 @@ export function World({
   minute: number
   /** False while the player is down in a station: the street is hidden. */
   surface?: boolean
+  outdoors?: boolean
   /** Camera distance, for how far around the player cars drive. */
   distance?: number
 }) {
@@ -632,7 +667,7 @@ export function World({
   useFrame(() => updateNear(focus.current.x, focus.current.y, distance))
   return (
     <>
-      <Sun map={map} focus={focus} sky={sky} />
+      <Sun map={map} focus={focus} sky={sky} surface={surface} />
       <group visible={surface}>
         {tiles.map((t) => (
           <TileView key={t.key} map={map} tile={t} focus={focus} sky={sky} when={when} day={day} minute={minute} />
@@ -643,7 +678,7 @@ export function World({
         <Cars map={map} tiles={tiles} focus={focus} hour={when.hour} night={sky.night} distance={distance} />
         <Signals map={map} tiles={tiles} />
       </group>
-      <WeatherFx focus={focus} rain={sky.rain} snow={sky.snow} />
+      {outdoors && <WeatherFx focus={focus} rain={sky.rain} snow={sky.snow} />}
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { seeded } from './buildingKind'
 import type { Focus } from './World'
 
 const AREA = 70 // meters around the player
@@ -13,43 +14,42 @@ export function Weather({ focus, rain, snow }: { focus: React.RefObject<Focus>; 
   const mesh = useRef<THREE.InstancedMesh>(null)
   const isSnow = snow > 0
   const geo = useMemo(
-    () => (isSnow ? new THREE.IcosahedronGeometry(0.07, 0) : new THREE.BoxGeometry(0.025, 0.9, 0.025)),
+    () => (isSnow ? new THREE.IcosahedronGeometry(0.07, 0) : new THREE.BoxGeometry(0.022, 0.72, 0.022)),
     [isSnow],
   )
   useEffect(() => () => geo.dispose(), [geo])
   // Each drop: offset in the box and a speed.
-  const drops = useMemo(
-    () =>
-      Array.from({ length: count }, () => ({
-        x: Math.random() * AREA,
-        y: Math.random() * TOP,
-        z: Math.random() * AREA,
-        v: isSnow ? 1.2 + Math.random() * 0.8 : 16 + Math.random() * 6,
-        p: Math.random() * Math.PI * 2,
-      })),
-    [count, isSnow],
-  )
+  const drops = useMemo(() => {
+    const next = seeded(7631)
+    return Array.from({ length: count }, () => ({
+      x: next() * AREA,
+      y: next() * TOP,
+      z: next() * AREA,
+      v: isSnow ? 1.2 + next() * 0.8 : 16 + next() * 6,
+      scale: 0.55 + next() * 0.7,
+      p: next() * Math.PI * 2,
+    }))
+  }, [count, isSnow])
   const m = useMemo(() => new THREE.Matrix4(), [])
   const q = useMemo(() => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 1).normalize(), 0.12), [])
-  const one = useMemo(() => new THREE.Vector3(1, 1, 1), [])
+  const upright = useMemo(() => new THREE.Quaternion(), [])
+  const scale = useMemo(() => new THREE.Vector3(), [])
   const p = useMemo(() => new THREE.Vector3(), [])
 
-  useFrame((state, dtRaw) => {
+  useFrame((state) => {
     const im = mesh.current
     if (!im) return
-    const dt = Math.min(dtRaw, 0.05)
-    const { x, y } = focus.current
+    const { x, y, z = 0 } = focus.current
     const t = state.clock.elapsedTime
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i]
-      d.y -= d.v * dt
-      if (d.y < 0) d.y += TOP
+      const height = TOP - ((d.y + d.v * t) % TOP)
       // Wrap into the box around the player, so drops never run out.
       const wx = x - AREA / 2 + ((((d.x - x) % AREA) + AREA) % AREA)
       const wz = y - AREA / 2 + ((((d.z - y) % AREA) + AREA) % AREA)
-      const sway = isSnow ? Math.sin(t * 0.8 + d.p) * 0.6 : 0
-      p.set(wx + sway, d.y, wz)
-      m.compose(p, isSnow ? new THREE.Quaternion() : q, one)
+      const drift = isSnow ? Math.sin(t * 0.8 + d.p) * 0.6 : (TOP - height) * 0.085
+      p.set(wx + drift, z - 5 + height, wz - drift * 0.8)
+      m.compose(p, isSnow ? upright : q, scale.setScalar(d.scale))
       im.setMatrixAt(i, m)
     }
     im.instanceMatrix.needsUpdate = true
@@ -61,7 +61,7 @@ export function Weather({ focus, rain, snow }: { focus: React.RefObject<Focus>; 
       <meshBasicMaterial
         color={isSnow ? '#ffffff' : '#b8c7d9'}
         transparent
-        opacity={isSnow ? 0.9 : 0.45}
+        opacity={isSnow ? 0.85 : 0.36}
         depthWrite={false}
       />
     </instancedMesh>

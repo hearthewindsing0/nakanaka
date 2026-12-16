@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { presetFor, randomAvatar, type Avatar } from '../../game/avatar'
 import type { FaceKey } from '../../game/people3d/expressions'
@@ -22,8 +22,8 @@ import { FerrisWheel, GlowPoints, Moon, Skytree, Stars, TokyoTowerLit, beacons, 
 const EYE = new THREE.Vector3(-0.38, 1.1, 0.06)
 /** Window centers along the wall (z), one per row. */
 const WIN_Z = Array.from({ length: 18 }, (_, k) => EYE.z - 0.07 - (k - 3) * ROW)
-const WIN_W = 0.27
-const WIN_H = 0.37
+const WIN_W = 0.315
+const WIN_H = 0.405
 const WIN_Y = 1.14
 
 /** The city repeats every TILE metres along the flight path; the bay
@@ -40,8 +40,8 @@ const NODOKA: Avatar = {
   eyes: 'round',
   hair: 'bob',
   hairColor: '#2a1d1a',
-  outfit: 'shirt',
-  top: '#efe9df',
+  outfit: 'tee',
+  top: '#a3c4df',
   bottom: '#2c3550',
   accent: '#7a5c48',
   glasses: 'none',
@@ -54,7 +54,7 @@ const NODOKA: Avatar = {
 /** Who else is on the flight: row, seat column, and whether they're asleep. */
 const PASSENGERS: { row: number; col: number; asleep?: boolean; low?: boolean }[] = [
   { row: 0, col: 2, asleep: true, low: true },
-  { row: 0, col: 3, low: true },
+  { row: 0, col: 4, low: true },
   { row: 1, col: 0, low: true },
   { row: 1, col: 2, low: true },
   { row: 1, col: 4 },
@@ -74,13 +74,18 @@ const ASLEEP: Partial<Record<FaceKey, number>> = { blink: 1 }
 function Passengers() {
   const people = useMemo(() => {
     const r = seeded(41)
-    return PASSENGERS.filter((p) => !LOW_POWER || p.low).map((p) => ({ ...p, avatar: { ...randomAvatar(presetFor(r() < 0.5 ? 'man' : 'woman'), r), name: '', kana: '', hat: 'none' as const, backpack: false } }))
+    return PASSENGERS.map((p) => {
+      const avatar = randomAvatar(presetFor(r() < 0.5 ? 'man' : 'woman'), r)
+      // The long skirt meshes are cut for a standing pose.
+      if (avatar.outfit === 'dress' || avatar.outfit === 'skirt') avatar.outfit = 'shirt'
+      return { ...p, avatar: { ...avatar, name: '', kana: '', hat: 'none' as const, backpack: false } }
+    }).filter((p) => !LOW_POWER || p.low)
   }, [])
   return (
     <>
       {people.map((p, i) => (
-        <group key={i} position={[SEAT_X[p.col], 0.02, -p.row * ROW + 0.06]} rotation={[0, Math.PI + (p.asleep ? 0.25 : 0), 0]} scale={0.82}>
-          <Person3D avatar={p.avatar} sit castShadow={false} face={p.asleep ? ASLEEP : undefined} timeScale={p.asleep ? 0.3 : 1} />
+        <group key={i} position={[SEAT_X[p.col], 0.15, -p.row * ROW - 0.025]} rotation={[0, Math.PI + (p.asleep ? 0.09 : 0), 0]} scale={0.82}>
+          <Person3D avatar={p.avatar} sit seatedRole="passenger" castShadow={false} face={p.asleep ? ASLEEP : undefined} timeScale={p.asleep ? 0.3 : 1} />
         </group>
       ))}
     </>
@@ -145,7 +150,9 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
   const landmarks = useRef<THREE.Group>(null)
   const clouds = useRef<THREE.Group>(null)
   const tower = useRef<THREE.Group>(null)
-  const mate = useRef<THREE.Group>(null)
+  const glance = useRef(0)
+  const lean = useRef(1)
+  const target = useMemo(() => new THREE.Vector3(), [])
   const flaps = useRef(0)
   const look = useRef(new THREE.Vector3(-1, -0.3, -0.25).normalize())
   const st = useRef({ alt: 1150, z: 0, bank: 0, end: 0 })
@@ -155,7 +162,7 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
   const necklace = useMemo(() => bridgeNecklace(290, 50, 30), [])
   const cloud = useMemo(() => {
     const map = cloudTexture()
-    return new THREE.MeshBasicMaterial({ map, color: new THREE.Color('#ffb98a').multiplyScalar(0.22), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })
+    return new THREE.MeshBasicMaterial({ map, color: new THREE.Color('#ffb98a').multiplyScalar(0.095), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })
   }, [])
   useEffect(() => () => (cloud.map?.dispose(), cloud.dispose()), [cloud])
   const cloudSpots = useMemo(() => {
@@ -171,9 +178,10 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     const grd = g.createLinearGradient(0, 0, 0, 256)
     grd.addColorStop(0, '#02041a')
     grd.addColorStop(0.36, '#0c1440')
-    grd.addColorStop(0.47, '#2a2a66')
-    grd.addColorStop(0.5, '#8a4a5e')
-    grd.addColorStop(0.53, '#2a1a2a')
+    grd.addColorStop(0.46, '#292956')
+    grd.addColorStop(0.49, '#695076')
+    grd.addColorStop(0.502, '#af6261')
+    grd.addColorStop(0.525, '#241e3c')
     grd.addColorStop(1, '#020208')
     g.fillStyle = grd
     g.fillRect(0, 0, 4, 256)
@@ -181,6 +189,7 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     map.colorSpace = THREE.SRGBColorSpace
     return new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false })
   }, [])
+  useEffect(() => () => { sky.map?.dispose(); sky.dispose() }, [sky])
   // Ships in the bay, each a white masthead light and a red or green side.
   const ships = useMemo(() => {
     const r = seeded(4)
@@ -192,7 +201,7 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     )
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     camera.fov = 58
     camera.near = 0.05
     camera.far = 20000
@@ -212,7 +221,7 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     s.bank = damp(s.bank, c.ending ? -0.2 : -0.07, 0.6, dt)
     flaps.current = damp(flaps.current, c.ending ? 1 : 0.25, 0.4, dt)
     if (outside.current) {
-      outside.current.position.set(0, -s.alt, s.z % TILE)
+      outside.current.position.set(0, -s.alt, (s.z + TILE / 2) % TILE - TILE / 2)
       outside.current.rotation.z = s.bank
     }
     if (landmarks.current) {
@@ -228,29 +237,35 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     }
     if (tower.current) {
       tower.current.visible = c.ending
-      if (c.ending) tower.current.position.set(-1150, -s.alt + Math.tan(-s.bank) * 1150, -620 + s.end * 28)
+      if (c.ending) tower.current.position.set(-1510, -s.alt - Math.sin(s.bank) * 1510, -1180 + s.end * 68)
     }
     // Where you look: out of the window, or at Nodoka. A little turbulence.
-    const out = c.look === 'out' || (c.ending && s.end > 1.5)
-    const want = out ? new THREE.Vector3(-1, -0.32 + (c.ending ? -0.08 : 0), -0.3).add(EYE) : new THREE.Vector3(0.3, 0.98, 0.02)
-    turnToward(look.current, EYE, want, 1 - Math.exp(-2.2 * dt))
-    const bump = Math.sin(c.t * 7.3) * 0.0016 + Math.sin(c.t * 2.1) * 0.003 + Math.sin(c.t * 13.7) * 0.0006
-    camera.position.set(EYE.x, EYE.y + bump, EYE.z)
-    camera.lookAt(camera.position.clone().add(look.current))
+    const out = c.look === 'out'
+    lean.current = damp(lean.current, out ? 1 : 0, 2.1, dt)
+    glance.current = damp(glance.current, out ? 0 : 1, 3.4, dt)
+    const leanIn = lean.current
+    const bump = Math.sin(c.t * 7.3) * 0.0012 + Math.sin(c.t * 2.1) * 0.0025
+    // Move closer to the pane during the establishing shot, then ease
+    // back to give Nodoka some space. Keep headroom above the captions.
+    camera.position.set(EYE.x - leanIn * (camera.aspect < 1 ? 0.067 : 0.085), EYE.y + bump + leanIn * 0.046, EYE.z)
+    if (out) target.set(-1, c.ending ? -0.39 : -0.248, c.ending ? -0.49 : -0.32 + Math.sin(c.t * 0.24) * 0.05).add(camera.position)
+    else target.set(0.3, 1.12, camera.aspect < 0.85 ? 0.018 : -0.087)
+    turnToward(look.current, camera.position, target, 1 - Math.exp(-2.65 * dt))
+    camera.lookAt(target.copy(camera.position).add(look.current))
     applyLook(camera, c, dt, LOOK.plane)
-    camera.rotateZ(s.bank * 0.35)
-    // Nodoka turns to you while she talks.
-    if (mate.current) mate.current.rotation.y = damp(mate.current.rotation.y, c.look === 'them' && !(c.ending && s.end > 1.5) ? Math.PI + 1.15 : Math.PI + 0.35, 2.5, dt)
+    camera.rotateZ(s.bank * 0.17)
   })
 
   return (
     <>
-      <fog attach="fog" args={['#0b1030', 30, 9000]} />
-      <ambientLight color="#3a3560" intensity={0.7} />
-      <hemisphereLight args={['#6f78b8', '#2a1f30', 0.35]} />
+      <fog attach="fog" args={['#302444', 440, 8250]} />
+      <ambientLight color="#554879" intensity={0.46} />
+      <directionalLight position={[-2, 1.8, -1.2]} color="#ffe4c0" intensity={1.54} />
+      <directionalLight position={[1.8, 1, 1.6]} color="#809dff" intensity={0.68} />
+      <hemisphereLight args={['#a0b6ff', '#b77968', 0.91]} />
       {/* Nodoka's reading light, and the cool light from the windows. */}
-      <spotLight position={[0.3, 2.05, 0.1]} angle={0.6} penumbra={0.7} intensity={14} distance={3.2} decay={1.4} color="#ffcf8a" castShadow shadow-mapSize={[1024, 1024]} target-position={[0.3, 0.6, 0.05]} />
-      <pointLight position={[-0.5, 1.2, 0]} color="#8fa6ff" intensity={0.22} distance={2} />
+      <spotLight position={[0.3, 2.05, 0.1]} angle={0.6} penumbra={0.7} intensity={6.4} distance={2.3} decay={1.4} color="#ffcf8a" castShadow shadow-mapSize={[1024, 1024]} target-position={[0.3, 0.6, 0.05]} />
+      <pointLight position={[-0.5, 1.2, 0]} color="#9ab7ff" intensity={0.12} distance={2} />
       {/* City glow coming up through the windows onto the cabin wall side. */}
       <pointLight position={[WALL - 0.4, 0.6, -2]} color="#ffb27a" intensity={0.5} distance={4} />
 
@@ -258,32 +273,26 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
       {shown('tray') && <YourTray />}
       {shown('wing') && <Wing flaps={flaps} />}
 
-      <Suspense fallback={null}>
-        <group ref={mate} position={[0.3, 0.02, 0.06]} rotation={[0, Math.PI + 0.3, 0]} scale={0.82}>
-          <Person3D avatar={NODOKA} sit castShadow drive={() => ({ talking: cue.current.talking, expression: cue.current.expression })} />
-        </group>
-        {shown('people') && <Passengers />}
-      </Suspense>
+      <group position={[0.3, 0.12, 0.01]} rotation={[0, Math.PI + 0.04, 0]} scale={0.82}>
+        <Person3D avatar={NODOKA} sit seatedRole="seatmate" castShadow drive={() => ({ talking: cue.current.talking, expression: cue.current.expression, glance: glance.current })} />
+      </group>
+      {shown('people') && <Passengers />}
 
       {/* Outside: the night sky, the moon and stars. */}
       <mesh material={sky}>
-        <sphereGeometry args={[15000, 24, 12]} />
+        <sphereGeometry args={[15000, 64, 48]} />
       </mesh>
       {shown('stars') && <Stars radius={12000} count={LOW_POWER ? 900 : 2200} />}
       {shown('moon') && <Moon position={[-7000, 2600, -6500]} size={700} />}
       {/* The city (one tile, three times along the flight), its towers,
           traffic and beacons, and the bay with its ships. */}
       <group ref={outside}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -3, 0]}>
-          <planeGeometry args={[30000, 30000]} />
-          <meshBasicMaterial color="#04050d" fog={false} />
+        {/* Keep the far edge soft against the sky gradient. */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[SHORE - 3200, -30, 0]}>
+          <planeGeometry args={[6400, 17000]} />
+          <meshBasicMaterial color="#191831" transparent opacity={0.38} depthWrite={false} />
         </mesh>
-        {/* Moonlight glinting on the bay. */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[SHORE - 3500, -2, -2000]}>
-          <planeGeometry args={[3000, 9000]} />
-          <meshBasicMaterial color="#1a2140" transparent opacity={0.35} fog={false} />
-        </mesh>
-        <CityLights seed={CITY_SEED} x0={SHORE} x1={2500} tile={TILE} count={LOW_POWER ? 50000 : 110000} dot={18} />
+        <CityLights seed={CITY_SEED} x0={SHORE} x1={2500} tile={TILE} count={LOW_POWER ? 58000 : 110000} dot={24} />
         {[-TILE, 0, TILE].map((z) => (
           <group key={z} position={[0, 0, z]}>
             {shown('towers') && <Blocks blocks={life.towers} seed={3} />}
@@ -295,7 +304,7 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
       {/* Landmarks, passed once: the Skytree far ahead, the Rainbow Bridge
           and the Odaiba wheel across the bay. */}
       <group ref={landmarks}>
-        <Skytree position={[-2600, 0, -15500]} />
+        <Skytree position={[-4370, 0, -1690]} />
         <group position={[SHORE - 700, 0, -8200]} rotation={[0, Math.PI / 2, 0]}>
           <GlowPoints points={necklace} size={7} intensity={1.6} />
         </group>

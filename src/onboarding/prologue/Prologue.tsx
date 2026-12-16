@@ -1,16 +1,20 @@
+import { useGLTF } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
-import { LOW_POWER } from '../../game/quality'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChoiceList, Subtitle, UiRoot, cn } from '../../ui'
 import type { LifePerson } from '../../game/life'
+import { MODEL_FOR } from '../../game/people3d/Person3D'
+import { LOW_POWER } from '../../game/quality'
 import { hush, speak, unlockVoice } from '../../game/speech'
 import { usePrefs } from '../../state/prefs'
+import { FirstFrame } from './FirstFrame'
 import { Montage } from './Montage'
 import { PlaneScene } from './PlaneScene'
 import { TaxiScene } from './TaxiScene'
 import { LOOK, dragLook, newCue } from './cue'
 import { LEVEL_OPTIONS, SCRIPTS, WHY_OPTIONS, spoken, stepsFor, type Level, type PrologueId, type Why } from './script'
+import { useTaxiRadio } from './taxiRadio'
 
 // The prologue a new game opens on (see script.ts): a 3D scene seen
 // through your own eyes, with the conversation as subtitles and your
@@ -63,6 +67,9 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   const [looked, setLooked] = useState(false)
   const [hint, setHint] = useState(false)
   useEffect(() => {
+    unlockVoice()
+    // Have both models ready when the bar scene opens.
+    for (const url of Object.values(MODEL_FOR)) useGLTF.preload(url)
     const a = setTimeout(() => setHint(true), 4500)
     const b = setTimeout(() => setHint(false), 12000)
     return () => (clearTimeout(a), clearTimeout(b))
@@ -73,12 +80,19 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   const [level, setLevel] = useState<Level | null>(null)
   const [at, setAt] = useState(-1)
   const [mine, setMine] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
   const [fade, setFade] = useState(1)
   const muted = usePrefs((s) => s.muted)
   const reading = usePrefs((s) => s.reading)
   useHum(kind, muted)
   const steps = useMemo(() => stepsFor(script, why, level), [script, why, level])
   const step = at >= 0 ? steps[at] : null
+  const montage = step?.kind === 'montage'
+  const duckRadio = useTaxiRadio(kind === 'taxi' && !muted, !montage && !fade)
+  const setTalking = useCallback((talking: boolean) => {
+    cue.current.talking = talking
+    duckRadio(talking)
+  }, [duckRadio])
   const person = useMemo(() => ({ id: script.speaker.id, gender: script.speaker.gender, age: script.speaker.age, voice: script.speaker.voice }) as unknown as LifePerson, [script])
   const timer = useRef<number | undefined>(undefined)
   const done = useRef(false)
@@ -92,28 +106,31 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   const finish = useCallback((a: { why: Why | null; level: Level | null }) => {
     if (done.current) return
     done.current = true
+    window.clearTimeout(timer.current)
     hush()
+    setTalking(false)
     setFade(1)
     window.setTimeout(() => onDoneRef.current(a), 1300)
-  }, [])
+  }, [setTalking])
   const answers = useRef({ why, level })
   answers.current = { why, level }
 
   // Fade in, a moment looking out, then the first line.
   useEffect(() => {
-    unlockVoice()
-    const a = window.setTimeout(() => setFade(0), 150)
-    const b = window.setTimeout(() => setAt(0), 3600)
+    if (!ready) return
+    const a = window.setTimeout(() => { if (!done.current) setFade(0) }, 150)
+    const b = window.setTimeout(() => { if (!done.current) setAt(0) }, 3600)
     return () => {
       window.clearTimeout(a)
       window.clearTimeout(b)
       hush()
     }
-  }, [])
+  }, [ready])
 
   const stepsRef = useRef(steps)
   stepsRef.current = steps
   const next = useCallback(() => {
+    if (done.current) return
     window.clearTimeout(timer.current)
     setMine(null)
     setAt((i) => (stepsRef.current[i]?.kind === 'ask' ? i : i + 1))
@@ -126,9 +143,9 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   useEffect(() => {
     const c = cue.current
     const step = stepsRef.current[at]
-    if (!step) return
+    if (!step || done.current) return
     if (step.kind === 'end') {
-      c.talking = false
+      setTalking(false)
       c.ending = true
       c.look = 'out'
       const t = window.setTimeout(() => finish(answers.current), 7000)
@@ -136,49 +153,45 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
     }
     if (step.kind === 'montage') {
       // The montage plays over the scene (below) and moves on when done.
-      c.talking = false
+      setTalking(false)
       c.look = 'out'
       return
     }
     const line = step.line
-    c.look = 'them'
+    c.look = line.look ?? 'them'
     c.expression = line.expression ?? 'happy'
-    c.talking = true
+    setTalking(true)
     const text = spoken(line)
-    let said = false
-    let read = false
-    let gone = false
-    const go = () => {
-      if (gone || !said || !read || step.kind !== 'line') return
-      gone = true
-      next()
+    const reading = readTime(text)
+    const readBy = performance.now() + reading
+    const following = stepsRef.current[at + 1]
+    // Leave room to take in the view and a longer beat before a question.
+    // Measure from the end of playback, even when the clip loaded slowly.
+    const pause = line.look === 'out' ? 1450 : following?.kind === 'ask' ? 1150 : 850
+    let ended = false
+    const onEnd = () => {
+      if (ended || done.current) return
+      ended = true
+      window.clearTimeout(watchdog)
+      setTalking(false)
+      if (step.kind === 'line') {
+        timer.current = window.setTimeout(next, Math.max(pause, readBy - performance.now()))
+      }
     }
-    const began = performance.now()
-    void speak(text, person, () => {
-      c.talking = false
-      said = true
-      go()
-    }, { huh: true, en: !line.ja })
-    // No voice (or a slow one): lips stop after a reading time, and the line
-    // moves on regardless after a while.
-    timer.current = window.setTimeout(() => {
-      read = true
-      if (performance.now() - began > readTime(text) + 4000) said = true
-      go()
-    }, readTime(text))
-    const stop = window.setTimeout(() => {
-      c.talking = false
-      said = true
-      go()
-    }, readTime(text) + 6000)
+    // A stalled voice must neither block the story nor start up again later.
+    const watchdog = window.setTimeout(() => {
+      if (done.current) return
+      hush()
+      onEnd()
+    }, reading + 10000)
+    void speak(text, person, onEnd, { huh: true, en: !line.ja })
     return () => {
-      // A line left behind must not move the story on later.
-      gone = true
+      ended = true
+      window.clearTimeout(watchdog)
       window.clearTimeout(timer.current)
-      window.clearTimeout(stop)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepKey])
+  }, [stepKey, setTalking])
 
   // Click, tap or Space: on to the next line.
   useEffect(() => {
@@ -186,28 +199,28 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
       if ((e.key === ' ' || e.key === 'Enter') && (step?.kind === 'line' || step?.kind === 'montage')) {
         e.preventDefault()
         hush()
-        cue.current.talking = false
+        setTalking(false)
         next()
       }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [step, next])
+  }, [step, next, setTalking])
 
   const answer = (i: number) => {
-    if (step?.kind !== 'ask') return
+    if (step?.kind !== 'ask' || mine || done.current) return
     hush()
-    cue.current.talking = false
+    setTalking(false)
     if (step.q === 'why') {
       setMine(WHY_OPTIONS[i].label)
-      window.setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         setWhy(WHY_OPTIONS[i].v)
         setMine(null)
         setAt((n) => n + 1)
       }, 1100)
     } else {
       setMine(LEVEL_OPTIONS[i].label)
-      window.setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         setLevel(LEVEL_OPTIONS[i].v)
         setMine(null)
         setAt((n) => n + 1)
@@ -216,22 +229,34 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   }
 
   const line = step && 'line' in step ? step.line : null
-  const montage = step?.kind === 'montage'
+  const atCrossing = steps.slice(0, at + 1).some((s) => s.kind === 'montage')
   const options = step?.kind === 'ask' && !mine ? (step.q === 'why' ? WHY_OPTIONS : LEVEL_OPTIONS) : null
 
   return (
     <div className="absolute inset-0 bg-black">
-      <Canvas shadows dpr={[1, 1.75]} frameloop={montage ? 'never' : 'always'} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
-        {kind === 'plane' ? <PlaneScene cue={cue} /> : <TaxiScene cue={cue} />}
+      <Canvas shadows="percentage" dpr={[1, 1.75]} frameloop={montage ? 'demand' : 'always'} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
+        <Suspense fallback={null}>
+          {kind === 'plane' ? <PlaneScene cue={cue} /> : <TaxiScene cue={cue} atCrossing={atCrossing} />}
+          <FirstFrame onReady={() => setReady(true)} />
+        </Suspense>
         {/* A film look: lights bloom, the corners darken, a little grain. */}
         {!/[?&]fx=0/.test(location.search) && <EffectComposer multisampling={LOW_POWER ? 0 : 4}>
-          <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={LOW_POWER ? 0.5 : 0.75} radius={0.55} />
+          <Bloom mipmapBlur luminanceThreshold={0.91} luminanceSmoothing={0.26} intensity={LOW_POWER ? 0.56 : 0.7} radius={0.49} />
           <Vignette offset={0.28} darkness={0.62} />
-          <Noise opacity={0.035} premultiply />
+          <Noise opacity={0.022} premultiply />
         </EffectComposer>}
       </Canvas>
       {/* "So much to do in Tokyo": the montage, over the paused scene. */}
       {montage && <Montage onEnd={next} muted={muted} />}
+      {/* A soft falloff under dialogue keeps bright windows from
+          competing with the subtitles during a drag. */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+        style={{
+          background: 'linear-gradient(0deg, rgba(9,6,18,0.75) 0%, rgba(9,6,18,0.34) 15%, transparent 35%)',
+          opacity: line || mine ? 1 : 0,
+        }}
+      />
       {/* Letterbox bars, for the film look. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[7%] bg-black" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[7%] bg-black" />
@@ -263,7 +288,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
             // A tap (not a drag) skips to the next line.
             if (d && d.moved < 8 && (step?.kind === 'line' || step?.kind === 'montage')) {
               hush()
-              cue.current.talking = false
+              setTalking(false)
               next()
             }
             e.currentTarget.releasePointerCapture(e.pointerId)

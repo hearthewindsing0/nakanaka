@@ -1,3 +1,4 @@
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { drape, polygonsGeometry, ribbonsGeometry, type HeightFn } from './geometry'
@@ -177,17 +178,22 @@ function waterMaterial(river: boolean) {
       `#include <color_fragment>
       {
         vec2 p = vWaterPos;
-        float r = sin(p.x * 1.3 + uTime * 0.9) * sin(p.y * 1.1 - uTime * 0.7) + sin((p.x + p.y) * 2.3 + uTime * 1.6) * 0.5;
-        diffuseColor.rgb *= 1.0 + r * 0.05;
-        diffuseColor.rgb += vec3(0.9, 0.95, 1.0) * smoothstep(1.25, 1.45, r) * 0.18;
+        float swell = sin(p.x * 1.24 + uTime * 0.65) + sin(p.y * 1.6 - uTime * 0.72);
+        float ripples = sin(p.y * 9.0 + swell * 1.7 + uTime) + sin(dot(p, vec2(3.1, 4.7)) - uTime);
+        float current = sin(dot(p, vec2(0.71, 1.4)) + 0.52 * uTime + swell);
+        ripples += 0.55 * sin(p.x * 5.7 + p.y * 13.2 + current * 3.0);
+        float sparkle = smoothstep(1.58, 2.44, ripples) * (0.55 + current * 0.42) * (1.0 - smoothstep(0.09, 0.35, length(fwidth(p))));
+        float sky = 1.0 - abs(transformDirectionByInverseViewMatrix(normalize(vViewPosition), viewMatrix).y);
+        diffuseColor.rgb *= 1.0 + swell * 0.1 + current * 0.06;
+        diffuseColor.rgb += vec3(0.46, 0.81, 0.94) * (0.14 * sky + sparkle * 0.44);
       }`,
     )
   }
   m.customProgramCacheKey = () => `water-${river}`
-  return { m, uniforms }
+  return { m, update(time: number) { uniforms.uTime.value = time } }
 }
 
-export function Water({ tile, clip, cell, onBridge }: { tile: MapTile; clip: THREE.Plane[]; cell: number; onBridge: (x: number, y: number) => boolean }) {
+export function Water({ tile, clip, cell, onBridge, lanterns, night }: { lanterns: boolean; night: number; tile: MapTile; clip: THREE.Plane[]; cell: number; onBridge: (x: number, y: number) => boolean }) {
   const bodies = useMemo(() => waterBodies(tile), [tile])
   const rivers = useMemo(() => bodies.filter((b) => b.river), [bodies])
   const ponds = useMemo(() => bodies.filter((b) => !b.river), [bodies])
@@ -219,16 +225,10 @@ export function Water({ tile, clip, cell, onBridge }: { tile: MapTile; clip: THR
     for (const m of [mats.wall, mats.river.m, mats.pond.m, mats.coping]) m.clippingPlanes = clip
   }, [mats, clip])
   useEffect(() => () => (mats.wall.dispose(), mats.river.m.dispose(), mats.pond.m.dispose(), mats.coping.dispose()), [mats])
-  useEffect(() => {
-    let raf = 0
-    const tick = (t: number) => {
-      mats.river.uniforms.uTime.value = t / 1000
-      mats.pond.uniforms.uTime.value = t / 1000
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [mats])
+  useFrame(({ clock }) => {
+    mats.river.update(clock.elapsedTime)
+    mats.pond.update(clock.elapsedTime * 0.55)
+  })
 
   if (!bodies.length) return null
   return (
@@ -237,13 +237,14 @@ export function Water({ tile, clip, cell, onBridge }: { tile: MapTile; clip: THR
       {geos.pond && <mesh geometry={geos.pond} material={mats.pond.m} receiveShadow />}
       <mesh geometry={geos.walls} material={mats.wall} receiveShadow />
       <mesh geometry={geos.coping} material={mats.coping} receiveShadow />
-      <Railing tile={tile} segs={geos.rail} clip={clip} />
+      <Railing segs={geos.rail} clip={clip} />
+      {lanterns && geos.rail.length > 0 && <Festival segs={geos.rail} clip={clip} night={night} />}
     </group>
   )
 }
 
 /** River railings: dark green iron, a post every 2 m and two rails. */
-function Railing({ segs, clip }: { tile: MapTile; segs: number[]; clip: THREE.Plane[] }) {
+function Railing({ segs, clip }: { segs: number[]; clip: THREE.Plane[] }) {
   const mats = useMemo(() => {
     const out: THREE.Matrix4[] = []
     const q = new THREE.Quaternion()
@@ -259,6 +260,9 @@ function Railing({ segs, clip }: { tile: MapTile; segs: number[]; clip: THREE.Pl
       const mz = (az + bz) / 2
       out.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, my + 1.1, mz), q, new THREE.Vector3(len + 0.02, 0.07, 0.07)))
       out.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, my + 0.55, mz), q, new THREE.Vector3(len + 0.02, 0.05, 0.05)))
+      for (const t of [0.25, 0.75]) {
+        out.push(new THREE.Matrix4().compose(new THREE.Vector3(ax + (bx - ax) * t, my + 0.57, az + (bz - az) * t), q, new THREE.Vector3(0.035, 1, 0.035)))
+      }
       if (n++ % 2 === 0) out.push(new THREE.Matrix4().compose(new THREE.Vector3(ax, ay + 0.55, az), q, new THREE.Vector3(0.07, 1.1, 0.07)))
     }
     return out
@@ -279,4 +283,51 @@ function Railing({ segs, clip }: { tile: MapTile; segs: number[]; clip: THREE.Pl
   useEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
   if (!mats.length) return null
   return <instancedMesh ref={ref} args={[geo, mat, mats.length]} castShadow />
+}
+
+/** Nakameguro blossom festival. Hang pink paper lanterns on the same
+ *  spans as the river fence, leaving the bridge openings clear. */
+function Festival({ segs, clip, night }: { segs: number[]; clip: THREE.Plane[]; night: number }) {
+  const paper = useRef<THREE.InstancedMesh>(null)
+  const frame = useRef<THREE.InstancedMesh>(null)
+  const { lamps, wire } = useMemo(() => {
+    const lamps: THREE.Matrix4[] = []
+    const wire: THREE.Matrix4[] = []
+    const xAxis = new THREE.Vector3(1, 0, 0)
+    for (let i = 0; i < segs.length; i += 6) {
+      const [x, y, z, bx, by, bz] = segs.slice(i, i + 6)
+      const dir = new THREE.Vector3(bx - x, by - y, bz - z)
+      const len = dir.length()
+      if (len < 0.05) continue
+      const rot = new THREE.Quaternion().setFromUnitVectors(xAxis, dir.normalize())
+      const center = new THREE.Vector3((x + bx) / 2, (y + by) / 2 + 3.05, (z + bz) / 2)
+      wire.push(new THREE.Matrix4().compose(center, rot, new THREE.Vector3(len, 0.027, 0.027)))
+      if (i % 36 === 0) wire.push(new THREE.Matrix4().makeScale(0.05, 2, 0.05).setPosition(x, y + 2.07, z))
+      if (i % 12 === 0) {
+        lamps.push(new THREE.Matrix4().makeTranslation(x, y + 2.78, z))
+        for (const h of [2.54, 3.02]) wire.push(new THREE.Matrix4().makeScale(0.2, 0.065, 0.2).setPosition(x, y + h, z))
+      }
+    }
+    return { lamps, wire }
+  }, [segs])
+  useLayoutEffect(() => {
+    for (const [mesh, matrices] of [[paper.current, lamps], [frame.current, wire]] as const) {
+      if (!mesh) continue
+      matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+  }, [lamps, wire])
+  return (
+    <>
+      <instancedMesh ref={paper} args={[undefined, undefined, lamps.length]}>
+        <cylinderGeometry args={[0.205, 0.105, 0.46, 10]} />
+        <meshLambertMaterial color="#ff7796" emissive="#ff4462" emissiveIntensity={0.15 + 1.45 * night} clippingPlanes={clip} />
+      </instancedMesh>
+      <instancedMesh ref={frame} args={[undefined, undefined, wire.length]}>
+        <boxGeometry />
+        <meshLambertMaterial color="#4a3033" clippingPlanes={clip} />
+      </instancedMesh>
+    </>
+  )
 }

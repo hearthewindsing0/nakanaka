@@ -52,7 +52,7 @@ export function Looks() {
     <div style={{ position: 'fixed', inset: 0, background: look.backdrop ?? '#000', fontFamily: "'M PLUS 1 Variable', system-ui, sans-serif" }}>
       <Canvas
         key={look.id}
-        shadows={look.shadows}
+        shadows={look.shadows === 'soft' ? 'percentage' : look.shadows}
         flat={look.flat}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: !!look.backdrop, preserveDrawingBuffer: true, toneMapping: look.flat ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping }}

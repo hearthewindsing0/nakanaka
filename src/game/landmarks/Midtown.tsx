@@ -7,7 +7,7 @@ import { starbucksPlan } from '../interiors/starbucks'
 import { groundAt, isBlocked, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { seeThroughUniforms } from '../seeThrough'
 import type { Focus } from '../World'
-import { Bin, buildingNear, canvas, findPoi, fitRoom, inside, openWalls, ringArea, ringOf, segDist, seeThrough, texture, type OpenWall, type Ring } from './common'
+import { Bin, officeBay, buildingNear, canvas, findPoi, fitRoom, inside, openWalls, ringArea, ringOf, segDist, seeThrough, texture, type OpenWall, type Ring } from './common'
 import { roofGeometry } from './MoriTower'
 
 // 東京ミッドタウン (Tokyo Midtown, 2007), on the old Defense Agency site in
@@ -231,6 +231,7 @@ function paintTower() {
         e.fillStyle = n > 0.8 ? 'rgba(255,242,220,0.95)' : 'rgba(255,230,190,0.7)'
         e.fillRect(bx * bw + 3, fy * fh + fh * 0.2, bw - 6, fh * 0.72)
       }
+      officeBay(c, e, bx * bw, fy * fh, bw, fh, n, 3)
     }
   // Floor lines.
   c.fillStyle = '#d9d6cf'

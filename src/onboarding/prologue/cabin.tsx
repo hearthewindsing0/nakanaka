@@ -1,3 +1,4 @@
+import { SoftBox } from '../../game/SoftBox'
 import { Instance, Instances, RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
@@ -19,7 +20,7 @@ export const WALL = -0.62
 export const RIGHT_WALL = 2.62
 export const ROW = 0.95
 export const ROWS = 8
-export const SEAT_X = [-0.3, 0.3, 1.32, 1.84, 2.36]
+export const SEAT_X = [-0.27, 0.3, 1.25, 1.77, 2.29]
 /** Seat back recline (radians) and the pivot it turns on (seat-local). */
 const RECLINE = 0.12
 const PIVOT_Y = 0.5
@@ -251,16 +252,18 @@ function frost() {
     160,
     (g) => {
       const r = seeded(13)
-      const grd = g.createRadialGradient(64, 70, 30, 64, 80, 90)
+      const grd = g.createRadialGradient(64, 80, 49, 64, 80, 100)
       grd.addColorStop(0, 'rgba(220,230,255,0)')
-      grd.addColorStop(1, 'rgba(220,230,255,0.35)')
+      grd.addColorStop(1, 'rgba(170,190,255,0.17)')
       g.fillStyle = grd
       g.fillRect(0, 0, 128, 160)
       for (let i = 0; i < 140; i++) {
-        g.fillStyle = `rgba(230,240,255,${0.1 + r() * 0.3})`
+        g.fillStyle = `rgba(230,240,255,${0.05 + r() * 0.14})`
         const x = r() * 128
-        const y = 110 + r() * 50
-        g.fillRect(x, y, 1 + r() * 2, 1 + r() * 2)
+        const y = 154 - r() * 10 - Math.pow(x / 64 - 1, 2) * 17
+        g.beginPath()
+        g.arc(x, y, 0.2 + r() * 0.6, 0, Math.PI * 2)
+        g.fill()
       }
     },
     false,
@@ -271,7 +274,7 @@ function frost() {
 export function wallTexture(winZ: number[], winY: number, winW: number, winH: number) {
   const W = 16
   const H = 1.9
-  const pxm = 160
+  const pxm = 240
   return canvas(W * pxm, Math.round(H * pxm), (g) => {
     const grd = g.createLinearGradient(0, 0, 0, H * pxm)
     grd.addColorStop(0, '#dcd9e4')
@@ -346,14 +349,14 @@ function Seats() {
     <group>
       {/* Seat cushions and backs, in fabric. */}
       <Instances limit={seats.length} castShadow receiveShadow>
-        <boxGeometry args={[0.46, 0.13, 0.48]} />
+        <SoftBox args={[0.46, 0.13, 0.48]} />
         <meshStandardMaterial map={tex.fabric} roughness={0.95} />
         {seats.map((s, i) => (
-          <Instance key={i} position={[s.x, 0.44, s.z - 0.02]} />
+          <Instance key={i} position={[s.x, 0.356, s.z - 0.02]} />
         ))}
       </Instances>
       <Instances limit={seats.length} castShadow receiveShadow>
-        <boxGeometry args={[0.46, 0.8, 0.11]} />
+        <SoftBox args={[0.46, 0.8, 0.11]} />
         <meshStandardMaterial map={tex.fabric} roughness={0.95} />
         {seats.map((s, i) => (
           <Instance key={i} position={onBack(s.x, s.z, 0.4, 0)} rotation={tilt} />
@@ -369,7 +372,7 @@ function Seats() {
       </Instances>
       {/* Headrests with their wings, and the white covers. */}
       <Instances limit={seats.length} castShadow>
-        <boxGeometry args={[0.42, 0.22, 0.13]} />
+        <SoftBox args={[0.42, 0.22, 0.13]} />
         <meshStandardMaterial map={tex.fabric} roughness={0.95} />
         {seats.map((s, i) => (
           <Instance key={i} position={onBack(s.x, s.z, 0.92, 0)} rotation={tilt} />
@@ -380,6 +383,21 @@ function Seats() {
         <meshStandardMaterial color="#efece4" roughness={1} />
         {seats.map((s, i) => (
           <Instance key={i} position={onBack(s.x, s.z, 0.9, 0.075)} rotation={tilt} />
+        ))}
+      </Instances>
+      {/* Stitched cover edge and the service light below each display. */}
+      <Instances limit={seats.length}>
+        <boxGeometry args={[0.38, 0.009, 0.004]} />
+        <meshBasicMaterial color="#847ea3" />
+        {seats.map((s, i) => (
+          <Instance key={i} position={onBack(s.x, s.z, 0.826, 0.086)} rotation={tilt} />
+        ))}
+      </Instances>
+      <Instances limit={seats.length}>
+        <boxGeometry args={[0.042, 0.004, 0.003]} />
+        <meshBasicMaterial color={new THREE.Color('#77b5ff').multiplyScalar(2)} toneMapped={false} />
+        {seats.map((s, i) => (
+          <Instance key={i} position={onBack(s.x + 0.084, s.z, 0.487, 0.084)} rotation={tilt} />
         ))}
       </Instances>
       {/* The screen: the flight map. */}
@@ -552,16 +570,10 @@ function Shades({ winZ, winY, winW, winH }: { winZ: number[]; winY: number; winW
             </mesh>
           )}
           {/* The window's tunnel, and the outer pane. */}
-          <mesh position={[WALL - 0.05, winY, z]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh position={[WALL - 0.001, winY, z]} rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[winW, winH]} />
-            <meshBasicMaterial map={fr} transparent depthWrite={false} opacity={0.75} />
+            <meshBasicMaterial map={fr} transparent depthWrite={false} opacity={0.5} />
           </mesh>
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[WALL - 0.035, winY, z + (s * winW) / 2]}>
-              <planeGeometry args={[0.07, winH * 0.92]} />
-              <meshStandardMaterial color="#9c98ae" roughness={0.7} side={THREE.DoubleSide} />
-            </mesh>
-          ))}
         </group>
       ))}
     </group>
@@ -631,9 +643,13 @@ export function Cabin({ winZ, winY, winW, winH, wall }: { winZ: number[]; winY: 
         <planeGeometry args={[0.5, 14]} />
         <meshBasicMaterial color={new THREE.Color('#8e88d8').multiplyScalar(0.9)} side={THREE.DoubleSide} />
       </mesh>
+      <mesh position={[RIGHT_WALL - 0.016, 1.89, -4]}>
+        <boxGeometry args={[0.04, 0.026, 14]} />
+        <meshBasicMaterial color={new THREE.Color('#96acff').multiplyScalar(1.7)} toneMapped={false} />
+      </mesh>
       <mesh position={[RIGHT_WALL, 1.2, -4]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[14, 2.5]} />
-        <meshStandardMaterial color="#aaa6ba" roughness={0.95} />
+        <meshStandardMaterial color="#55588f" roughness={0.95} />
       </mesh>
       <mesh position={[WALL + 0.12, 2.25, -4]} rotation={[0, Math.PI / 2, -0.6]}>
         <planeGeometry args={[14, 0.5]} />
@@ -641,7 +657,7 @@ export function Cabin({ winZ, winY, winW, winH, wall }: { winZ: number[]; winY: 
       </mesh>
       <mesh visible={shown('wall')} position={[WALL, 1.2, -5]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[16, 1.9]} />
-        <meshStandardMaterial map={wall} transparent alphaTest={0.5} side={THREE.DoubleSide} roughness={0.85} />
+        <meshStandardMaterial map={wall} alphaTest={0.5} side={THREE.DoubleSide} roughness={0.85} />
       </mesh>
       {/* The sidewall below the windows: a heater grille along the floor. */}
       <mesh position={[WALL + 0.02, 0.12, -4]} rotation={[0, Math.PI / 2, 0]}>
@@ -735,7 +751,7 @@ export function Wing({ flaps }: { flaps: React.RefObject<number> }) {
   return (
     <group position={[-2.0, -0.55, -1.6]}>
       <mesh geometry={geo} castShadow receiveShadow>
-        <meshStandardMaterial color="#23262f" roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color="#424969" roughness={0.43} metalness={0.27} />
       </mesh>
       {/* Panel lines and the walkway markings near the root. */}
       <mesh position={[-1.4, 0.1, 3.2]} rotation={[-Math.PI / 2, 0, 0.55]}>
@@ -752,7 +768,7 @@ export function Wing({ flaps }: { flaps: React.RefObject<number> }) {
       {/* Winglet. */}
       <mesh position={[-15.7, 0.9, 10.4]} rotation={[0, 0, -0.18]}>
         <boxGeometry args={[0.12, 2.0, 1.2]} />
-        <meshStandardMaterial color="#23262f" roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color="#424969" roughness={0.43} metalness={0.27} />
       </mesh>
       {/* Navigation light (red, left wing), strobe beside it. */}
       <mesh position={[-15.85, 0.12, 9.9]}>
