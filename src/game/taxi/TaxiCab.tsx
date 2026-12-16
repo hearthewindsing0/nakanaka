@@ -1,3 +1,4 @@
+import { SoftBox } from '../SoftBox'
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -41,7 +42,7 @@ const FONT = '"M PLUS 1", "Hiragino Sans", "Noto Sans JP", sans-serif'
 function Box({ s, p, c, r, mat, shadow = true }: { s: [number, number, number]; p: [number, number, number]; c?: string; r?: [number, number, number]; mat?: THREE.Material; shadow?: boolean }) {
   return (
     <mesh position={p} rotation={r} castShadow={shadow} receiveShadow={shadow} material={mat}>
-      <boxGeometry args={s} />
+      <SoftBox args={s} />
       {!mat && <meshStandardMaterial color={c} roughness={0.7} />}
     </mesh>
   )
@@ -285,6 +286,10 @@ export function TaxiCab({ focus }: { focus: React.RefObject<Focus> }) {
             <mesh key={`${x}${z}`} position={[x, 0.31, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
               <cylinderGeometry args={[0.31, 0.31, 0.22, 16]} />
               <meshStandardMaterial color="#2e2f34" roughness={0.9} />
+              <mesh position-y={-Math.sign(x) * 0.112}>
+                <cylinderGeometry args={[0.177, 0.177, 0.018, 16]} />
+                <meshStandardMaterial color="#abb7c4" roughness={0.43} metalness={0.23} />
+              </mesh>
             </mesh>
           ))}
         </group>

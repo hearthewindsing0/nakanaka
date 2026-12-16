@@ -5,7 +5,7 @@ import { buildingBase } from '../geometry'
 import { groundAt, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { seeThroughUniforms } from '../seeThrough'
 import type { Focus } from '../World'
-import { Bin, buildingAt, canvas, findPoi, ringArea, ringOf, seeThrough, texture, type Ring } from './common'
+import { Bin, officeBay, buildingAt, canvas, findPoi, ringArea, ringOf, seeThrough, texture, type Ring } from './common'
 
 // Roppongi Hills Mori Tower (六本木ヒルズ森タワー), 54 floors and 238 m, the
 // tower everyone in Roppongi steers by. The map squashes tall buildings to
@@ -50,6 +50,7 @@ function paintFacade() {
         e.fillStyle = n > 0.85 ? 'rgba(255,240,215,0.95)' : 'rgba(255,226,180,0.7)'
         e.fillRect(x + 2, y + fh * 0.22, bw - 4, fh * 0.7)
       }
+      officeBay(c, e, bx * bw, fy * fh, bw, fh, n, 2)
     }
   // Spandrels: a pale band at each floor.
   c.fillStyle = '#c7ccd0'

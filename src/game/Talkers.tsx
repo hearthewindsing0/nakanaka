@@ -1,3 +1,4 @@
+import { FootShadow } from './FootShadow'
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -193,6 +194,7 @@ function ModeledPerson({ look, state, id, female, sit, dress, glam, flirt, dance
   }
   return (
     <Suspense fallback={null}>
+      {!sit && <FootShadow />}
       <Person3D avatar={avatar} drive={drive} flirt={flirt} hold={hold} {...(glam ? { paint: GLAM_PAINT, jewelry: '#e8c766' } : {})} />
     </Suspense>
   )
@@ -242,10 +244,7 @@ function SimplePerson({ look, phase, rain, state, sit, dance }: PersonArgs) {
   return (
     // Far off, someone sitting is just lower (their legs under the desk).
     <group scale={look.height} position-y={sit ? -0.3 : 0}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.08, 0]}>
-        <circleGeometry args={[0.4, 20]} />
-        <meshBasicMaterial color="#000" transparent opacity={0.2} depthWrite={false} />
-      </mesh>
+      <FootShadow />
       <group ref={body}>
         {parts.map(({ spec, geo }) => {
           const color = paintOf(look, spec.paint, umbrella)

@@ -36,8 +36,9 @@ const POINT_FRAG = /* glsl */ `
   varying float vA;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d);
-    a = a * a * (0.6 + 0.4 * smoothstep(0.22, 0.0, d) * 2.0);
+    float core = 1.0 - smoothstep(0.04, 0.23, d);
+    float halo = 1.0 - smoothstep(0.0, 0.5, d);
+    float a = 1.14 * core + 0.52 * halo * halo;
     gl_FragColor = vec4(vColor * a * vA, 1.0);
   }
 `
@@ -191,7 +192,7 @@ function latticeTexture(color: string, rows = 8) {
 }
 
 function glowMaterial(color: string, boost: number, map?: THREE.Texture) {
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(boost), map, transparent: !!map, alphaTest: map ? 0.25 : 0, side: map ? THREE.DoubleSide : THREE.FrontSide, fog: false, toneMapped: false })
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(boost), map: map ?? null, transparent: !!map, alphaTest: map ? 0.25 : 0, side: map ? THREE.DoubleSide : THREE.FrontSide, fog: false, toneMapped: false })
   return m
 }
 

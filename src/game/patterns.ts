@@ -43,9 +43,27 @@ export interface GroundHole {
 }
 
 /** A Lambert material with a procedural world-space ground pattern. */
-export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[], hole?: GroundHole | null) {
+export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[], hole?: GroundHole | null, wet?: { value: number }) {
   const m = new THREE.MeshLambertMaterial({ color, clippingPlanes: clip ?? null })
+  const paved = wet && pattern !== 'grass' && pattern !== 'gravel'
   m.onBeforeCompile = (shader) => {
+    if (paved) {
+      shader.uniforms.uWet = wet
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uWet;')
+        .replace('#include <opaque_fragment>', `
+          if (uWet > 0.0) {
+            // Rain collects in irregular patches. A cool sky sheen builds
+            // at grazing angles without a reflection pass.
+            vec2 q = vGroundPos * vec2(0.63, 1.17);
+            float wave = sin(q.x + sin(q.y * 0.57)) + sin(q.y * 0.7 - q.x * 0.6 + sin(q.x * 0.4));
+            float pool = smoothstep(0.25, 1.55, wave);
+            float grazing = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+            outgoingLight *= 1.0 - uWet * (0.15 + 0.16 * pool);
+            outgoingLight += uWet * vec3(0.036, 0.059, 0.093) * (0.14 + pool) * (0.24 + grazing);
+          }
+          #include <opaque_fragment>`)
+    }
     if (hole) {
       shader.uniforms.uHole = { value: hole.tex }
       shader.uniforms.uHoleRect = { value: new THREE.Vector4(hole.x0, hole.z0, hole.w, hole.h) }
@@ -82,10 +100,11 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
           float shade = 0.0;
           ${PATTERNS[pattern]}
           // Diorama: patterns are a soft hint, not a texture.
-          diffuseColor.rgb *= 1.0 + shade * 0.5;
+          float fade = 1.0 - smoothstep(0.06, 0.32, length(fwidth(p)));
+          diffuseColor.rgb *= 1.0 + shade * 0.85 * fade;
         }`,
       )
   }
-  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}`
+  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}${paved ? '-wet' : ''}`
   return m
 }

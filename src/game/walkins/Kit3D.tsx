@@ -1,3 +1,4 @@
+import { SoftBox } from '../SoftBox'
 // Drawing parts shared by the walk-in places in this folder: painted
 // canvas textures, the room's walls and info plaques, and the front put on
 // the real building (with the see-through hole the map's buildings have).
@@ -27,7 +28,7 @@ export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D, 
   return t
 }
 
-/** Plain wood planks, light or dark. */
+/** Staggered boards with a fine bevel and shallow lines of grain. */
 export function planks(c: CanvasRenderingContext2D, w: number, h: number, base: [number, number, number], n = 8, vertical = false) {
   const step = (vertical ? w : h) / n
   for (let i = 0; i < n; i++) {
@@ -35,9 +36,24 @@ export function planks(c: CanvasRenderingContext2D, w: number, h: number, base: 
     c.fillStyle = `rgb(${base[0] + k * 24},${base[1] + k * 18},${base[2] + k * 12})`
     if (vertical) c.fillRect(i * step, 0, step, h)
     else c.fillRect(0, i * step, w, step)
-    c.fillStyle = 'rgba(20,10,4,0.35)'
-    if (vertical) c.fillRect(i * step, 0, 2, h)
-    else c.fillRect(0, i * step, w, 2)
+    c.save()
+    if (vertical) c.transform(0, 1, 1, 0, 0, 0)
+    c.translate(0, i * step)
+    const length = vertical ? h : w
+    c.fillStyle = 'rgba(34,14,5,.34)'
+    c.fillRect(0, 0, length, 1.5)
+    c.fillRect(length * (0.1 + 0.8 * noise(i + 12)), 0, 1.5, step)
+    c.fillStyle = 'rgba(255,225,168,.24)'
+    c.fillRect(0, 1.5, length, 1)
+    for (let j = 0; j < 6; j++) {
+      const y = (0.15 + 0.7 * noise(i * 17 + j)) * step
+      c.strokeStyle = j % 2 ? 'rgba(64,28,9,.09)' : 'rgba(255,216,149,.09)'
+      c.beginPath()
+      c.moveTo(0, y)
+      c.bezierCurveTo(length * 0.3, y - step * 0.16, length * 0.7, y + step * 0.16, length, y)
+      c.stroke()
+    }
+    c.restore()
   }
 }
 
@@ -53,10 +69,10 @@ export function plaqueTex(t: string, en: string, bg = '#16191d', fg = '#ffffff',
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = `800 ${t.length > 8 ? 36 : 54}px ${GOTHIC}`
-    c.fillText(t, 256, 64)
+    c.fillText(t, 256, 64, 464)
     c.fillStyle = accent
     c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124)
+    c.fillText(en.toUpperCase(), 256, 124, 464)
   })
 }
 
@@ -92,7 +108,7 @@ export function Tiled({ tex, w, h, per = 2, emissive }: { tex: THREE.Texture; w:
 export function Blk({ a, b, ha, hb, h, y = 0, mat, color, cast = true }: { a: number; b: number; ha: number; hb: number; h: number; y?: number; mat?: THREE.Material; color?: string; cast?: boolean }) {
   return (
     <mesh position={[a, y + h / 2, b]} material={mat} castShadow={cast} receiveShadow>
-      <boxGeometry args={[ha * 2, h, hb * 2]} />
+      <SoftBox args={[ha * 2, h, hb * 2]} />
       {!mat && <meshLambertMaterial color={color ?? '#888'} />}
     </mesh>
   )
@@ -114,9 +130,9 @@ export function Floor({ r, y = 0, tex, per = 2.4, color }: { r: Rect; y?: number
 export function Wall({ a0, b0, a1, b1, h, y = 0, tex, per = 2.2, color, glass, t = 0.2 }: { a0: number; b0: number; a1: number; b1: number; h: number; y?: number; tex?: THREE.Texture; per?: number; color?: string; glass?: boolean; t?: number }) {
   const len = Math.hypot(a1 - a0, b1 - b0) + (glass ? 0 : t)
   return (
-    <mesh position={[(a0 + a1) / 2, y + h / 2, (b0 + b1) / 2]} rotation-y={-Math.atan2(b1 - b0, a1 - a0)} castShadow={!glass}>
+    <mesh position={[(a0 + a1) / 2, y + h / 2, (b0 + b1) / 2]} rotation-y={-Math.atan2(b1 - b0, a1 - a0)} castShadow={!glass} receiveShadow={!glass}>
       <boxGeometry args={[len, h, glass ? 0.05 : t]} />
-      {glass ? <meshLambertMaterial color="#a8c4cc" transparent opacity={0.28} side={THREE.DoubleSide} /> : tex ? <Tiled tex={tex} w={len} h={h} per={per} /> : <meshLambertMaterial color={color ?? '#ddd'} />}
+      {glass ? <meshLambertMaterial color="#a8c4cc" transparent opacity={0.2} depthWrite={false} side={THREE.DoubleSide} /> : tex ? <Tiled tex={tex} w={len} h={h} per={per} /> : <meshLambertMaterial color={color ?? '#ddd'} />}
     </mesh>
   )
 }
@@ -219,7 +235,11 @@ export function useFront(map: GameMap, tiles: MapTile[], focus: React.RefObject<
 /** A paper lantern (chōchin): red or white, with characters down it. */
 export function lanternTex(text: string, red = true) {
   return paint(128, 256, (c) => {
-    c.fillStyle = red ? '#c8281e' : '#f4ecd8'
+    const paper = c.createLinearGradient(0, 0, 128, 0)
+    paper.addColorStop(0, red ? '#942021' : '#c7996d')
+    paper.addColorStop(0.43, red ? '#ff6442' : '#fff6d2')
+    paper.addColorStop(1, red ? '#a51d26' : '#c39469')
+    c.fillStyle = paper
     c.fillRect(0, 0, 128, 256)
     c.fillStyle = 'rgba(0,0,0,0.18)'
     for (let y = 12; y < 256; y += 14) c.fillRect(0, y, 128, 2)

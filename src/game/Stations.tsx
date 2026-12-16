@@ -31,9 +31,57 @@ export const FONT = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", san
 function wallBox(ax: number, ay: number, bx: number, by: number, z0: number, z1: number, t = 0.25) {
   const len = Math.hypot(bx - ax, by - ay)
   const g = new THREE.BoxGeometry(len, z1 - z0, t)
+  // Keep the wall panel seams a metre apart even on long platform runs.
+  const uv = g.getAttribute('uv')
+  // Short runs use the blank end of the tile. Never cut a name in half.
+  const span = len < 6 ? Math.min(2.6, len) : 8 * Math.round(len / 8)
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * span)
   g.rotateY(-Math.atan2(by - ay, bx - ax))
   g.translate((ax + bx) / 2, (z0 + z1) / 2, (ay + by) / 2)
   return g
+}
+
+/** Glazed wall panels with a slate kick plate and the line's colour
+ *  inset at shoulder height, baked once for each station. */
+function platformWall(st: Station) {
+  const line = st.line.colour
+  const cv = document.createElement('canvas')
+  cv.width = 1024
+  cv.height = 256
+  const c = cv.getContext('2d')!
+  const glaze = c.createLinearGradient(0, 0, 0, 256)
+  glaze.addColorStop(0, '#faf6ee')
+  glaze.addColorStop(0.68, '#e5e4dc')
+  glaze.addColorStop(1, '#aaaeb2')
+  c.fillStyle = glaze
+  c.fillRect(0, 0, 128, 256)
+  c.fillStyle = '#536076'
+  c.fillRect(0, 230, 128, 26)
+  c.fillStyle = line
+  c.fillRect(0, 61, 128, 15)
+  c.fillRect(0, 80, 128, 3)
+  c.fillStyle = 'rgba(50,55,75,.32)'
+  c.fillRect(0, 0, 2, 256)
+  c.fillRect(0, 155, 128, 2)
+  for (let i = 1; i < 8; i++) c.drawImage(cv, 0, 0, 128, 256, i * 128, 0, 128, 256)
+  c.fillStyle = '#26313b'
+  c.fillRect(352, 37, 320, 84)
+  c.fillStyle = '#fdfdf8'
+  c.fillRect(355, 40, 314, 78)
+  c.fillStyle = line
+  c.fillRect(362, 45, 6, 68)
+  c.textAlign = 'center'
+  c.fillStyle = '#192433'
+  c.font = `700 36px ${FONT}`
+  c.fillText(st.name, 516, 79, 272)
+  c.font = `500 20px ${FONT}`
+  c.fillText(st.nameEn, 516, 105, 272)
+  const map = new THREE.CanvasTexture(cv)
+  map.repeat.x = 1 / 8
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = THREE.RepeatWrapping
+  map.anisotropy = 4
+  return new THREE.MeshLambertMaterial({ map })
 }
 
 /** A floor polygon at height z. */
@@ -147,6 +195,31 @@ function rampSides(r: StationRamp, top: number | null) {
   return parts
 }
 
+function platformHeader(st: Station, platform: Station['platforms'][number]) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = 192
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#17202d'
+  ctx.fillRect(0, 0, 768, 192)
+  ctx.fillStyle = st.line.colour
+  ctx.fillRect(0, 178, 768, 14)
+  ctx.fillStyle = '#fffef2'
+  ctx.textAlign = 'center'
+  ctx.font = `bold 138px ${FONT}`
+  ctx.fillText(platform.num, 86, 138, 145)
+  ctx.fillRect(167, 21, 3, 133)
+  ctx.textAlign = 'left'
+  ctx.font = `bold 54px ${FONT}`
+  ctx.fillText(platform.ja, 194, 81, 546)
+  ctx.font = `36px ${FONT}`
+  ctx.fillText(platform.en, 194, 137, 546)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.anisotropy = 4
+  return new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: '#a0a7bd' })
+}
+
 function merged(parts: THREE.BufferGeometry[]) {
   if (!parts.length) return null
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))
@@ -209,14 +282,20 @@ function useStationPieces(stations: Station[], ug: Underground) {
       gate: new THREE.MeshLambertMaterial({ color: '#c4c8cf' }),
       gateTop: new THREE.MeshLambertMaterial({ color: '#2f6fd6' }),
       tactile: new THREE.MeshLambertMaterial({ color: '#f1c40f' }),
-      door: new THREE.MeshLambertMaterial({ color: '#dfe6ee', transparent: true, opacity: 0.85 }),
+      door: new THREE.MeshLambertMaterial({ color: '#8da5af', transparent: true, opacity: 0.48, depthWrite: false }),
       upper: new THREE.MeshLambertMaterial({ color: '#e9e6df' }),
-      ceiling: new THREE.MeshLambertMaterial({ color: '#4a4f57', side: THREE.DoubleSide }),
-      lights: new THREE.MeshBasicMaterial({ color: '#fdfcf4' }),
+      mint: new THREE.MeshPhongMaterial({ color: '#85d6ce', specular: '#627579', shininess: 26 }),
+      band: new THREE.MeshStandardMaterial({ color: '#a2abb1', metalness: 0.18, roughness: 0.32 }),
+      marking: new THREE.MeshLambertMaterial({ color: '#c44744' }),
+      ceiling: new THREE.MeshLambertMaterial({ color: '#d2cfc2', emissive: '#706f69', side: THREE.DoubleSide }),
+      lights: new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6df').multiplyScalar(1.5) }),
     }
+    const lineMaterials: THREE.MeshLambertMaterial[] = []
     const pieces: Piece[] = []
     for (const st of stations) {
       const stripe = new THREE.MeshLambertMaterial({ color: st.line.colour })
+      const panels = platformWall(st)
+      lineMaterials.push(stripe, panels)
       for (const f of st.floors) {
         pieces.push({ z: f.z, geo: floorGeo(f.p, f.z), mat: f.kind === 'platform' ? mats.platform : mats.floor })
         // Along a platform's edge the track side is open (the screen doors
@@ -229,7 +308,7 @@ function useStationPieces(stations: Station[], ug: Underground) {
             return Math.abs(((x - t.ax) * (t.by - t.ay) - (y - t.ay) * (t.bx - t.ax)) / len) < 2.6
           })
         const walls = merged(floorWalls(f, ug, f.z, f.z + WALL_H, nearTrack))
-        if (walls) pieces.push({ z: f.z, geo: walls, mat: mats.wall })
+        if (walls) pieces.push({ z: f.z, geo: walls, mat: panels })
         if (f.kind !== 'platform') continue
         // The platform hall, for the low camera: walls up to the ceiling
         // (not over the track side), the ceiling, and a strip of lights.
@@ -241,6 +320,63 @@ function useStationPieces(stations: Station[], ug: Underground) {
       for (const fr of platformFrames(st)) {
         const lights: THREE.BufferGeometry[] = []
         const ceil: THREE.BufferGeometry[] = []
+        const ribs: THREE.BufferGeometry[] = []
+        const pillars: THREE.BufferGeometry[] = []
+        const bands: THREE.BufferGeometry[] = []
+        const edgeX = fr.mx + fr.nx * fr.edge
+        const edgeY = fr.my + fr.ny * fr.edge
+        const strip = (offset: number, bottom: number, top: number, width: number) =>
+          wallBox(edgeX - fr.ux * fr.half + fr.nx * offset, edgeY - fr.uy * fr.half + fr.ny * offset,
+            edgeX + fr.ux * fr.half + fr.nx * offset, edgeY + fr.uy * fr.half + fr.ny * offset,
+            fr.z + bottom, fr.z + top, width)
+        lights.push(strip(0.26, HALL_H - 0.25, HALL_H - 0.16, 0.24))
+        ribs.push(strip(0.26, HALL_H - 0.16, HALL_H, 0.46))
+        const platform = st.platforms[fr.i]
+        if (platform && fr.width > 2.6) {
+          const header = platformHeader(st, platform)
+          lineMaterials.push(header)
+          const signs: THREE.BufferGeometry[] = []
+          const yaw = Math.atan2(fr.ux, fr.uy)
+          const offset = Math.min(fr.width / 2, 2.35)
+          for (let a = -fr.half + 9; a < fr.half - 3; a += 19) {
+            if (fr.ups.some((r) => Math.abs(a - r.along) < 3)) continue
+            const x = edgeX + fr.ux * a + fr.nx * offset
+            const y = edgeY + fr.uy * a + fr.ny * offset
+            for (const side of [-1, 1]) {
+              signs.push(new THREE.PlaneGeometry(2.28, 0.57).rotateY(yaw + (side === 1 ? 0 : Math.PI))
+                .translate(x + fr.ux * side * 0.055, fr.z + 3.03, y + fr.uy * side * 0.055))
+              ribs.push(new THREE.BoxGeometry(0.042, HALL_H - 3.3, 0.042)
+                .translate(x + fr.nx * side * 0.85, fr.z + (3.3 + HALL_H) / 2, y + fr.ny * side * 0.85))
+            }
+            ribs.push(new THREE.BoxGeometry(2.3, 0.59, 0.1).rotateY(yaw).translate(x, fr.z + 3.03, y))
+          }
+          const geo = merged(signs)
+          if (geo) pieces.push({ z: fr.z, hall: fr.z, geo, mat: header })
+        }
+        // Roppongi Hibiya platform: enamel columns with stainless collars.
+        // Keep them against the back wall and clear of the stair landings.
+        if (st.line.ref === 'H04' && fr.width > 3) {
+          for (let a = -fr.half + 6; a < fr.half - 2; a += 12) {
+            if (fr.ups.some((r) => Math.abs(a - r.along) < 4)) continue
+            const x = edgeX + fr.ux * a + fr.nx * (fr.width - 0.18)
+            const z = edgeY + fr.uy * a + fr.ny * (fr.width - 0.18)
+            if (!ug.hasSurface(x, z, fr.z)) continue
+            pillars.push(new THREE.CylinderGeometry(0.37, 0.37, HALL_H, 16).translate(x, fr.z + HALL_H / 2, z))
+            for (const h of [0.09, 1, 1.96, 2.92, 3.88])
+              bands.push(new THREE.CylinderGeometry(0.384, 0.384, h < 0.1 ? 0.18 : 0.06, 16).translate(x, fr.z + h, z))
+          }
+        }
+        for (const [list, mat] of [[pillars, mats.mint], [bands, mats.band]] as const) {
+          const geo = merged(list)
+          if (geo) pieces.push({ z: fr.z, hall: fr.z, geo, mat })
+        }
+        const marks = fr.doors.flatMap((a) => [-0.63, 0.63].map((offset) => {
+          const x = edgeX + fr.ux * (a + offset)
+          const y = edgeY + fr.uy * (a + offset)
+          return wallBox(x + fr.nx * 0.09, y + fr.ny * 0.09, x + fr.nx * 0.45, y + fr.ny * 0.45, fr.z + 0.008, fr.z + 0.02, 0.12)
+        }))
+        const paint = merged(marks)
+        if (paint) pieces.push({ z: fr.z, geo: paint, mat: mats.marking })
         // Over the track, out to the far wall.
         const over = new THREE.PlaneGeometry(fr.half * 2, 4.0).rotateX(Math.PI / 2)
         over.rotateY(-Math.atan2(fr.uy, fr.ux))
@@ -253,7 +389,13 @@ function useStationPieces(stations: Station[], ug: Underground) {
           g.rotateY(-Math.atan2(fr.uy, fr.ux))
           g.translate(lx + fr.ux * a, fr.z + HALL_H - 0.06, ly + fr.uy * a)
           lights.push(g)
+          const beam = new THREE.BoxGeometry(0.04, 0.038, fr.width)
+          beam.rotateY(-Math.atan2(fr.uy, fr.ux))
+          beam.translate(lx + fr.ux * (a + 3), fr.z + HALL_H - 0.02, ly + fr.uy * (a + 3))
+          ribs.push(beam)
         }
+        const beams = merged(ribs)
+        if (beams) pieces.push({ z: fr.z, hall: fr.z, geo: beams, mat: mats.rail })
         pieces.push({ z: fr.z, hall: fr.z, geo: merged(ceil)!, mat: mats.ceiling })
         pieces.push({ z: fr.z, hall: fr.z, geo: merged(lights)!, mat: mats.lights })
       }
@@ -333,14 +475,19 @@ function useStationPieces(stations: Station[], ug: Underground) {
         const half = t.half
         pieces.push({ z: t.z, geo: wallBox(ex - ux * half + nx * 0.6, ey - uy * half + ny * 0.6, ex + ux * half + nx * 0.6, ey + uy * half + ny * 0.6, t.z + 0.005, t.z + 0.03, 0.3), mat: mats.tactile })
         const doors: THREE.BufferGeometry[] = []
+        const caps: THREE.BufferGeometry[] = []
         for (let a = -half; a < half - 0.5; a += 4) {
+          caps.push(wallBox(ex + ux * a, ey + uy * a, ex + ux * Math.min(half, a + 2.6), ey + uy * Math.min(half, a + 2.6), t.z + 1.28, t.z + 1.34, 0.15))
+          caps.push(wallBox(ex + ux * a, ey + uy * a, ex + ux * (a + 0.23), ey + uy * (a + 0.23), t.z, t.z + 1.36, 0.24))
           doors.push(wallBox(ex + ux * a, ey + uy * a, ex + ux * Math.min(half, a + 2.6), ey + uy * Math.min(half, a + 2.6), t.z, t.z + 1.3, 0.12))
         }
+        const trim = merged(caps)
+        if (trim) pieces.push({ z: t.z, geo: trim, mat: stripe })
         const d = merged(doors)
         if (d) pieces.push({ z: t.z, geo: d, mat: mats.door })
       }
     }
-    return { pieces, mats }
+    return { pieces, mats, lineMaterials }
   }, [stations, ug])
 }
 
@@ -1133,13 +1280,17 @@ function ExitHoods({ stations }: { stations: Station[] }) {
 
 /** All the map's stations. `under`: the player is down in one. */
 export function Stations({ ug, focus, under, clock, riders, outdoorLight = false }: { ug: Underground; focus: React.RefObject<Focus>; under: boolean; clock: TrainClock; riders?: RiderSource | null; outdoorLight?: boolean }) {
-  const { pieces, mats } = useStationPieces(ug.stations, ug)
+  const { pieces, mats, lineMaterials } = useStationPieces(ug.stations, ug)
   useEffect(
     () => () => {
       pieces.forEach((p) => p.geo.dispose())
+      for (const mat of lineMaterials) {
+        mat.map?.dispose()
+        mat.dispose()
+      }
       Object.values(mats).forEach((m) => m.dispose())
     },
-    [pieces, mats],
+    [pieces, mats, lineMaterials],
   )
   const meshes = useRef<(THREE.Mesh | null)[]>([])
   const signRoot = useRef<THREE.Group>(null)
@@ -1185,7 +1336,7 @@ export function Stations({ ug, focus, under, clock, riders, outdoorLight = false
       </group>
       {/* Indoor light underground; not up in a sky lounge, where the
           day (or night) outside lights the room. */}
-      {under && !outdoorLight && <ambientLight intensity={0.6} color="#f4f6ff" />}
+      {under && !outdoorLight && <ambientLight intensity={0.94} color="#e4efff" />}
     </>
   )
 }

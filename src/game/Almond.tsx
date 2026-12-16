@@ -211,7 +211,7 @@ function paintFace(face: Face, p: Plan) {
       // Pink-lit inside: curtains swagged along the top, glowing shelves.
       const g = c.createLinearGradient(0, top, 0, bot)
       g.addColorStop(0, kind === 'upper' ? '#c9447e' : '#f06a9f')
-      g.addColorStop(0.45, PINK_LIGHT)
+      g.addColorStop(0.45, kind === 'upper' ? '#ffe2df' : PINK_LIGHT)
       g.addColorStop(1, kind === 'upper' ? '#f6a8c8' : '#ffd1e2')
       c.fillStyle = g
       c.fillRect(gx0, top, gx1 - gx0, bot - top)
@@ -226,7 +226,40 @@ function paintFace(face: Face, p: Plan) {
         c.quadraticCurveTo(x + sw / 2, top + 0.7 * PX, Math.min(gx1, x + sw), top)
         c.fill()
       }
+      if (kind === 'upper') {
+        // The salon's parasol lights, striped like the sign over the door.
+        for (let x = gx0 + sw; x < gx1 - 0.75 * sw; x += 2 * sw) {
+          const y = top + (bot - top) * 0.37
+          c.fillStyle = '#905269'
+          c.fillRect(x - 1, top, 2, y - top)
+          for (let i = 0; i < 10; i++) {
+            c.fillStyle = i % 2 ? '#ffecdf' : '#f74387'
+            c.beginPath()
+            c.moveTo(x, y)
+            c.ellipse(x, y, sw * 0.6, sw * 0.32, 0, Math.PI + i * Math.PI / 10, Math.PI + (i + 1) * Math.PI / 10)
+            c.fill()
+          }
+          c.fillStyle = '#fff8da'
+          c.fillRect(x - sw * 0.6, y, sw * 1.2, 4)
+          // Velvet chair backs in pairs behind the dark balustrade.
+          c.fillStyle = '#a22658'
+          for (const side of [-1, 1]) {
+            c.beginPath()
+            c.roundRect(x + side * sw * 0.4 - 15, bot - 1.06 * PX, 30, 42, 10)
+            c.fill()
+          }
+        }
+      }
       if (kind === 'shop') {
+        // Pleated pink pelmet separating the two storeys.
+        for (let x = gx0; x < gx1; x += 3) {
+          c.fillStyle = `hsl(337 88% ${64 + 13 * Math.sin(x * 0.24) + 5 * Math.sin(x * 0.05)}%)`
+          c.fillRect(x, top, 3, 0.88 * PX)
+        }
+        c.fillStyle = '#fff2ee'
+        c.fillRect(gx0, top + 0.88 * PX, gx1 - gx0, 4)
+        c.fillStyle = '#e4256c'
+        c.fillRect(gx0, bot - 0.6 * PX, gx1 - gx0, 0.6 * PX)
         // Display shelves with cakes, and a white counter.
         for (const sy of [1.0, 1.6, 2.2]) {
           c.fillStyle = '#ffffff'
@@ -234,6 +267,12 @@ function paintFace(face: Face, p: Plan) {
           for (let x = gx0 + 6; x < gx1 - 8; x += 13) {
             c.fillStyle = ['#fff4ea', '#f8c9d8', '#7a3f2c', '#ffffff'][Math.floor(x / 13) % 4]
             c.fillRect(x, Y(sy) - 0.18 * PX, 9, 0.18 * PX)
+            c.fillStyle = '#fff4d9'
+            c.fillRect(x, Y(sy) - 0.19 * PX, 9, 3)
+            c.fillStyle = '#d32149'
+            c.beginPath()
+            c.arc(x + 5, Y(sy) - 0.21 * PX, 2.5, 0, Math.PI * 2)
+            c.fill()
           }
         }
       }
@@ -260,8 +299,8 @@ function paintFace(face: Face, p: Plan) {
     }
   }
   const railing = (x0: number, x1: number, y: number) => {
-    // White balcony railing across the bottom of the upper glass.
-    c.fillStyle = '#ffffff'
+    // Dark iron spindles across the bottom of the upper glass.
+    c.fillStyle = '#422739'
     e.fillStyle = 'rgba(255,255,255,0.6)'
     const top = Y(y + 0.85)
     c.fillRect(X(x0), top, X(x1) - X(x0), 0.07 * PX)
@@ -294,7 +333,7 @@ function paintFace(face: Face, p: Plan) {
   glassBand(g0, g1, f.upper[0], f.upper[1], 'upper', 1.45)
   railing(g0, g1, f.upper[0])
   if (face.role === 'corner') letters(g0 + 0.5, g1 - 0.5, f.upper[0] + 1.3, f.upper[1] - 0.6)
-  else if (glassTo > 3.5) letters(g0 + 0.3, g1 - 0.3, f.upper[0] + 1.6, f.upper[1] - 0.8)
+  else if (face.role === 'main' && glassTo > 3.5) letters(g0 + 0.3, g1 - 0.3, f.upper[0] + 1.6, f.upper[1] - 0.8)
   if (f.windows) {
     // Office floors above the stone band, on every street wall.
     glassBand(0.4, face.len - 0.4, f.windows[0], f.windows[1], 'office', 1.8)
@@ -306,6 +345,26 @@ function paintFace(face: Face, p: Plan) {
     const s1 = fromCorner(face.len)
     const [a, b] = [Math.min(s0, s1) + 0.5, Math.max(s0, s1) - 0.5]
     if (b - a > 1) glassBand(a, b, f.shop[0], f.shop[1] - 0.6, 'shop', (b - a) / 2)
+  }
+  if (face.role === 'main' && glassTo > 4) {
+    // Full-height pink directory at the entrance and the menu in its brass case.
+    const x = X(fromCorner(glassTo - 0.78))
+    const y = Y(f.shop[1] - 0.96)
+    const h = Y(f.shop[0]) - y
+    c.fillStyle = '#db165b'
+    c.fillRect(x - 38, y, 76, h)
+    c.textAlign = 'center'
+    c.fillStyle = '#fff4ea'
+    c.font = `700 15px ${SERIF}`
+    c.fillText(NAME, x, y + h * 0.3, 68)
+    c.font = `600 9px ${SERIF}`
+    c.fillText('ROPPONGI', x, y + h * 0.38)
+    c.fillStyle = '#cf985b'
+    c.fillRect(x - 19, y + h * 0.5, 38, 52)
+    c.fillStyle = '#fff3e4'
+    c.fillRect(x - 17, y + h * 0.5 + 2, 34, 48)
+    c.fillStyle = '#aa5768'
+    for (let i = 0; i < 6; i++) c.fillRect(x - 11, y + h * 0.5 + 10 + i * 6, 22, 1.6)
   }
   // What glows is the painted wall itself, where the lights are.
   e.globalCompositeOperation = 'multiply'
@@ -515,6 +574,28 @@ function findAlmond(tiles: MapTile[]) {
 
 /** The names of signs the landmark replaces (the map's generic board). */
 export const LANDMARK_SIGNS = new Set([NAME, 'COLOR', 'WAN', 'FERIA', "FREY'S PIZZA", 'FRIJOLES'])
+
+/** The same café as the street map, dressed for a close view from the
+ *  taxi. The origin is the turn at the left end of the chamfer. */
+export function AlmondCorner() {
+  const model = useMemo(() => {
+    const d = Math.SQRT1_2
+    const p: Plan = {
+      base: 0,
+      h: 16,
+      faces: [
+        { l: [-16, 0], r: [0, 0], len: 16, n: [0, 1], role: 'main', cornerAt: 'r', g: 0 },
+        { l: [0, 0], r: [6, -6], len: 6 * Math.SQRT2, n: [d, d], role: 'corner', cornerAt: 'l', g: 0 },
+        { l: [6, -6], r: [6, -20], len: 14, n: [1, 0], role: 'side', cornerAt: 'l', g: 0 },
+      ],
+    }
+    const model = build(p, seeThroughUniforms())
+    for (const mat of model.mats) mat.emissiveIntensity = mat.emissiveMap ? 0.64 : 0
+    return model
+  }, [])
+  useEffect(() => () => model.dispose(), [model])
+  return <primitive object={model.group} />
+}
 
 export function Almond({ map, tiles, focus, night }: { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
   const found = useMemo(() => findAlmond(tiles), [tiles])

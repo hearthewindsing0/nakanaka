@@ -1,8 +1,9 @@
 import { Outlines, RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { PARTS, PLAYER_LOOK, paintOf } from '../game/character'
+import { paintDrinks } from '../game/drinkDisplay'
 import { ToyPeople } from './people'
 import { signTexture } from './signs'
 
@@ -426,13 +427,22 @@ function Lamp({ p }: { p: V3 }) {
 
 function Vending({ p, color, turn = 0 }: { p: V3; color: string; turn?: number }) {
   const look = useLook()
+  const display = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 256
+    paintDrinks(c.getContext('2d')!, 0, 0, 256, color.charCodeAt(1))
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    return tex
+  }, [color])
+  useEffect(() => () => display.dispose(), [display])
   return (
     <group position={p} rotation={[0, turn, 0]}>
       <Box p={[0, 0.95, 0]} s={[1, 1.9, 0.8]} role="metal" color={color} />
-      <Box p={[0, 1.25, 0.41]} s={[0.8, 0.8, 0.02]} role="glass" color="#eaf3ff" glow={look.night ? 2.2 : 0.2} shadow={false} />
-      {[0, 1, 2].map((i) => (
-        <Box key={i} p={[-0.25 + i * 0.25, 1.35, 0.43]} s={[0.12, 0.3, 0.02]} role="sign" color={['#e24b4b', '#2fbf71', '#f2b632'][i]} shadow={false} />
-      ))}
+      <Box p={[0, 1.29, 0.41]} s={[0.86, 0.82, 0.02]} role="sign" map={display} color="#ffffff" glow={look.night ? 1.4 : 0.18} shadow={false} />
+      <Box p={[0.26, 0.66, 0.42]} s={[0.3, 0.29, 0.05]} role="metal" color="#29374a" shadow={false} />
+      <Box p={[0.26, 0.72, 0.45]} s={[0.18, 0.05, 0.02]} role="sign" color="#76e6ff" glow={0.6} shadow={false} />
+      <Box p={[0, 0.32, 0.41]} s={[0.62, 0.19, 0.04]} role="metal" color="#1e2634" shadow={false} />
       {look.night && <pointLight position={[0, 1.2, 1]} color="#dff0ff" intensity={6} distance={5} />}
     </group>
   )

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { cellAt, tileGroundAt, type GameMap, type MapTile } from '../map'
 import { T } from '../tiles'
+import { SoftBox } from '../SoftBox'
 import { findPoi } from './common'
 
 // えびす像, the bronze Ebisu outside Ebisu Station's west exit, the area's
@@ -54,46 +55,52 @@ export function EbisuStatue({ map, tiles }: { map: GameMap; tiles: MapTile[] }) 
     <group position={[at.x, g, at.y]} rotation={[0, -yaw, 0]}>
       {/* Plinth: a low base step and a tall granite block with the name plate. */}
       <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.5, 0.24, 1.5]} />
+        <SoftBox args={[1.5, 0.24, 1.5]} />
         <meshLambertMaterial color={GRANITE} />
       </mesh>
       <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.05, 1.4, 1.05]} />
+        <SoftBox args={[1.05, 1.4, 1.05]} />
         <meshLambertMaterial color={GRANITE} />
       </mesh>
       <mesh position={[0, 1.66, 0]} castShadow>
-        <boxGeometry args={[1.15, 0.12, 1.15]} />
+        <SoftBox args={[1.15, 0.12, 1.15]} />
         <meshLambertMaterial color={GRANITE} />
       </mesh>
       <mesh position={[0.53, 1.12, 0]}>
         <boxGeometry args={[0.02, 0.34, 0.5]} />
         <meshBasicMaterial color={PLATE} />
       </mesh>
+      {[-0.19, 0.19].flatMap((z) => [-0.12, 0.12].map((y) => (
+        <mesh key={z + ':' + y} position={[0.541, 1.12 + y, z]}>
+          <sphereGeometry args={[0.014, 6, 4]} />
+          <meshPhongMaterial color="#c9ad6d" />
+        </mesh>
+      )))}
       {/* The figure, sitting cross-legged on the plinth. */}
       <group position={[0, 1.72, 0]}>
         {/* Crossed legs and lap. */}
         <mesh position={[0.08, 0.18, 0]} scale={[0.55, 0.22, 0.62]} castShadow>
           <sphereGeometry args={[1, 16, 10]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         {/* Round belly and robe. */}
         <mesh position={[0, 0.55, 0]} scale={[0.36, 0.42, 0.38]} castShadow>
           <sphereGeometry args={[1, 16, 12]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         {/* Head, laughing. */}
         <mesh position={[0.04, 1.05, 0]} castShadow>
           <sphereGeometry args={[0.2, 16, 12]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         {/* Cheeks and ears. */}
         <mesh position={[0.17, 1.0, 0.09]}>
           <sphereGeometry args={[0.07, 10, 8]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         <mesh position={[0.17, 1.0, -0.09]}>
           <sphereGeometry args={[0.07, 10, 8]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         {/* Eboshi: the tall soft cap, leaning back. */}
         <mesh position={[-0.04, 1.32, 0]} rotation={[0, 0, 0.35]} castShadow>
@@ -103,11 +110,11 @@ export function EbisuStatue({ map, tiles }: { map: GameMap; tiles: MapTile[] }) 
         {/* Arms. */}
         <mesh position={[0.15, 0.62, 0.3]} rotation={[0.5, 0, -0.9]} castShadow>
           <capsuleGeometry args={[0.08, 0.3, 4, 8]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         <mesh position={[0.15, 0.62, -0.3]} rotation={[-0.5, 0, -0.9]} castShadow>
           <capsuleGeometry args={[0.08, 0.3, 4, 8]} />
-          <meshLambertMaterial color={BRONZE} />
+          <meshPhongMaterial color={BRONZE} specular="#7d7453" shininess={21} />
         </mesh>
         {/* The sea bream under his left arm, tail up. */}
         <group position={[0.3, 0.5, 0.28]} rotation={[0, 0.3, 0.35]}>

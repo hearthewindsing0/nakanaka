@@ -1,3 +1,4 @@
+import { SoftBox } from '../SoftBox'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 
@@ -25,8 +26,8 @@ export const noise = (i: number) => Math.abs(Math.sin(i * 91.7 + 13.1) * 43758.5
 /** A box standing on y0, centered on (a, b). */
 export function Bx({ a, b, ha, hb, h, y0 = 0, mat, cast = true }: { a: number; b: number; ha: number; hb: number; h: number; y0?: number; mat: THREE.Material | THREE.Material[]; cast?: boolean }) {
   return (
-    <mesh position={[a, y0 + h / 2, b]} material={mat} castShadow={cast}>
-      <boxGeometry args={[ha * 2, h, hb * 2]} />
+    <mesh position={[a, y0 + h / 2, b]} material={mat} castShadow={cast} receiveShadow>
+      <SoftBox args={[ha * 2, h, hb * 2]} />
     </mesh>
   )
 }
@@ -36,7 +37,7 @@ export function Wall({ a0, b0, a1, b1, h, y0 = 0, mat, thick = 0.14 }: { a0: num
   const len = Math.hypot(a1 - a0, b1 - b0)
   if (len < 0.02) return null
   return (
-    <mesh position={[(a0 + a1) / 2, y0 + h / 2, (b0 + b1) / 2]} rotation-y={-Math.atan2(b1 - b0, a1 - a0)} material={mat}>
+    <mesh position={[(a0 + a1) / 2, y0 + h / 2, (b0 + b1) / 2]} rotation-y={-Math.atan2(b1 - b0, a1 - a0)} material={mat} receiveShadow>
       <boxGeometry args={[len + thick, h, thick]} />
     </mesh>
   )

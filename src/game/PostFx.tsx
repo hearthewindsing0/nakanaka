@@ -14,8 +14,8 @@ export function PostFx({ night }: { night: number }) {
   if (!QUALITY.post || off) return null
   return (
     <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO aoRadius={2.2} distanceFalloff={0.9} intensity={2.2} color="#3a2e2a" halfRes quality="medium" />
-      <Bloom intensity={0.55 * night} luminanceThreshold={0.82} luminanceSmoothing={0.25} mipmapBlur />
+      <N8AO aoRadius={1.5} distanceFalloff={0.8} intensity={1.75} color="#403449" halfRes quality="medium" />
+      <Bloom intensity={0.08 + 0.38 * night} luminanceThreshold={0.91} luminanceSmoothing={0.32} mipmapBlur />
     </EffectComposer>
   )
 }

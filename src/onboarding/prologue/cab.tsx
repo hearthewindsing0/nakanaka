@@ -1,6 +1,7 @@
+import { SoftBox } from '../../game/SoftBox'
 import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { presetFor, type Avatar } from '../../game/avatar'
 import { Person3D } from '../../game/people3d/Person3D'
@@ -69,6 +70,50 @@ function lace() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.repeat.set(2, 2)
   return t
+}
+
+function readerScreen() {
+  return canvas(240, 120, (g) => {
+    g.fillStyle = '#091b32'
+    g.fillRect(0, 0, 240, 120)
+    g.fillStyle = '#42d9fd'
+    g.fillRect(0, 0, 240, 8)
+    g.font = 'bold 65px sans-serif'
+    g.fillText('IC', 14, 85)
+    g.strokeStyle = '#83ecff'
+    g.lineWidth = 7
+    for (const radius of [21, 38, 55]) {
+      g.beginPath()
+      g.arc(109, 64, radius, -0.8, 0.8)
+      g.stroke()
+    }
+    g.fillStyle = '#75fca0'
+    g.fillRect(194, 51, 22, 22)
+  })
+}
+
+function rearGlass() {
+  return canvas(384, 96, (g) => {
+    const dusk = g.createLinearGradient(0, 0, 0, 96)
+    dusk.addColorStop(0, '#313956')
+    dusk.addColorStop(0.59, '#656080')
+    dusk.addColorStop(1, '#1d2039')
+    g.fillStyle = dusk
+    g.fillRect(0, 0, 384, 96)
+    const r = seeded(63)
+    for (let i = 0; i < 52; i++) {
+      const x = r() * 384
+      const y = 59 - Math.abs(x - 192) * r() * 0.32
+      g.fillStyle = i % 3 ? '#ffc877' : '#a5deff'
+      g.globalAlpha = 0.23 + r() * 0.72
+      g.beginPath()
+      g.arc(x, y, 1 + 4 * r(), 0, Math.PI * 2)
+      g.fill()
+    }
+    g.globalAlpha = 1
+    g.fillStyle = '#181926'
+    g.fillRect(0, 78, 384, 18)
+  })
 }
 
 /** The car's grey moquette upholstery. */
@@ -203,19 +248,19 @@ function omamori() {
   })
 }
 
-const M = ({ c, r = 0.8, m = 0, map }: { c: string; r?: number; m?: number; map?: THREE.Texture }) => <meshStandardMaterial color={c} roughness={r} metalness={m} map={map} />
+const M = ({ c, r = 0.8, m = 0, map }: { c: string; r?: number; m?: number; map?: THREE.Texture }) => <meshStandardMaterial color={c} roughness={r} metalness={m} map={map ?? null} />
 
 /** Everything inside (and the hood) of the cab. */
 export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; meter: THREE.Texture; card: THREE.Texture; passing: React.RefObject<number> }) {
-  const tex = useMemo(() => ({ lace: lace(), moq: moquette(), nav: navScreen(), radio: radio(), stickers: stickers(), omamori: omamori() }), [])
+  const tex = useMemo(() => ({ lace: lace(), reader: readerScreen(), mirror: rearGlass(), moq: moquette(), nav: navScreen(), radio: radio(), stickers: stickers(), omamori: omamori() }), [])
   useEffect(() => () => Object.values(tex).forEach((t) => t.dispose()), [tex])
-  const driver = useRef<THREE.Group>(null)
+  const glance = useRef(0)
   const charm = useRef<THREE.Group>(null)
   const sweep = useRef<THREE.PointLight>(null)
   const swing = useRef({ a: 0, v: 0 })
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
-    if (driver.current) driver.current.rotation.y = damp(driver.current.rotation.y, cue.current.talking ? Math.PI + 0.42 : Math.PI, 2.2, dt)
+    glance.current = damp(glance.current, cue.current.talking ? 1 : 0, 2.8, dt)
     // The charm swings with the road: a little pendulum, kicked by bumps.
     const s = swing.current
     s.v += (-s.a * 18 + Math.sin(clock.elapsedTime * 1.3) * 0.6 + Math.sin(clock.elapsedTime * 4.1) * 0.25) * dt
@@ -225,8 +270,8 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
     // Each street lamp's light runs over the car from front to back.
     const ph = passing.current ?? 0
     if (sweep.current) {
-      sweep.current.position.set(0.9, 2.2, 1.6 - ph * 5.5)
-      sweep.current.intensity = Math.max(0, Math.sin(ph * Math.PI)) ** 2 * 2.4
+      sweep.current.position.set(0.9, 2.2, -3.9 + ph * 5.5)
+      sweep.current.intensity = Math.max(0, Math.sin(ph * Math.PI)) ** 2 * 1.35
     }
   })
   const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#9fb4c8', transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0, depthWrite: false }), [])
@@ -238,9 +283,9 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
         <boxGeometry args={[1.6, 0.05, 3.2]} />
         <M c="#1a1b20" r={1} />
       </mesh>
-      <mesh position={[0, 1.6, -0.1]}>
-        <boxGeometry args={[1.6, 0.05, 2.6]} />
-        <M c="#6e6a62" r={1} />
+      <mesh position={[0, 1.63, 0.06]}>
+        <boxGeometry args={[1.6, 0.065, 2.28]} />
+        <M c="#474957" r={1} />
       </mesh>
       {/* Grab handles over the doors and the dome light. */}
       {[-0.7, 0.7].map((x) => (
@@ -273,8 +318,8 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
             <M c="#111" r={0.4} />
           </mesh>
           {/* Pillars: windshield, middle, rear. */}
-          <mesh position={[s * 0.74, 1.26, -1.25]} rotation={[-0.5, 0, 0]}>
-            <boxGeometry args={[0.08, 0.72, 0.1]} />
+          <mesh position={[s * 0.74, 1.26, -1.25]} rotation={[0.5, 0, 0]}>
+            <boxGeometry args={[0.088, 0.86, 0.125]} />
             <M c="#18191f" />
           </mesh>
           <mesh position={[s * 0.77, 1.26, -0.15]}>
@@ -329,17 +374,26 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
         </mesh>
       ))}
 
+      {/* Centre console and the dark footwell under the instruments. */}
+      <mesh position={[0, 0.51, -1.49]}>
+        <boxGeometry args={[1.56, 0.55, 0.23]} />
+        <M c="#161925" />
+      </mesh>
+      <mesh position={[0.015, 0.43, -0.86]}>
+        <SoftBox args={[0.24, 0.4, 0.9]} />
+        <M c="#212638" />
+      </mesh>
       {/* The dashboard: a long padded top, vents, the navigation screen and
           radio in the middle, the meter and the driver card on top. */}
       <RoundedBox args={[1.56, 0.24, 0.55]} radius={0.06} smoothness={3} position={[0, 0.88, -1.52]}>
         <M c="#24262c" r={0.7} map={tex.moq} />
       </RoundedBox>
-      <mesh position={[0.06, 0.86, -1.245]} rotation={[-0.15, 0, 0]}>
-        <planeGeometry args={[0.2, 0.125]} />
+      <mesh position={[0.03, 0.885, -1.188]} rotation={[-0.15, 0, 0]}>
+        <planeGeometry args={[0.217, 0.135]} />
         <meshBasicMaterial map={tex.nav} toneMapped={false} color={new THREE.Color(1.3, 1.3, 1.3)} />
       </mesh>
-      <mesh position={[0.06, 0.86, -1.25]} rotation={[-0.15, 0, 0]}>
-        <boxGeometry args={[0.23, 0.15, 0.01]} />
+      <mesh position={[0.03, 0.885, -1.23]} rotation={[-0.15, 0, 0]}>
+        <SoftBox args={[0.248, 0.158, 0.076]} />
         <M c="#0a0a0c" r={0.3} />
       </mesh>
       <mesh position={[0.06, 0.765, -1.235]} rotation={[-0.15, 0, 0]}>
@@ -352,12 +406,12 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
           <M c="#0f1014" r={0.5} />
         </mesh>
       ))}
-      <mesh position={[-0.12, 1.05, -1.3]} rotation={[-0.25, 0, 0]}>
+      <mesh position={[0.025, 1.054, -1.216]} rotation={[-0.25, 0, 0]}>
         <planeGeometry args={[0.22, 0.083]} />
         <meshBasicMaterial map={meter} toneMapped={false} color={new THREE.Color(1.6, 1.6, 1.6)} />
       </mesh>
-      <mesh position={[-0.12, 1.05, -1.31]} rotation={[-0.25, 0, 0]}>
-        <boxGeometry args={[0.25, 0.1, 0.03]} />
+      <mesh position={[0.025, 1.054, -1.27]} rotation={[-0.25, 0, 0]}>
+        <SoftBox args={[0.25, 0.109, 0.1]} />
         <M c="#15161a" r={0.4} />
       </mesh>
       <mesh position={[-0.42, 1.04, -1.3]} rotation={[-0.3, 0.15, 0]}>
@@ -365,7 +419,7 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
         <meshStandardMaterial map={card} roughness={0.6} />
       </mesh>
       {/* Steering wheel (right-hand drive), its column, the gear lever. */}
-      <mesh position={[0.38, 1.0, -1.1]} rotation={[-1.1, 0, 0]}>
+      <mesh position={[0.38, 1.015, -1.152]} rotation={[-0.52, 0, 0]}>
         <torusGeometry args={[0.17, 0.018, 8, 28]} />
         <M c="#111" r={0.5} />
       </mesh>
@@ -382,43 +436,53 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
         <M c="#2a2a2a" r={0.3} />
       </mesh>
       {/* Rear-view mirror with the omamori swinging under it. */}
-      <mesh position={[0, 1.42, -1.22]}>
-        <boxGeometry args={[0.22, 0.06, 0.02]} />
-        <M c="#222" />
+      <mesh position={[0, 1.532, -1.065]}>
+        <boxGeometry args={[0.028, 0.15, 0.038]} />
+        <M c="#171829" />
       </mesh>
-      <mesh position={[0, 1.42, -1.209]}>
-        <planeGeometry args={[0.2, 0.045]} />
-        <meshStandardMaterial color="#1b2333" roughness={0.05} metalness={0.9} />
-      </mesh>
-      <group ref={charm} position={[0.02, 1.39, -1.22]}>
+      <group position={[0, 1.45, -1.079]} rotation={[0.1, -0.16, 0]}>
+        <mesh>
+          <SoftBox args={[0.293, 0.096, 0.068]} />
+          <M c="#12141f" />
+        </mesh>
+        <mesh position-z={0.035}>
+          <planeGeometry args={[0.265, 0.068]} />
+          <meshBasicMaterial map={tex.mirror} toneMapped={false} />
+        </mesh>
+      </group>
+      <group ref={charm} position={[0.074, 1.414, -1.043]}>
         <mesh position={[0, -0.04, 0]}>
           <cylinderGeometry args={[0.0015, 0.0015, 0.08, 4]} />
           <M c="#e9c45a" />
         </mesh>
         <mesh position={[0, -0.1, 0]}>
-          <planeGeometry args={[0.03, 0.05]} />
-          <meshStandardMaterial map={tex.omamori} side={THREE.DoubleSide} roughness={0.6} />
+          <planeGeometry args={[0.048, 0.075]} />
+          <meshStandardMaterial map={tex.omamori} emissiveMap={tex.omamori} emissive="#dbc294" side={THREE.DoubleSide} roughness={0.6} />
         </mesh>
       </group>
 
       {/* Front seats in moquette, with lace covers, and the partition. */}
       {[-0.38, 0.38].map((x) => (
         <group key={x} position={[x, 0, -0.62]}>
-          <mesh position={[0, 0.72, 0]} rotation={[0.12, 0, 0]}>
-            <boxGeometry args={[0.46, 0.5, 0.08]} />
-            <M c="#3c3f4a" map={tex.moq} r={1} />
+          <mesh position={[0, 0.5, -0.18]}>
+            <SoftBox args={[0.5, 0.15, 0.54]} />
+            <M c="#abaebe" map={tex.moq} />
           </mesh>
-          <mesh position={[0, 0.84, 0.045]} rotation={[0.12, 0, 0]}>
-            <boxGeometry args={[0.42, 0.26, 0.01]} />
-            <meshStandardMaterial map={tex.lace} roughness={1} color="#d6d2c8" />
+          <mesh position={[0, 0.72, 0]} rotation={[0.12, 0, 0]}>
+            <SoftBox args={[0.46, 0.5, 0.08]} />
+            <M c="#c4cbee" map={tex.moq} r={1} />
+          </mesh>
+          <mesh position={[0, 0.84, 0.061]} rotation={[0.12, 0, 0]}>
+            <SoftBox args={[0.438, 0.235, 0.074]} radius={0.025} />
+            <meshStandardMaterial map={tex.lace} roughness={1} color="#fff7ed" />
           </mesh>
           <mesh position={[0, 1.08, 0.02]} rotation={[0.12, 0, 0]}>
-            <boxGeometry args={[0.2, 0.12, 0.08]} />
-            <M c="#3c3f4a" map={tex.moq} r={1} />
+            <SoftBox args={[0.278, 0.155, 0.1]} />
+            <M c="#c4cbee" map={tex.moq} r={1} />
           </mesh>
           <mesh position={[0, 1.08, 0.065]} rotation={[0.12, 0, 0]}>
-            <boxGeometry args={[0.21, 0.13, 0.008]} />
-            <meshStandardMaterial map={tex.lace} roughness={1} color="#d6d2c8" />
+            <SoftBox args={[0.261, 0.143, 0.072]} radius={0.028} />
+            <meshStandardMaterial map={tex.lace} roughness={1} color="#fff7ed" />
           </mesh>
           <mesh position={[0, 1.0, 0.02]}>
             <boxGeometry args={[0.02, 0.1, 0.02]} />
@@ -437,7 +501,7 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
       ))}
       <mesh position={[0, 1.22, -0.5]}>
         <planeGeometry args={[1.5, 0.62]} />
-        <meshPhysicalMaterial color="#ffffff" transparent opacity={0.06} roughness={0.05} depthWrite={false} />
+        <meshBasicMaterial color="#829bcd" transparent opacity={0.022} depthWrite={false} />
       </mesh>
       <mesh position={[-0.5, 0.98, -0.495]}>
         <planeGeometry args={[0.2, 0.075]} />
@@ -446,40 +510,38 @@ export function Cab({ cue, meter, card, passing }: { cue: React.RefObject<Cue>; 
       {/* The IC card reader for you, glowing blue. */}
       <group position={[-0.2, 0.9, -0.47]}>
         <mesh>
-          <boxGeometry args={[0.1, 0.07, 0.03]} />
+          <SoftBox args={[0.124, 0.085, 0.069]} />
           <M c="#1c1d22" r={0.4} />
         </mesh>
-        <mesh position={[0, 0.005, 0.016]}>
-          <planeGeometry args={[0.07, 0.04]} />
-          <meshBasicMaterial color={new THREE.Color('#3aa6ff').multiplyScalar(2)} toneMapped={false} />
+        <mesh position={[0, 0.005, 0.035]}>
+          <planeGeometry args={[0.104, 0.052]} />
+          <meshBasicMaterial map={tex.reader} toneMapped={false} />
         </mesh>
       </group>
       {/* The back seat you're on, its lace, the seatbelt buckle. */}
       <mesh position={[0, 0.5, 0.35]}>
         <boxGeometry args={[1.4, 0.14, 0.55]} />
-        <M c="#3c3f4a" map={tex.moq} r={1} />
+        <M c="#c4cbee" map={tex.moq} r={1} />
       </mesh>
       <mesh position={[0, 0.85, 0.66]} rotation={[-0.2, 0, 0]}>
         <boxGeometry args={[1.4, 0.6, 0.1]} />
-        <M c="#3c3f4a" map={tex.moq} r={1} />
+        <M c="#c4cbee" map={tex.moq} r={1} />
       </mesh>
       <mesh position={[0, 0.9, 0.6]} rotation={[-0.2, 0, 0]}>
         <boxGeometry args={[1.3, 0.3, 0.01]} />
-        <meshStandardMaterial map={tex.lace} roughness={1} color="#d6d2c8" />
+        <meshStandardMaterial map={tex.lace} roughness={1} color="#fff7ed" />
       </mesh>
       <mesh position={[-0.05, 0.6, 0.15]}>
         <boxGeometry args={[0.04, 0.05, 0.02]} />
         <M c="#c8c8d0" m={0.8} r={0.3} />
       </mesh>
 
-      <Suspense fallback={null}>
-        <group ref={driver} position={[0.38, 0.3, -0.8]} rotation={[0, Math.PI, 0]} scale={0.8}>
-          <Person3D avatar={ISHIDA} sit castShadow={false} drive={() => ({ talking: cue.current.talking, expression: cue.current.expression })} />
-        </group>
-      </Suspense>
+      <group position={[0.38, 0.3, -0.8]} rotation={[0, Math.PI, 0]} scale={0.8}>
+        <Person3D avatar={ISHIDA} sit seatedRole="driver" castShadow={false} drive={() => ({ glance: glance.current, talking: cue.current.talking, expression: cue.current.expression })} />
+      </group>
       {/* Warm interior glow, and the passing lamps' light. */}
-      <pointLight position={[0, 1.4, -0.2]} color="#ffcf9a" intensity={0.7} distance={2.6} />
-      <pointLight position={[0.06, 0.95, -1.1]} color="#4a90ff" intensity={0.25} distance={1.2} />
+      <pointLight position={[0, 1.4, -0.2]} color="#ffcd96" intensity={0.18} distance={2.6} />
+      <pointLight position={[0.06, 0.95, -1.1]} color="#4a9eff" intensity={0.5} distance={1.2} />
       <pointLight ref={sweep} color="#ffb366" intensity={0} distance={4.5} decay={1.6} />
     </group>
   )

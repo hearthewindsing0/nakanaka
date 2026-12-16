@@ -11,6 +11,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { crowdAttributes, crowdGeometry, crowdMaterial, packColor, randomLook, type Look } from './character'
 import { cameraNudge } from './input'
 import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, ROPPONGI, isOpen, leg, metersBetween, passedBetween, terminus } from './hibiya'
@@ -416,9 +417,9 @@ function useMats(): Mats {
       ceiling: L('#fbfbf8', { emissive: '#ffffff', emissiveIntensity: 0.35 }),
       light: new THREE.MeshBasicMaterial({ color: '#fffdf5' }),
       glass: new THREE.MeshLambertMaterial({ color: '#9fb4c4', transparent: true, opacity: 0.16, depthWrite: false }),
-      seat: L('#40598a'),
-      priority: L('#b5495f'),
-      pole: L('#c8ced6', { emissive: '#ffffff', emissiveIntensity: 0.1 }),
+      seat: L('#365783', { emissive: '#132642' }),
+      priority: L('#bc526b', { emissive: '#351015' }),
+      pole: new THREE.MeshStandardMaterial({ color: '#c8ced6', metalness: 0.2, roughness: 0.34, emissive: '#444957' }),
       strap: L('#f2f2ee'),
       door: L('#cfd5dc'),
       dark: L('#24282e'),
@@ -503,8 +504,8 @@ function carGeometry(tr: RideTrain, car: number) {
     const k = s.priority ? 'priority' : 'seat'
     const zi = s.side * INNER
     const zs = s.side * (SEAT_ACROSS - 0.25)
-    P(k, box(s.along - 0.23, s.along + 0.23, 0.3, 0.44, zs, zi))
-    P(k, box(s.along - 0.23, s.along + 0.23, 0.44, 0.95, zi - s.side * 0.12, zi))
+    P(k, new RoundedBoxGeometry(0.455, 0.14, Math.abs(zi - zs), 1, 0.032).translate(s.along, 0.37, (zi + zs) / 2))
+    P(k, new RoundedBoxGeometry(0.455, 0.51, 0.12, 1, 0.036).translate(s.along, 0.695, zi - s.side * 0.06))
     P('dark', box(s.along - 0.23, s.along + 0.23, 0, 0.3, zs + s.side * 0.12, zi))
   }
   const benchEnds = new Set<number>()

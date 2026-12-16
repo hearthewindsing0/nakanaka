@@ -224,8 +224,10 @@ function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
         uniform float uAlpha;
         varying vec2 vP;
         void main() {
-          float f = 1.0 - smoothstep(0.0, 1.0, length(vP));
-          gl_FragColor = vec4(vec3(1.0, 0.82, 0.55) * f * uAlpha, 1.0);
+          float r = dot(vP, vP);
+          float f = max(0.0, 1.0 - r);
+          vec3 amber = mix(vec3(1.0, 0.84, 0.62), vec3(1.0, 0.52, 0.26), smoothstep(0.0, 0.6, r));
+          gl_FragColor = vec4(amber * f * f * f * uAlpha, 1.0);
         }`,
     })
     return m
@@ -237,13 +239,17 @@ function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
       const out = it.k === 'pole' ? 0.95 : 1.5
       const x = it.x + Math.cos(it.r) * out
       const y = it.y + Math.sin(it.r) * out
-      m.makeTranslation(x, tileGroundAt(tile, x, y) + 0.12, y)
+      // Tilt the pool with the pavement instead of slicing into hills.
+      const h = tileGroundAt(tile, x, y)
+      m.makeShear((tileGroundAt(tile, x + 1, y) - tileGroundAt(tile, x - 1, y)) / 2, 0, 0, 0, 0,
+        (tileGroundAt(tile, x, y + 1) - tileGroundAt(tile, x, y - 1)) / 2)
+      m.setPosition(x, h + 0.12, y)
       mesh.current?.setMatrixAt(i, m)
     })
     if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
   }, [tile, lamps, on])
   useLayoutEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
-  mat.uniforms.uAlpha.value = night * 0.6
+  mat.uniforms.uAlpha.value = night * 0.46
   if (!on) return null
   return <instancedMesh ref={mesh} args={[geo, mat, lamps.length]} frustumCulled={false} />
 }
