@@ -4,12 +4,19 @@ const scenes = [
   ['sky', 'Above Tokyo', 'Two friends overlooking Tokyo Tower at dusk'],
   ['class', 'Japanese class', 'Introducing yourself to the class'],
   ['club', 'On the dance floor', 'Friends dancing under neon lights'],
-  ['ramen', 'Late-night ramen', 'Chopsticks lifting noodles from a bowl of ramen'],
+  ['ramen', 'Late-night ramen', 'Three friends sharing gyoza and ramen at a late-night counter'],
 ]
 const reel = document.querySelector<HTMLElement>('.reel')!
 const scene = document.querySelector<HTMLImageElement>('#scene')!
 const thumbs = reel.querySelector('.thumbs')!
 let current = 0
+
+// Use the game's portrait camera on phones so a narrow crop doesn't cut out the cast.
+const portrait = matchMedia('(max-width: 600px) and (orientation: portrait)')
+function sceneUrl(file: string) {
+  return `/landing/${portrait.matches && file !== 'sky' ? 'phone/' : ''}${file}.webp`
+}
+portrait.addEventListener('change', () => showScene(current))
 
 function showScene(index: number) {
   current = (index + scenes.length) % scenes.length
@@ -17,7 +24,7 @@ function showScene(index: number) {
   if (scene.alt !== alt && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     scene.animate([{ opacity: 0.45, transform: 'scale(1.03)' }, { opacity: 1, transform: 'scale(1)' }], 420)
   }
-  scene.src = `/landing/${file}.webp`
+  scene.src = sceneUrl(file)
   scene.alt = alt
   reel.querySelector('.caption')!.textContent = `0${current + 1}  /  0${scenes.length}   ·   ${title}`
   thumbs.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)))
@@ -29,7 +36,7 @@ scenes.forEach(([file, title], i) => {
   const image = new Image()
   image.alt = ''
   image.fetchPriority = 'low'
-  image.src = `/landing/${file}.webp`
+  image.src = sceneUrl(file)
   button.append(image)
   button.onclick = () => showScene(i)
   thumbs.append(button)

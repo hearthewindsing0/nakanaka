@@ -147,13 +147,14 @@ footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px
   .news > * { min-width:0; }
   .city { gap:16px; }
 }
-@media(max-width:800px){
+@media(max-width:800px), (max-width:1100px) and (orientation:portrait){
   nav { display:none; }
   section { padding:48px 6vw; }
   .top { padding-block:20px; }
   a.btn-sm { font-size:14px; padding:10px 14px; }
   .hero { padding:clamp(300px,43svh,460px) 6vw 112px; min-height:100svh; align-items:end; }
-  #scene { height:58%; object-position:74% center; }
+  #scene { height:58%; object-position:center; }
+  #scene[src$="/sky.webp"] { object-position:87% center; }
   .hero::before { background:linear-gradient(#080719ae, transparent 16%,transparent 28%,#100f20 58%); }
   .hero-text { max-width:520px; }
   .kicker { font-size:14px; margin-bottom:12px; }
@@ -166,7 +167,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px
   .reel { bottom:26px; }
   .caption { display:none; }
   .thumbs,.transport { gap:8px; }
-  .thumbs button { width:13vw; border-radius:5px; }
+  .thumbs button { width:min(13vw,80px); border-radius:5px; }
   .thumbs img { aspect-ratio:1.25; }
   .thumbs button[aria-pressed=true] { outline-width:2px; }
   .transport button { width:38px; height:38px; }
