@@ -81,7 +81,6 @@ em { color:var(--kin); font-style:normal; }
 .reel { position:absolute; bottom:38px; inset-inline:var(--edge); justify-content:space-between; }
 .transport button { width:46px; height:46px; border:1px solid #fff9; border-radius:50%; font:24px Arial,sans-serif; }
 .transport button:hover { color:var(--kin); border-color:currentColor; }
-.caption { margin-left:10px; white-space:pre; font:600 15px var(--pixel); }
 .thumbs button { width:clamp(75px,7vw,118px); border-radius:9px; overflow:hidden; opacity:.72; transition:transform .2s; }
 .thumbs img { aspect-ratio:1.65; object-fit:cover; }
 .thumbs button[aria-pressed=true],.thumbs button:hover { opacity:1; outline:3px solid var(--kin); outline-offset:2px; }
@@ -151,7 +150,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px
   a.btn-lg { font-size:18px; padding:16px 22px; }
   .fine { font-size:12px; }
   .reel { bottom:26px; }
-  .caption { display:none; }
   .thumbs,.transport { gap:8px; }
   .thumbs button { width:min(13vw,80px); border-radius:5px; }
   .thumbs img { aspect-ratio:1.25; }

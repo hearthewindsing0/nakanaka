@@ -18,13 +18,13 @@ portrait.addEventListener('change', () => showScene(current))
 
 function showScene(index: number) {
   current = (index + scenes.length) % scenes.length
-  const [file, title, alt] = scenes[current]
+  const [file, , alt] = scenes[current]
   if (scene.alt !== alt && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     scene.animate([{ opacity: 0.45, transform: 'scale(1.03)' }, { opacity: 1, transform: 'scale(1)' }], 420)
   }
   scene.src = sceneUrl(file)
   scene.alt = alt
-  reel.querySelector('.caption')!.textContent = `0${current + 1}  /  0${scenes.length}   ·   ${title}`
+  reel.querySelector('#scene-status')!.textContent = alt
   thumbs.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)))
 }
 
