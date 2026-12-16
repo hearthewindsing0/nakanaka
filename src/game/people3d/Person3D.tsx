@@ -24,6 +24,8 @@ export const PERSON_SCALE = 1.1
 
 export interface PersonProps {
   avatar: Avatar
+  /** Blend the buzz cut into the nape for rear close-ups of the chibi model. */
+  taperBuzz?: boolean
   expression?: Expression
   /** Lips move while true. `say` (kana) shapes the vowels, if given. */
   talking?: boolean
@@ -225,7 +227,7 @@ function shadowTint(name: string, a: AnimeLook) {
 /** Anime shading: shadow shapes from the key light (the first directional
  *  light) with a set edge and softness, hue-shifted shadow tones, a light
  *  rim around the silhouette and a cel shine. */
-function animeMaterial(name: string, color: string, a: AnimeLook, head = false, wear?: Wear): THREE.Material {
+function animeMaterial(name: string, color: string, a: AnimeLook, head = false, wear?: Wear, nape?: string): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ color })
   // Faces stay lit (anime keeps shadow off the face but at its very edge),
   // and soft-edged so the low-poly head shows no blotches.
@@ -245,13 +247,14 @@ function animeMaterial(name: string, color: string, a: AnimeLook, head = false, 
   }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u)
-    if (wear) {
+    if (wear || nape) {
       sh.vertexShader = sh.vertexShader
         .replace('void main() {', 'varying vec3 vRest;\nvoid main() {')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')
     }
+    if (nape) sh.uniforms.uNape = { value: new THREE.Color(nape) }
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform float uEdge, uSoft, uRim, uSpec, uSpecPow, uHair;\nuniform vec3 uShadow, uShadowCloth;\n' + (wear ? WEAR_GLSL : '') + 'void main() {')
+      .replace('void main() {', 'uniform float uEdge, uSoft, uRim, uSpec, uSpecPow, uHair;\nuniform vec3 uShadow, uShadowCloth;\n' + (wear ? WEAR_GLSL : nape ? 'varying vec3 vRest; uniform vec3 uNape;\n' : '') + 'void main() {')
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
         wear
@@ -259,7 +262,13 @@ function animeMaterial(name: string, color: string, a: AnimeLook, head = false, 
         float aW = uWear[int(wearZone(vRest) + 0.5)];
         diffuseColor.rgb = aW > 1.5 ? uWearBottom : aW > 0.5 ? uWearTop : diffuse;
         float aCloth = step(0.5, aW);`
-          : 'vec4 diffuseColor = vec4( diffuse, opacity );\n        float aCloth = 0.0;',
+          : `vec4 diffuseColor = vec4( diffuse, opacity );
+        float aCloth = 0.0;
+        ${nape ? `
+        // Chibi head in bind pose, metres. Curve the fade up towards the ears.
+        float back = 1.0 - smoothstep(-0.04, 0.01, vRest.z);
+        float fade = smoothstep(1.352, 1.413, vRest.y - 1.55 * vRest.x * vRest.x);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uNape, back * fade);` : ''}`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -304,7 +313,7 @@ function animeMaterial(name: string, color: string, a: AnimeLook, head = false, 
         #include <opaque_fragment>`,
       )
   }
-  m.customProgramCacheKey = () => (wear ? 'anime-wear' : 'anime')
+  m.customProgramCacheKey = () => (wear ? 'anime-wear' : nape ? 'anime-nape' : 'anime')
   return m
 }
 
@@ -435,7 +444,7 @@ const SEAT_H = 0.47
 /** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
 const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
+export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -499,7 +508,9 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
     const mat = (name: string, head = false, dressed = false) => {
       const key = (head ? name + '@head' : name) + (dressed ? '@dressed' : '')
       if (!made.has(key)) {
-        const material = makeMaterial(name, paint[name] ?? '#ff00ff', shading, anime, head, dressed ? wear : undefined)
+        const material = head && taperBuzz && avatar.hair === 'buzz' && shading === 'anime'
+          ? animeMaterial(name, paint.skin, anime, true, undefined, paint.hair)
+          : makeMaterial(name, paint[name] ?? '#ff00ff', shading, anime, head, dressed ? wear : undefined)
         material.userData.character = true
         made.set(key, material)
       }
@@ -540,7 +551,7 @@ export function Person3D({ avatar, expression: expressionProp = 'neutral', talki
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [look, meshes, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
+  }, [look, meshes, taperBuzz, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
 
   // Body animation: idle/talk/walk loops, one-shot gestures on top.
   const state = useRef({ base: '' as Clip | '', gesture: null as THREE.AnimationAction | null })
