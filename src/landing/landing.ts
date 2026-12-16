@@ -1,5 +1,3 @@
-import { PLANE, WHY_OPTIONS, LEVEL_OPTIONS, type Line, type Why } from '../onboarding/prologue/script'
-
 const scenes = [
   ['sky', 'Above Tokyo', 'Two friends overlooking Tokyo Tower at dusk'],
   ['class', 'Japanese class', 'Introducing yourself to the class'],
@@ -59,55 +57,6 @@ hero.addEventListener('touchend', event => {
 })
 showScene(0)
 reel.hidden = false
-
-// A self-contained excerpt. Starting the game still runs its own onboarding.
-const line = document.querySelector<HTMLElement>('#line')!
-const answers = document.querySelector('#answers')!
-function say(lines: Line[], focus = true) {
-  answers.replaceChildren()
-  line.replaceChildren()
-  for (const entry of lines) {
-    if (entry.ja) {
-      const ja = document.createElement('div')
-      ja.lang = 'ja'
-      ja.textContent = entry.ja
-      line.append(ja)
-    }
-    const text = document.createElement('p')
-    text.textContent = entry.en
-    line.append(text)
-  }
-  if (focus) line.focus({ preventScroll: true })
-}
-
-function reply(label: string, action: () => void, lang = 'en') {
-  const button = document.createElement('button')
-  button.textContent = label
-  button.lang = lang
-  button.onclick = action
-  answers.append(button)
-}
-
-function askLevel(why: Why) {
-  say([PLANE.whyReply[why], PLANE.askLevel])
-  for (const { v, label, lang } of LEVEL_OPTIONS) {
-    reply(label, () => {
-      say([PLANE.levelReply[v], PLANE.handoff[why]])
-      const play = document.createElement('a')
-      play.className = 'btn'
-      play.href = '/play/'
-      play.textContent = 'Play free'
-      answers.append(play)
-      reply('Try another answer', () => start())
-    }, lang)
-  }
-}
-
-function start(focus = true) {
-  say([PLANE.intro[1], PLANE.askWhy], focus)
-  for (const { v, label } of WHY_OPTIONS) reply(label, () => askLevel(v))
-}
-start(false)
 
 const words = document.querySelectorAll<HTMLButtonElement>('[data-gloss]')
 words.forEach(word => {
