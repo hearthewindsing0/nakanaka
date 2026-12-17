@@ -50,7 +50,7 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
   })
   const done = heard && (heard.grade !== 'off' || tries >= 2)
   return (
-    <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col items-center gap-1.5 bg-ink/80 px-4 py-3 text-paper backdrop-blur-sm drop-hard-sm">
+    <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col items-center gap-1.5 bg-ink/80 px-4 py-3 text-paper elevation-sm">
       <div className="text-[0.8em] tracking-wide text-paper-dim">YOUR TURN · say it out loud</div>
       <p className="text-center text-[1.45em] leading-[1.75]" lang="ja">
         <Furigana text={jaSegments(target, dict)} furigana={furigana} onWord={pickWord(onWord)} />

@@ -134,7 +134,7 @@ export function Playground() {
           <button className="corner-sm bg-ink-3 px-2 py-1 md:hidden" onClick={() => setMenu((m) => !m)} aria-label="Components">
             ☰
           </button>
-          <a href={BASE} className="font-arcade text-sm text-paper [text-shadow:2px_2px_0_var(--color-shu)]">
+          <a href={BASE} className="font-mono font-bold text-sm text-paper [text-shadow:2px_2px_0_var(--color-shu)]">
             NAKA NAKA
           </a>
           <span className="text-sm text-paper-dim">UI kit · 遊び場</span>
@@ -170,7 +170,7 @@ export function Playground() {
               <Button size="sm" onClick={() => setScale((s) => UI_SIZES[Math.max(0, UI_SIZES.indexOf(s as 1) - 1)] ?? 1)} disabled={scale <= 1}>
                 A−
               </Button>
-              <span className="w-10 text-center font-arcade text-[10px] text-gold">{scale}×</span>
+              <span className="w-10 text-center font-mono font-bold text-[10px] text-accent">{scale}×</span>
               <Button size="sm" onClick={() => setScale((s) => UI_SIZES[Math.min(UI_SIZES.length - 1, UI_SIZES.indexOf(s as 1) + 1)] ?? 1)} disabled={scale >= 4}>
                 A+
               </Button>
@@ -194,7 +194,7 @@ export function Playground() {
             />
             {groups.map(([g, list]) => (
               <div key={g} className="mb-4">
-                <div className="mb-1 font-arcade text-[9px] tracking-widest text-gold uppercase">{g}</div>
+                <div className="mb-1 font-mono font-bold text-[11px] tracking-widest text-accent uppercase">{g}</div>
                 {list.map((s) => (
                   <a
                     key={s.id}
@@ -236,7 +236,7 @@ export function Playground() {
             <aside className="flex w-full shrink-0 flex-col border-t-2 border-ink-3 bg-ink-2 lg:overflow-y-auto lg:w-80 lg:border-t-0 lg:border-l-2">
               <div className="p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">PROPS</span>
+                  <span className="font-mono font-bold text-[11px] tracking-widest text-accent">PROPS</span>
                   {controls.length > 0 && (
                     <button className="ml-auto text-xs text-paper-dim hover:text-paper" onClick={() => setProps(defaults(current))}>
                       ↺ reset
@@ -252,7 +252,7 @@ export function Playground() {
               </div>
               <div className="border-t-2 border-ink-3 p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">CODE</span>
+                  <span className="font-mono font-bold text-[11px] tracking-widest text-accent">CODE</span>
                   <button
                     className="ml-auto text-xs text-paper-dim hover:text-paper"
                     onClick={() => {
@@ -272,7 +272,7 @@ export function Playground() {
               </div>
               <div className="border-t-2 border-ink-3 p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">ACTIONS</span>
+                  <span className="font-mono font-bold text-[11px] tracking-widest text-accent">ACTIONS</span>
                   {log.length > 0 && (
                     <button className="ml-auto text-xs text-paper-dim hover:text-paper" onClick={() => setLog([])}>
                       clear
@@ -286,7 +286,7 @@ export function Playground() {
                     {log.map((l) => (
                       <li key={l.n} className="flex gap-2">
                         <span className="text-paper-dim">{l.t}</span>
-                        <span className="text-gold">{l.name}</span>
+                        <span className="text-accent">{l.name}</span>
                         <span className="truncate">{l.args}</span>
                       </li>
                     ))}
@@ -333,7 +333,7 @@ function ControlField({ name, control, value, onChange }: { name: string; contro
         <label className="grid gap-1">
           <span className="flex justify-between">
             {label}
-            <span className="font-arcade text-[9px] text-gold">{String(value)}</span>
+            <span className="font-mono font-bold text-[11px] text-accent">{String(value)}</span>
           </span>
           <Slider value={[value as number]} min={control.min} max={control.max} step={control.step ?? 1} onValueChange={(v) => onChange(v[0])} />
         </label>

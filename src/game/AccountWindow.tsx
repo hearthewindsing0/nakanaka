@@ -29,7 +29,7 @@ const INTRO: Record<Exclude<SaveReason, null>, { ja: string; en: string }> = {
   },
 }
 
-const input = 'corner-sm h-11 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-kin)]'
+const input = 'corner-sm h-11 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-coral)]'
 
 /** The account window: save the guest into an account (sign in), or see
  *  who's signed in, add a passkey, sign out. */
@@ -75,7 +75,7 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
           </div>
         )}
         {note && <p className="text-[0.85em] text-matcha">{note}</p>}
-        {err && <p className="text-[0.85em] text-shu">{err}</p>}
+        {err && <p className="text-[0.85em] text-accent">{err}</p>}
         <Button variant="outline" disabled={!!busy} onClick={() => void signOut()}>
           Switch account
         </Button>
@@ -89,7 +89,7 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
     <div className="flex flex-col gap-4 text-[0.95em] leading-relaxed">
       {intro ? (
         <div>
-          <div className="font-pixel text-lg" lang="ja">
+          <div className="font-sans text-lg" lang="ja">
             {intro.ja}
           </div>
           <p>{intro.en}</p>
@@ -103,7 +103,7 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
       {(m.includes('google') || m.includes('apple')) && (
         <div className="flex flex-col gap-2">
           {m.includes('google') && (
-            <Button size="lg" variant="gold" disabled={!!busy} onClick={() => void run('google', () => signInWith('google'))}>
+            <Button size="lg" variant="primary" disabled={!!busy} onClick={() => void run('google', () => signInWith('google'))}>
               Continue with Google
             </Button>
           )}
@@ -155,7 +155,7 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
           🔑 Sign in with a passkey
         </button>
       )}
-      {err && <p className="text-[0.85em] text-shu">{err}</p>}
+      {err && <p className="text-[0.85em] text-accent">{err}</p>}
       {onGuest && (
         <Button variant="outline" onClick={onGuest}>
           {reason === 'topup' || reason === 'ai' ? 'Not now' : 'Continue as a guest'}
@@ -165,7 +165,7 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
         <label className="flex cursor-pointer items-center gap-2 self-center text-[0.85em] text-paper-dim">
           <input
             type="checkbox"
-            className="size-4 accent-[var(--color-kin)]"
+            className="size-4 accent-[var(--color-coral)]"
             checked={never}
             onChange={(e) => {
               setNever(e.target.checked)

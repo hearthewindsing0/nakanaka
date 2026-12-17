@@ -104,8 +104,8 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
   if (!knob) return null
   return (
     <div className="pointer-events-none fixed z-10" style={{ left: knob.ox, top: knob.oy }} aria-hidden>
-      <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/45 bg-black/15" style={{ width: R * 2, height: R * 2 }} />
-      <div className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/75 shadow-[0_2px_8px_rgb(0_0_0/0.35)]" style={{ left: knob.x, top: knob.y }} />
+      <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/45 bg-ink/55" style={{ width: R * 2, height: R * 2 }} />
+      <div className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral/90 shadow-[0_2px_8px_rgb(0_0_0/0.35)]" style={{ left: knob.x, top: knob.y }} />
     </div>
   )
 }

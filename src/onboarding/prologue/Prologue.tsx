@@ -296,7 +296,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
           onPointerCancel={() => (drag.current = null)}
           onPointerLeave={(e) => e.pointerType === 'mouse' && !drag.current && ((cue.current.hover.x = 0), (cue.current.hover.y = 0))}
         />
-        <div className={cn('pointer-events-none absolute top-[9%] left-5 text-sm text-white/70 transition-opacity duration-1000', looked || !hint ? 'opacity-0' : 'opacity-100')}>
+        <div className={cn('pointer-events-none absolute top-[9%] left-5 bg-ink/80 px-3 py-1.5 text-sm text-paper transition-opacity duration-1000', looked || !hint ? 'opacity-0' : 'opacity-100')}>
           Drag to look around
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-[9%] flex flex-col items-center gap-4 px-6">
@@ -319,10 +319,10 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
         </div>
         <button
           type="button"
-          className="absolute top-[8.5%] right-4 rounded-full bg-black/40 px-4 py-1.5 text-sm text-white/80 backdrop-blur-sm hover:bg-black/60 hover:text-white"
+          className="absolute top-[8.5%] right-4 corner-sm border border-paper/50 bg-ink/80 px-4 py-2 font-mono text-sm text-paper hover:bg-paper hover:text-ink"
           onClick={() => finish({ why, level })}
         >
-          Skip ▸
+          Skip →
         </button>
       </UiRoot>
       <div className={cn('pointer-events-none absolute inset-0 bg-black transition-opacity duration-[1200ms]')} style={{ opacity: fade }} />

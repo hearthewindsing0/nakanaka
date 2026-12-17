@@ -23,8 +23,8 @@ export function KaeruCard({ number, balance, className }: { number?: string; bal
       <div className="absolute -right-2 -bottom-6 size-32 rounded-full bg-[#2f7a33]/50" />
       <div className="absolute right-4 bottom-3 text-[64px] leading-none drop-shadow-[0_3px_0_rgb(0_0_0/0.25)]">🐸</div>
       <div className="absolute top-3 left-4">
-        <div className="font-arcade text-[15px] tracking-wider">KAERU</div>
-        <div className="mt-1 font-pixel text-lg font-bold">カエルカード</div>
+        <div className="font-mono font-bold text-[15px] tracking-wider">KAERU</div>
+        <div className="mt-1 font-sans text-lg font-bold">カエルカード</div>
       </div>
       {/* The IC chip mark. */}
       <div className="absolute top-3.5 right-4 grid h-7 w-9 grid-cols-2 gap-[2px] rounded-[5px] bg-[#e9d27a] p-[3px] shadow-[inset_0_0_0_1px_#a68a2a]">
@@ -35,10 +35,10 @@ export function KaeruCard({ number, balance, className }: { number?: string; bal
       {balance != null && (
         <div className="absolute bottom-10 left-4">
           <div className="text-[11px] font-bold opacity-75">残高 · balance</div>
-          <div className="font-arcade text-xl">{yen(balance)}</div>
+          <div className="font-mono font-bold text-xl">{yen(balance)}</div>
         </div>
       )}
-      {number && <div className="absolute bottom-3 left-4 font-arcade text-[9px] tracking-widest opacity-70">{number}</div>}
+      {number && <div className="absolute bottom-3 left-4 font-mono font-bold text-[11px] tracking-widest opacity-70">{number}</div>}
     </div>
   )
 }
@@ -98,9 +98,9 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
         <KaeruCard number={card.number} balance={card.balance} className="max-w-[280px] flex-1 basis-[240px]" />
         <div className="min-w-0 flex-1 basis-[150px] text-sm leading-relaxed">
           <div>
-            <b className="font-pixel text-base">残高</b> <span className="text-paper-dim">(ざんだか) balance</span>
+            <b className="font-sans text-base">残高</b> <span className="text-paper-dim">(ざんだか) balance</span>
           </div>
-          <div className="font-arcade text-2xl text-gold">{yen(card.balance)}</div>
+          <div className="font-mono font-bold text-2xl text-accent">{yen(card.balance)}</div>
           <div className="mt-2 text-paper-dim">
             Tap it at the station gates (a ride is {yen(FARE_YEN)}) and pay at the bar. It's how most people in Tokyo pay for small things.
           </div>
@@ -109,7 +109,7 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
 
       <section>
         <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 border-b border-paper/15 pb-1">
-          <span className="font-pixel text-lg text-gold">チャージ</span>
+          <span className="font-sans text-lg text-accent">チャージ</span>
           <span className="text-xs text-paper-dim">(chāji, from English "charge"): put money on the card</span>
         </div>
         {card.canCharge ? (
@@ -127,7 +127,7 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
                     {p.tag}
                   </Badge>
                 )}
-                <span className="font-arcade text-sm">{yen(p.yen)}</span>
+                <span className="font-mono font-bold text-sm">{yen(p.yen)}</span>
                 <span className="text-sm font-normal opacity-80">{busy === p.id ? '…' : dollars(p.cents)}</span>
               </Button>
             ))}
@@ -135,13 +135,13 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
         ) : (
           <div className="corner-sm bg-white/5 px-3 py-2 text-sm text-paper-dim">Charging isn't open yet. Your card works with what's on it.</div>
         )}
-        {err && <div className="mt-2 text-sm text-shu">{err}</div>}
+        {err && <div className="mt-2 text-sm text-accent">{err}</div>}
         {card.canCharge && <div className="mt-1.5 text-xs text-paper-dim">Paid securely through Stripe. Game yen only: it can't be cashed out.</div>}
       </section>
 
       <section>
         <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 border-b border-paper/15 pb-1">
-          <span className="font-pixel text-lg text-gold">履歴</span>
+          <span className="font-sans text-lg text-accent">履歴</span>
           <span className="text-xs text-paper-dim">(りれき) history</span>
         </div>
         <div className="flex flex-col">
@@ -149,11 +149,11 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
             const d = describe(l)
             return (
               <div key={i} className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-2 border-b border-paper/5 py-1 text-sm">
-                <span className="font-arcade text-[9px] text-paper-dim">{when(l.at)}</span>
+                <span className="font-mono font-bold text-[11px] text-paper-dim">{when(l.at)}</span>
                 <span className="min-w-0 truncate">
-                  <b className="font-pixel">{d.ja}</b> <span className="text-xs text-paper-dim">{d.en}</span>
+                  <b className="font-sans">{d.ja}</b> <span className="text-xs text-paper-dim">{d.en}</span>
                 </span>
-                <span className={cn('font-arcade text-[11px]', l.amount < 0 ? 'text-paper' : 'text-matcha')}>
+                <span className={cn('font-mono font-bold text-[11px]', l.amount < 0 ? 'text-paper' : 'text-matcha')}>
                   {l.amount < 0 ? '-' : '+'}
                   {yen(Math.abs(l.amount))}
                 </span>
@@ -187,29 +187,29 @@ export function TapReader({ onCharge }: { onCharge: () => void }) {
       >
         {shown.ok ? (
           <>
-            <div className="font-pixel text-2xl">ピッ</div>
+            <div className="font-sans text-2xl">ピッ</div>
             {shown.paid > 0 && (
               <div className="mt-1 text-sm">
-                <b className="font-pixel">{shown.where === 'shop' ? 'お支払い' : '運賃'}</b>{' '}
+                <b className="font-sans">{shown.where === 'shop' ? 'お支払い' : '運賃'}</b>{' '}
                 <span className="opacity-75">({shown.where === 'shop' ? 'oshiharai, payment' : 'unchin, fare'})</span>{' '}
-                <span className="font-arcade text-xs">{yen(shown.paid)}</span>
+                <span className="font-mono font-bold text-xs">{yen(shown.paid)}</span>
               </div>
             )}
             <div className="mt-1 text-sm">
-              <b className="font-pixel">残額</b> <span className="opacity-75">(zangaku, left)</span>{' '}
-              <span className="font-arcade text-sm text-sora">{yen(shown.balance)}</span>
+              <b className="font-sans">残額</b> <span className="opacity-75">(zangaku, left)</span>{' '}
+              <span className="font-mono font-bold text-sm text-sora">{yen(shown.balance)}</span>
             </div>
           </>
         ) : (
           <>
-            <div className="font-pixel text-2xl">ピピピッ</div>
-            <div className="mt-1 font-pixel text-lg">残高不足です</div>
+            <div className="font-sans text-2xl">ピピピッ</div>
+            <div className="mt-1 font-sans text-lg">残高不足です</div>
             <div className="text-sm opacity-90">(zandaka-busoku desu) Not enough on your card.</div>
             <div className="mt-1 text-sm">
-              <b className="font-pixel">チャージしてください</b>
+              <b className="font-sans">チャージしてください</b>
               <div className="text-xs opacity-90">(chāji shite kudasai) Please charge it.</div>
             </div>
-            <Button variant="gold" size="sm" className="mt-2" onClick={onCharge}>
+            <Button variant="primary" size="sm" className="mt-2" onClick={onCharge}>
               🐸 チャージ · Charge
             </Button>
           </>

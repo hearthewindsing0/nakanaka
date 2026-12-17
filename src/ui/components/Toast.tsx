@@ -31,10 +31,10 @@ function dismiss(id: number) {
 
 const ICON: Record<ToastKind, string> = { celebrate: '🎉', info: '✦', discovery: '★', warn: '!' }
 const TONE: Record<ToastKind, string> = {
-  celebrate: 'bg-shu text-white',
-  info: 'bg-ink text-paper frame',
-  discovery: 'bg-ink text-paper frame-gold',
-  warn: 'bg-kin text-sumi',
+  celebrate: 'bg-ink/95 text-paper frame',
+  info: 'bg-ink/95 text-paper frame',
+  discovery: 'bg-ink/95 text-paper frame-gold',
+  warn: 'bg-coral text-sumi',
 }
 
 /** Renders toasts. Put one inside your UiRoot. */
@@ -48,10 +48,10 @@ export function Toaster({ position = 'top' }: { position?: 'top' | 'bottom' }) {
           key={t.id}
           duration={t.duration}
           onOpenChange={(open) => !open && dismiss(t.id)}
-          className="animate-pop drop-hard data-[state=closed]:opacity-0 data-[swipe=end]:-translate-y-[var(--radix-toast-swipe-end-y)]"
+          className="animate-pop elevation data-[state=closed]:opacity-0 data-[swipe=end]:-translate-y-[var(--radix-toast-swipe-end-y)]"
         >
           <div className={cn('corner flex items-center gap-3 px-5 py-3', TONE[t.kind])}>
-            <span className={cn('text-2xl', t.kind === 'celebrate' && 'animate-thump')}>{ICON[t.kind]}</span>
+            <span className="text-xl">{ICON[t.kind]}</span>
             <div className="min-w-0">
               <RxToast.Title className="text-xl leading-tight">{t.title}</RxToast.Title>
               {t.body && <RxToast.Description className="text-sm opacity-80">{t.body}</RxToast.Description>}

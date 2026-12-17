@@ -172,7 +172,7 @@ export function TaxiPanel({
 
   if (phase === 'aboard') return <Ride focus={focus} hour={hour} month={month} rain={rain} dict={dict} furigana={furigana} english={english} muted={muted} onWord={onWord} onCharge={onCharge} />
   if (chatting) return null
-  const chip = 'corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90'
+  const chip = 'corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90'
   if (phase === 'hailing')
     return (
       <div className={chip}>
@@ -185,7 +185,7 @@ export function TaxiPanel({
           </span>
           <span className="text-[0.8em] text-paper-dim">A taxi has seen you and is coming</span>
         </span>
-        <button type="button" className="ml-1 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim hover:text-paper" onClick={cancelHail}>
+        <button type="button" className="ml-1 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim hover:text-paper" onClick={cancelHail}>
           Never mind
         </button>
       </div>
@@ -411,7 +411,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
     <div className="flex w-full flex-col items-center gap-2">
       <AwayFade />
       {/* The meter, small, up with the line being said. */}
-      <div className="pointer-events-auto rounded-full bg-black/35 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm tabular-nums">
+      <div className="pointer-events-auto corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper tabular-nums">
         <span lang="ja" className={cn('mr-1.5 font-semibold', meterOn ? 'text-[#7ef0a0]' : 'text-[#ffd27a]')}>
           {meterOn ? '賃走' : stage === 'where' ? '空車' : '支払'}
         </span>
@@ -419,10 +419,10 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
         {dest && (
           <span>
             <span lang="ja">{dest.ja}</span>
-            <span className="ml-1.5 text-white/55">{dest.en}</span>
+            <span className="ml-1.5 text-paper-dim">{dest.en}</span>
           </span>
         )}
-        {!dest && <span className="text-white/55">かえる交通 · {driver.family} {driver.given}</span>}
+        {!dest && <span className="text-paper-dim">かえる交通 · {driver.family} {driver.given}</span>}
       </div>
       {!chatting && shown && (
         <Subtitle
@@ -451,10 +451,10 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
       )}
       {!chatting && stage !== 'where' && (
         <div className="pointer-events-auto flex gap-2 text-[0.8em]">
-          <button type="button" className="rounded-full bg-black/40 px-3 py-1 text-white/85 backdrop-blur-sm hover:bg-black/60" onClick={talk}>
+          <button type="button" className="corner-sm bg-ink/85 px-3 py-1 text-paper hover:bg-ink-3" onClick={talk}>
             💬 <span lang="ja">話しかける</span> · Talk to the driver
           </button>
-          <button type="button" className="rounded-full bg-black/40 px-3 py-1 text-white/85 backdrop-blur-sm hover:bg-black/60" onClick={stop}>
+          <button type="button" className="corner-sm bg-ink/85 px-3 py-1 text-paper hover:bg-ink-3" onClick={stop}>
             ✋ <span lang="ja">ここで降りる</span> · Stop here
           </button>
         </div>
@@ -484,7 +484,7 @@ function Checkout({ focus, fare, onCharge }: { focus: React.RefObject<Focus>; fa
     <div className="corner pointer-events-auto flex flex-col items-center gap-2 bg-ink/90 p-3 text-paper" role="status">
       {status === 'low' && <button type="button" className="underline" onClick={onCharge}>Low balance · Top up KAERU</button>}
       {status === 'offline' && <span>Card service unavailable. Try again.</span>}
-      <button type="button" disabled={status === 'paying' || status === 'paid'} onClick={pay} className="rounded-full bg-kin px-5 py-2 font-semibold text-ink">
+      <button type="button" disabled={status === 'paying' || status === 'paid'} onClick={pay} className="corner-sm bg-coral px-5 py-2 font-semibold text-ink">
         {status === 'paid' ? 'ありがとうございました · Paid' : status === 'paying' ? '支払い中 · Paying…' : <>支払って降りる · Pay {yen(fare)} &amp; get out</>}
       </button>
     </div>
@@ -539,7 +539,7 @@ function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; on
             key={d.ja}
             type="button"
             onClick={() => onChoose(i)}
-            className="flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1.5 text-left text-white backdrop-blur-sm hover:bg-black/65"
+            className="flex items-center gap-2 corner-sm bg-ink/85 px-2.5 py-1.5 text-left text-white hover:bg-ink-3"
           >
             <span className="w-4 shrink-0 text-center text-[0.75em] text-white/50 tabular-nums">{i < 9 ? i + 1 : i === 9 ? 0 : ''}</span>
             <span className="flex min-w-0 flex-col leading-tight">

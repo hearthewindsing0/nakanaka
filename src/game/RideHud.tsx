@@ -444,7 +444,7 @@ export function RideHud({
   const away = !ui.home
   const atStation = ui.standing
   const tap = pickWord(onWord)
-  const chip = 'corner pointer-events-auto flex items-center gap-2 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90'
+  const chip = 'corner pointer-events-auto flex items-center gap-2 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90'
   return (
     <>
       {say && (
@@ -476,7 +476,7 @@ export function RideHud({
             />
           )}
           {moment.phase === 'choose' && (
-            <div className="w-[min(30rem,100%)] rounded-xl bg-black/35 p-1.5 backdrop-blur-sm">
+            <div className="w-[min(30rem,100%)]">
               <ChoiceList
                 key={moment.m.id}
                 autoFocus
@@ -502,7 +502,7 @@ export function RideHud({
           <button type="button" className={chip} onClick={() => focus.current && standUp(focus.current)}>
             <span lang="ja">立つ</span>
             <span className="text-[0.8em] text-paper-dim">Stand up</span>
-            {!coarse && <span className="rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">J</span>}
+            {!coarse && <span className="corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">J</span>}
           </button>
         )}
         {!ui.seated && ui.seatNear && (
@@ -517,7 +517,7 @@ export function RideHud({
           >
             <span lang="ja">座る</span>
             <span className="text-[0.8em] text-paper-dim">Sit down</span>
-            {!coarse && <span className="rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">J</span>}
+            {!coarse && <span className="corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">J</span>}
           </button>
         )}
         {away && atStation && ui.at === NAKAMEGURO && (

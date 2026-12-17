@@ -9,15 +9,15 @@ export function Switch({ className, ...props }: ComponentProps<typeof RxSwitch.R
   return (
     <RxSwitch.Root
       className={cn(
-        'corner-sm group relative inline-flex h-7 w-16 shrink-0 items-center bg-ink-3 rounded-full shadow-[inset_0_2px_0_rgb(0_0_0/0.4)]',
-        'data-[state=checked]:bg-matcha/80 disabled:opacity-40',
+        'group relative inline-flex h-7 w-16 shrink-0 items-center rounded-full bg-ink-3 frame',
+        'data-[state=checked]:bg-coral disabled:opacity-40',
         className,
       )}
       {...props}
     >
-      <span className="pointer-events-none absolute left-2 font-arcade text-[8px] text-sumi opacity-0 group-data-[state=checked]:opacity-100">ON</span>
-      <span className="pointer-events-none absolute right-1.5 font-arcade text-[8px] text-paper-dim group-data-[state=checked]:opacity-0">OFF</span>
-      <RxSwitch.Thumb className="block h-5 w-6 rounded-full translate-x-1 bg-paper shadow-[inset_0_-3px_0_var(--color-paper-dim)] transition-transform duration-100 data-[state=checked]:translate-x-9" />
+      <span className="pointer-events-none absolute left-2 font-mono font-bold text-[11px] text-sumi opacity-0 group-data-[state=checked]:opacity-100">ON</span>
+      <span className="pointer-events-none absolute right-1.5 font-mono font-bold text-[11px] text-paper-dim group-data-[state=checked]:opacity-0">OFF</span>
+      <RxSwitch.Thumb className="block h-5 w-6 rounded-full translate-x-1 bg-paper elevation-sm transition-transform duration-100 data-[state=checked]:translate-x-9" />
     </RxSwitch.Root>
   )
 }
@@ -41,7 +41,7 @@ export function Toggle({ className, size = 'sm', ...props }: ComponentProps<type
     <RxToggle.Root
       className={cn(
         buttonVariants({ variant: 'secondary', size }),
-        'data-[state=on]:bg-kin data-[state=on]:text-sumi data-[state=on]:shadow-[inset_0_-1px_0_var(--color-kin-dark)] data-[state=on]:translate-y-[2px]',
+        'data-[state=on]:bg-coral data-[state=on]:text-sumi',
         className,
       )}
       {...props}
@@ -49,17 +49,17 @@ export function Toggle({ className, size = 'sm', ...props }: ComponentProps<type
   )
 }
 
-/** Chunky stepped slider (volume, text speed). */
+/** Stepped slider (volume, text speed). */
 export function Slider({ className, ...props }: ComponentProps<typeof RxSlider.Root>) {
   return (
     <RxSlider.Root className={cn('relative flex h-7 w-full touch-none items-center select-none', className)} {...props}>
-      <RxSlider.Track className="relative h-2.5 grow overflow-hidden rounded-full bg-ink-3">
-        <RxSlider.Range className="absolute h-full rounded-full bg-kin" />
+      <RxSlider.Track className="relative h-1 grow overflow-hidden rounded-full bg-ink-3">
+        <RxSlider.Range className="absolute h-full rounded-full bg-coral" />
       </RxSlider.Track>
       {(props.value ?? props.defaultValue ?? [0]).map((_, i) => (
         <RxSlider.Thumb
           key={i}
-          className="block size-5 rounded-full bg-paper shadow-[inset_0_-3px_0_var(--color-paper-dim)] focus-visible:outline-2"
+          className="block size-5 rounded-full bg-paper elevation-sm focus-visible:outline-2"
           aria-label="Value"
         />
       ))}
@@ -86,7 +86,7 @@ export function Meter({
   const filled = Math.round((Math.max(0, Math.min(max, value)) / max) * segments)
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      {label && <span className="font-arcade text-[0.6em] text-gold">{label}</span>}
+      {label && <span className="font-mono font-bold text-[0.75em] text-accent">{label}</span>}
       <RxProgress.Root value={value} max={max} className="flex flex-1 gap-[3px] rounded-md bg-ink/80 p-[3px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-paper)_30%,transparent)]">
         {Array.from({ length: segments }, (_, i) => (
           <span key={i} className="h-2.5 flex-1 rounded-[2px]" style={{ background: i < filled ? color : 'var(--color-ink-3)' }} />
@@ -107,8 +107,8 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof RxTab
   return (
     <RxTabs.Trigger
       className={cn(
-        '-mb-px rounded-t-md px-3 pt-1.5 pb-1 text-paper-dim',
-        'bg-ink-3 hover:text-paper data-[state=active]:bg-paper data-[state=active]:font-semibold data-[state=active]:text-ink',
+        '-mb-px border-b-2 border-transparent px-3 py-2 text-paper-dim',
+        'hover:text-paper data-[state=active]:border-accent data-[state=active]:text-accent',
         className,
       )}
       {...props}
@@ -129,7 +129,7 @@ export function Tooltip({ content, children, side = 'top' }: { content: ReactNod
     <RxTooltip.Root>
       <RxTooltip.Trigger asChild>{children}</RxTooltip.Trigger>
       <RxTooltip.Portal>
-        <RxTooltip.Content side={side} sideOffset={6} className="jg-ui z-50 animate-pop drop-hard-sm" data-theme={theme} style={{ zoom: scale }}>
+        <RxTooltip.Content side={side} sideOffset={6} className="jg-ui z-50 animate-pop elevation-sm" data-theme={theme} style={{ zoom: scale }}>
           <div className="corner-sm bg-paper px-2.5 py-1 text-sm text-ink">{content}</div>
         </RxTooltip.Content>
       </RxTooltip.Portal>

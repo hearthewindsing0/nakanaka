@@ -111,15 +111,15 @@ export function Minimap({
         if (show) labels.push(box)
         return (
           <span key={p.id} title={name} tabIndex={big ? 0 : undefined} aria-label={name}
-            className="group absolute size-2 -translate-1/2 rounded-full border border-ink bg-kin hover:z-10 focus:z-10"
+            className="group absolute size-2 -translate-1/2 rounded-full border border-ink bg-gold hover:z-10 focus:z-10"
             style={at(p.x,p.y)}>
             <span style={{ maxWidth }} className={`absolute w-max truncate rounded bg-ink/85 px-1 text-[10px] leading-4 text-white group-hover:block group-focus:block group-hover:max-w-none! group-focus:max-w-none! ${show ? '' : 'hidden'} ${right ? 'right-0' : 'left-0'} ${above ? 'bottom-2' : 'top-2'}`}>{name}</span>
           </span>
         )
       })}
       {guide && <span title={guide.en} className="absolute -translate-1/2 text-base drop-shadow-md" style={at(x+(guide.x-x)/scale,y+(guide.y-y)/scale)}>📍</span>}
-      <div className="absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-shu text-white ring-2 ring-white" style={at(x,y)}>
-        <span ref={player} className="size-3 bg-white [clip-path:polygon(50%_0,98%_96%,50%_75%,2%_96%)]" />
+      <div className="absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-coral text-sumi ring-2 ring-white" style={at(x,y)}>
+        <span ref={player} className="size-3 bg-sumi [clip-path:polygon(50%_0,98%_96%,50%_75%,2%_96%)]" />
       </div>
       {!big && <button type="button" aria-label="Expand map" className="absolute inset-0 cursor-zoom-in" onClick={onToggleBig} />}
     </MinimapFrame>

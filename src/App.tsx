@@ -937,6 +937,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       {phase === 'title' && (
         <Title
           saved={avatar}
+          time={`${String(clock.h).padStart(2, '0')}:${String(clock.m).padStart(2, '0')}`}
           scale={hud.scale}
           width={hud.width}
           height={hud.height}
@@ -957,7 +958,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <div className="absolute inset-x-0 bottom-6 flex justify-center px-3">
             <Panel className="pointer-events-auto flex items-center gap-4 px-5 py-3">
               <div className="text-center">
-                <div className="font-pixel text-2xl leading-tight" lang="ja">
+                <div className="font-sans text-2xl leading-tight" lang="ja">
                   六本木駅
                 </div>
                 <div className="text-sm text-paper-dim">Roppongi Station · heading up to the street</div>
@@ -1009,7 +1010,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             {AREA_ID !== 'roppongi' && !under && !chatting && !riding && Math.hypot(pos.x - NAKAMEGURO_GATE.x, pos.y - NAKAMEGURO_GATE.y) < NAKAMEGURO_GATE.r && (
               <button
                 type="button"
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
                 onClick={() => {
                   // Through the gates with the KAERU card, onto the next
                   // train for Roppongi.
@@ -1078,7 +1079,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <>
                 {example && (
                   <FadeTip id="word" hold={4500} onDone={wordHintSeen} className="bg-black/75 text-sm">
-                    {coarse ? 'Tap' : 'Click'} <span className="underline decoration-kin decoration-2 underline-offset-4">{example}</span> below for its meaning.
+                    {coarse ? 'Tap' : 'Click'} <span className="underline decoration-accent decoration-2 decoration-dotted underline-offset-4">{example}</span> below for its meaning.
                   </FadeTip>
                 )}
                 <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
@@ -1088,7 +1089,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <button
                 type="button"
                 onClick={() => setReading(readable.key)}
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
               >
                 <span className="text-[1.3em] leading-none" aria-hidden>
                   {readable.icon}
@@ -1099,14 +1100,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   </span>
                   <span className="truncate text-[0.8em] text-paper-dim">{readable.en}</span>
                 </span>
-                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
+                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
               </button>
             )}
             {phoneShop && shopRef.current && !shopOpen && !chatting && (
               <button
                 type="button"
                 onClick={() => setShopOpen(true)}
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
               >
                 <span className="text-[1.3em] leading-none" aria-hidden>
                   📱
@@ -1117,7 +1118,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   </span>
                   <span className="truncate text-[0.8em] text-paper-dim">{phoneShop.nameEn && phoneShop.nameEn !== phoneShop.name ? `${phoneShop.nameEn} · ` : ''}phone shop</span>
                 </span>
-                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
+                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
               </button>
             )}
             {here && !(barOpen && inside) && shows(`d:${here.id}`) && (
@@ -1269,31 +1270,31 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             </div>
           )}
           {!bigMap && !phoneOpen && (
-            // Tokyo time and the card balance, faint in the top-right corner.
+            // Tokyo clock and card balance over the minimap.
             <div
-              className="pointer-events-auto absolute top-2.5 right-3 flex items-center gap-2.5 text-[0.8em] text-white/75 tabular-nums [text-shadow:0_0_2px_rgb(0_0_0/0.9),0_1px_3px_rgb(0_0_0/0.7)]"
+              className="pointer-events-auto absolute top-3 right-3 flex min-h-8 items-center gap-2.5 corner-sm bg-ink/85 px-2.5 font-mono text-[0.85em] text-paper frame"
               onClick={(e) => e.stopPropagation()}
             >
-              <span title="Tokyo time">
+              <span title="Tokyo time" className="font-bold text-accent">
                 {String(clock.h).padStart(2, '0')}:{String(clock.m).padStart(2, '0')}
-                <span className="ml-1 text-[0.8em] text-white/55">東京</span>
+                <span className="ml-1.5 font-sans text-[0.9em] text-paper">東京</span>
               </span>
               {cardSt.status === 'ready' && (
-                <button type="button" className="hover:text-white" title="KAERU card balance (C)" onClick={() => setCardOpen(true)}>
-                  🐸 {yen(cardSt.card.balance)}
+                <button type="button" className="hover:text-accent" title="KAERU card balance (C)" onClick={() => setCardOpen(true)}>
+                  {yen(cardSt.card.balance)}
                 </button>
               )}
             </div>
           )}
           {!chatting && !phoneOpen && !bigMap && (
-            <div className="pointer-events-auto absolute top-3 left-3 flex rounded-2xl bg-ink/80 text-sm font-semibold text-paper shadow-md backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
-              <button type="button" aria-keyshortcuts="P" onClick={() => setPhoneOpen(true)} className="flex min-h-11 items-center gap-2 rounded-l-2xl px-3 hover:bg-white/15">
+            <div className="pointer-events-auto absolute top-3 left-3 flex corner-sm bg-ink/90 text-sm font-semibold text-paper frame" onClick={(e) => e.stopPropagation()}>
+              <button type="button" aria-keyshortcuts="P" onClick={() => setPhoneOpen(true)} className="flex min-h-11 items-center gap-2 px-3 hover:text-accent">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14" /></svg>
-                Menu {!coarse && <span className="text-xs text-paper/60" aria-hidden>P</span>}
+                Menu {!coarse && <span className="font-mono text-xs text-accent" aria-hidden>P</span>}
               </button>
-              <button type="button" aria-keyshortcuts="M" onClick={() => setBigMap(true)} className="flex min-h-11 items-center gap-2 rounded-r-2xl border-l border-white/20 px-3 hover:bg-white/15">
+              <button type="button" aria-keyshortcuts="M" onClick={() => setBigMap(true)} className="flex min-h-11 items-center gap-2 border-l border-paper/25 px-3 hover:text-accent">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2zM6 1v12m4-10v12" /></svg>
-                Map {!coarse && <span className="text-xs text-paper/60" aria-hidden>M</span>}
+                Map {!coarse && <span className="font-mono text-xs text-accent" aria-hidden>M</span>}
               </button>
             </div>
           )}
@@ -1303,7 +1304,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               onOpenChange={setPhoneOpen}
               lock={
                 <div className="flex flex-col gap-0.5">
-                  <div className="font-pixel text-[2.2em] leading-none text-gold">{japaneseTime(now)}</div>
+                  <div className="font-mono text-[1.9em] leading-tight tracking-tight text-accent">{japaneseTime(now)}</div>
                   <div>
                     {words.icon} {ja(words.ja)}{' '}
                     <span className="text-[0.85em] text-paper-dim">
@@ -1327,22 +1328,22 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </div>
               }
               apps={[
-                ...(!inside && !station && !under && DESTS_BY_AREA[map.id] && taxiPhase === 'idle' ? [{ id: 'taxi', icon: '🚕', label: 'Hail a taxi', shortcut: 'X', onClick: () => { setPhoneOpen(false); void hail(map, pos.x, pos.y, hour) } }] : []),
-                { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
-                { id: 'people', icon: '💬', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
-                { id: 'card', icon: '🐸', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },
+                ...(!inside && !station && !under && DESTS_BY_AREA[map.id] && taxiPhase === 'idle' ? [{ id: 'taxi', label: 'Hail a taxi', shortcut: 'X', onClick: () => { setPhoneOpen(false); void hail(map, pos.x, pos.y, hour) } }] : []),
+                { id: 'map', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
+                { id: 'people', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
+                { id: 'card', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },
                 ...(account.status === 'guest' || account.status === 'signed'
-                  ? [{ id: 'account', icon: account.status === 'signed' ? '☁' : '💾', label: account.status === 'signed' ? 'Saved' : 'Save game', onClick: () => { setPhoneOpen(false); setSaveReason(null); setAccountOpen(true) } }]
+                  ? [{ id: 'account', label: account.status === 'signed' ? 'Saved' : 'Save game', onClick: () => { setPhoneOpen(false); setSaveReason(null); setAccountOpen(true) } }]
                   : []),
-                { id: 'ai', icon: '🔑', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
-                ...(coarse ? [] : [{ id: 'keys', icon: '⌨', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
+                { id: 'ai', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
+                ...(coarse ? [] : [{ id: 'keys', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
               ]}
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
                 { id: 'english', icon: 'EN', label: 'English mode', note: english ? 'on' : 'off', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
-                { id: 'slow', icon: '🐢', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
-                { id: 'camera', icon: '🎥', label: cameraMode === 'behind' ? 'Camera: behind you' : 'Camera: from above', shortcut: 'G', on: cameraMode === 'behind', onClick: nextCamera },
-                { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
+                { id: 'slow', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
+                { id: 'camera', label: cameraMode === 'behind' ? 'Camera: behind you' : 'Camera: from above', shortcut: 'G', on: cameraMode === 'behind', onClick: nextCamera },
+                { id: 'sound', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },
                 { id: 'credits', icon: '©', label: 'Credits', onClick: () => { setPhoneOpen(false); setCredits(true) } },

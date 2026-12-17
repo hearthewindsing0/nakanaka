@@ -24,7 +24,7 @@ export function TalkCaption({
   english: boolean
   onWord: (w: WordPick) => void
   onEnglish: () => void
-  /** Drama-style subtitles with no box (the clean screen). */
+  /** Compact subtitles over the street. */
   subtitles?: boolean
 }) {
   const { conv, spot, line, clear } = caption
@@ -50,7 +50,7 @@ export function TalkCaption({
       type="button"
       onClick={() => setPeek(key)}
       title="What did they say? Show this line in English (?)"
-      className="mt-1 inline-flex items-baseline gap-1.5 rounded-full bg-black/25 px-3 py-0.5 text-[0.8em] text-white/65 backdrop-blur-sm transition-colors hover:bg-black/45 hover:text-white"
+      className="mt-1 inline-flex items-baseline gap-1.5 corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper-dim transition-colors hover:bg-ink-3 hover:text-white"
     >
       <span lang="ja">え？</span>
       <span className="text-[0.85em] opacity-75">Huh?</span>
@@ -80,7 +80,7 @@ export function TalkCaption({
       </Subtitle>
     ) : (
       <Subtitle className="pointer-events-auto" english={english ? conv.summary : undefined}>
-        <p className="mt-1 max-w-[36em] text-[1em] text-[#ffe7a3]">💡 {conv.note}</p>
+        <p className="mt-1 max-w-[36em] text-[1em] text-paper"> {conv.note}</p>
       </Subtitle>
     )
   if (!l)

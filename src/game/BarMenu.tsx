@@ -152,7 +152,7 @@ export function BarMenu({
 
   const section = (title: ReactNode, aside?: ReactNode) => (
     <div className="mt-4 mb-1.5 flex flex-wrap items-baseline gap-x-2 border-b border-paper/15 pb-1">
-      <span className="font-pixel text-lg text-gold">{title}</span>
+      <span className="font-sans text-lg text-accent">{title}</span>
       {aside && <span className="text-xs text-paper-dim">{aside}</span>}
     </div>
   )
@@ -171,8 +171,8 @@ export function BarMenu({
           <PanelTitle>Ant 'n Bee · Bar</PanelTitle>
           <div className="flex flex-col gap-1.5">
             {lines.map((l, i) => (
-              <div key={i} className={cn('corner-sm flex gap-2.5 px-2.5 py-1.5', l.who === 'you' ? 'bg-kin/15' : 'bg-white/5')}>
-                <span className="w-10 shrink-0 pt-1 font-pixel text-xs text-gold">{l.who === 'you' ? 'あなた' : '店員'}</span>
+              <div key={i} className={cn('corner-sm flex gap-2.5 px-2.5 py-1.5', l.who === 'you' ? 'bg-coral/15' : 'bg-white/5')}>
+                <span className="w-10 shrink-0 pt-1 font-sans text-xs text-accent">{l.who === 'you' ? 'あなた' : '店員'}</span>
                 <div className="min-w-0">
                   <div className="text-base font-bold">{ja(l.ja)}</div>
                   <div className="text-xs text-paper-dim">{l.kana}</div>
@@ -202,7 +202,7 @@ export function BarMenu({
                       key={b.ja + b.brewery}
                       className={cn(
                         'corner-sm my-0.5 grid w-full grid-cols-[10px_1fr] items-center gap-x-2.5 px-2 py-1 text-left hover:bg-white/5',
-                        b === beer && 'bg-kin/15 [box-shadow:inset_0_0_0_1.5px_var(--color-kin)]',
+                        b === beer && 'bg-coral/15 [box-shadow:inset_0_0_0_1.5px_var(--color-coral)]',
                       )}
                       onClick={() => setBeer(b)}
                     >
@@ -220,16 +220,16 @@ export function BarMenu({
             {ANTNBEE.sizes.map((s) => (
               <Button key={s.id} size="sm" className="h-auto flex-col gap-0.5 py-1.5" disabled={!atCounter} onClick={() => order(s)} title={s.en}>
                 {label(s.ja)}
-                <span className="font-arcade text-[9px] text-gold">¥{s.yen.toLocaleString('en-US')}</span>
+                <span className="font-mono font-bold text-[11px] text-accent">¥{s.yen.toLocaleString('en-US')}</span>
               </Button>
             ))}
           </div>
           <div className="mt-1 text-xs text-paper-dim">{ANTNBEE.listNote} Prices are before tax.</div>
 
           {due && tab.length > 0 && (
-            <div className="corner-sm mt-3 flex flex-wrap items-center gap-2 bg-kin/15 px-2.5 py-2 [box-shadow:inset_0_0_0_1.5px_var(--color-kin)]">
-              <span className="font-arcade text-sm text-gold">¥{total.toLocaleString('en-US')}</span>
-              <Button variant="gold" size="sm" disabled={due === 'paying'} onClick={payCard}>
+            <div className="corner-sm mt-3 flex flex-wrap items-center gap-2 bg-coral/15 px-2.5 py-2 [box-shadow:inset_0_0_0_1.5px_var(--color-coral)]">
+              <span className="font-mono font-bold text-sm text-accent">¥{total.toLocaleString('en-US')}</span>
+              <Button variant="primary" size="sm" disabled={due === 'paying'} onClick={payCard}>
                 🐸 {label(CARD_LINES.byCard.ja)}
               </Button>
               {due === 'low' && (

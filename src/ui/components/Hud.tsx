@@ -17,7 +17,7 @@ export function ScaleControl({ className }: { className?: string }) {
       <Button size="sm" onClick={() => step(-1)} disabled={scale <= UI_SIZES[0]} aria-label="Smaller map and boxes" title="Smaller ([)">
         A−
       </Button>
-      <span className="w-10 text-center font-arcade text-[0.6em] text-gold">{scale}×</span>
+      <span className="w-10 text-center font-mono font-bold text-[0.75em] text-accent">{scale}×</span>
       <Button size="sm" onClick={() => step(1)} disabled={scale >= UI_SIZES[UI_SIZES.length - 1]} aria-label="Bigger map and boxes" title="Bigger (])">
         A+
       </Button>
@@ -79,9 +79,9 @@ export function MinimapFrame({
 }) {
   const px = width ?? (big ? size * 2.4 : size)
   return (
-    <div className={cn('relative drop-hard', className)} style={{ width: px }}>
-      <div className="corner bg-ink p-[4px] frame">
-        <div className="relative overflow-hidden rounded-lg bg-[#1d2a22]" style={{ aspectRatio: aspect }}>
+    <div className={cn('relative elevation', className)} style={{ width: px }}>
+      <div className="corner bg-ink/90 p-[4px] frame">
+        <div className="relative overflow-hidden corner-sm bg-[#1d2a22]" style={{ aspectRatio: aspect }}>
           {children}
           <span className="pointer-events-none absolute inset-0 [box-shadow:inset_0_0_24px_rgb(0_0_0/0.6)]" />
           {marker && <span className="pointer-events-none absolute top-1/2 left-1/2 size-2.5 -translate-1/2 bg-shu [box-shadow:0_0_0_2px_var(--color-paper)] [clip-path:polygon(50%_0,100%_100%,50%_75%,0_100%)]" />}
@@ -89,7 +89,7 @@ export function MinimapFrame({
         <div className="mt-1 flex items-center gap-2 px-1 text-[0.75em]">
           <span
             ref={northRef}
-            className="grid size-6 shrink-0 place-items-center bg-paper font-arcade text-[0.7em] text-shu [clip-path:circle(50%)]"
+            className="grid size-6 shrink-0 place-items-center bg-paper font-mono font-bold text-[0.7em] text-shu [clip-path:circle(50%)]"
             style={{ transform: `rotate(${-heading}deg)` }}
             title="North"
           >
@@ -97,7 +97,7 @@ export function MinimapFrame({
           </span>
           <span className="min-w-0 flex-1 truncate">{label}</span>
           {actions}
-          {coords && <span className="font-arcade text-[0.65em] text-paper-dim">{coords}</span>}
+          {coords && <span className="font-mono font-bold text-[0.75em] text-paper-dim">{coords}</span>}
           {onToggleBig && (
             <button className="corner-sm grid h-6 min-w-6 place-items-center bg-ink-3 px-1 text-paper hover:bg-paper hover:text-ink" onClick={onToggleBig} aria-label={big ? 'Small map' : 'Big map'} title="Map (M)">
               {big ? '⤡' : '⤢'}
@@ -191,7 +191,7 @@ export function DPad({
   const btn = (d: PadDir, label: string, col: number, row: number) => (
     <button
       aria-label={d}
-      className="grid place-items-center rounded-md bg-ink-3 text-paper shadow-[inset_0_-3px_0_var(--color-ink-4)] active:translate-y-[2px] active:bg-shu active:text-white active:shadow-none"
+      className="grid place-items-center rounded-md bg-ink-3 text-paper frame active:translate-y-[2px] active:bg-shu active:text-white active:shadow-none"
       style={{ gridColumn: col + 1, gridRow: row + 1 }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -205,7 +205,7 @@ export function DPad({
   )
   const cell = (size - 2 * pad - 2 * gap) / 3
   return (
-    <div className={cn('relative touch-none select-none drop-hard', className)} style={{ width: size, height: size }}>
+    <div className={cn('relative touch-none select-none elevation', className)} style={{ width: size, height: size }}>
       {/* The cross behind the buttons, with the same padding on every side. */}
       <span className="absolute rounded-lg bg-ink" style={{ left: pad + cell + gap - pad, top: 0, width: cell + 2 * pad, height: size }} />
       <span className="absolute rounded-lg bg-ink" style={{ left: 0, top: pad + cell + gap - pad, width: size, height: cell + 2 * pad }} />
@@ -259,7 +259,7 @@ export interface HotbarSlot {
 /** The row of actions along the bottom: map, phrasebook, settings... */
 export function Hotbar({ slots, compact = false, className }: { slots: HotbarSlot[]; /** Smaller slots, for over the game. */ compact?: boolean; className?: string }) {
   return (
-    <nav className={cn('inline-block drop-hard', className)}>
+    <nav className={cn('inline-block elevation', className)}>
       <div className={cn('corner flex gap-1 bg-ink frame', compact ? 'p-[5px]' : 'p-[6px]')}>
         {slots.map((s) => (
           <button
@@ -268,16 +268,16 @@ export function Hotbar({ slots, compact = false, className }: { slots: HotbarSlo
             aria-pressed={s.active}
             title={s.shortcut ? `${s.label} (${s.shortcut})` : s.label}
             className={cn(
-              'corner-sm relative flex flex-col items-center gap-0.5 bg-ink-3 px-1 pb-1 text-paper shadow-[inset_0_-2px_0_var(--color-ink)] hover:bg-ink-4',
+              'corner-sm relative flex flex-col items-center gap-0.5 bg-ink-3 px-1 pb-1 text-paper frame hover:bg-ink-4',
               compact ? 'w-14 pt-1.5' : 'w-16 pt-2',
-              'aria-pressed:bg-kin aria-pressed:text-sumi aria-pressed:shadow-none',
+              'aria-pressed:bg-coral aria-pressed:text-sumi aria-pressed:shadow-none',
             )}
           >
             <span className={cn('grid h-[1em] place-items-center leading-none', compact ? 'text-xl' : 'text-2xl')}>{s.icon}</span>
             <span className="max-w-full truncate text-[0.7em]">{s.label}</span>
-            {s.shortcut && <span className="absolute top-0.5 left-1 font-arcade text-[7px] opacity-60">{s.shortcut}</span>}
+            {s.shortcut && <span className="absolute top-0.5 left-1 font-mono font-bold text-[11px] opacity-60">{s.shortcut}</span>}
             {s.badge !== undefined && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-shu px-1.5 text-center font-arcade text-[8px] leading-5 text-white">{s.badge}</span>
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-shu px-1.5 text-center font-mono font-bold text-[11px] leading-5 text-white">{s.badge}</span>
             )}
           </button>
         ))}
@@ -295,12 +295,12 @@ export function LoadingScreen({ progress, label = 'Loading map', tip }: { progre
   return (
     <div className="scanlines grid size-full place-items-center bg-ink p-6">
       <div className="w-full max-w-md text-center">
-        <div className="font-arcade text-xs tracking-widest text-gold">NOW LOADING</div>
-        <div className="mt-1 font-pixel text-3xl">
+        <div className="font-mono font-bold text-xs tracking-widest text-accent">NOW LOADING</div>
+        <div className="mt-1 font-sans text-3xl">
           ロード中<span className="animate-blink">…</span>
         </div>
-        <Meter value={progress} className="mt-5" segments={16} color="var(--color-shu)" />
-        <div className="mt-2 font-arcade text-[10px] text-paper-dim">
+        <Meter value={progress} className="mt-5" segments={16} color="var(--color-coral)" />
+        <div className="mt-2 font-mono font-bold text-[10px] text-paper-dim">
           {label} {Math.round(progress)}%
         </div>
         {tip && <div className="mt-6 text-sm text-paper-dim">💡 {tip}</div>}
@@ -309,16 +309,31 @@ export function LoadingScreen({ progress, label = 'Loading map', tip }: { progre
   )
 }
 
-/** Title screen with a big logo and a menu slot. */
-export function TitleScreen({ title = 'NAKA NAKA', subtitle = '六本木 · Roppongi', blink = 'PRESS START', children }: { title?: string; subtitle?: string; blink?: string; children?: ReactNode }) {
+/** A flexible opening credit over the turning city or the playground backdrop. */
+export function TitleScreen({ title = 'Naka Naka', subtitle = '東京 · Tokyo', time, blink = 'Press start', children }: {
+  title?: string
+  subtitle?: string
+  time?: string
+  blink?: string
+  children?: ReactNode
+}) {
   return (
-    <div className="relative grid size-full place-items-center overflow-hidden bg-ink p-6">
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(transparent,rgb(232_67_46/0.25)),repeating-linear-gradient(90deg,rgb(95_211_230/0.25)_0_2px,transparent_2px_48px)] [transform:perspective(300px)_rotateX(60deg)] origin-bottom" />
-      <div className="pointer-events-none absolute top-[12%] left-1/2 size-40 -translate-x-1/2 rounded-full bg-[repeating-linear-gradient(transparent_0_10px,var(--color-ink)_10px_14px),linear-gradient(var(--color-kin),var(--color-shu))]" />
-      <div className="relative text-center">
-        <h1 className="font-arcade text-5xl text-paper [text-shadow:4px_4px_0_var(--color-shu),8px_8px_0_var(--color-ink)]">{title}</h1>
-        <div className="mt-3 text-xl text-gold">{subtitle}</div>
-        {children ? <div className="mt-8 inline-block text-left">{children}</div> : <div className="mt-10 animate-blink font-arcade text-sm">{blink}</div>}
+    <div className="jg-title size-full overflow-y-auto">
+      <div className="flex min-h-full flex-col justify-between gap-12 px-[6%] py-[clamp(2rem,6%,5rem)]">
+        <div className="flex items-center gap-3 border-b border-white/25 pb-4 font-mono text-sm font-bold tracking-[.13em] uppercase">
+          <span className="size-2 rounded-full bg-coral shadow-[0_0_10px_#fb6247]" />
+          {subtitle}
+          {time && <time className="ml-auto text-coral">{time}</time>}
+        </div>
+        <div className="jg-title-actions flex animate-pop items-end justify-between gap-8">
+          <div>
+            <div className="mb-3 text-xl font-semibold tracking-[.22em] text-coral" lang="ja">なかなか</div>
+            <h1 lang="en">{title}</h1>
+          </div>
+          <div className="flex w-full max-w-sm flex-col gap-3">
+            {children || <span className="eyebrow">{blink}</span>}
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { Kbd } from './Badge'
 import { useUiScale } from './UiRoot'
@@ -14,14 +14,9 @@ export interface MenuItem {
 }
 
 const itemClass = cn(
-  'group relative flex cursor-pointer items-center gap-3 rounded-md py-1.5 pr-3 pl-7 outline-none select-none',
+  'group relative flex cursor-pointer items-center gap-3 corner-sm min-h-10 px-3 py-1.5 outline-none select-none',
   'data-[highlighted]:bg-paper data-[highlighted]:text-ink data-[disabled]:cursor-default data-[disabled]:opacity-40',
 )
-
-/** The blinking ▶ cursor next to the focused item. */
-function Cursor() {
-  return <span className="absolute left-2 hidden animate-blink text-shu group-data-[highlighted]:inline group-data-[active=true]:inline">▶</span>
-}
 
 /** Drop-down menu from a button (settings, options...). */
 export function Menu({ trigger, items, label }: { trigger: ReactNode; items: MenuItem[]; label?: ReactNode }) {
@@ -30,13 +25,12 @@ export function Menu({ trigger, items, label }: { trigger: ReactNode; items: Men
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content sideOffset={6} align="start" className="jg-ui z-50 min-w-48 animate-pop drop-hard" data-theme={theme} style={{ zoom: scale }}>
+        <DropdownMenu.Content sideOffset={6} align="start" className="jg-ui z-50 min-w-48 animate-pop elevation" data-theme={theme} style={{ zoom: scale }}>
           <div className="corner bg-ink py-1.5 frame">
             <div className="px-1.5">
-              {label && <DropdownMenu.Label className="px-3 pb-1 font-arcade text-[0.6em] text-gold">{label}</DropdownMenu.Label>}
+              {label && <DropdownMenu.Label className="px-3 pb-1 font-mono font-bold text-[0.75em] text-accent">{label}</DropdownMenu.Label>}
               {items.map((it, i) => (
-                <DropdownMenu.Item key={i} disabled={it.disabled} onSelect={it.onSelect} className={cn(itemClass, it.danger && 'text-shu')}>
-                  <Cursor />
+                <DropdownMenu.Item key={i} disabled={it.disabled} onSelect={it.onSelect} className={cn(itemClass, it.danger && 'text-accent')}>
                   <span className="flex-1">
                     {it.label}
                     {it.hint && <span className="block text-[0.75em] opacity-70">{it.hint}</span>}
@@ -53,7 +47,7 @@ export function Menu({ trigger, items, label }: { trigger: ReactNode; items: Men
 }
 
 /**
- * Always-open RPG command list (pause menu, title screen, replies in a
+ * Bilingual command list (pause menu, title screen, replies in a
  * conversation). Arrow keys or W/S move, Enter/Space picks, number keys
  * jump straight to an item.
  */
@@ -69,10 +63,11 @@ export function ChoiceList({
   onChoose?: (index: number) => void
   numbered?: boolean
   autoFocus?: boolean
-  /** Over the game world: the chosen line gets a soft glass tint, not a paper fill. */
+  /** Over the game world: highlight the current line with an outline. */
   subtle?: boolean
   className?: string
 }) {
+  const id = useId()
   const [active, setActive] = useState(() => Math.max(0, items.findIndex((i) => !i.disabled)))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -88,7 +83,10 @@ export function ChoiceList({
   const move = (dir: 1 | -1) => {
     for (let n = 1; n <= items.length; n++) {
       const i = (active + dir * n + items.length) % items.length
-      if (!items[i].disabled) return setActive(i)
+      if (!items[i].disabled) {
+        ref.current?.children[i]?.scrollIntoView({ block: 'nearest' })
+        return setActive(i)
+      }
     }
   }
   return (
@@ -96,8 +94,8 @@ export function ChoiceList({
       ref={ref}
       role="listbox"
       tabIndex={0}
-      aria-activedescendant={`choice-${active}`}
-      className={cn('outline-none', className)}
+      aria-activedescendant={`${id}-${active}`}
+      className={cn('grid gap-1.5 focus-visible:outline-offset-2', className)}
       onKeyDown={(e) => {
         const k = e.key
         if (k === 'ArrowDown' || k === 's' || k === 'S') move(1)
@@ -111,7 +109,7 @@ export function ChoiceList({
       {items.map((it, i) => (
         <div
           key={i}
-          id={`choice-${i}`}
+          id={`${id}-${i}`}
           role="option"
           aria-selected={i === active}
           aria-disabled={it.disabled}
@@ -119,15 +117,22 @@ export function ChoiceList({
           data-disabled={it.disabled ? '' : undefined}
           onPointerEnter={() => !it.disabled && setActive(i)}
           onClick={() => pick(i)}
-          className={cn(itemClass, subtle ? 'text-white/80 data-[active=true]:bg-white/12 data-[active=true]:text-white' : 'data-[active=true]:bg-paper data-[active=true]:text-ink', it.danger && 'text-shu')}
+          className={cn(
+            'group flex min-h-11 cursor-pointer items-center gap-3 border border-paper/40 bg-ink/85 px-3 py-1.5 leading-snug text-paper transition-colors select-none',
+            'data-disabled:cursor-default data-disabled:opacity-50 [&_rt]:text-current',
+            subtle
+              ? 'aria-selected:border-accent aria-selected:bg-ink-3'
+              : 'aria-selected:bg-paper aria-selected:text-ink',
+            it.danger && 'text-accent',
+          )}
         >
-          <Cursor />
-          {numbered && <span className="font-arcade text-[0.6em] opacity-60">{i + 1}</span>}
-          <span className="flex-1">
-            {it.label}
-            {it.hint && <span className="block text-[0.75em] opacity-70">{it.hint}</span>}
+          {numbered && <span className="font-mono text-[0.8em] opacity-80">{i + 1}</span>}
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-medium">{it.label}</span>
+            {it.hint && <span className="text-[0.85em] opacity-85">{it.hint}</span>}
           </span>
           {it.shortcut && <Kbd>{it.shortcut}</Kbd>}
+          <span aria-hidden className="text-lg text-coral group-aria-disabled:invisible">→</span>
         </div>
       ))}
     </div>

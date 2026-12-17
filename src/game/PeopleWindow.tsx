@@ -66,22 +66,22 @@ export function PeoplePanel({ dict, furigana, english, onWord }: { dict: Dict | 
           </div>
         </div>
         {plans.map((p) => (
-          <div key={p.id} className="corner-sm bg-kin/90 px-3 py-1.5 text-sumi">
+          <div key={p.id} className="corner-sm bg-coral/90 px-3 py-1.5 text-sumi">
             📅 {p.what}: {ja(p.placeJa)} <span className="text-[0.85em]">({p.placeEn})</span>, {clock(p.from)}〜{clock(p.to).split(' ').at(-1)}
           </div>
         ))}
         <div className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto pr-1">
           {(phone.threads[open] ?? []).map((t: Text) => (
             <div key={t.id} className={cn('flex flex-col gap-1', t.from === 'me' ? 'items-end' : 'items-start')}>
-              <div className={cn('corner-sm max-w-[85%] px-3 py-1.5', t.from === 'me' ? 'bg-matcha text-sumi' : 'bg-paper text-ink')}>
+              <div className={cn('corner-sm max-w-[85%] px-3 py-1.5', t.from === 'me' ? 'bg-ink-3 text-paper' : 'bg-ink-2 text-paper frame')}>
                 <div className="text-[1.05em] leading-[1.8]">{ja(t.ja)}</div>
                 {english && t.en && <div className="text-[0.8em] opacity-70">{t.en}</div>}
-                <div className="text-right text-[0.65em] opacity-50">{clock(t.at)}</div>
+                <div className="text-right font-mono text-[0.75em] text-paper-dim">{clock(t.at)}</div>
               </div>
               {t.replies && !t.chose && (
                 <div className="flex flex-wrap justify-end gap-1 self-end">
                   {t.replies.map((r) => (
-                    <Button key={r.id} size="sm" variant="gold" onClick={() => pickReply(open, t.id, r.id)} title={r.en}>
+                    <Button key={r.id} size="sm" variant="primary" onClick={() => pickReply(open, t.id, r.id)} title={r.en}>
                       {r.ja}
                     </Button>
                   ))}
@@ -125,7 +125,7 @@ export function PeoplePanel({ dict, furigana, english, onWord }: { dict: Dict | 
                   {last ? last.ja : b?.who ? `${b.who.age}, ${b.who.job}` : ''}
                 </span>
               </span>
-              <span className="shrink-0 text-right text-[0.75em] text-kin">
+              <span className="shrink-0 text-right text-[0.75em] text-accent">
                 {b?.contact && <span title="You have their number">📱 </span>}
                 {LEVEL_NAME[level].ja}
               </span>
