@@ -62,6 +62,16 @@ function arrowOf(key: string, t: string, en: string): 'up' | 'down' | null {
   return null
 }
 
+// Signs a real place would actually hang. Everything else (a label over
+// the agave plant, 洋室 in the middle of a flat) stays off the ceiling; its
+// word still shows on the walk-up card.
+const REAL = /toilet|restroom|washroom|お手洗|トイレ|^men$|^women$|男性用|女性用|^exit|way out|出口|elevator|^lift$|エレベーター|escalator|エスカレーター|stairs|階段|upstairs|downstairs|上の階|地下へ|^\d?F |^B\d|禁煙|喫煙|撮影禁止|register|checkout|pay here|お会計|^レジ|免税|reception|受付|フロント|ticket|券売機|食券|チケット|入場料|エントランス料金|coin lockers|コインロッカー|^lockers$|ロッカー$|order here|order at|ご注文|pick-up|お受け取り|floor guide|フロアガイド|directory|テナント案内|教室案内|price system|料金システム|dress code|ドレスコード|年齢確認|wait to be seated|お待ちください|self-service|セルフサービス|たたかないで|service charge|サービス料|授業中|教室|classroom|^atm$|gift shop/i
+
+/** Whether a real place would hang this sign. */
+export function hangs(key: string, t: string, en: string) {
+  return REAL.test(key) || REAL.test(t) || REAL.test(en)
+}
+
 // --- pictograms, drawn in a 100 x 100 box -------------------------------
 
 function person(c: CanvasRenderingContext2D, x: number, y: number, s: number, dress = false) {
@@ -448,12 +458,13 @@ const EDGE = 0.012
  *  long, over (a, b). It swings round on its hanger to face the camera (yaw
  *  only, so it stays upright) and its panel leans a little toward you, the
  *  way angled ceiling signs do, so it reads from the camera above. */
-export function HungSign({ a, b, top, sign, t, en, look, drop = 0.22, glow = 0.35, tilt = 0.45 }: { a: number; b: number; top: number; sign: string; t: string; en: string; look?: SignLook; drop?: number; glow?: number; tilt?: number }) {
+export function HungSign({ a, b, top, sign, t, en, look, drop = 0.22, glow = 0.35, tilt = 0.45, always = false }: { a: number; b: number; top: number; sign: string; t: string; en: string; look?: SignLook; drop?: number; glow?: number; tilt?: number; always?: boolean }) {
+  const shown = always || hangs(sign, t, en)
   const lk = look ? `${look.bg}|${look.fg}|${look.accent}` : ''
   const face = useMemo(
-    () => (typeof document === 'undefined' ? null : signFace(sign, t, en, look)),
+    () => (typeof document === 'undefined' || !(always || hangs(sign, t, en)) ? null : signFace(sign, t, en, look)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sign, t, en, lk],
+    [sign, t, en, lk, always],
   )
   const mat = useMemo(() => (face ? new THREE.MeshLambertMaterial({ map: face.tex, emissive: '#ffffff', emissiveMap: face.tex, emissiveIntensity: glow }) : null), [face, glow])
   useEffect(
@@ -470,7 +481,7 @@ export function HungSign({ a, b, top, sign, t, en, look, drop = 0.22, glow = 0.3
     g.parent.worldToLocal(CAM.copy(camera.position))
     g.rotation.y = Math.atan2(CAM.x - a, CAM.z - b)
   })
-  if (!face || !mat) return null
+  if (!face || !mat || !shown) return null
   const { w, h } = face
   return (
     <group ref={ref} position={[a, top, b]}>
