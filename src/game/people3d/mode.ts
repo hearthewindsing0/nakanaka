@@ -34,7 +34,10 @@ export function avatarFromLook(look: Look, female?: boolean, id = ''): Avatar {
     return a[h % a.length]
   }
   const woman = female ?? look.longHair
-  const hair: HairStyle = look.longHair ? pick<HairStyle>(['long', 'long', 'bob', 'ponytail', 'bun']) : woman ? pick<HairStyle>(['bob', 'short', 'bun']) : pick<HairStyle>(['short', 'short', 'side', 'side', 'buzz', 'spiky'])
+  // Preserve the street's weighting and one seeded draw per person.
+  const hair = woman
+    ? pick<HairStyle<'woman'>>(look.longHair ? ['long', 'long', 'bob', 'ponytail', 'bun'] : ['bob', 'bob', 'bun'])
+    : pick<HairStyle<'man'>>(['short', 'short', 'side', 'side', 'buzz', 'spiky'])
   const outfit: Outfit = woman ? pick<Outfit>(['tee', 'shirt', 'jacket', 'dress', 'skirt', 'hoodie']) : pick<Outfit>(['tee', 'shirt', 'shirt', 'jacket', 'jacket', 'hoodie'])
   const height: Height = look.height < 0.95 ? 'short' : look.height > 1.04 ? 'tall' : 'average'
   const build: Build = pick<Build>(['average', 'average', 'slim', 'sturdy'])

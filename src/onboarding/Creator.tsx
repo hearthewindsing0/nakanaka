@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Panel, Slider, UiRoot, cn } from '../ui'
-import { CLOTH_COLORS, GENDERS, GLASSES, HAIRS, HAIR_COLORS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, TUNES, presetFor, randomAvatar, type Avatar, type Choice, type Swatch, type TuneKey } from '../game/avatar'
+import { CLOTH_COLORS, GENDERS, GLASSES, HAIR_COLORS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, TUNES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice, type Swatch, type TuneKey } from '../game/avatar'
 import { EXPRESSIONS, EXPRESSION_NAMES, GESTURE_FOR, type Clip, type Expression, type FaceKey } from '../game/people3d/expressions'
 import { BODY_TYPES } from '../game/people3d/styles'
 import { kanaReading, kanaRomaji, nameToKatakana, romajiToKatakana } from '../game/kana'
@@ -68,7 +68,7 @@ function Choices<T extends string>({ items, value, onPick, cols = 3 }: { items: 
             c.v === value ? 'bg-coral/10 text-paper border border-accent [&_rt]:text-paper' : 'bg-ink-2 text-paper border border-paper/20 hover:border-paper/60',
           )}
         >
-          <Ja ja={c.ja} yomi={c.yomi} className={cn('font-bold whitespace-nowrap', c.ja.length > 5 ? 'text-sm' : 'text-base')} />
+          <Ja ja={c.ja} yomi={c.yomi} className={cn('font-bold whitespace-nowrap', c.ja.length > 5 && cols >= 4 ? 'text-xs' : c.ja.length > 5 ? 'text-sm' : 'text-base')} />
           <span className={cn('text-xs', c.v === value ? 'text-accent' : 'text-paper-dim')}>{c.en}</span>
         </button>
       ))}
@@ -186,7 +186,7 @@ function LookTab({ tab, a, set, face }: { tab: Tab; a: Avatar; set: (p: Partial<
       return (
         <>
           <Section ja="髪型" yomi="かみがた" en="Hairstyle">
-            <Choices items={HAIRS} value={a.hair} onPick={(hair) => set({ hair })} cols={4} />
+            <Choices items={hairChoices(a)} value={a.hair} onPick={(hair) => set({ hair })} cols={4} />
           </Section>
           <Section ja="髪の色" yomi="かみのいろ" en="Hair color">
             <Swatches items={HAIR_COLORS} value={a.hairColor} onPick={(hairColor) => set({ hairColor })} cols={5} />
@@ -423,7 +423,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
                   ))}
                 </div>
               )}
-              <div className="hud-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0">{step === 'look' ? <LookTab tab={tab} a={a} set={set} face={{ expression: pose.expression, pick: tryFace }} /> : <NameStep a={a} set={set} />}</div>
+              <div key={step === 'look' ? tab : step} className="hud-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0">{step === 'look' ? <LookTab tab={tab} a={a} set={set} face={{ expression: pose.expression, pick: tryFace }} /> : <NameStep a={a} set={set} />}</div>
               <div className="grid grid-cols-2 gap-2 border-t border-paper/15 p-3">
                 {step === 'look' ? (
                   <>

@@ -2,7 +2,7 @@ import { ContactShadows, Html, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { BUILDS, DEFAULT_AVATAR, GENDERS, GLASSES, HAIRS, HATS, HEIGHTS, HEIGHT_SCALE, OUTFITS, SKIN_TONES, presetFor, randomAvatar, type Avatar, type Choice } from '../game/avatar'
+import { BUILDS, DEFAULT_AVATAR, GENDERS, GLASSES, HATS, HEIGHTS, HEIGHT_SCALE, OUTFITS, SKIN_TONES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice } from '../game/avatar'
 import { EXPRESSIONS, EXPRESSION_NAMES, GESTURES, GESTURE_FOR, type Clip, type Expression } from '../game/people3d/expressions'
 import { AVATAR_SCALE, AvatarFigure } from '../game/AvatarFigure'
 import { Person3D } from '../game/people3d/Person3D'
@@ -499,7 +499,7 @@ export function Characters() {
               <Pick label="Material" choices={[{ v: 'style', ja: '—', en: 'The style\u2019s own' }, ...MATERIAL_LOOKS.map((l, i) => ({ v: l.id, ja: String.fromCharCode(65 + i), en: l.en }))]} value={s.material} onChange={(v) => set({ material: v })} />
               <Pick label="Gender" choices={GENDERS} value={s.avatar.gender} onChange={(v) => set({ avatar: presetFor(v, { ...s.avatar, gender: v }) })} />
               <Pick label="Body" choices={[{ v: 'classic', ja: 'クラシック', en: 'Classic (build)' }, ...BODY_TYPES[s.avatar.gender].map((b) => ({ v: b.id, ja: b.ja, en: b.en }))]} value={s.avatar.body ?? 'classic'} onChange={(v) => setAvatar({ body: v === 'classic' ? undefined : v })} />
-              <Pick label="Hair" choices={HAIRS} value={s.avatar.hair} onChange={(v) => setAvatar({ hair: v })} />
+              <Pick label="Hair" choices={hairChoices(s.avatar)} value={s.avatar.hair} onChange={(v) => setAvatar({ hair: v })} />
               <Pick label="Outfit" choices={OUTFITS} value={s.avatar.outfit} onChange={(v) => setAvatar({ outfit: v })} />
               <Pick label="Glasses" choices={GLASSES} value={s.avatar.glasses} onChange={(v) => setAvatar({ glasses: v })} />
               <Pick label="Hat" choices={HATS} value={s.avatar.hat} onChange={(v) => setAvatar({ hat: v })} />

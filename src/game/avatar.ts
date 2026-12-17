@@ -13,7 +13,7 @@ export type Gender = 'man' | 'woman'
 export type Build = 'slim' | 'average' | 'sturdy'
 export type Height = 'short' | 'average' | 'tall'
 export type Eyes = 'dot' | 'round' | 'smile' | 'sleepy'
-export type HairStyle = 'short' | 'buzz' | 'spiky' | 'side' | 'bob' | 'long' | 'ponytail' | 'bun'
+export type HairStyle<G extends Gender = Gender> = (typeof HAIRS)[G][number]['v']
 export type Outfit = 'tee' | 'hoodie' | 'shirt' | 'jacket' | 'dress' | 'skirt'
 export type Glasses = 'none' | 'round' | 'square'
 export type Hat = 'none' | 'cap' | 'beanie'
@@ -103,16 +103,29 @@ export const EYES: Choice<Eyes>[] = [
   { v: 'smile', ja: 'にこにこ', en: 'Smiling' },
   { v: 'sleepy', ja: 'ねむい', en: 'Sleepy' },
 ]
-export const HAIRS: Choice<HairStyle>[] = [
-  { v: 'short', ja: 'ショート', en: 'Short' },
-  { v: 'buzz', ja: 'ぼうず', en: 'Buzz cut' },
-  { v: 'spiky', ja: 'ツンツン', en: 'Spiky' },
-  { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
-  { v: 'bob', ja: 'ボブ', en: 'Bob' },
-  { v: 'long', ja: 'ロング', en: 'Long' },
-  { v: 'ponytail', ja: 'ポニーテール', en: 'Ponytail' },
-  { v: 'bun', ja: 'おだんご', en: 'Bun' },
-]
+export const HAIRS = {
+  man: [
+    { v: 'short', ja: 'ショート', en: 'Short' },
+    { v: 'buzz', ja: 'ぼうず', en: 'Buzz cut' },
+    { v: 'spiky', ja: 'ツンツン', en: 'Spiky' },
+    { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
+  ],
+  woman: [
+    { v: 'bob', ja: 'ボブ', en: 'Bob' },
+    { v: 'long', ja: 'ロング', en: 'Long' },
+    { v: 'ponytail', ja: 'ポニーテール', en: 'Ponytail' },
+    { v: 'bun', ja: 'おだんご', en: 'Bun' },
+  ],
+} as const satisfies Record<Gender, Choice<string>[]>
+
+/** Keep a previously saved cut selected until the player replaces it. */
+export function hairChoices({ gender, hair }: Pick<Avatar, 'gender' | 'hair'>): Choice<HairStyle>[] {
+  const choices: Choice<HairStyle>[] = HAIRS[gender]
+  if (choices.some((c) => c.v === hair)) return choices
+  const saved = HAIRS[gender === 'man' ? 'woman' : 'man'].find((c) => c.v === hair)
+  return saved ? [...choices, { ...saved, en: saved.en + ' (saved)' }] : choices
+}
+
 export const OUTFITS: Choice<Outfit>[] = [
   { v: 'tee', ja: 'Tシャツ', en: 'T-shirt' },
   { v: 'hoodie', ja: 'パーカー', en: 'Hoodie' },
@@ -179,7 +192,7 @@ export const CLOTH_COLORS: Swatch[] = [
   { c: '#1b1b1f', ja: '黒', en: 'Black' },
 ]
 
-/** Picking a gender starts from one of these; every piece stays open to everyone. */
+/** Picking a gender starts from one of these looks. */
 const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 'skin' | TuneKey>> = {
   man: {
     build: 'average',
@@ -235,7 +248,7 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
     skin: pick(SKIN_TONES).c,
     eyes: pick(EYES).v,
     blush: rand() < 0.5,
-    hair: pick(HAIRS).v,
+    hair: pick<Choice<HairStyle>>(HAIRS[a.gender]).v,
     // Mostly natural colors, sometimes a bright one.
     hairColor: rand() < 0.75 ? pick(HAIR_COLORS.slice(0, 6)).c : pick(HAIR_COLORS.slice(6)).c,
     outfit: pick(OUTFITS).v,
