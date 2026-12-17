@@ -1,3 +1,4 @@
+import { FootShadow } from '../../game/FootShadow'
 import { paintDrinks } from '../../game/drinkDisplay'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
@@ -1080,17 +1081,23 @@ function ViewShot() {
     }),
     [],
   )
-  const you = useMemo(() => someone(91, 'woman', { hair: 'long', outfit: 'dress', top: '#1a1a24' }), [])
-  const mate = useMemo(() => someone(92, 'man', { outfit: 'jacket' }), [])
-  useShot(48, (cam, _t, u) => glide(cam, u, V(-0.14, 1.44, 3.14), V(0.11, 1.59, 2.41), V(0, -0.5, -40), V(0, -1.2, -40)))
+  const you = useMemo(() => someone(91, 'woman', {
+    body: 'slim-model', height: 'short', hair: 'long', outfit: 'dress', top: '#372944',
+    armSize: 0.92, handSize: 0.9, headSize: 0.94,
+  }), [])
+  const mate = useMemo(() => someone(92, 'man', {
+    body: 'lean', height: 'average', hair: 'buzz', outfit: 'hoodie', top: '#456a7e', bottom: '#303548',
+    hairColor: '#32282a', handSize: 0.85, headSize: 0.94,
+  }), [])
+  useShot(48, (cam, _t, u) => glide(cam, u, V(-0.07, 1.44, 3.14), V(0.03, 1.59, 2.41), V(0, -0.5, -40), V(0, -1.2, -40)))
   return (
     <>
       <color attach="background" args={['#05040a']} />
       <fog attach="fog" args={['#3a2a48', 600, 4200]} />
       <ambientLight intensity={0.25} color="#8a7aff" />
       <hemisphereLight args={['#ffb37b', '#4b3155', 0.51]} />
-      <directionalLight position={[1, 1, -4]} color="#ffaf79" intensity={1.18} />
-      <directionalLight color="#ffdec6" intensity={0.48} position={[-2, 1, 2]} />
+      <directionalLight position={[1.2, 3, -4]} color="#ffaf79" intensity={2.05} />
+      <directionalLight color="#ffdec6" intensity={0.75} position={[-2, 1, 2]} />
       <mesh material={sky} rotation={[0, 0, 0]} position={[0, 0, 0]}>
         <sphereGeometry args={[9000, 64, 40]} />
       </mesh>
@@ -1121,8 +1128,14 @@ function ViewShot() {
       <mesh position={[-0.25, 0.96, -0.85]} material={m.wine}>
         <cylinderGeometry args={[0.035, 0.02, 0.08, 14]} />
       </mesh>
-      <Who a={you} at={[-0.69, -0.075, -0.45]} yaw={Math.PI + 0.25} expression="happy" />
-      <Who a={mate} at={[0.61, 0.085, -0.4]} yaw={Math.PI - 0.35} expression="happy" talking />
+      <group position={[-0.69, 0, -0.45]} rotation-y={Math.PI + 0.25}>
+        <FootShadow height={0.012} />
+        <Person3D avatar={you} expression="happy" />
+      </group>
+      <group position={[0.34, 0, -0.4]} rotation-y={Math.PI - 0.3}>
+        <FootShadow height={0.012} />
+        <Person3D avatar={mate} taperBuzz expression="happy" />
+      </group>
     </>
   )
 }

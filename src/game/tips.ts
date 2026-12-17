@@ -5,7 +5,7 @@
 // what it's good for (needs), when it's open and what a local would say
 // about it. A chat picks the few nearby that fit (tipsNear), the person's
 // AI weaves one in when it fits and names it (Reply.point), and the game
-// marks the way on the compass until you get there (useGuide).
+// marks the way on the map until you get there (useGuide).
 //
 // Without live AI the same thing works from the script: what you said is
 // matched to a need (needOf) and they answer with the place's stock line,

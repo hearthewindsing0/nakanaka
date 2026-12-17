@@ -29,7 +29,7 @@ export function parseFurigana(text: string): JaSegment[] {
 
 /**
  * Japanese text with optional furigana over the kanji. Words with a key
- * are underlined with dots and call `onWord` when tapped (to open a
+ * are underlined and call `onWord` when tapped (to open a
  * WordCard).
  */
 export function Furigana({
@@ -61,7 +61,7 @@ export function Furigana({
           <button
             key={i}
             type="button"
-            className="rounded-sm underline decoration-current/35 decoration-1 underline-offset-[5px] hover:bg-kin hover:text-sumi hover:decoration-transparent"
+            className="rounded-sm underline decoration-kin decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none] hover:bg-kin hover:text-sumi hover:decoration-transparent"
             onClick={(e) => {
               e.stopPropagation()
               onWord(key, e.currentTarget)

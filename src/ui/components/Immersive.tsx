@@ -128,11 +128,14 @@ export function FadeTip({ id, children, hold = 6000, onDone, className }: { id: 
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
-    if (!id || seenTips.has(id)) return
-    seenTips.add(id)
+    if (!id || seenTips.has(id)) {
+      setOn(null)
+      return
+    }
     setOn(id)
     const t = window.setTimeout(() => {
       setOn(null)
+      seenTips.add(id)
       done.current?.(id)
     }, hold)
     return () => window.clearTimeout(t)
@@ -142,7 +145,7 @@ export function FadeTip({ id, children, hold = 6000, onDone, className }: { id: 
       role="status"
       className={cn(
         'pointer-events-none flex items-start gap-2 rounded-full bg-black/45 px-4 py-1.5 text-[0.95em] text-white backdrop-blur-sm transition-opacity duration-700 motion-reduce:transition-none',
-        on ? 'opacity-100' : 'opacity-0',
+        on && on === id ? 'opacity-100' : 'hidden',
         className,
       )}
     >

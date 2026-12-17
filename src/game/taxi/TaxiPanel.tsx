@@ -9,7 +9,9 @@ import { loadAvatar } from '../avatar'
 import { voiceFor } from '../voices'
 import { playerId } from '../../state/player'
 import { useChat } from '../../state/chat'
-import { startChat } from '../Approach'
+import { halfWidth } from './route'
+import { useStill } from '../clean'
+import { endChat, startChat } from '../Approach'
 import { usePrefs } from '../../state/prefs'
 import { toRomaji } from '../romaji'
 import { payAtShop } from '../card'
@@ -17,7 +19,7 @@ import { yen } from '../shop'
 import { pointAt } from '../traffic'
 import type { Focus } from '../World'
 import type { GameMap } from '../map'
-import { LET_ME_OUT, NAVI, NAVI_VOICE, SCENES, SET, fareLine, type Beat, type Dest, type Driver, type Line, type Reply, type Scene } from './lines'
+import { NAVI, NAVI_VOICE, SCENES, SET, fareLine, type Beat, type Dest, type Driver, type Line, type Reply, type Scene } from './lines'
 import { cancelHail, carToMap, curbNear, destsFrom, driveAway, driverPerson, fareItem, getIn, getOut, goTo, hail, startMeter, stopSoon, taxiLive, useTaxi } from './ride'
 
 // What you see and say on a taxi ride. On the pavement by a road, standing
@@ -27,7 +29,7 @@ import { cancelHail, carToMap, curbNear, destsFrom, driveAway, driverPerson, far
 // off with the meter running; on the way they chat (or don't: some drivers
 // are quiet, and some follow the car navigation's voice), you can ask them
 // anything (a live chat) or ask to stop; then the fare, tapping your KAERU
-// card on the screen in front of you, the receipt, and out you get.
+// card on the screen in front of you, and out you get.
 
 /** How long a line stays up when nobody can be heard saying it. */
 const readMs = (ja: string) => Math.min(9000, 1600 + ja.length * 140)
@@ -112,7 +114,7 @@ export function TaxiPanel({
   x,
   y,
   under,
-  still,
+  compact,
   hour,
   month,
   rain,
@@ -129,7 +131,7 @@ export function TaxiPanel({
   x: number
   y: number
   under: boolean
-  still: boolean
+  compact: boolean
   hour: number
   month: number
   rain: boolean
@@ -144,12 +146,9 @@ export function TaxiPanel({
   const phase = useTaxi((s) => s.phase)
   const note = useTaxi((s) => s.note)
   const chatting = useChat((s) => !!s.chat)
-  // At a curb, standing still: you could hail one. (Checked as you move.)
-  const curb = useMemo(
-    () => (phase === 'idle' && !under && still ? curbNear(taxiLive.sim?.net ?? null, x, y) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [phase, under, still, Math.round(x), Math.round(y)],
-  )
+  const waited = useStill(focus, 2000, phase === 'idle' && !under && !chatting)
+  const curb = phase === 'idle' && !under ? curbNear(taxiLive.sim?.net ?? null, x, y) : null
+  const edge = curb ? curb.dist - halfWidth(curb.way) : Infinity
   const car = taxiLive.car
   const nearDoor = phase === 'waiting' && !!car && Math.hypot(car.x - x, car.y - y) < 30
   // X: hail, or get in.
@@ -174,7 +173,6 @@ export function TaxiPanel({
   if (phase === 'aboard') return <Ride focus={focus} hour={hour} month={month} rain={rain} dict={dict} furigana={furigana} english={english} muted={muted} onWord={onWord} onCharge={onCharge} />
   if (chatting) return null
   const chip = 'corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90'
-  const key = (k: string) => <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{k}</span>
   if (phase === 'hailing')
     return (
       <div className={chip}>
@@ -195,31 +193,13 @@ export function TaxiPanel({
   if (phase === 'waiting')
     return nearDoor ? (
       <button type="button" className={chip} onClick={getIn}>
-        <span className="text-[1.3em] leading-none" aria-hidden>
-          🚕
-        </span>
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="text-[1.05em]" lang="ja">
-            乗る
-          </span>
-          <span className="text-[0.8em] text-paper-dim">Get in · the door opens by itself</span>
-        </span>
-        {key(coarse ? 'Tap' : 'X')}
+        🚕 <span lang="ja">乗る</span> {coarse ? 'Tap' : 'Press X'} to get in
       </button>
     ) : null
-  if (phase === 'idle' && curb)
+  if (waited && !compact && !note && edge >= 0 && edge <= 1.6)
     return (
       <button type="button" className={chip} onClick={() => void hail(map, x, y, hour)}>
-        <span className="text-[1.3em] leading-none" aria-hidden>
-          ✋
-        </span>
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="text-[1.05em]" lang="ja">
-            タクシーを止める
-          </span>
-          <span className="text-[0.8em] text-paper-dim">Hail a taxi: raise your hand</span>
-        </span>
-        {key(coarse ? 'Tap' : 'X')}
+        🚕 <span lang="ja">タクシーを止める</span> {coarse ? 'Tap' : 'Press X'} to hail a taxi
       </button>
     )
   if (note) return <div className="corner self-center bg-ink/70 px-3 py-1.5 text-[0.85em] text-paper-dim">{note}</div>
@@ -236,11 +216,15 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
   const romajiOn = usePrefs((s) => s.reading === 'romaji')
   const [shown, setShown] = useState<Shown | null>(null)
   const [choices, setChoices] = useState<{ items: { ja: string; en: string }[]; key: number; grid?: boolean; done: (i: number) => void } | null>(null)
-  /** Asked to stop partway, and the moment the meter's being paid. */
-  const [stage, setStage] = useState<'where' | 'ride' | 'nearly' | 'pay' | 'out'>('where')
-  const out = useRef(false)
-  const stopAsked = useRef(false)
-  const live = useRef({ alive: true, chatting: false, muted })
+  const [stage, setStage] = useState<'where' | 'ride' | 'nearly'>('where')
+  const [stopping, setStopping] = useState(false)
+  const arrived = useTaxi(s => s.arrived)
+  const checkout = arrived && (stopping || !dest?.away)
+  const stop = () => {
+    stopSoon()
+    setStopping(true)
+  }
+  const live = useRef({ chatting: false, muted })
   live.current.chatting = chatting
   live.current.muted = muted
   const you = useMemo(me, [])
@@ -250,9 +234,17 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
 
   useEffect(() => {
     const L = live.current
-    L.alive = true
+    if (checkout) {
+      useTaxi.setState({ meterOn: false })
+      if (L.chatting) endChat()
+      // The spoken fare accompanies the button and never blocks payment.
+      if (!L.muted) void speak(fareLine(useTaxi.getState().fare).ja, driverVoice, () => {})
+      return () => hush()
+    }
+    if (stopping) return
+    let cancelled = false
     const check = () => {
-      if (!L.alive) throw new Stop()
+      if (cancelled) throw new Stop()
     }
     /** Waits out a live chat with the driver before going on. */
     const free = async () => {
@@ -264,6 +256,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
     const say = async (who: 'driver' | 'navi' | 'me', l: Line) => {
       check()
       await free()
+      check()
       const person = who === 'driver' ? driverVoice : who === 'navi' ? naviVoice : you.person
       setShown({ label: who === 'driver' ? driverLabel : who === 'navi' ? 'カーナビ' : you.name || 'わたし', idx: who === 'driver' ? 0 : who === 'navi' ? 2 : 3, ja: l.ja, en: l.en })
       const start = Date.now()
@@ -288,6 +281,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
     const ask = async (items: { ja: string; en: string }[], grid = false) => {
       check()
       await free()
+      check()
       const i = await new Promise<number>((resolve) => setChoices({ items, key: Math.random(), grid, done: resolve }))
       setChoices(null)
       check()
@@ -353,7 +347,6 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
       for (;;) {
         await sleep(200)
         check()
-        if (stopAsked.current) break
         const left = remaining()
         // Off the edge of the map: the rest of the way happens in the next
         // area (the screen fades, and the ride picks up there).
@@ -381,73 +374,29 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
         quietUntil = Date.now() + (beats[0]?.first ? 5000 + Math.random() * 5000 : 1500)
       }
       setStage('nearly')
-      if (stopAsked.current) {
-        await say('me', LET_ME_OUT)
-        await say('driver', SET.stopping[0])
-        stopSoon()
-      } else {
-        // Nearly there: here?
-        await say('driver', SET.nearly[0])
-        const i = await ask(SET.stopHere)
+      await say('driver', SET.nearly[0])
+      const i = await ask(SET.stopHere)
+      check()
+      if (i === 0) stop()
+      else {
         await say('me', SET.stopHere[i])
         for (const l of SET.stopHere[i].then ?? []) await say('driver', l)
-        if (i === 0) stopSoon()
+        setShown(null)
       }
-      // Pulled up.
-      while (!useTaxi.getState().arrived) {
-        await sleep(200)
-        check()
-      }
-      useTaxi.setState({ meterOn: false })
-      setStage('pay')
-      const due = useTaxi.getState().fare
-      await say('driver', fareLine(due))
-      await say('driver', SET.howPay[0])
-      const how = await ask(SET.payWith)
-      await say('me', SET.payWith[how])
-      await say('driver', SET.tap[0])
-      for (;;) {
-        const paid = await payAtShop([fareItem()])
-        check()
-        if (paid.ok) break
-        if (paid.reason === 'low') {
-          await say('driver', SET.low[0])
-          const k = await ask([
-            { ja: 'チャージします。', en: 'I’ll charge my card (opens the KAERU card)' },
-            { ja: 'もう一度タッチします。', en: 'Touch the card again' },
-          ])
-          if (k === 0) onCharge()
-          await sleep(600)
-        } else {
-          // No card service here (offline): say so, and try again.
-          const k = await ask([
-            { ja: 'もう一度タッチします。', en: 'Touch the card again (the card service didn’t answer)' },
-            ...(import.meta.env.DEV ? [{ ja: '（テスト）払ったことにする', en: 'Dev only: carry on as if paid' }] : []),
-          ])
-          if (k === 1) break
-        }
-      }
-      await say('driver', SET.paid[0])
-      await beat(SET.receipt)
-      // The door opens as they say goodbye; then you're out.
-      setStage('out')
-      out.current = true
-      taxiLive.doorTo = 1
-      await say('driver', SET.bye[Math.floor(Math.random() * SET.bye.length)])
-      setShown(null)
-      getOut(focus)
     }
     run().catch((e) => {
       if (!(e instanceof Stop)) console.error(e)
     })
     return () => {
-      L.alive = false
-      // (Not over the driver's goodbye.)
-      if (!out.current) hush()
+      cancelled = true
+      hush()
     }
-    // Once per ride.
+    // Arrival and a manual stop interrupt even a pending dialogue choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [checkout, stopping])
+
+  if (checkout) return <Checkout focus={focus} fare={fare} onCharge={onCharge} />
+  if (stopping) return <div role="status" className="corner bg-ink/85 px-4 py-2 text-paper">停車します · Pulling over…</div>
 
   const talk = () => {
     const car = taxiLive.car
@@ -500,16 +449,44 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
           onChoose={(i) => choices.done(i)}
         />
       )}
-      {!chatting && stage === 'ride' && (
+      {!chatting && stage !== 'where' && (
         <div className="pointer-events-auto flex gap-2 text-[0.8em]">
           <button type="button" className="rounded-full bg-black/40 px-3 py-1 text-white/85 backdrop-blur-sm hover:bg-black/60" onClick={talk}>
             💬 <span lang="ja">話しかける</span> · Talk to the driver
           </button>
-          <button type="button" className="rounded-full bg-black/40 px-3 py-1 text-white/85 backdrop-blur-sm hover:bg-black/60" onClick={() => (stopAsked.current = true)}>
+          <button type="button" className="rounded-full bg-black/40 px-3 py-1 text-white/85 backdrop-blur-sm hover:bg-black/60" onClick={stop}>
             ✋ <span lang="ja">ここで降りる</span> · Stop here
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+function Checkout({ focus, fare, onCharge }: { focus: React.RefObject<Focus>; fare: number; onCharge: () => void }) {
+  const locked = useRef(false)
+  const [status, setStatus] = useState<'ready' | 'paying' | 'paid' | 'low' | 'offline'>('ready')
+  const pay = async () => {
+    if (locked.current) return
+    locked.current = true
+    setStatus('paying')
+    const result = await payAtShop([fareItem()]).catch(() => ({ ok: false, reason: 'offline' } as const))
+    if (result.ok) {
+      setStatus('paid')
+      hush()
+      getOut(focus)
+    } else {
+      locked.current = false
+      setStatus(result.reason)
+    }
+  }
+  return (
+    <div className="corner pointer-events-auto flex flex-col items-center gap-2 bg-ink/90 p-3 text-paper" role="status">
+      {status === 'low' && <button type="button" className="underline" onClick={onCharge}>Low balance · Top up KAERU</button>}
+      {status === 'offline' && <span>Card service unavailable. Try again.</span>}
+      <button type="button" disabled={status === 'paying' || status === 'paid'} onClick={pay} className="rounded-full bg-kin px-5 py-2 font-semibold text-ink">
+        {status === 'paid' ? 'ありがとうございました · Paid' : status === 'paying' ? '支払い中 · Paying…' : <>支払って降りる · Pay {yen(fare)} &amp; get out</>}
+      </button>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from 
 import type { AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
+import { firstGreeting } from './passersby'
 import { againLine, allBonds, bondOf, LEVEL_NAME, levelOf, meet, TONE } from './bonds'
 import { ENGLISH_BADGE, ENGLISH_LINES, englishAnswer, englishOf } from './english'
 import type { Dict } from './dict'
@@ -239,7 +240,7 @@ function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
 const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
   tips?.map((t) => ({ id: t.id, name: `${t.en} (${t.ja})`, what: t.pitch, where: tipDistance(t), open: t.open ? 'open now' : `closed now, opens ${t.opens}` }))
 
-/** They point you somewhere: the compass shows the way until you're there. */
+/** They point you somewhere: the map shows the way until you're there. */
 function pointed(c: Chat, id: string | undefined) {
   const tip = id ? c.tips?.find((t) => t.id === id) : undefined
   if (!tip) return undefined
@@ -314,7 +315,7 @@ export function startChat(near: Approachable | null) {
     setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line: say, turn, log: [{ who: 'npc', ja: say.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, story: { arc: arc.id, beat: beat.id, node, tone: 0 } })
     return
   }
-  const line = againLine(near.person, turn) ?? lineFor(near.person, 'greet', turn)
+  const line = againLine(near.person, turn) ?? firstGreeting(near.person, turn)
   setChat({ person: near.person, group: near.group, spots: near.spots(), step: 'greet', line, turn, log: [{ who: 'npc', ja: line.ja }], heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, ...chatTips(near), ...(near.person.approach?.slow || usePrefs.getState().slow ? { slow: true } : {}) })
 }
 
@@ -728,6 +729,9 @@ export function Approach({
       return true
     },
   )
+  // A failed recording belongs to one turn, not the rest of the chat.
+  const clearMicError = mic.clearError
+  useEffect(() => clearMicError(), [clearMicError, chat?.person.id, chat?.turn, chat?.huh, keyboard])
   /** The mic button: press and hold to speak, let go to say it. */
   const holdToTalk = {
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -928,15 +932,18 @@ export function Approach({
   const tryRomaji = chat.suggest ? chat.suggestHelp?.romaji || toRomaji(chat.suggest, dict) : null
   // Waiting on them: their answer, or the rest of it.
   const busy = chat.thinking || !!chat.partial
-  const pointedTip = chat.pointed ? chat.tips?.find((t) => t.id === chat.pointed) : undefined
   const offer = !busy && chat.offer?.of === chat.line.ja ? chat.offer.mode : null
   // Slow mode on: no "Huh?" (they already speak slowly), just "English?".
   // English mode on: no "English?" (it's already showing).
   const askSlow = !slowMode && asked === 0
   const askEnglish = !english && asked < 2 && (asked === 1 || slowMode)
-  const huhButton = !busy && (askSlow || askEnglish || offer) && (
+  // Only one secondary prompt below the current line. Errors and payment
+  // take priority, then a mode choice, or a suggested phrase.
+  const micError = !busy && !ear && !bye && !chat.error && !out ? mic.error : null
+  const canHint = !busy && !ear && !bye && !chat.error && !out && !micError
+  const huhButton = canHint && (offer || (!chat.suggest && (askSlow || askEnglish))) && (
     <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
-      {(askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
+      {!offer && (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
@@ -1010,13 +1017,7 @@ export function Approach({
         />
       )}
       {!compact && huhButton}
-      {/* They pointed you somewhere: it's on the compass now. */}
-      {pointedTip && !chat.thinking && (
-        <p className={cn('self-start px-3 py-1 text-[0.85em]', compact ? 'mx-auto rounded-full bg-black/35 text-white/90 backdrop-blur-sm' : 'corner-sm bg-paper text-ink drop-hard-sm')}>
-          📍 <b>{pointedTip.ja}</b> · {pointedTip.m < 1000 ? `${Math.round(pointedTip.m / 10) * 10} m` : `${(pointedTip.m / 1000).toFixed(1)} km`} · on your compass
-        </p>
-      )}
-      {chat.suggest && !bye && !chat.thinking && (
+      {canHint && !offer && chat.suggest && (
         <button
           type="button"
           onClick={() => void say(chat.suggest)}
@@ -1064,7 +1065,11 @@ export function Approach({
           onDismiss={() => setChat((now) => (now ? { ...now, out: null, quiet: true } : now))}
         />
       )}
-      {mic.error && !mic.listening && <div className="corner-sm bg-ink-3 px-3 py-1.5 text-sm text-paper">🎤 {mic.error}</div>}
+      {micError && (
+        <button type="button" onClick={mic.clearError} className="self-center rounded-xl bg-ink/90 px-3 py-2 text-sm text-paper">
+          <span role="status">🎤 {micError}</span> <span className="ml-2 underline">Dismiss</span>
+        </button>
+      )}
       {!bye && (
         <div className={cn('flex flex-col gap-2 p-2', compact ? 'mx-auto w-[min(30rem,100%)] rounded-2xl bg-black/30 backdrop-blur-sm' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">

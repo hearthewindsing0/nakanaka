@@ -185,7 +185,7 @@ export async function hail(map: GameMap, x: number, y: number, hour: number) {
   const best = pickStart(net, sim, at.way, d, dir, x, y, 25, 110, 30, 120, true) ?? pickStart(net, sim, at.way, d, dir, x, y, 35, 200, 40, 360, false)
   if (useTaxi.getState().phase !== 'hailing') return
   if (best) {
-    const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide)
+    const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide, map)
     if (!car) return giveUp('No taxi free right now.')
     taxiLive.car = car
     taxiLive.door = taxiLive.doorTo = 0
@@ -313,7 +313,9 @@ export async function goTo(dest: Dest, prefer: Prefer = 'usual') {
   const car = taxiLive.car
   const map = taxiLive.map
   if (!car || !map) return false
+  const original = car.plan
   const net = await routeNetwork(map, car.x, car.y, dest.at[0], dest.at[1])
+  if (taxiLive.car !== car || car.plan !== original || useTaxi.getState().arrived) return false
   const from = nearestRoad(net, car.x, car.y, 12)
   const to = nearestRoad(net, dest.at[0], dest.at[1], 160)
   if (!from || !to) return false
@@ -354,7 +356,7 @@ export function stopSoon() {
   if (!car?.plan) return
   const li = car.leg ?? 0
   const leg = car.plan[li]
-  const ahead = Math.max(14, (car.v * car.v) / 5 + 8)
+  const ahead = car.v < 0.15 ? 0 : (car.v * car.v) / 7 + 2
   const want = car.d + ahead * car.dir
   const room = (leg.to - car.d) * car.dir
   car.plan = car.plan.slice(0, li + 1)
@@ -401,12 +403,12 @@ export function tickTaxi(dt: number, focus: { current: { x: number; y: number; z
   const plan = car.plan
   // Held up just short of you (a car ahead at the curb): it pulls in right
   // there instead of waiting its turn.
-  if (st.phase === 'hailing' && plan && car.leg === plan.length - 1) {
+  if ((st.phase === 'hailing' || st.meterOn) && plan && car.leg === plan.length - 1) {
     const end = plan[plan.length - 1]
     const toEnd = (end.to - car.d) * car.dir
-    taxiLive.heldFor = car.v < 0.15 && toEnd > 1.2 && toEnd < 28 ? taxiLive.heldFor + dt : 0
+    taxiLive.heldFor = car.v < 0.15 && toEnd >= 1.2 && toEnd < (st.meterOn ? 18 : 28) ? taxiLive.heldFor + dt : 0
     if (taxiLive.heldFor > 1) end.to = car.d
-  }
+  } else taxiLive.heldFor = 0
   const stopped = !!plan && car.leg === plan.length - 1 && Math.abs((plan[plan.length - 1].to - car.d) * car.dir) < 1.2 && car.v < 0.15
   // Hailed: if it's still on its way after a few seconds, the driver makes
   // a point of getting to you (through the next amber/red).
@@ -433,7 +435,7 @@ export function tickTaxi(dt: number, focus: { current: { x: number; y: number; z
       const fare = fareOf(taxiLive.meters, taxiLive.crawlS, taxiLive.night)
       if (fare !== st.fare) useTaxi.setState({ fare })
     }
-    if (stopped !== st.arrived) useTaxi.setState({ arrived: stopped })
+    if (st.meterOn && stopped && !st.arrived) useTaxi.setState({ arrived: true })
   }
 }
 
@@ -479,7 +481,7 @@ export async function resumeRide(map: GameMap, carry: TaxiCarry): Promise<boolea
   const d = Math.max(6, Math.min(to.way.total - 6, to.d))
   const best = pickStart(net, sim, to.way, d, dir, x, y, 170, 340, 200, 480, false) ?? pickStart(net, sim, to.way, d, dir, x, y, 80, 420, 90, 700, false)
   if (!best) return false
-  const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide)
+  const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide, map)
   if (!car) return false
   taxiLive.car = car
   taxiLive.door = taxiLive.doorTo = 0

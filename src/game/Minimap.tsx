@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MinimapFrame } from '../ui'
+import { useGuide } from './tips'
 import { view } from './input'
 import type { GameMap, MapTile } from './map'
 import { MINIMAP_COLORS } from './tiles'
@@ -26,14 +27,14 @@ export function Minimap({
   onToggleBig: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const compass = useRef<HTMLSpanElement>(null)
+  const player = useRef<HTMLSpanElement>(null)
 
-  // The compass follows the camera as it turns.
+  // The map stays fixed. The arrow points in the camera's forward direction.
   useEffect(() => {
     let raf = 0
     const tick = () => {
-      if (compass.current)
-        compass.current.style.transform = `rotate(${map.rotationDeg + (view.yaw * 180) / Math.PI}deg)`
+      if (player.current)
+        player.current.style.transform = `rotate(${-view.yaw * 180 / Math.PI}deg)`
       raf = requestAnimationFrame(tick)
     }
     tick()
@@ -61,33 +62,66 @@ export function Minimap({
   const gw = Math.round(map.width / map.cell)
   const gh = Math.round(map.height / map.cell)
 
+  const guide = useGuide((s) => s.guide)
+  const width = big ? map.width : 300
+  const height = big ? map.height : 300
+  const left = big ? 0 : x - width / 2
+  const top = big ? 0 : y - height / 2
+  const at = (px: number, py: number) => ({ left: ((px - left) / width) * 100 + '%', top: ((py - top) / height) * 100 + '%' })
+  const points = [...(map.places ?? []).filter(p => !p.gone), ...(map.discoveries ?? [])]
+    .filter(p => p.x >= left && p.x <= left + width && p.y >= top && p.y <= top + height && p.id !== guide?.id)
+    .sort((a,b) => Math.hypot(a.x-x,a.y-y) - Math.hypot(b.x-x,b.y-y))
+  // Keep nearby names readable in dense blocks. The other pins still
+  // expose the full name when hovered or focused on the expanded map.
+  const [size, setSize] = useState(150)
+  useEffect(() => {
+    const frame = canvas.current?.parentElement
+    if (!frame) return
+    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect.width))
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+  const labels = [{ x: (x-left)*size/width, y: (y-top)*size/width, half: 12 }]
+  const distance = guide ? Math.hypot(guide.x - x, guide.y - y) : 0
+  const scale = guide && !big ? Math.max(1, Math.abs(guide.x-x)/135, Math.abs(guide.y-y)/135) : 1
   return (
     <MinimapFrame
-      width={big ? 'min(calc(var(--hud-h) * 0.8 - 40px), calc(var(--hud-w) - 24px))' : 172}
-      aspect={gw / gh}
+      width={big ? 'min(calc(var(--hud-h) * 0.8 - 40px), calc(var(--hud-w) - 24px))' : 'min(168px, calc(var(--hud-w) * 0.34), calc(var(--hud-h) * 0.27))'}
+      aspect={big ? gw / gh : 1}
       marker={false}
-      northRef={compass}
-      label={label}
-      actions={actions}
+      heading={-map.rotationDeg}
+      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {guide.en}</span> : label ?? 'Map'}
+      actions={big && actions}
       onToggleBig={onToggleBig}
       big={big}
-      className="pointer-events-auto transition-[width] duration-200"
+      className="pointer-events-auto"
     >
-      <canvas ref={canvas} width={gw} height={gh} className="pixelated block size-full" />
-      {(map.places ?? []).map((p) => (
-        <div
-          key={p.id}
-          className={`pointer-events-none absolute -translate-1/2 text-[11px] leading-none whitespace-nowrap [text-shadow:0_0_2px_#000,0_0_2px_#000] ${p.gone ? 'text-paper-dim' : 'text-kin'}`}
-          style={{ left: `${(p.x / map.width) * 100}%`, top: `${(p.y / map.height) * 100}%` }}
-          title={`${p.ja} ${p.en}`}
-        >
-          ★{big && <span className="ml-[3px] text-white">{p.en}</span>}
-        </div>
-      ))}
-      <div
-        className="absolute size-2.5 -translate-1/2 rounded-full bg-shu [box-shadow:0_0_0_2px_var(--color-paper)]"
-        style={{ left: `${(x / map.width) * 100}%`, top: `${(y / map.height) * 100}%` }}
-      />
+      <canvas ref={canvas} width={gw} height={gh} className="absolute max-w-none" style={{...at(0,0), width: map.width/width*100+'%', height: map.height/height*100+'%'}} />
+      {points.map(p => {
+        const name = p.en || p.ja
+        const maxWidth = Math.min(big ? 112 : 82, size * 0.48)
+        const dx = (p.x-left)*size/width
+        const dy = (p.y-top)*size/width
+        const right = dx > size/2
+        const above = dy > size*height/width/2
+        const half = maxWidth/2
+        const box = { x: dx + (right ? -1 : 1) * (half-4), y: dy + (above ? -12 : 12), half }
+        const show = labels.length <= (big ? 16 : 2) &&
+          !labels.some(q => Math.abs(q.x-box.x) < q.half + half + 3 && Math.abs(q.y-box.y) < 21)
+        if (show) labels.push(box)
+        return (
+          <span key={p.id} title={name} tabIndex={big ? 0 : undefined} aria-label={name}
+            className="group absolute size-2 -translate-1/2 rounded-full border border-ink bg-kin hover:z-10 focus:z-10"
+            style={at(p.x,p.y)}>
+            <span style={{ maxWidth }} className={`absolute w-max truncate rounded bg-ink/85 px-1 text-[10px] leading-4 text-white group-hover:block group-focus:block group-hover:max-w-none! group-focus:max-w-none! ${show ? '' : 'hidden'} ${right ? 'right-0' : 'left-0'} ${above ? 'bottom-2' : 'top-2'}`}>{name}</span>
+          </span>
+        )
+      })}
+      {guide && <span title={guide.en} className="absolute -translate-1/2 text-base drop-shadow-md" style={at(x+(guide.x-x)/scale,y+(guide.y-y)/scale)}>📍</span>}
+      <div className="absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-shu text-white ring-2 ring-white" style={at(x,y)}>
+        <span ref={player} className="size-3 bg-white [clip-path:polygon(50%_0,98%_96%,50%_75%,2%_96%)]" />
+      </div>
+      {!big && <button type="button" aria-label="Expand map" className="absolute inset-0 cursor-zoom-in" onClick={onToggleBig} />}
     </MinimapFrame>
   )
 }

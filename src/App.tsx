@@ -12,7 +12,7 @@ import { LabelLayerSync, Labels } from './game/Labels'
 import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
-import { ControlsHelp, FadeTip, PullTab, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
+import { ControlsHelp, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
 import { Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
@@ -21,7 +21,7 @@ import { LENS, Player } from './game/Player'
 import { TaxiCab } from './game/taxi/TaxiCab'
 import { TaxiPanel } from './game/taxi/TaxiPanel'
 import { DESTS_BY_AREA } from './game/taxi/lines'
-import { resumeRide, taxiLive } from './game/taxi/ride'
+import { hail, resumeRide, taxiLive } from './game/taxi/ride'
 import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
 import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
@@ -81,7 +81,7 @@ import { finishSignIn } from './game/ai'
 import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
 import { useStill } from './game/clean'
-import { Compass, GuideWatch } from './game/Compass'
+import { GuideWatch } from './game/Compass'
 import { tipsWorld } from './game/tips'
 import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
@@ -422,7 +422,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if (e.key === '+' || e.key === '=') zoomBy(1 / 1.25)
       if (e.key === '-' || e.key === '_') zoomBy(1.25)
       if (e.ctrlKey || e.metaKey) return
-      if (e.key === 'm' || e.key === 'M') setBigMap((b) => !b)
+      if (!e.repeat && (e.key === 'm' || e.key === 'M')) { setPhoneOpen(false); setBigMap((b) => !b) }
       if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
@@ -432,8 +432,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
       if (e.key === ']') hudStep.current(1)
       if (e.key === '[') hudStep.current(-1)
-      if (e.key === 'Escape') setWord(null)
-      if (!e.shiftKey && (e.key === 'p' || e.key === 'P')) setPhoneOpen((o) => !o)
+      if (e.key === 'Escape') { setWord(null); setBigMap(false) }
+      if (!e.repeat && !e.shiftKey && (e.key === 'p' || e.key === 'P')) { setBigMap(false); setPhoneOpen((o) => !o) }
       // Clean screen: read the sign or discovery you're at (Enter, or Space
       // when there's nobody to talk to).
       const r = readRef.current
@@ -620,7 +620,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
   // street muffled by the car.
-  const riding = useTaxi((s) => s.phase === 'aboard')
+  const taxiPhase = useTaxi((s) => s.phase)
+  const riding = taxiPhase === 'aboard'
   // In a seat in class: nobody to walk up to (raise your hand instead).
   const nearby = useApproachable(life, focus, chatting || seated)
   const approachable = seated || riding ? null : nearby
@@ -776,11 +777,15 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     }
   }
   // The one tip on screen right now (each shows once, then fades).
+  const line = caption?.conv.lines[caption.line]
+  const example = wordHint && line && caption && caption.clear > 0.5 && !bigMap && !phoneOpen && !approachable
+    ? jaSegments(line.ja, dict).find(([surface, , key]) => key && surface.length >= 2)?.[0]
+    : null
   const tipId =
-    talkHint && approachable
+    word || bigMap || phoneOpen ? null : talkHint && approachable
       ? 'talk'
-      : wordHint && dict && caption
-        ? 'word'
+      : example
+        ? null
         : readable && !reading && !tipDone('nakanaka.readHint')
           ? 'read'
           : coarse && !tipDone('nakanaka.turnHint')
@@ -952,7 +957,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           style={{ width: hud.width, height: hud.height, '--hud-w': `${hud.width}px`, '--hud-h': `${hud.height}px` } as React.CSSProperties}
         >
           {/* The full map, opened from the menu (M). */}
-          <div className={cn('absolute top-3 right-3 max-w-[calc(100%-24px)]', bigMap && 'z-[5]', (chatClear || !bigMap) && 'hidden')} onClick={(e) => e.stopPropagation()}>
+          <div className={cn('absolute right-3 max-w-[calc(100%-24px)]', bigMap ? 'top-3 z-[5]' : 'top-12', (chatClear || phoneOpen) && 'hidden')} onClick={(e) => e.stopPropagation()}>
             <Minimap
               map={map}
               tiles={tiles}
@@ -1010,7 +1015,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 x={pos.x}
                 y={pos.y}
                 under={under}
-                still={still}
+                compact={!!(phoneOpen || bigMap || caption || readable || approachable)}
                 hour={hour}
                 month={month}
                 rain={sky.rain > 0.2}
@@ -1051,7 +1056,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
             )}
             {caption && !(barOpen && inside) && (
-              <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
+              <>
+                {example && (
+                  <FadeTip id="word" hold={4500} onDone={wordHintSeen} className="bg-black/75 text-sm">
+                    {coarse ? 'Tap' : 'Click'} <span className="underline decoration-kin decoration-2 underline-offset-4">{example}</span> below for its meaning.
+                  </FadeTip>
+                )}
+                <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
+              </>
             )}
             {readable && reading !== readable.key && !chatting && !seated && (
               <button
@@ -1202,20 +1214,19 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <Window open={help && !coarse} onOpenChange={setHelp} width={440} title="操作" subtitle="Controls · H closes">
             <ControlsHelp controls={HELP} />
           </Window>
-          {!chatting && banner && (
-            <div className="pointer-events-none absolute top-3 left-3">
+          {!chatting && !bigMap && !phoneOpen && banner && (
+            <div className="pointer-events-none absolute top-16 left-3">
               <PlaceTitle id={banner.id} kind={banner.kind} line={'line' in banner ? banner.line : undefined} title={ja(banner.title)} subtitle={banner.subtitle} />
             </div>
           )}
           {!chatting && !riding && (
-            <div className="pointer-events-none absolute inset-x-0 top-7 flex flex-col items-center gap-2 px-16">
-              <Compass focus={focus} marks={(map.discoveries ?? []).filter((d) => !found.has(d.id))} visible={!still && !under && !bigMap && !riding} />
+            <div className={cn('pointer-events-none absolute flex flex-col items-center gap-2', wide ? 'inset-x-0 top-16 px-48' : 'left-3 right-[39%] top-32', (bigMap || phoneOpen) && 'hidden')}>
               <GuideWatch focus={focus} />
               <FadeTip
                 id={tipId}
                 onDone={(id) => {
                   try {
-                    localStorage.setItem(id === 'talk' ? 'japango.talkHint' : id === 'word' ? 'japango.wordHint' : id === 'turn' ? 'nakanaka.turnHint' : 'nakanaka.readHint', 'done')
+                    localStorage.setItem(id === 'talk' ? 'japango.talkHint' : id === 'turn' ? 'nakanaka.turnHint' : 'nakanaka.readHint', 'done')
                   } catch {
                     // Shown again next visit; fine.
                   }
@@ -1225,13 +1236,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   ? coarse
                     ? 'Tap the 💬 bubble to talk to them.'
                     : 'Press Space (or click the 💬 bubble) to talk to them.'
-                  : tipId === 'word'
-                    ? 'Tap an underlined word for its meaning.'
-                    : tipId === 'turn'
-                      ? 'Pinch to zoom · twist to look around'
-                      : coarse
-                        ? 'Tap the card at the bottom to read it.'
-                        : 'Press Space to read it.'}
+                  : tipId === 'turn'
+                    ? 'Pinch to zoom · twist to look around'
+                    : coarse
+                      ? 'Tap the card at the bottom to read it.'
+                      : 'Press Space to read it.'}
               </FadeTip>
             </div>
           )}
@@ -1257,9 +1266,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               )}
             </div>
           )}
-          {!chatting && (
-            <div className={cn('absolute top-0 left-1/2 -translate-x-1/2', bigMap && 'hidden')} onClick={(e) => e.stopPropagation()}>
-              <PullTab label="Menu (P)" hint={coarse ? 'メニュー' : 'メニュー · P'} onOpen={() => setPhoneOpen(true)} />
+          {!chatting && !phoneOpen && !bigMap && (
+            <div className="pointer-events-auto absolute top-3 left-3 flex rounded-2xl bg-ink/80 text-sm font-semibold text-paper shadow-md backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
+              <button type="button" aria-keyshortcuts="P" onClick={() => setPhoneOpen(true)} className="flex min-h-11 items-center gap-2 rounded-l-2xl px-3 hover:bg-white/15">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14" /></svg>
+                Menu {!coarse && <span className="text-xs text-paper/60" aria-hidden>P</span>}
+              </button>
+              <button type="button" aria-keyshortcuts="M" onClick={() => setBigMap(true)} className="flex min-h-11 items-center gap-2 rounded-r-2xl border-l border-white/20 px-3 hover:bg-white/15">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2zM6 1v12m4-10v12" /></svg>
+                Map {!coarse && <span className="text-xs text-paper/60" aria-hidden>M</span>}
+              </button>
             </div>
           )}
           {(
@@ -1292,6 +1308,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </div>
               }
               apps={[
+                ...(!inside && !station && !under && DESTS_BY_AREA[map.id] && taxiPhase === 'idle' ? [{ id: 'taxi', icon: '🚕', label: 'Hail a taxi', shortcut: 'X', onClick: () => { setPhoneOpen(false); void hail(map, pos.x, pos.y, hour) } }] : []),
                 { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
                 { id: 'people', icon: '💬', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
                 { id: 'card', icon: '🐸', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { answersTo, askFor, hasAsk, WRITTEN, type AskStep } from '../src/game/asks'
-import { BANKS, CASUAL, BUSY, ELDER, KANSAI, KEIGO, POLITE, ROUGH, SLANG, SUSU, type Bank } from '../src/game/passersby'
+import { firstGreeting, BANKS, CASUAL, BUSY, ELDER, KANSAI, KEIGO, POLITE, ROUGH, SLANG, SUSU, type Bank } from '../src/game/passersby'
 import { DRIVER_BANK } from '../src/game/taxi/lines'
 
 const STEPS: AskStep[] = ['recommend', 'directions', 'topic']
@@ -56,4 +56,18 @@ describe('suggested replies (asks.ts)', () => {
   it('gives romaji for every written question', () => {
     expect(Object.values(WRITTEN).filter((a) => !a.romaji)).toEqual([])
   })
+})
+
+it('does not judge a stranger’s Japanese before they speak', () => {
+  for (const { bank } of BANKS) {
+    for (const line of bank.greet ?? []) expect(line.ja).not.toMatch(/日本語.*(上手|すご|話せ|しゃべ|できん)/)
+  }
+})
+
+it('handles older greetings from downloaded cast files according to mood', () => {
+  const lines = { ...POLITE, greet: [{ ja: 'めっちゃ日本語じょうず！', en: 'Your Japanese is great!' }] }
+  const approach = { lines, openness: 'polite-brief', register: 'polite', topics: [], knows: [], avoids: '' } as const
+  const greet = (mood: string) => firstGreeting({ mood, approach: { ...approach, topics: [], knows: [] } }, 0)
+  expect(greet('cheerful')).toEqual(POLITE.greet[1])
+  expect(greet('quiet').ja).toBe('あの…私ですか？')
 })
