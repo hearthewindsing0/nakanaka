@@ -183,13 +183,15 @@ export interface Wear {
 /** Paint for each material slot in the model. */
 function paintFor(a: Avatar): Record<string, string> {
   const skirted = a.outfit === 'dress' || a.outfit === 'skirt'
+  const accent = a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent
   return {
     skin: a.skin,
     hair: a.hairColor,
     brow: mix(a.hairColor, '#58342a', 0.32),
     top: a.top,
     bottom: a.bottom,
-    accent: a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent,
+    accent,
+    visor: shade(accent, 0.68),
     bag: a.accent,
     trim: mix(a.top, '#ffffff', 0.7),
     shoes: a.outfit === 'tee' || a.outfit === 'hoodie' ? '#ece8df' : skirted ? (a.bottom === a.top ? '#3a3330' : shade(a.bottom, 0.6)) : '#3a3330',

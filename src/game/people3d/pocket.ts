@@ -56,7 +56,7 @@ const knit = `
 export function pocketMaterial(name: string, color: string, head: boolean, zones: string, wear?: Wear, nape?: string) {
   const metal = name === 'gold' || name === 'button'
   const hair = name === 'hair'
-  const textile = ['bag', 'bottom', 'top', 'trim', 'accent'].includes(name)
+  const textile = ['bag', 'bottom', 'top', 'trim', 'accent', 'visor'].includes(name)
   const face = ['sclera', 'iris', 'pupil', 'eye', 'eyeShine', 'brow', 'mouth', 'teeth', 'lips', 'lowerLip', 'lid', 'tongue'].includes(name)
   const material = new THREE.MeshLambertMaterial({ color, side: face ? THREE.DoubleSide : THREE.FrontSide })
   material.onBeforeCompile = (shader) => {

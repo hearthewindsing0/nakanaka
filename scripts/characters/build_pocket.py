@@ -494,19 +494,29 @@ def make_hair():
         # Tuck the upper locks under a hat without shortening the bob
         # or losing the ponytail. Short cuts share the buzz underlayer.
         if style in ('bob','long','ponytail'):
-            under = cap.copy()
-            under.data = cap.data.copy()
-            under.name = 'Hair_tucked_'+style
-            bpy.context.scene.collection.objects.link(under)
-            for v in under.data.vertices:
-                t = smoothstep(1.5,1.64,v.co.z)
-                v.co = HEAD_C + (v.co-HEAD_C)*(1-.095*t)
-            if style == 'bob':
-                sweep = bob_sweep(hair)
-                for v in sweep.data.vertices:
-                    t = smoothstep(1.49,1.62,v.co.z)
-                    v.co = HEAD_C + (v.co - HEAD_C)*(1-.15*t)
-                under = join([under, sweep], 'Hair_tucked_bob')
+            if style == 'ponytail':
+                # Tie below the band so the tail doesn't cross the crown.
+                under = base.hair_shell('swept', hair, lambda n: base.hairline_mix(n, .42, -.5), .012)
+                under = join([under,
+                    ellipsoid('tie', (0,.154,1.477), (.032,.031,.027), hair, 16, 10),
+                    ellipsoid('tail', (0,.177,1.375), (.044,.044,.118), hair, 20, 14,
+                              shape=lambda n: 1 + .25*n.z)], 'Hair_tucked_ponytail')
+            elif style == 'bob':
+                scalp = cap.copy()
+                scalp.data = cap.data.copy()
+                bpy.context.scene.collection.objects.link(scalp)
+                under = join([scalp, bob_sweep(hair)], 'Hair_tucked_bob')
+            else:
+                # Pull both side locks behind the ears.
+                under = cap.copy()
+                under.data = cap.data.copy()
+                under.name = 'Hair_tucked_long'
+                bpy.context.scene.collection.objects.link(under)
+                for v in under.data.vertices:
+                    q = v.co - HEAD_C
+                    tuck = smoothstep(.095,.135,abs(q.x)) * smoothstep(.045,-.02,q.z)
+                    v.co.y += .065*tuck*smoothstep(.04,-.03,q.y)
+            tuck_hair(under)
             tucked['tucked_'+style] = under
         pieces = [cap]
         if style == 'bob':
@@ -520,23 +530,102 @@ def replace(parts, name, pieces):
     parts[name] = join(pieces, name)
 
 
-def fit_extras(extras):
-    accent = mat('accent','#f0b429')
-    # A single turned profile keeps the folded cuff and crown together.
+# Internal radii at the band, in the same millimetres as the skull.
+BAND_X = 141 if WOMAN else 147
+BAND_Y = 155
+
+
+def band_height(front):
+    # Sit just above the ears, rise over the brows, dip at the nape.
+    return 26 + 22*front + 9*front*front
+
+
+def tuck_hair(ob):
+    """Gather the loose styles into the same oval as the hat. The lower
+    lengths stay free, including the ponytail below the back of the band."""
+    for v in ob.data.vertices:
+        x,y,z = (v.co - HEAD_C)*1000
+        r = math.hypot(x/BAND_X, (y-4)/BAND_Y)
+        if r < .001:
+            continue
+        front = (4-y)/(BAND_Y*r)
+        h = z - band_height(front)
+        gather = smoothstep(-40 + 17*abs(x/BAND_X), -3, h)
+        limit = .975 - .34*smoothstep(20,150,h)
+        k = 1 - gather * max(0, 1-limit/r)
+        v.co = HEAD_C + Vector((x*k, 4+(y-4)*k, z-35*smoothstep(68,180,z)))*.001
+
+
+def hat_crown(accent, beanie=False):
+    # Radius relative to the band, height above the temples. Turn the
+    # lower edge under so the lining meets the hair at every viewing angle.
+    if beanie:
+        profile = [(.79,3),(.99,0),(1.045,2),(1.06,7),(1.056,38),
+                   (1.04,44),(1.01,46),(.987,44),(.985,49),(.96,74),
+                   (.9,98),(.79,122),(.66,140),(.48,155),(.28,164),(.10,168)]
+    else:
+        profile = [(.79,3),(.97,0),(1,1),(1.01,5),(1.01,11),(1,13),
+                   (1.01,16),(1.008,42),(.965,72),(.88,98),(.75,121),
+                   (.58,140),(.38,154),(.19,161),(.05,163)]
+    seg = 144 if beanie else 96
     verts, faces = [], []
-    profile = [(128,47),(175,43),(187,49),(186,89),(178,96),(174,96),
-               (167,132),(145,166),(115,192),(65,207),(1,213)]
-    seg = 48
     for i,(r,h) in enumerate(profile):
         for j in range(seg):
             a = math.tau*j/seg
-            verts.append(HEAD_C + Vector((math.cos(a)*r,math.sin(a)*r*1.04,h))*.001)
+            front = math.cos(a)
+            z = 26 + h + (band_height(front)-26)*(1-smoothstep(5,158,h))
+            # Knit ribs on the folded cuff, six subtle seams on the cap.
+            if beanie:
+                ridge = .95*math.cos(36*a) if 7 <= h <= 38 else 0
+            else:
+                ridge = -1.9*r if h >= 16 and j % 16 == 0 else 0
+            x = (r*BAND_X + ridge)*math.sin(a)
+            y = 4 - (r*BAND_Y + ridge)*front
+            verts.append(HEAD_C + Vector((x,y,z))*.001)
             if i:
                 v = i*seg + j
                 w = i*seg + (j+1)%seg
                 faces.append((v-seg,w-seg,w,v))
-    replace(extras,'Hat_beanie',[mesh_object('knit',verts,faces,accent),
-        ellipsoid('pom',HEAD_C+Vector((0,.008,.222)),(.03,.03,.028),accent,16,12)])
+    faces.append(tuple(range(len(verts)-seg, len(verts))))
+    return mesh_object('crown',verts,faces,accent)
+
+
+def cap_bill():
+    """Cambered visor with a rounded front edge, rooted in the front band."""
+    verts, faces = [], []
+    steps = 40
+    # Cross section from the underside through the rolled edge to the top.
+    profile = [(0,-4),(.66,-4),(.98,-4),(1,-2),(1,2),(.98,4),(.66,4),(0,4)]
+    stride = len(profile)
+    for i in range(steps+1):
+        u = 2*i/steps-1
+        x = BAND_X*.80*u
+        front = math.sqrt(1-(x/BAND_X)**2)
+        root = 4 - BAND_Y*front + 7
+        edge = -143 - 97*math.sqrt(1-u*u)
+        for j,(t,dz) in enumerate(profile):
+            y = root + (edge-root)*t
+            z = band_height(front) + 13 - 3*u*u - t*(23-6*u*u) + dz
+            verts.append(HEAD_C + Vector((x,y,z))*.001)
+            if i:
+                v = i*stride + j
+                w = i*stride + (j+1)%stride
+                faces.append((v-stride,v,w,w-stride))
+    faces.append(tuple(range(stride)))
+    faces.append(tuple(reversed(range(len(verts)-stride,len(verts)))))
+    visor = mesh_object('visor',verts,faces,mat('visor','#ce951b'))
+    # Keep the thin rolled edge separate from the shading of the two faces.
+    for face in visor.data.polygons:
+        face.use_smooth = face.index % stride in (0, 1, 5, 6)
+    return visor
+
+
+def fit_extras(extras):
+    accent = mat('accent','#f0b429')
+    replace(extras,'Hat_cap',[hat_crown(accent), cap_bill(),
+        ellipsoid('button',HEAD_C+Vector((0,.004,.189)),(.012,.012,.006),accent,16,8)])
+    replace(extras,'Hat_beanie',[hat_crown(accent,beanie=True),
+        ellipsoid('pom',HEAD_C+Vector((0,.008,.205)),(.026,.026,.025),accent,16,12)])
     if WOMAN:
         hoops = []
         for side in (-1,1):
@@ -544,10 +633,6 @@ def fit_extras(extras):
                      -73 + 16*math.sin(a),3.6) for a in (i*math.tau/16 for i in range(17))]
             hoops.append(lock(mat('gold','#e4a746'),ring,.95))
         extras['Hoops'] = join(hoops, 'Hoops')
-    for v in extras['Hat_cap'].data.vertices:
-        v.co.z += .021
-        v.co.x *= 1.075
-        v.co.y *= 1.07
     for kind in ('round','square'):
         for v in extras['Glasses_'+kind].data.vertices:
             # Wrap the temples around the skull and meet the bridge.
