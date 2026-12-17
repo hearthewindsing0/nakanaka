@@ -312,7 +312,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
           )}
           {mine && <Subtitle speaker="You" speakerIndex={0} text={mine} className="max-w-[46rem]" />}
           {options && (
-            <div className="pointer-events-auto w-[min(30rem,100%)]">
+            <div className="pointer-events-auto w-[min(30rem,100%)] touch-pan-y overflow-y-auto p-1" style={{ maxHeight: height * 0.44 }}>
               <ChoiceList autoFocus numbered subtle items={options.map((o) => ({ label: o.label }))} onChoose={answer} />
             </div>
           )}

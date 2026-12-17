@@ -71,7 +71,7 @@ export function ChoiceList({
   const [active, setActive] = useState(() => Math.max(0, items.findIndex((i) => !i.disabled)))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (autoFocus) ref.current?.focus()
+    if (autoFocus) ref.current?.focus({ preventScroll: true })
   }, [autoFocus])
   const pick = (i: number) => {
     const it = items[i]
@@ -93,9 +93,10 @@ export function ChoiceList({
     <div
       ref={ref}
       role="listbox"
+      data-ui
       tabIndex={0}
       aria-activedescendant={`${id}-${active}`}
-      className={cn('grid gap-1.5 focus-visible:outline-offset-2', className)}
+      className={cn('group/list grid gap-1.5 focus-visible:outline-none', className)}
       onKeyDown={(e) => {
         const k = e.key
         if (k === 'ArrowDown' || k === 's' || k === 'S') move(1)
@@ -113,13 +114,12 @@ export function ChoiceList({
           role="option"
           aria-selected={i === active}
           aria-disabled={it.disabled}
-          data-active={i === active}
           data-disabled={it.disabled ? '' : undefined}
-          onPointerEnter={() => !it.disabled && setActive(i)}
+          onPointerMove={(e) => e.pointerType !== 'touch' && !it.disabled && i !== active && setActive(i)}
           onClick={() => pick(i)}
           className={cn(
             'group flex min-h-11 cursor-pointer items-center gap-3 border border-paper/40 bg-ink/85 px-3 py-1.5 leading-snug text-paper transition-colors select-none',
-            'data-disabled:cursor-default data-disabled:opacity-50 [&_rt]:text-current',
+            'data-disabled:cursor-default data-disabled:opacity-50 [&_rt]:text-current group-focus-visible/list:aria-selected:inset-ring-1 group-focus-visible/list:aria-selected:inset-ring-accent',
             subtle
               ? 'aria-selected:border-accent aria-selected:bg-ink-3'
               : 'aria-selected:bg-paper aria-selected:text-ink',
@@ -127,7 +127,7 @@ export function ChoiceList({
           )}
         >
           {numbered && <span className="font-mono text-[0.8em] opacity-80">{i + 1}</span>}
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
             <span className="font-medium">{it.label}</span>
             {it.hint && <span className="text-[0.85em] opacity-85">{it.hint}</span>}
           </span>

@@ -54,8 +54,8 @@ export function Window({
           >
             <div className="flex items-center gap-3 border-b border-current/20 px-5 py-3">
               <Dialog.Title className="flex min-w-0 flex-1 flex-col-reverse gap-1 text-xl font-semibold leading-tight">
-                <span className="truncate">{title}</span>
-                {subtitle && <span className="font-serif text-2xl font-normal tracking-tight">{subtitle}</span>}
+                <span className={cn('truncate', subtitle && 'font-mono text-sm tracking-wide', subtitle && tone === 'ink' && 'text-accent')}>{title}</span>
+                {subtitle && <span className="font-serif text-2xl font-normal tracking-tight text-balance">{subtitle}</span>}
               </Dialog.Title>
               <Dialog.Close className="corner-sm grid size-10 shrink-0 place-items-center border border-current/30 hover:bg-current/10" aria-label="Close">
                 ✕

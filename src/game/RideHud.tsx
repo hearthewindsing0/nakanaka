@@ -489,7 +489,7 @@ export function RideHud({
           )}
           {moment.phase === 'note' && (
             <Subtitle english={undefined}>
-              <p className={cn('mt-1 max-w-[36em] text-[1em]', moment.verdict === 'wrong' ? 'text-[#ffb4a8]' : 'text-[#ffe7a3]')}>
+              <p className={cn('mt-1 max-w-[36em] text-[1em]', moment.verdict === 'wrong' ? 'text-[#ffb4a8]' : 'text-paper')}>
                 {moment.verdict === 'wrong' ? '🤔 ' : '💡 '}
                 {moment.m.note}
               </p>

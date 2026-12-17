@@ -50,7 +50,7 @@ export function TalkCaption({
       type="button"
       onClick={() => setPeek(key)}
       title="What did they say? Show this line in English (?)"
-      className="mt-1 inline-flex items-baseline gap-1.5 corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper-dim transition-colors hover:bg-ink-3 hover:text-white"
+      className="mt-1 inline-flex min-h-9 items-center gap-1.5 corner-sm frame bg-ink-2 px-3 py-1.5 text-[0.8em] text-paper-dim transition-colors hover:bg-ink-3 hover:text-white"
     >
       <span lang="ja">え？</span>
       <span className="text-[0.85em] opacity-75">Huh?</span>

@@ -177,12 +177,12 @@ export function PullTab({ onOpen, label = 'Menu', hint, className }: { onOpen: (
       }}
       onPointerUp={() => (start.current = null)}
       className={cn(
-        'group pointer-events-auto relative flex touch-none justify-center rounded-b-lg bg-black/20 px-3 pt-1 pb-1.5 text-white/70 backdrop-blur-sm transition-colors hover:bg-black/45 hover:text-white focus-visible:bg-black/45',
+        'group pointer-events-auto relative flex touch-none justify-center rounded-b-sm bg-ink/85 px-3 pt-1 pb-1.5 text-paper-dim transition-colors hover:text-accent focus-visible:text-accent',
         className,
       )}
     >
       <span className="h-[3px] w-8 rounded-full bg-current" aria-hidden />
-      {hint && <span className="pointer-events-none absolute top-full mt-1 rounded-full bg-black/40 px-2 py-0.5 text-[0.65em] whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{hint}</span>}
+      {hint && <span className="pointer-events-none absolute top-full mt-1 corner-sm bg-ink/85 px-2 py-0.5 text-[0.65em] whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{hint}</span>}
     </button>
   )
 }

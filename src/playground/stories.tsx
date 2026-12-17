@@ -96,7 +96,7 @@ export const STORIES: Story[] = [
     group: 'Basics',
     name: 'Button',
     component: 'Button',
-    description: 'Arcade button with cut corners and a pressed-in bottom edge. Variants for main actions (primary), rewards (gold), everyday (secondary) and quiet ones.',
+    description: 'Coral primary action with a subtle lift on hover. Variants for main actions (primary), rewards (gold), everyday (secondary) and quiet ones.',
     controls: {
       children: { type: 'text', default: 'はい Yes' },
       variant: { type: 'select', default: 'primary', options: ['primary', 'gold', 'secondary', 'outline', 'ghost'] },
@@ -138,7 +138,7 @@ export const STORIES: Story[] = [
     group: 'Basics',
     name: 'Panel',
     component: 'Panel',
-    description: 'The basic HUD box. Clean pixel frame, cut corners and a hard shadow. Every card is built on it.',
+    description: 'The basic HUD box. A fine outline, translucent surface and soft shadow. Every card is built on it.',
     controls: {
       tone: { type: 'select', default: 'ink', options: ['ink', 'paper', 'gold', 'alert', 'glass'] },
       size: { type: 'select', default: 'md', options: ['sm', 'md', 'lg'] },
@@ -147,7 +147,7 @@ export const STORIES: Story[] = [
       shadow: { type: 'boolean', default: true },
     },
     render: (p) => (
-      <Panel tone={p.tone as 'ink'} size={p.size as 'md'} shadow={p.shadow} className="w-80">
+      <Panel tone={p.tone as 'ink'} size={p.size as 'md'} shadow={p.shadow} className="w-80 max-w-full">
         {p.title && <PanelTitle>{p.title}</PanelTitle>}
         {p.children}
       </Panel>
@@ -225,7 +225,7 @@ export const STORIES: Story[] = [
       disabled: { type: 'boolean', default: false },
     },
     render: (p, log) => (
-      <Panel className="w-80">
+      <Panel className="w-80 max-w-full">
         <SwitchRow label={p.label} hint={p.hint} disabled={p.disabled} defaultChecked onCheckedChange={(v) => log('onCheckedChange', v)} />
         <SwitchRow label="English subtitles" hint="Under overheard talk (T)" />
         <div className="mt-3 flex gap-3">
@@ -246,7 +246,7 @@ export const STORIES: Story[] = [
       step: { type: 'number', default: 10, min: 1, max: 50 },
     },
     render: (p, log) => (
-      <Panel className="w-80">
+      <Panel className="w-80 max-w-full">
         <PanelTitle>Volume</PanelTitle>
         <Slider defaultValue={[60]} max={p.max} step={p.step} onValueChange={(v) => log('onValueChange', v[0])} />
       </Panel>
@@ -265,7 +265,7 @@ export const STORIES: Story[] = [
       label: { type: 'text', default: 'HP' },
     },
     render: (p) => (
-      <Panel className="w-80">
+      <Panel className="w-80 max-w-full">
         <Meter value={p.value} segments={p.segments} color={p.color} label={p.label} />
       </Panel>
     ),
@@ -278,7 +278,7 @@ export const STORIES: Story[] = [
     description: 'Index-card tabs for pages inside a window (phrasebook, settings).',
     controls: {},
     render: () => (
-      <Panel className="w-96">
+      <Panel className="w-96 max-w-full">
         <Tabs defaultValue="words">
           <TabsList>
             <TabsTrigger value="words">単語 Words</TabsTrigger>
@@ -317,7 +317,7 @@ export const STORIES: Story[] = [
     group: 'Controls',
     name: 'Menu (drop-down)',
     component: 'Menu',
-    description: 'Drop-down menu from a button, with the blinking ▶ cursor and key hints.',
+    description: 'Drop-down menu from a button, with keyboard focus and shortcut hints.',
     controls: { label: { type: 'text', default: 'OPTIONS' } },
     render: (p, log) => (
       <Menu
@@ -337,10 +337,10 @@ export const STORIES: Story[] = [
     group: 'Controls',
     name: 'ChoiceList',
     component: 'ChoiceList',
-    description: 'Always-open RPG command list for replies in a conversation and pause menus. Arrow keys / W S to move, Enter to pick, 1–9 to jump.',
+    description: 'Bilingual choice list for replies in a conversation and pause menus. Arrow keys / W S to move, Enter to pick, 1–9 to jump.',
     controls: { numbered: { type: 'boolean', default: true } },
     render: (p, log) => (
-      <Panel className="w-96">
+      <Panel className="w-96 max-w-full">
         <PanelTitle>Reply 返事</PanelTitle>
         <ChoiceList
           numbered={p.numbered}
@@ -361,7 +361,7 @@ export const STORIES: Story[] = [
     group: 'Controls',
     name: 'Window (modal)',
     component: 'Window',
-    description: 'Modal window with a red title bar. Esc or ✕ closes it. Ink or paper.',
+    description: 'Modal window with a bilingual title. Esc or ✕ closes it. Ink or paper.',
     controls: {
       title: { type: 'text', default: '設定' },
       subtitle: { type: 'text', default: 'Settings' },
@@ -471,7 +471,7 @@ export const STORIES: Story[] = [
     group: 'Language',
     name: 'DialogueBox',
     component: 'DialogueBox',
-    description: 'Subtitles and dialogue: speaker nameplate, typewriter reveal, furigana, EN line, ▼ for next. "overhear" is the eavesdropping look and fades with clarity. Click to skip / advance.',
+    description: 'Subtitles and dialogue: speaker label, typewriter reveal, furigana, EN line, ▼ for next. "overhear" is the eavesdropping look and fades with clarity. Click to skip / advance.',
     controls: {
       mode: { type: 'select', default: 'talk', options: ['talk', 'overhear'] },
       furigana: { type: 'boolean', default: true },
@@ -607,7 +607,7 @@ export const STORIES: Story[] = [
     description: 'The keys and what they do. Short keys become key caps.',
     controls: {},
     render: () => (
-      <Panel className="w-96">
+      <Panel className="w-96 max-w-full">
         <PanelTitle>Controls</PanelTitle>
         <ControlsHelp controls={DEFAULT_CONTROLS} />
       </Panel>
@@ -654,7 +654,7 @@ export const STORIES: Story[] = [
     group: 'HUD',
     name: 'Hotbar',
     component: 'Hotbar',
-    description: 'The bottom bar of actions. Pressed slots light up gold; badges count new things.',
+    description: 'The bottom bar of actions. Pressed slots light up coral; badges count new things.',
     controls: {
       phrases: { type: 'number', default: 3, min: 0, max: 99 },
       activeMap: { type: 'boolean', default: false },
@@ -691,23 +691,24 @@ export const STORIES: Story[] = [
     group: 'Screens',
     name: 'TitleScreen',
     component: 'TitleScreen',
-    description: 'Title screen with an 80s sunset, a big logo, and either PRESS START or a menu.',
+    description: 'Opening credits over the selected scene with a Tokyo clock and game actions.',
     layout: 'fill',
     controls: {
-      title: { type: 'text', default: 'NAKA NAKA' },
+      title: { type: 'text', default: 'Naka Naka' },
       subtitle: { type: 'text', default: '六本木 · Roppongi' },
       menu: { type: 'boolean', default: true },
     },
     render: (p, log) => (
-      <TitleScreen title={p.title} subtitle={p.subtitle}>
+      <TitleScreen title={p.title} subtitle={p.subtitle} time="22:42">
         {p.menu && (
-          <Panel>
-            <ChoiceList
-              autoFocus
-              onChoose={(i) => log('onChoose', i)}
-              items={[{ label: 'はじめる Start' }, { label: 'つづき Continue' }, { label: '設定 Settings' }]}
-            />
-          </Panel>
+          <>
+            <Button size="lg" variant="primary" className="justify-between" onClick={() => log('start')}>
+              はじめる <span>Start →</span>
+            </Button>
+            <Button size="lg" variant="outline" className="justify-between" onClick={() => log('signIn')}>
+              ログイン <span>Sign in</span>
+            </Button>
+          </>
         )}
       </TitleScreen>
     ),
@@ -761,10 +762,11 @@ export const STORIES: Story[] = [
     group: 'Immersive',
     name: 'Subtitle',
     component: 'Subtitle',
-    description: 'Dialogue as drama subtitles: no box, white outlined text low on the screen, the speaker in their color, English in a pale line under it. Used for overheard talk and chats on the clean screen.',
+    description: 'Overheard dialogue and live chats share a translucent backing, tappable words, furigana and an optional English translation.',
     layout: 'fill',
     controls: {
-      furigana: { type: 'boolean', default: false },
+      furigana: { type: 'boolean', default: true },
+      replies: { type: 'boolean', default: true },
       english: { type: 'boolean', default: true },
       clarity: { type: 'number', default: 1, min: 0, max: 1, step: 0.05 },
       line: { type: 'number', default: 0, min: 0, max: 2 },
@@ -773,8 +775,21 @@ export const STORIES: Story[] = [
       const l = CONVO[p.line % CONVO.length]
       return (
         <Street>
-          <div className="absolute inset-x-0 bottom-8 flex justify-center px-6">
-            <Subtitle speaker={l.name} speakerIndex={l.s} text={l.ja} english={l.en} showEnglish={p.english} furigana={p.furigana} clarity={p.clarity} onWord={(k) => log('onWord', k)} />
+          <div className="jg-chat-stage absolute inset-3 flex items-end">
+            <div className={`grid max-h-full w-full items-end gap-2 overflow-y-auto ${p.replies ? 'jg-chat-layout' : ''}`}>
+              <Subtitle speaker={l.name} speakerIndex={l.s} text={l.ja} english={l.en} showEnglish={p.english} furigana={p.furigana} clarity={p.clarity} onWord={(k) => log('onWord', k)} />
+              {p.replies && (
+                <ChoiceList
+                  numbered subtle autoFocus
+                  items={[
+                    { label: 'いいね！', hint: p.english && 'Sounds good!' },
+                    { label: 'ちょっと待って。', hint: p.english && 'Wait a moment.' },
+                    { label: 'また今度ね。', hint: p.english && 'Maybe next time.' },
+                  ]}
+                  onChoose={(i) => log('onChoose', i)}
+                />
+              )}
+            </div>
           </div>
         </Street>
       )
@@ -864,7 +879,7 @@ export const STORIES: Story[] = [
     group: 'Screens',
     name: 'Clean screen',
     component: 'UiRoot',
-    description: 'The clean screen (the default; ?ui=classic for the old one): nothing but the world, the pull-down tab at the top, the compass while you walk, a street sign in the corner as you arrive, and subtitles when someone talks.',
+    description: 'A minimal layout with the pull-down tab at the top, the compass while you walk, a street sign in the corner as you arrive, and subtitles when someone talks.',
     layout: 'fill',
     controls: {
       walking: { type: 'boolean', default: true },
@@ -898,10 +913,10 @@ export const STORIES: Story[] = [
   }),
 ]
 
-/** The city behind the immersive pieces (the playground's day backdrop). */
+/** Let the user choose the backdrop for all immersive examples. */
 function Street({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative size-full overflow-hidden" style={{ background: `#111 url(${import.meta.env.BASE_URL}playground/day.webp) center / cover` }}>
+    <div className="relative size-full overflow-hidden">
       {children}
     </div>
   )
@@ -928,7 +943,7 @@ function PullTabDemo() {
         <PullTab hint="メニュー · P" onOpen={() => setOpen(true)} />
       </div>
       <Shade open={open} onOpenChange={setOpen} title="Menu">
-        <div className="px-2 py-6 text-center text-white/80">午後10:42 · ☀ 晴れ · 六本木通り</div>
+        <div className="px-2 py-6 text-center text-paper">午後10:42 · ☀ 晴れ · 六本木通り</div>
       </Shade>
     </Street>
   )

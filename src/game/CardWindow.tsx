@@ -13,7 +13,7 @@ export function KaeruCard({ number, balance, className }: { number?: string; bal
   return (
     <div
       className={cn(
-        'relative aspect-[1.586] w-full max-w-[340px] overflow-hidden rounded-[14px] text-sumi shadow-[0_6px_0_rgb(0_0_0/0.35)]',
+        'relative aspect-[1.586] w-full max-w-[340px] overflow-hidden rounded-[14px] text-sumi elevation',
         'bg-[radial-gradient(120%_90%_at_85%_10%,#c8f08a_0%,#7cc25c_45%,#3f8f3a_100%)]',
         className,
       )}
@@ -181,8 +181,8 @@ export function TapReader({ onCharge }: { onCharge: () => void }) {
     <div className="pointer-events-auto absolute top-[22%] left-1/2 z-[3] -translate-x-1/2" onClick={(e) => e.stopPropagation()}>
       <div
         className={cn(
-          'corner w-[min(19rem,calc(100vw-24px))] px-4 py-3 text-center shadow-[0_5px_0_rgb(0_0_0/0.35)]',
-          shown.ok ? 'bg-[#0f2a4a] text-paper [box-shadow:inset_0_0_0_2px_#5fd3e6]' : 'bg-shu text-white',
+          'corner w-[min(19rem,calc(100vw-24px))] px-4 py-3 text-center elevation',
+          shown.ok ? 'bg-ink/95 text-paper frame' : 'bg-shu text-white',
         )}
       >
         {shown.ok ? (

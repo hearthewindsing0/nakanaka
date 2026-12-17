@@ -84,12 +84,12 @@ export function MinimapFrame({
         <div className="relative overflow-hidden corner-sm bg-[#1d2a22]" style={{ aspectRatio: aspect }}>
           {children}
           <span className="pointer-events-none absolute inset-0 [box-shadow:inset_0_0_24px_rgb(0_0_0/0.6)]" />
-          {marker && <span className="pointer-events-none absolute top-1/2 left-1/2 size-2.5 -translate-1/2 bg-shu [box-shadow:0_0_0_2px_var(--color-paper)] [clip-path:polygon(50%_0,100%_100%,50%_75%,0_100%)]" />}
+          {marker && <span className="pointer-events-none absolute top-1/2 left-1/2 size-2.5 -translate-1/2 bg-coral [box-shadow:0_0_0_2px_var(--color-paper)] [clip-path:polygon(50%_0,100%_100%,50%_75%,0_100%)]" />}
         </div>
         <div className="mt-1 flex items-center gap-2 px-1 text-[0.75em]">
           <span
             ref={northRef}
-            className="grid size-6 shrink-0 place-items-center bg-paper font-mono font-bold text-[0.7em] text-shu [clip-path:circle(50%)]"
+            className="grid size-6 shrink-0 place-items-center bg-paper font-mono font-bold text-[0.9em] text-shu [clip-path:circle(50%)]"
             style={{ transform: `rotate(${-heading}deg)` }}
             title="North"
           >
@@ -99,7 +99,7 @@ export function MinimapFrame({
           {actions}
           {coords && <span className="font-mono font-bold text-[0.75em] text-paper-dim">{coords}</span>}
           {onToggleBig && (
-            <button className="corner-sm grid h-6 min-w-6 place-items-center bg-ink-3 px-1 text-paper hover:bg-paper hover:text-ink" onClick={onToggleBig} aria-label={big ? 'Small map' : 'Big map'} title="Map (M)">
+            <button className="corner-sm grid h-6 min-w-6 pointer-coarse:h-8 pointer-coarse:min-w-8 place-items-center bg-ink-3 px-1 text-paper hover:bg-paper hover:text-ink" onClick={onToggleBig} aria-label={big ? 'Small map' : 'Big map'} title="Map (M)">
               {big ? '⤡' : '⤢'}
             </button>
           )}

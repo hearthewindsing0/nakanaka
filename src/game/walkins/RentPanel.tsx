@@ -337,7 +337,7 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
       )}
       {/* What you asked, and her "I'll say it slowly". */}
       {showing && !showing.me && asked === 1 && (
-        <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85">
+        <div className="pointer-events-auto corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper">
           <span lang="ja">{HUH_ASK.ja}</span> → <span lang="ja">{HUH_PREFACE.polite.ja}</span>
           {(english || romajiOn || slowMode) && <span className="ml-1.5 text-white/60">{HUH_ASK.en}</span>}
         </div>
@@ -350,7 +350,7 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
             (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact onClick={sayHuh} />
           )}
           {held && (
-            <button type="button" onClick={goOn} className="pointer-events-auto mt-1.5 rounded-full bg-white/85 px-3 py-0.5 text-[0.85em] text-sumi hover:bg-white">
+            <button type="button" onClick={goOn} className="pointer-events-auto mt-1.5 corner-sm bg-coral px-3 py-2 text-[0.85em] text-sumi hover:bg-white">
               <span lang="ja">次へ</span> <span className="opacity-70">Next ▸</span>
             </button>
           )}

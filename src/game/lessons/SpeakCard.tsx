@@ -51,11 +51,11 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
   const done = heard && (heard.grade !== 'off' || tries >= 2)
   return (
     <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col items-center gap-1.5 bg-ink/80 px-4 py-3 text-paper elevation-sm">
-      <div className="text-[0.8em] tracking-wide text-paper-dim">YOUR TURN · say it out loud</div>
+      <div className="eyebrow">YOUR TURN · say it out loud</div>
       <p className="text-center text-[1.45em] leading-[1.75]" lang="ja">
         <Furigana text={jaSegments(target, dict)} furigana={furigana} onWord={pickWord(onWord)} />
       </p>
-      {english && <p className="-mt-1 text-center text-[0.95em] text-[#ffe7a3]">{name ? line.en.replaceAll('{nameEn}', nameEn || name) : line.en}</p>}
+      {english && <p className="translation -mt-1 text-center">{name ? line.en.replaceAll('{nameEn}', nameEn || name) : line.en}</p>}
       {(mic.listening || mic.hearing) && (
         <p className="text-[0.95em] text-white/80" lang="ja">
           {mic.listening ? '🎤 ' : '… '}
@@ -73,7 +73,7 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
       {mic.error && <p className="text-[0.8em] text-[#ffb3a3]">{mic.error}</p>}
       <div className="mt-1 flex flex-wrap justify-center gap-2 max-sm:self-start">
         {done ? (
-          <button type="button" autoFocus onClick={() => onDone(heard.grade !== 'off')} className="corner-sm bg-paper px-3 py-1 text-[0.9em] text-ink hover:bg-white">
+          <button type="button" autoFocus onClick={() => onDone(heard.grade !== 'off')} className="corner-sm bg-coral px-3 py-2 text-[0.9em] text-ink hover:bg-white">
             Go on ▸
           </button>
         ) : mic.supported ? (
@@ -88,12 +88,12 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
             onPointerUp={() => mic.stop()}
             onPointerCancel={() => mic.stop()}
             onContextMenu={(e) => e.preventDefault()}
-            className={cn('corner-sm px-3 py-1 text-[0.9em]', mic.listening ? 'bg-[#d0563f] text-white' : 'bg-paper text-ink hover:bg-white')}
+            className={cn('corner-sm px-3 py-1 text-[0.9em]', mic.listening ? 'bg-shu text-white' : 'bg-coral text-sumi hover:bg-paper')}
           >
             🎤 {heard ? 'Try again' : 'Hold to speak'} <span className="hidden text-ink/60 sm:inline">(hold Space)</span>
           </button>
         ) : (
-          <button type="button" autoFocus onClick={() => onDone(true)} className="corner-sm bg-paper px-3 py-1 text-[0.9em] text-ink hover:bg-white">
+          <button type="button" autoFocus onClick={() => onDone(true)} className="corner-sm bg-coral px-3 py-2 text-[0.9em] text-ink hover:bg-white">
             I said it out loud ▸
           </button>
         )}

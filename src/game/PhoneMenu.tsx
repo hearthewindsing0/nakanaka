@@ -44,17 +44,18 @@ export function PhoneMenu({
   switches: MenuItem[]
   footer?: ReactNode
 }) {
-  const tile = (it: MenuItem, kind: 'app' | 'switch') => (
+  const tile = (it: MenuItem) => (
     <button
       key={it.id}
       type="button"
       onClick={it.onClick}
-      aria-pressed={kind === 'switch' ? !!it.on : undefined}
+      aria-pressed={it.on}
       className={cn(
         'corner-sm relative flex min-h-[4.5em] flex-col items-center justify-center gap-1.5 border px-1 py-2.5 text-center transition-colors',
-        kind === 'switch' && it.on ? 'border-accent bg-coral/10 text-accent' : 'border-paper/25 bg-ink-2/60 text-paper hover:border-paper/80 hover:bg-ink-3',
+        it.on ? 'border-accent bg-coral/10 text-accent' : 'border-paper/25 bg-ink-2/60 text-paper hover:border-paper/80 hover:bg-ink-3',
       )}
     >
+      {it.on && <span aria-hidden className="absolute top-1 right-2 text-xs">✓</span>}
       {symbols[it.id] ? (
         <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
           <path d={symbols[it.id]} />
@@ -69,12 +70,20 @@ export function PhoneMenu({
   )
   return (
     <Shade open={open} onOpenChange={onOpenChange} title="Menu">
-      <div className="flex flex-col gap-4">
+      <div className="relative flex flex-col gap-4">
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="corner-sm absolute top-0 right-0 size-10 border border-paper/30 hover:text-accent"
+          onClick={() => onOpenChange(false)}
+        >
+          ✕
+        </button>
         <div className="border-b border-paper/20 px-1 pt-1 pb-3">{lock}</div>
-        <div className="grid grid-cols-3 gap-2">{apps.map((it) => tile(it, 'app'))}</div>
+        <div className="grid grid-cols-3 gap-2">{apps.map(tile)}</div>
         <div>
           <div className="eyebrow mb-2 px-1">設定 · Settings</div>
-          <div className="grid grid-cols-3 gap-2">{switches.map((it) => tile(it, 'switch'))}</div>
+          <div className="grid grid-cols-3 gap-2">{switches.map(tile)}</div>
         </div>
         {footer}
       </div>

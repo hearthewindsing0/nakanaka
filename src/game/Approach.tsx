@@ -953,12 +953,12 @@ export function Approach({
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
-  return (
-    <div ref={box} className="pointer-events-auto flex max-h-[calc(var(--hud-h)-4rem)] w-full touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain [&>*]:shrink-0">
+  const dialogue = (
+    <div className="flex min-w-0 flex-col gap-2">
       {/* Leave any time (Escape on a keyboard; phones had no way out but
           saying goodbye). */}
       {!bye && (
-        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper hover:bg-ink-3 hover:text-white">
+        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end corner-sm min-h-9 bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper hover:bg-ink-3 hover:text-white">
           ✕ Leave
         </button>
       )}
@@ -1076,8 +1076,20 @@ export function Approach({
           <span role="status">🎤 {micError}</span> <span className="ml-2 underline">Dismiss</span>
         </button>
       )}
+    </div>
+  )
+  return (
+    <div
+      ref={box}
+      data-ui
+      className={cn(
+        'hud-scroll pointer-events-auto grid max-h-[calc(var(--hud-h)*0.8)] w-full touch-pan-y items-end gap-2 overflow-y-auto overscroll-contain',
+        compact && !bye && 'jg-chat-layout',
+      )}
+    >
+      {dialogue}
       {!bye && (
-        <div className={cn('flex flex-col gap-2 p-2', compact ? 'mx-auto w-[min(34rem,100%)] corner-sm bg-ink/85' : 'corner bg-ink/95 frame')}>
+        <div className={cn('flex flex-col gap-2 p-2', compact ? 'w-full min-w-0 corner-sm bg-ink/85' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">
             {compact ? (
               <CompactTalkRow
@@ -1187,7 +1199,7 @@ export function Approach({
             />
           ) : (
             <ChoiceList
-              key={`${chat.step}:${chat.turn}`}
+              key={`${chat.step}:${chat.turn}:${more}`}
               autoFocus={!typed}
               numbered
               subtle={compact}
@@ -1308,8 +1320,8 @@ export function HuhButton({ asked, compact, onClick }: { asked: number; compact:
       onClick={onClick}
       title={asked ? 'Still lost? Show the English (?)' : 'Didn’t catch that? Ask them to say it again, slowly (?)'}
       className={cn(
-        'mt-1.5 inline-flex items-baseline gap-1.5 corner-sm px-3 py-0.5 text-[0.85em] transition-colors',
-        compact ? 'bg-ink/85 text-white/70 hover:bg-ink-3 hover:text-white' : 'corner-sm self-start bg-ink/80 text-paper-dim hover:text-paper',
+        'mt-1.5 inline-flex min-h-9 items-center gap-1.5 corner-sm px-3 py-1 text-[0.85em] transition-colors',
+        compact ? 'frame bg-ink-2 text-paper hover:bg-ink-3' : 'corner-sm self-start bg-ink/80 text-paper-dim hover:text-paper',
       )}
     >
       {asked ? (

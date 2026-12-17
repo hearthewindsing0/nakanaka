@@ -115,7 +115,7 @@
 }
 @utility translation {
   font: italic 1.12em/1.35 var(--font-serif);
-  color: var(--color-paper);
+  color: inherit;
 }
 @utility scanlines {
   background-image: repeating-linear-gradient(transparent 0 3px, #0001 3px 4px);
@@ -145,6 +145,26 @@
     align-items: start;
   }
 }
+
+/* Keep the speaker visible when replies have both English and romaji.
+ * The game supplies the zoom-corrected HUD height. */
+.jg-chat-stage {
+  container: chat / inline-size;
+}
+.jg-chat-layout [role='listbox'] {
+  max-height: calc(var(--hud-h, 100dvh) * .32);
+  overflow-y: auto;
+}
+@container chat (min-width: 47rem) {
+  .jg-chat-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 1.25rem;
+  }
+  .jg-chat-layout [role='listbox'] {
+    max-height: calc(var(--hud-h, 100dvh) * .52);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jg-ui, .jg-ui * {
     animation: none !important;

@@ -179,7 +179,7 @@ export default function App() {
   useEffect(() => {
     finishSignIn().then((r) => {
       if (r === 'connected') toast({ title: 'Key connected', body: 'Walk up to anyone and talk: they’ll answer whatever you say.' })
-      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
+      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from Own key, or paste a key.' })
     })
   }, [])
 
@@ -1004,7 +1004,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <div
             className={cn(
               'absolute flex flex-col gap-3',
-              'bottom-4 left-1/2 w-[min(46rem,calc(100%-24px))] -translate-x-1/2 items-center',
+              'bottom-4 left-1/2 -translate-x-1/2 items-center',
+              chatting ? 'jg-chat-stage w-[min(70rem,calc(100%-24px))]' : 'w-[min(46rem,calc(100%-24px))]',
             )}
           >
             {AREA_ID !== 'roppongi' && !under && !chatting && !riding && Math.hypot(pos.x - NAKAMEGURO_GATE.x, pos.y - NAKAMEGURO_GATE.y) < NAKAMEGURO_GATE.r && (
@@ -1254,8 +1255,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               >
                 {tipId === 'talk'
                   ? coarse
-                    ? 'Tap the 💬 bubble to talk to them.'
-                    : 'Press Space (or click the 💬 bubble) to talk to them.'
+                    ? 'Tap the prompt above them to talk.'
+                    : 'Press Space or click the prompt above them to talk.'
                   : tipId === 'turn'
                     ? 'Pinch to zoom · twist to look around'
                     : coarse
