@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { axes, CONES, NACT } from './nact'
 
 // Inside the National Art Center: the atrium behind the wave of glass,
@@ -11,7 +12,7 @@ import { axes, CONES, NACT } from './nact'
 // Everything is in map meters (the room follows the curved wall).
 
 const WALL_H = 2.4
-const GOTHIC = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "M PLUS 1 Variable", "Yu Gothic", sans-serif'
+const SIGN_LOOK: SignLook = { bg: '#2f3542', fg: '#ffffff', accent: '#c8d0d8' }
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
   const cv = document.createElement('canvas')
@@ -42,21 +43,6 @@ const woodTex = () =>
     true,
   )
 
-/** A museum sign: white on charcoal, English underneath. */
-const signTex = (t: string, en: string) =>
-  canvasTexture(512, 176, (c) => {
-    c.fillStyle = '#2f3542'
-    c.fillRect(0, 0, 512, 176)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `700 ${t.length > 10 ? 40 : t.length > 6 ? 54 : 72}px ${GOTHIC}`
-    c.fillText(t, 256, 70, 490)
-    c.fillStyle = '#c8d0d8'
-    c.font = `500 28px ${GOTHIC}`
-    c.fillText(en.length > 34 ? en.slice(0, en.indexOf('(')).trim() || en : en, 256, 140, 490)
-  })
-
 /** An inverted cone: narrow foot, flaring out to a round platform. */
 function coneGeometry(r0: number, r1: number, h: number) {
   const pts: THREE.Vector2[] = []
@@ -82,10 +68,9 @@ export function NactRoom({ it }: { it: Interior }) {
   const ry = Math.atan2(-u[1], u[0])
 
   const tex = useMemo(() => {
-    const signs = Object.fromEntries(Object.entries(NACT.signs).map(([k, s]) => [k, signTex(s.t, s.en)]))
-    return { wood: woodTex(), signs }
+    return { wood: woodTex() }
   }, [])
-  useEffect(() => () => [tex.wood, ...Object.values(tex.signs)].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.wood].forEach((t) => t.dispose()), [tex])
 
   const geo = useMemo(() => {
     const poly = p.poly ?? []
@@ -136,13 +121,11 @@ export function NactRoom({ it }: { it: Interior }) {
       steel: new THREE.MeshLambertMaterial({ color: '#9aa1a8' }),
       cloth: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
       rail: new THREE.MeshLambertMaterial({ color: '#cfe6e3', transparent: true, opacity: 0.5, side: THREE.DoubleSide }),
-      signs: Object.fromEntries(Object.entries(tex.signs).map(([k, map]) => [k, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })])),
     }
   }, [tex])
   useEffect(
     () => () => {
       for (const m of Object.values(mats)) if (m instanceof THREE.Material) m.dispose()
-      Object.values(mats.signs).forEach((m) => m.dispose())
     },
     [mats],
   )
@@ -201,16 +184,13 @@ export function NactRoom({ it }: { it: Interior }) {
           </mesh>
         )
       })}
-      {/* Signs, tilted up so they read from above. */}
+      {/* Museum signs hung from the ceiling. */}
       {it.signs.map((s, i) => {
-        const key = Object.keys(NACT.signs).find((k) => NACT.signs[k as keyof typeof NACT.signs].t === s.t)
-        const m = key ? mats.signs[key] : null
-        if (!m) return null
+        const key = Object.keys(NACT.signs).find((k) => NACT.signs[k as keyof typeof NACT.signs].t === s.t) as keyof typeof NACT.signs | undefined
+        if (!key) return null
         return (
-          <group key={i} position={[s.x, z + WALL_H + 0.3, s.y]} rotation-y={ry}>
-            <mesh rotation={[1.05, Math.PI, 0]} material={m}>
-              <planeGeometry args={[1.9, 0.65]} />
-            </mesh>
+          <group key={i} position={[s.x, z, s.y]} rotation-y={ry}>
+            <HungSign a={0} b={0} top={WALL_H + 0.9} sign={key} t={NACT.signs[key].t} en={NACT.signs[key].en} look={SIGN_LOOK} drop={0.5} />
           </group>
         )
       })}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import type { Focus } from '../World'
 import { Pets, type PetSpot } from './Pets'
 import { CASE_D, CASE_H, shopTime, TIERS, WAN, wanPlan } from './wan'
@@ -16,7 +17,7 @@ import { cardGeometry, cardSheet, caseGeometry, petSpots } from './wanGeometry'
 
 const WALL_H = 2.6
 const ORANGE = '#e5892b'
-const GOTHIC = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "M PLUS 1 Variable", "Yu Gothic", sans-serif'
+const SIGN_LOOK: SignLook = { bg: '#ffffff', fg: '#3a2a1e', accent: ORANGE }
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
   const cv = document.createElement('canvas')
@@ -55,34 +56,15 @@ function floorTex() {
   )
 }
 
-/** A small plaque for the info signs: white with an orange edge. */
-function plaqueTex(t: string, en: string) {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = '#ffffff'
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = ORANGE
-    c.lineWidth = 8
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = '#3a2a1e'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 12 ? 30 : t.length > 7 ? 40 : 56}px ${GOTHIC}`
-    c.fillText(t, 256, 64)
-    c.fillStyle = ORANGE
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124)
-  })
-}
-
 export function WanRoom({ it, now, focus }: { it: Interior; now: Date; focus: React.RefObject<Focus> }) {
   const plan = useMemo(() => wanPlan(it.place), [it.place])
   const { room, side } = plan
   const D = room.b1
   const tex = useMemo(() => {
     const sheet = cardSheet(plan.pets)
-    return { floor: floorTex(), sheet, signs: plan.signs.map(([k]) => plaqueTex(WAN.signs[k].t, WAN.signs[k].en)) }
+    return { floor: floorTex(), sheet }
   }, [plan])
-  useEffect(() => () => [tex.floor, tex.sheet.tex, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.sheet.tex].forEach((t) => t.dispose()), [tex])
   const geo = useMemo(() => {
     const cases = caseGeometry(plan.cases, plan.pets, true)
     const cards = cardGeometry(plan.cases, plan.pets, tex.sheet.cols, tex.sheet.rows)
@@ -105,7 +87,6 @@ export function WanRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       towel: new THREE.MeshLambertMaterial({ color: '#f2b8c6' }),
       light: new THREE.MeshBasicMaterial({ color: '#fffaf0', toneMapped: false }),
       cards: new THREE.MeshBasicMaterial({ map: tex.sheet.tex }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
       goods: ['#e2453c', '#f2c230', '#3a8fd6', '#5cbf63', '#9b5cc6', '#f08a3c'].map((color) => new THREE.MeshLambertMaterial({ color })),
     }
   }, [tex, room, D])
@@ -262,11 +243,9 @@ export function WanRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       {/* The animals. */}
       <Pets pets={pets} player={player} asleep={asleep} />
       <Pets pets={lap} player={player} asleep={asleep} />
-      {/* Info plaques hung over where they belong. */}
-      {plan.signs.map(([, a, b], i) => (
-        <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-          <planeGeometry args={[1.2, 0.375]} />
-        </mesh>
+      {/* Info signs hung from the ceiling over where they belong. */}
+      {plan.signs.map(([k, a, b], i) => (
+        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={WAN.signs[k].t} en={WAN.signs[k].en} look={SIGN_LOOK} />
       ))}
       {/* Round ceiling lights. */}
       {lights.map(([a, b], i) => (

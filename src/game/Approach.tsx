@@ -476,6 +476,12 @@ export function answerOffer(yes: boolean) {
   if (!c?.offer) return
   const { mode } = c.offer
   setChat({ ...c, offer: undefined })
+  keepMode(mode, yes)
+}
+
+/** Yes or not now to keeping slow / English mode on, from any "Huh?" (a
+ *  chat's, or a scripted scene's like the apartment viewing). */
+export function keepMode(mode: 'slow' | 'english', yes: boolean) {
   if (!yes) return declineMode(mode)
   if (mode === 'slow') {
     setSlow(true)
@@ -1295,7 +1301,7 @@ function KeyboardIcon() {
   )
 }
 
-function HuhButton({ asked, compact, onClick }: { asked: number; compact: boolean; onClick: () => void }) {
+export function HuhButton({ asked, compact, onClick }: { asked: number; compact: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -1327,7 +1333,7 @@ const OFFERS = {
 }
 
 /** "Keep this on?" after a "Huh?": slow mode, then English mode. */
-function ModeOffer({ mode, compact }: { mode: 'slow' | 'english'; compact: boolean }) {
+export function ModeOffer({ mode, compact, onAnswer = answerOffer }: { mode: 'slow' | 'english'; compact: boolean; onAnswer?: (yes: boolean) => void }) {
   const o = OFFERS[mode]
   return (
     <div
@@ -1345,10 +1351,10 @@ function ModeOffer({ mode, compact }: { mode: 'slow' | 'english'; compact: boole
         <span className="text-[0.85em] opacity-60">{o.why}</span>
       </span>
       <span className="flex gap-1.5">
-        <button type="button" onClick={() => answerOffer(true)} className="rounded-full bg-kin px-3 py-0.5 text-sumi hover:brightness-110">
+        <button type="button" onClick={() => onAnswer(true)} className="rounded-full bg-kin px-3 py-0.5 text-sumi hover:brightness-110">
           うん · Yes
         </button>
-        <button type="button" onClick={() => answerOffer(false)} className={cn('rounded-full px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
+        <button type="button" onClick={() => onAnswer(false)} className={cn('rounded-full px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
           Not now
         </button>
       </span>

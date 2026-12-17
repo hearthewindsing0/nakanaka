@@ -67,7 +67,7 @@ const SIGN_SPOTS: [keyof typeof data.signs, number, number][] = [
   ['taps', -1.0, 6.2],
   ['counter', -0.6, 9.4],
   ['tables', 0.4, 12.0],
-  ['nosmoking', 3.0, 4.2],
+  ['smoking', 3.0, 4.2],
   ['toilet', 3.4, 10.6],
   ['exit', STAIR_A, 4.0],
   ['stairs', STAIR_A, 1.2],

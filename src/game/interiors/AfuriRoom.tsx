@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { drawMountain } from '../landmarks/Afuri'
 import { AFURI, afuriPlan, RISE, STEPS, type Box } from './afuri'
+
+const SIGN_LOOK: SignLook = { bg: '#141414', fg: '#ffffff', accent: '#7fd1b9' }
 
 // Inside AFURI Roppongi Crossing, as a cutaway with low walls so the camera
 // can see in, after the designer's 2014 photos: pale painted concrete walls
@@ -144,24 +147,6 @@ function ticketTex() {
   })
 }
 
-/** A small plaque for the info signs: white on black, a mint rule. */
-function plaqueTex(t: string, en: string) {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = '#141414'
-    c.fillRect(0, 0, 512, 160)
-    c.fillStyle = '#7fd1b9'
-    c.fillRect(0, 150, 512, 10)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 9 ? 30 : t.length > 6 ? 40 : 54}px ${GOTHIC}`
-    c.fillText(t, 256, 60)
-    c.fillStyle = '#bfeadc'
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 120)
-  })
-}
-
 /** The seat numbers on the counter edge. */
 function numberTex(n: number) {
   return canvasTexture(64, 64, (c) => {
@@ -183,12 +168,11 @@ export function AfuriRoom({ it }: { it: Interior }) {
       wall: concreteTex(),
       menu: menuTex(),
       ticket: ticketTex(),
-      signs: plan.signs.map(([k]) => plaqueTex(AFURI.signs[k].t, AFURI.signs[k].en)),
       numbers: plan.seats.map((s) => numberTex(s.n)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.menu, tex.ticket, ...tex.signs, ...tex.numbers].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.menu, tex.ticket, ...tex.numbers].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2.6, (room.b1 - room.b0) / 2.6)
     return {
@@ -218,7 +202,6 @@ export function AfuriRoom({ it }: { it: Interior }) {
       ticket: new THREE.MeshLambertMaterial({ map: tex.ticket, emissive: '#ffffff', emissiveMap: tex.ticket, emissiveIntensity: 0.35 }),
       tv: new THREE.MeshBasicMaterial({ color: '#3d6fa8', toneMapped: false }),
       door: new THREE.MeshLambertMaterial({ color: '#2a2a2c' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
       numbers: tex.numbers.map((map) => new THREE.MeshBasicMaterial({ map, transparent: true })),
     }
   }, [tex, room])
@@ -519,10 +502,8 @@ export function AfuriRoom({ it }: { it: Interior }) {
         <boxGeometry args={[0.6, 0.3, plan.line.pots - plan.line.boiler + 1.2]} />
       </mesh>
       {/* Info plaques hung over where they belong. */}
-      {plan.signs.map(([, a, b], i) => (
-        <mesh key={i} position={[a, WALL_H + 0.2, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-          <planeGeometry args={[1.1, 0.34]} />
-        </mesh>
+      {plan.signs.map(([k, a, b], i) => (
+        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={AFURI.signs[k].t} en={AFURI.signs[k].en} look={SIGN_LOOK} />
       ))}
       {bulbs.map(([a, b, y], i) => (
         <group key={i} position={[a, y, b]}>

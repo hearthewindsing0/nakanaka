@@ -313,10 +313,10 @@
       "en": "Table seats",
       "n": "テーブル席 for groups. 何名様ですか？ (なんめいさまですか) means \"How many people?\": answer 二人です (ふたりです), \"two of us\"."
     },
-    "nosmoking": {
-      "t": "全席禁煙",
-      "en": "No smoking at any seat",
-      "n": "禁煙 (きんえん) means no smoking; 喫煙 (きつえん) is smoking. 全席 (ぜんせき) is every seat."
+    "smoking": {
+      "t": "全席喫煙可",
+      "en": "Smoking OK at every seat",
+      "n": "喫煙 (きつえん) is smoking and 可 (か) means allowed, so 喫煙可 is smoking OK; its opposite is 禁煙 (きんえん), no smoking. 全席 (ぜんせき) is every seat. Like many small Tokyo bars, Ant 'n Bee lets you smoke anywhere: ask for an ashtray with 灰皿ください (はいざら ください)."
     },
     "toilet": {
       "t": "お手洗い",

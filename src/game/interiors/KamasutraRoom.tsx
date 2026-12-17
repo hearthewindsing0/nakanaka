@@ -1,11 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { HungSign, type SignLook } from '../signage'
 import type { Interior } from '../interior'
 import { liftView } from '../elevator'
 import { randomLook } from '../character'
 import { Person } from './RoomPeople'
-import { CLUB_D, CLUB_LEVEL, FLOOR_H, KAMASUTRA, clubTime, kamasutraPlan, type KamasutraPlan, type PlanSign } from './kamasutra'
+import { CLUB_D, CLUB_LEVEL, FLOOR_H, KAMASUTRA, clubTime, kamasutraPlan, type KamasutraPlan } from './kamasutra'
 import type { Focus } from '../World'
 
 // Inside KAMASUTRA: the little hall off the street with the mailboxes, the
@@ -162,21 +163,6 @@ const neonTex = () =>
     c.fillText('Kamasutra', 256, 66)
   })
 
-/** A hanging label (like the station signs): the sign's text. */
-const labelTex = (t: string) =>
-  canvasTexture(384, 144, (c) => {
-    c.fillStyle = 'rgba(10,6,12,0.92)'
-    c.fillRect(0, 0, 384, 144)
-    c.strokeStyle = PINK
-    c.lineWidth = 6
-    c.strokeRect(4, 4, 376, 136)
-    c.fillStyle = '#ffe3f0'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 52px ${GOTHIC}`
-    c.fillText(t, 192, 74, 350)
-  })
-
 /** An annular wedge of a round couch (`r0` to `r1`), `h` tall, leaving
  *  out `gap` radians round `open` (0 = +b). In the a-b plane, from y = 0. */
 function couchGeometry(r0: number, r1: number, h: number, open: number, gap: number) {
@@ -268,7 +254,6 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
     floor.repeat.set(4, 4)
     const wall = wallTex()
     wall.repeat.set(4, 1)
-    const sign = (s: PlanSign) => new THREE.MeshBasicMaterial({ map: labelTex(KAMASUTRA.signs[s.key].t), transparent: true, side: THREE.DoubleSide })
     return {
       floor: new THREE.MeshStandardMaterial({ map: floor, roughness: 0.25, metalness: 0.1 }),
       hallFloor: new THREE.MeshLambertMaterial({ color: '#6b6560' }),
@@ -292,7 +277,6 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
       backBar: new THREE.MeshBasicMaterial({ map: backBarTex(), toneMapped: false }),
       neon: new THREE.MeshBasicMaterial({ map: neonTex(), transparent: true, blending: THREE.AdditiveBlending, toneMapped: false }),
       mailbox: new THREE.MeshStandardMaterial({ color: '#9ea3a8', roughness: 0.5, metalness: 0.6 }),
-      signs: plan.signs.map(sign),
     }
   }, [plan])
   useEffect(
@@ -528,9 +512,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
         {/* The hanging labels. */}
         {plan.signs.map((s, i) =>
           s.level === CLUB_LEVEL ? (
-            <mesh key={i} position={[s.a, WALL_H + 0.15, s.b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-              <planeGeometry args={[1.2, 0.45]} />
-            </mesh>
+            <HungSign key={i} a={s.a} b={s.b} top={WALL_H} sign={s.key} t={KAMASUTRA.signs[s.key].t} en={KAMASUTRA.signs[s.key].en} look={SIGN_LOOK} />
           ) : null,
         )}
 
@@ -544,3 +526,5 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: '#1a0f1c', fg: '#ffe9f4', accent: '#ff5fa8' }

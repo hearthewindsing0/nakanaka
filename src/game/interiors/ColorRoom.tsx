@@ -2,8 +2,11 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { COLOR, colorMode, colorPlan, type Box } from './color'
 import { useClubBeat } from './clubBeat'
+
+const SIGN_LOOK: SignLook = { bg: '#101014', fg: '#ffffff', accent: '#f2c230' }
 
 // Inside ColoR. TOKYO NIGHT CAFE: a cutaway of the ground floor with low
 // walls so the camera can see in. From the venue photos: the café's
@@ -154,24 +157,6 @@ const lockerTex = () =>
       }
   })
 
-/** The cover-charge board over reception, and other hanging signs. */
-const signTex = (t: string, en: string) =>
-  canvasTexture(512, 192, (c) => {
-    c.fillStyle = '#101014'
-    c.fillRect(0, 0, 512, 192)
-    c.strokeStyle = '#f2c230'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 492, 172)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 7 ? 46 : 66}px ${GOTHIC}`
-    c.fillText(t, 256, 80)
-    c.font = `600 30px ${GOTHIC}`
-    c.fillStyle = '#f2c230'
-    c.fillText(en.toUpperCase(), 256, 150)
-  })
-
 const coverTex = () =>
   canvasTexture(512, 384, (c) => {
     c.fillStyle = '#0e0e12'
@@ -298,11 +283,10 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       women: plateTex(true),
       booth: boothTex(),
       neon: neonTex(),
-      signs: plan.signs.map(([k]) => signTex(COLOR.signs[k].t, COLOR.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.plank, tex.black, tex.zebra, tex.dots, tex.wallDots, tex.floorDots, tex.bottles, tex.lockers, tex.cover, tex.tiles, tex.floorTiles, tex.men, tex.women, tex.booth, tex.neon, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.plank, tex.black, tex.zebra, tex.dots, tex.wallDots, tex.floorDots, tex.bottles, tex.lockers, tex.cover, tex.tiles, tex.floorTiles, tex.men, tex.women, tex.booth, tex.neon].forEach((t) => t.dispose()), [tex])
   const W = room.a1 - room.a0
   const D = room.b1
   const mats = useMemo(() => {
@@ -354,7 +338,6 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       disc: new THREE.MeshLambertMaterial({ color: '#d8d8dc' }),
       laser: new THREE.MeshBasicMaterial({ color: '#33ff88', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
       laser2: new THREE.MeshBasicMaterial({ color: '#ff2a8a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
   }, [tex, room, lobby, split, W, D, plan])
   useEffect(
@@ -736,9 +719,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       ))}
       {plan.signs.map(([key, a, b], i) =>
         b < 0 || key === 'cover' ? null : (
-          <mesh key={i} position={[a, WALL_H + 0.3, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.5, 0.56]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={key} t={COLOR.signs[key].t} en={COLOR.signs[key].en} look={SIGN_LOOK} />
         ),
       )}
       {/* Lasers from the booth. */}

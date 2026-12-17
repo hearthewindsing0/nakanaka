@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { drawShield } from '../landmarks/BrewDog'
 import { BREWDOG, brewdogPlan, type Box } from './brewdog'
+
 
 // Inside BrewDog Roppongi, as a cutaway with low walls so the camera can
 // see in: red brick walls, dark plank floor, the brick-faced bar with its
@@ -182,25 +184,6 @@ function shieldTex() {
   })
 }
 
-/** A small plaque for the info signs: white on BrewDog blue. */
-function plaqueTex(t: string, en: string) {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = '#16191d'
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = BLUE
-    c.lineWidth = 6
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 8 ? 36 : 56}px ${GOTHIC}`
-    c.fillText(t, 256, 64)
-    c.fillStyle = '#9fdcff'
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124)
-  })
-}
-
 /** Tufted red leather. */
 function leatherTex() {
   return canvasTexture(
@@ -238,11 +221,10 @@ export function BrewDogRoom({ it }: { it: Interior }) {
       neon: neonTex(),
       shield: shieldTex(),
       leather: leatherTex(),
-      signs: plan.signs.map(([k]) => plaqueTex(BREWDOG.signs[k].t, BREWDOG.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.brick, tex.dark, tex.plank, tex.board, tex.guest, tex.neon, tex.shield, tex.leather, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.brick, tex.dark, tex.plank, tex.board, tex.guest, tex.neon, tex.shield, tex.leather].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2.6, (room.b1 - room.b0) / 2.6)
     return {
@@ -270,7 +252,6 @@ export function BrewDogRoom({ it }: { it: Interior }) {
       beer: new THREE.MeshLambertMaterial({ color: '#d8892c', emissive: '#6a3a0c', emissiveIntensity: 0.3 }),
       porthole: new THREE.MeshLambertMaterial({ color: '#d6dde2', emissive: '#a9c4d6', emissiveIntensity: 0.25 }),
       handle: new THREE.MeshLambertMaterial({ color: '#0e0f11' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
   }, [tex, room])
   // Walls (brick, the back room's in black) with the texture repeated to
@@ -539,9 +520,7 @@ export function BrewDogRoom({ it }: { it: Interior }) {
       {/* Info plaques hung over where they belong. */}
       {plan.signs.map(([k, a, b], i) =>
         b < 0 || k === 'board' || k === 'guest' || k === 'neon' ? null : (
-          <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.2, 0.375]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={BREWDOG.signs[k].t} en={BREWDOG.signs[k].en} look={SIGN_LOOK} />
         ),
       )}
       {/* Steel trays and bulbs. */}
@@ -583,3 +562,5 @@ function BrickMat({ tex, w, h }: { tex: THREE.Texture; w: number; h: number }) {
 function PlankMat({ tex }: { tex: THREE.Texture }) {
   return <meshLambertMaterial map={tex} />
 }
+
+const SIGN_LOOK: SignLook = { bg: '#16191d', fg: '#ffffff', accent: BLUE }

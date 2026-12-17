@@ -1358,7 +1358,7 @@ const STAFF: Partial<Record<Role, { job: string; bank: Bank; topics: string[]; k
     topics: ['where they\'re from', 'whether they have a girlfriend', 'buying you a drink', 'champagne', 'the VIP room', 'Roppongi nights'],
     knows: ['the drink prices (lady drink ¥1,500)', 'the show times', 'the best bars and clubs in Roppongi', 'the restroom'],
   },
-  bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station'] },
+  bartender: { job: "bartender at Ant 'n Bee (a basement craft beer bar)", bank: BAR_STAFF, topics: ['Japanese craft beer', 'what’s on tap today'], knows: ['the beer list', 'where the restroom is', 'the way to the station', 'smoking is fine anywhere in the bar; ashtrays are on the counter and tables (灰皿)'] },
   pubStaff: {
     job: 'bartender at BrewDog Roppongi (the Scottish craft brewery BrewDog’s first bar in Asia, opened March 2014, on the ground floor of the Saito Building at 5-3-2 Roppongi). It is the mid-2010s',
     bank: BREWDOG_STAFF,

@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import type { Focus } from '../World'
 import { TSITE, UP, tsitePlan, type Box } from './tsite'
 
@@ -12,7 +13,6 @@ import { TSITE, UP, tsitePlan, type Box } from './tsite'
 // laid face up, cream genre signs, leather armchairs and warm light.
 
 const WALL_H = 3.0
-const GOTHIC = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "M PLUS 1 Variable", "Yu Gothic", sans-serif'
 const FUTURA = '"Futura", "Avenir Next", "Helvetica Neue", Arial, sans-serif'
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
@@ -355,25 +355,6 @@ function floorTex() {
   )
 }
 
-/** Hanging genre sign: cream card, black gothic, the English in small caps. */
-function signTex(t: string, en: string) {
-  return canvasTexture(512, 176, (c) => {
-    c.fillStyle = '#efe8d8'
-    c.fillRect(0, 0, 512, 176)
-    c.strokeStyle = '#3a2a1f'
-    c.lineWidth = 4
-    c.strokeRect(8, 8, 496, 160)
-    c.fillStyle = '#1e1a16'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `700 ${t.length > 7 ? 46 : 64}px ${GOTHIC}`
-    c.fillText(t, 256, 72)
-    const label = en.length > 14 ? en.toUpperCase() : en.toUpperCase().split('').join(' ')
-    c.font = `500 ${en.length > 18 ? 24 : 28}px ${FUTURA}`
-    c.fillText(label, 256, 138, 470)
-  })
-}
-
 /** The cream wall over the bookcases, the T logo pressed into it (as in
  *  Anjin upstairs). */
 function wallTex() {
@@ -411,13 +392,11 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
       gold: goldScreenTex(),
       carpet: carpetTex(),
       tops: plan.boxes.map((b, i) => (b.kind === 'table' ? tableTopTex(i + 1, b.genre ?? 'new') : null)),
-      signs: plan.signs.map(([k]) => signTex(TSITE.signs[k].t, TSITE.signs[k].en)),
-      upSigns: plan.upper.signs.map(([k]) => signTex(TSITE.signs[k].t, TSITE.signs[k].en)),
     }
   }, [plan])
   useEffect(
     () => () => {
-      for (const t of [tex.floor, tex.wall, tex.bottles, tex.white, tex.stacked, tex.gold, tex.carpet, ...Object.values(tex.spines), ...tex.mags, ...tex.old, ...tex.signs, ...tex.upSigns, ...tex.tops]) t?.dispose()
+      for (const t of [tex.floor, tex.wall, tex.bottles, tex.white, tex.stacked, tex.gold, tex.carpet, ...Object.values(tex.spines), ...tex.mags, ...tex.old, ...tex.tops]) t?.dispose()
     },
     [tex],
   )
@@ -453,9 +432,7 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
       walnut: new THREE.MeshLambertMaterial({ color: '#7a5233' }),
       red: new THREE.MeshLambertMaterial({ color: '#6e1f1c' }),
       goldLamp: new THREE.MeshLambertMaterial({ color: '#d9b45a', emissive: '#ffcf70', emissiveIntensity: 0.6 }),
-      upSigns: tex.upSigns.map((map) => new THREE.MeshBasicMaterial({ map })),
       tops: tex.tops.map((t) => (t ? lit(t) : null)),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map })),
     }
   }, [tex, room])
   useEffect(
@@ -853,18 +830,8 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
     )
   // Signs hung on wires: a card the same on both faces, leaning a little so
   // it reads from the camera above.
-  const hanging = (list: [unknown, number, number, unknown?][], m: THREE.Material[]) =>
-    list.map(([, a, b], i) => (
-      <group key={i} position={[a, WALL_H + 0.1, b]}>
-        {[0, Math.PI].map((ry) => (
-          <group key={ry} rotation-y={ry}>
-            <mesh rotation-x={-0.25} material={m[i]}>
-              <planeGeometry args={[1.5, 0.52]} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-    ))
+  const hanging = (list: [keyof typeof TSITE.signs, number, number, unknown?][]) =>
+    list.map(([k, a, b], i) => <HungSign key={i} a={a} b={b} top={WALL_H + 0.3} sign={k} t={TSITE.signs[k].t} en={TSITE.signs[k].en} look={SIGN_LOOK} drop={0.3} />)
   return (
     <group>
       <group ref={upstairs} position-y={UP} visible={false}>
@@ -888,7 +855,7 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
           <boxGeometry args={[plan.door.a1 - plan.door.a0, WALL_H, 0.04]} />
         </mesh>
         {plan.upper.boxes.map(box(plan.boxes.length))}
-        {hanging(plan.upper.signs, mats.upSigns)}
+        {hanging(plan.upper.signs)}
       </group>
       <group ref={ground}>
         <mesh rotation-x={-Math.PI / 2} position={[(room.a0 + room.a1) / 2, 0.01, (room.b0 + room.b1) / 2]} material={mats.floor} receiveShadow>
@@ -896,7 +863,7 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
         </mesh>
         {walls.map(wallMesh)}
         {plan.boxes.map(box(0))}
-        {hanging(plan.signs, mats.signs)}
+        {hanging(plan.signs)}
         {/* Downlights: small warm discs, and the light they give. */}
         {lights.map(([a, b], i) => (
           <group key={i}>
@@ -916,3 +883,5 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: '#efe8d8', fg: '#1e1a16', accent: '#5a4a3c' }
