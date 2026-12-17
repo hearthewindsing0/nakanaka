@@ -528,8 +528,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 1.3, f.y)
-    chatCut.uCut.value = Math.max(e, ch * 0.75 * (1 - re))
+    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 
     // Camera: behind and above the player, turned by the view's yaw.
@@ -585,9 +585,10 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
           break
         }
       }
-      const cr = 2.1 + 0.5 * cb
-      const ca = cb + 9
-      const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0.1 : 0.9) - cr, -Math.cos(view.yaw) * ca).normalize()
+      // About 30° down on the street ahead.
+      const cr = 2.6 + 0.85 * cb
+      const ca = cb + 6
+      const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0 : 0.6) - cr, -Math.cos(view.yaw) * ca).normalize()
       back += (cb - back) * ch
       rise += (cr - rise) * ch
       look.normalize().multiplyScalar(1 - ch).addScaledVector(cl, ch)

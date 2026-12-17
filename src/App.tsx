@@ -108,6 +108,10 @@ import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
 const MIN_DIST = 10
+/** Floating place-name tags over the city: off (Henry, 2026-12-16: they
+ *  clutter the view; the map and the nearby-place line name places).
+ *  ?labels=1 brings them back for testing. */
+const SHOW_LABELS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('labels') === '1'
 const MAX_DIST = 160
 /** Camera distance (for tiles and fog) while the title circles the city. */
 const TITLE_DIST = 90
@@ -917,7 +921,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       </Canvas>
       <RideFade />
 
-      {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
+      {SHOW_LABELS && !under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
 
       {phase === 'title' && (
         <Title
