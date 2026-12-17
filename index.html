@@ -6,7 +6,7 @@
     <title>Naka Naka · Live in Tokyo. A Japanese immersion game</title>
     <meta name="description" content="A free Japanese immersion game set on the real streets of Tokyo, starting with Roppongi. Everyone has a life, a day and something to say, in real Japanese. Live there, and you pick up Japanese through everyday conversations. Plays in your browser." />
     <link rel="canonical" href="https://nakanaka.app/" />
-    <meta name="theme-color" content="#e8432e" />
+    <meta name="theme-color" content="#0a0d12" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Naka Naka" />
@@ -84,102 +84,172 @@
   </head>
   <body id="top">
     <script type="module" src="/src/landing/landing.ts"></script>
-    <header class="top">
-      <a class="logo" href="#top" aria-label="Naka Naka home">NAKA NAKA</a>
-      <nav aria-label="Main">
-        <a href="#how">The city</a>
-        <a href="#learn">Japanese</a>
-        <a href="#faq">FAQ</a>
-      </nav>
-      <a class="btn btn-sm" href="/play/">Play free</a>
-    </header>
-
     <main>
-      <section class="hero" aria-label="Scenes from Naka Naka">
-        <img id="scene" src="/landing/sky.webp" width="2880" height="1620" fetchpriority="high" alt="Two friends overlooking Tokyo Tower at dusk" />
-        <div class="hero-text">
-          <p class="kicker" lang="ja">東京に、住んでみる。</p>
-          <h1>Your life<br />in <em>Tokyo.</em></h1>
-          <p class="lead">Make friends, miss the last train, and pick up Japanese in a life sim set on the real streets of Tokyo.</p>
-          <a class="btn btn-lg" href="/play/">Play free</a>
-          <p class="fine">In your browser · No sign-up</p>
-        </div>
-        <div class="reel" hidden>
-          <div class="transport">
-            <button aria-label="Previous scene">←</button>
-            <button aria-label="Next scene">→</button>
-            <span class="sr" id="scene-status" aria-live="polite"></span>
+      <div class="film">
+        <header class="wrap">
+          <a class="credits" href="#top">NAKA NAKA <span lang="ja">なかなか</span></a>
+          <audio loop preload="none" src="/src/onboarding/prologue/taxi-radio.mp3"></audio>
+          <button class="radio" hidden aria-pressed="false" aria-label="Taxi radio">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            Radio <span id="radio-state">off</span>
+          </button>
+          <a class="play small" href="/play/">Play free</a>
+        </header>
+
+        <div class="wrap chapter" data-scene="taxi" data-minutes="24">
+          <img class="backdrop" src="/landing/night.webp" fetchpriority="high" alt="The Tokyo expressway from the back seat of a taxi" />
+          <div class="story-title">
+            <p class="label"><time>00:42</time> &nbsp; / &nbsp; Tokyo expressway</p>
+            <h1 tabindex="-1">You missed<br />the last train.</h1>
           </div>
-          <div class="thumbs" role="group" aria-label="Choose a scene"></div>
+          <div class="dialogue">
+            <div class="subtitle">
+              <span class="label">Driver</span>
+              <p lang="ja">どちらまで？</p>
+              <p>Where to?</p>
+            </div>
+            <div class="choices" hidden>
+              <button data-next="food">Find some ramen <span lang="ja">ラーメン屋まで</span></button>
+              <button data-next="dance">Go dancing <span lang="ja">クラブまで</span></button>
+            </div>
+            <noscript><a class="play" href="/play/">Start your own story</a></noscript>
+          </div>
         </div>
-      </section>
 
-      <section id="how">
-        <p class="label">Roppongi &nbsp; / &nbsp; <span lang="ja">六本木</span></p>
-        <h2>Meet me at ALMOND.</h2>
-        <div class="city">
-          <figure><img loading="lazy" src="/landing/hero.webp" width="1200" height="750" alt="Pedestrians outside the pink ALMOND café in Roppongi" />
-            <figcaption><h3>Take exit 3.</h3>Walk up the steps from the Hibiya Line. See that pink café across the crossing? It’s a real meeting spot. Even the slope of the street comes from Tokyo map data.</figcaption>
-          </figure>
-          <figure><img loading="lazy" src="/landing/listen.webp" width="960" height="600" alt="Friends laughing under lanterns in a Tokyo alley" />
-            <figcaption><h3>Hang around.</h3>Walk past a group of friends and listen in. What’s so funny? Everyone has somewhere to be, a mood, and a story you might catch a piece of.</figcaption>
-          </figure>
-          <figure><img loading="lazy" src="/landing/night.webp" width="960" height="600" alt="The view from the back of a taxi on the expressway into Tokyo" />
-            <figcaption><h3>Miss the last train.</h3>The trains follow real timetables. Stay out too late and you’ve got a choice. Hail a taxi, or find some ramen and wait for the first train?</figcaption>
-          </figure>
+        <div class="wrap chapter" data-scene="food" data-minutes="51" hidden>
+          <picture>
+            <source media="(max-width: 600px)" srcset="/landing/phone/ramen.webp" />
+            <img class="backdrop" src="/landing/ramen.webp" fetchpriority="low" alt="Friends sharing gyoza and ramen at a late-night counter" />
+          </picture>
+          <div class="story-title">
+            <p class="label"><time></time> &nbsp; / &nbsp; Ramen counter</p>
+            <h2 tabindex="-1">Three seats.<br />Two old friends.</h2>
+          </div>
+          <div class="dialogue">
+            <div class="subtitle">
+              <span class="label">Miki</span>
+              <p lang="ja">何にする？</p>
+              <p>What are you having?</p>
+            </div>
+            <div class="choices">
+              <button data-next="dance">Dance after dinner <span lang="ja">そのあと踊ろう</span></button>
+              <button data-next="alley">Walk home together <span lang="ja">歩いて帰ろう</span></button>
+              <button class="restart" data-next="taxi">↺ &nbsp; Start over</button>
+            </div>
+          </div>
         </div>
-      </section>
 
-      <section id="learn">
+        <div class="wrap chapter" data-scene="dance" data-minutes="93" hidden>
+          <picture>
+            <source media="(max-width: 600px)" srcset="/landing/phone/club.webp" />
+            <img class="backdrop" src="/landing/club.webp" fetchpriority="low" alt="Friends dancing under neon lights" />
+          </picture>
+          <div class="story-title">
+            <p class="label"><time></time> &nbsp; / &nbsp; Dance floor</p>
+            <h2 tabindex="-1">One song<br />turns into six.</h2>
+          </div>
+          <div class="dialogue">
+            <div class="subtitle">
+              <span class="label">Miki</span>
+              <p lang="ja">まだ踊れる？</p>
+              <p>Still got it in you to dance?</p>
+            </div>
+            <div class="choices">
+              <button data-next="food">Grab a bite <span lang="ja">お腹すいた</span></button>
+              <button data-next="alley">Call it a night <span lang="ja">そろそろ帰ろう</span></button>
+              <button class="restart" data-next="taxi">↺ &nbsp; Start over</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap chapter" data-scene="alley" hidden>
+          <img class="backdrop" src="/landing/listen.webp" fetchpriority="low" alt="Friends laughing under lanterns in a Tokyo alley" />
+          <div class="story-title">
+            <p class="label"><time></time> &nbsp; / &nbsp; Roppongi</p>
+            <h2 tabindex="-1">The long<br />way home.</h2>
+          </div>
+          <div class="dialogue">
+            <div class="subtitle">
+              <span class="label">Miki</span>
+              <p lang="ja">また明日ね。</p>
+              <p>See you tomorrow.</p>
+            </div>
+            <div class="choices">
+              <a class="play" href="/play/">Start your own story</a>
+              <button class="restart" data-next="taxi">↺ &nbsp; Start over</button>
+            </div>
+          </div>
+        </div>
+        <a class="wrap about" href="#how">
+          <span>A Tokyo life sim &nbsp; / &nbsp; Learn Japanese through play</span>
+          <span>About the game &nbsp; ↓</span>
+        </a>
+      </div>
+
+      <section class="wrap scenes" id="how">
+        <span class="label">Naka Naka &nbsp; / &nbsp; The game</span>
+        <h2>Before the last train.</h2>
+        <p>That’s one way your night could go. In the game, start in Roppongi and take it from there. The streets follow real maps. The trains run on real timetables. The friends you make are up to you.</p>
         <div>
-          <p class="label">Japanese &nbsp; / &nbsp; <span lang="ja">日本語</span></p>
+          <img loading="lazy" src="/landing/hero.webp" alt="Pedestrians outside the pink ALMOND café in Roppongi" />
+          <img loading="lazy" src="/landing/class.webp" alt="Practicing introductions in Japanese class" />
+          <img loading="lazy" src="/landing/sky.webp" alt="Two friends overlooking Tokyo Tower at dusk" />
+        </div>
+      </section>
+
+      <section class="wrap" id="learn">
+        <div>
+          <span class="label"><span lang="ja">日本語</span> &nbsp; / &nbsp; Japanese</span>
           <h2>Ask a local.</h2>
-          <p>Hungry? Walk up to someone and ask where to eat. Speak, type, or pick a reply. A stranger might answer politely. A friend might just say <span lang="ja">行こう！</span> (Let’s go!)</p>
-          <p>Start with subtitles and readings over the kanji. Switch them off whenever you’re ready.</p>
+          <p>Hungry? Ask someone where to eat. Speak, type, or pick a reply. A stranger might give you directions. A friend might just say <span lang="ja">行こう！</span> (Let’s go!)</p>
+          <p>Start with English subtitles and readings above the kanji. Switch them off whenever you’re ready.</p>
         </div>
         <div class="phrase">
           <img loading="lazy" src="/landing/chat.webp" width="1120" height="700" alt="Misaki asks if you’re sightseeing. The second reply asks for a recommendation." />
-          <div lang="ja"><button data-gloss="このへん · around here">このへん</button><button data-gloss="で · marks the location">で</button>、<button data-gloss="おすすめ · recommendation">おすすめ</button>は<button data-gloss="ありますか · is there?">ありますか</button>？</div>
+          <div lang="ja"><button data-gloss="このへん · kono hen · around here">このへん</button><button data-gloss="で · de · marks the location">で</button>、<button data-gloss="おすすめ · osusume · recommendation">おすすめ</button><button data-gloss="は · wa · marks the topic">は</button><button data-gloss="ありますか · arimasu ka · is there?">ありますか</button>？</div>
           <p>“Anything you’d recommend around here?”</p>
-          <p id="gloss" role="status">Tap a word to see what it means.</p>
+          <p id="gloss" role="status" hidden>Tap a word to see what it means.</p>
         </div>
       </section>
 
-      <section id="news" class="news">
+      <section class="wrap" id="faq">
         <div>
-          <h2><span class="label" lang="ja">おしらせ</span>Get news when new places open</h2>
-          <p>Roppongi is the first neighborhood, and more of Tokyo is coming, along with playing with friends. We'll write when something new opens. No spam.</p>
+          <span class="label" lang="ja">よくある質問</span>
+          <h2>Before you go</h2>
+        </div>
+        <div>
+          <details><summary>Is Naka Naka free?</summary><p>Yes. Exploring, listening in and the written scenes are free. Live AI conversations start with free replies. After that, you can top up the in-game KAERU card.</p></details>
+          <details><summary>Do I need to know any Japanese?</summary><p>No. Turn on English subtitles and furigana (readings over the kanji), tap any word for its meaning, and pick from suggested replies. As you get better, switch the help off.</p></details>
+          <details><summary>Does it work on my phone?</summary><p>Yes. It runs in the browser on phones, tablets and computers. There is nothing to download.</p></details>
+          <details><summary>Is it the real Tokyo?</summary><p>Yes. The first neighborhood is Roppongi, and more of Tokyo is coming. The streets, buildings, slopes and stations come from real map data, and landmarks like the ALMOND café, Roppongi Hills and Don Quijote are built by hand.</p></details>
+          <details><summary>Can I play with friends?</summary><p>Not yet. Multiplayer is planned; sign up for news below to hear when it arrives.</p></details>
+        </div>
+      </section>
+
+      <section class="wrap" id="news">
+        <div>
+          <h2>News from Tokyo</h2>
+          <p>Hear when a new neighborhood opens.</p>
         </div>
         <div>
           <form class="signup" action="/api/news" method="post">
             <label class="sr" for="email">Email address</label>
-            <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
-            <button class="btn" type="submit">Notify me</button>
+            <input id="email" name="email" type="email" required autocomplete="email" placeholder="Your email address" />
+            <button class="play small" type="submit">Notify me</button>
           </form>
           <p class="signup-note" id="news-thanks" role="status" hidden>ありがとう! You're on the list.</p>
         </div>
       </section>
 
-      <section id="faq" class="faq">
-        <h2><span class="label" lang="ja">よくある質問</span>Questions</h2>
-        <details open><summary>Is Naka Naka free?</summary><p>Yes. Exploring, listening in and the written scenes are free. Live AI conversations start with free replies. After that, you can top up the in-game KAERU card.</p></details>
-        <details><summary>Do I need to know any Japanese?</summary><p>No. Turn on English subtitles and furigana (readings over the kanji), tap any word for its meaning, and pick from suggested replies. As you get better, switch the help off.</p></details>
-        <details><summary>Does it work on my phone?</summary><p>Yes. It runs in the browser on phones, tablets and computers. There is nothing to download.</p></details>
-        <details><summary>Is it the real Tokyo?</summary><p>Yes. The first neighborhood is Roppongi, and more of Tokyo is coming. The streets, buildings, slopes and stations come from real map data, and landmarks like the ALMOND café, Roppongi Hills and Don Quijote are built by hand.</p></details>
-        <details><summary>Can I play with friends?</summary><p>Not yet. Multiplayer is planned; sign up for news above to hear when it arrives.</p></details>
-      </section>
-
       <section class="final">
-        <p class="label" lang="ja">なかなかいいね。</p>
-        <h2>Tokyo is waiting</h2>
-        <a class="btn btn-lg" href="/play/"><span>Play free</span></a>
+        <h2>Make it your night.</h2>
+        <a class="play" href="/play/">Play free</a>
       </section>
     </main>
 
-    <footer>
-      <span class="logo-ja" lang="ja">なかなか</span>
+    <footer class="wrap">
+      <a href="#top" lang="ja">なかなか ↑</a>
       <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</span>
-      <a href="/play/">Play</a>
     </footer>
     <script>
       ;(function () {
