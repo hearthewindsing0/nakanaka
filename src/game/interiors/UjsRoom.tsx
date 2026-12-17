@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { FLOOR_H, LEVELS, UJS, guideText, ujsPlan, type PlanSign } from './ujs'
 import { CLASSES, lessonOf, type SchoolClass } from '../lessons'
 import { useClassroom } from '../lessons/classroom'
@@ -259,24 +260,6 @@ function booksTex() {
   })
 }
 
-/** Hanging sign: white on navy, English under it. */
-function signTex(t: string, en: string) {
-  return canvasTexture(512, 192, (c) => {
-    c.fillStyle = NAVY
-    c.fillRect(0, 0, 512, 192)
-    c.strokeStyle = '#ffffff'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 492, 172)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 6 ? 50 : 72}px ${GOTHIC}`
-    c.fillText(t, 256, 80)
-    c.font = `600 ${en.length > 24 ? 22 : 30}px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 150)
-  })
-}
-
 /** Clock face at the given time. */
 function clockTex(now: Date) {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
@@ -339,15 +322,10 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       kana: kanaTex(),
       books: booksTex(),
       guide: guideTex(),
-      signs: plan.signs.map((s) => {
-        if (!HANGING.includes(s.key)) return null
-        const d = s.key === 'room' || s.key === 'stairs' ? { t: s.t ?? UJS.signs.stairs.t, en: s.en ?? UJS.signs.stairs.en } : UJS.signs[s.key]
-        return signTex(d.t, d.en)
-      }),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.timetable, tex.notices, tex.kana, tex.books, tex.guide, ...tex.signs].forEach((t) => t?.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.timetable, tex.notices, tex.kana, tex.books, tex.guide].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2.4, (room.b1 - room.b0) / 2.4)
     const basic = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide })
@@ -370,7 +348,6 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       frame: new THREE.MeshLambertMaterial({ color: '#b8bec3' }),
       panel: new THREE.MeshBasicMaterial({ color: '#f6fbff' }),
       ceiling: new THREE.MeshLambertMaterial({ color: '#e9eaea' }),
-      signs: tex.signs.map((map) => (map ? new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }) : null)),
     }
   }, [tex, room])
   const boardMats = useMemo(() => Object.fromEntries(Object.entries(boards).map(([k, t]) => [k, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })])) as Record<string, THREE.Material>, [boards])
@@ -661,11 +638,7 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
             )
           )}
           {plan.signs.map((s, i) =>
-            s.level === lv.level && mats.signs[i] ? (
-              <mesh key={i} position={[s.a, WALL_H + 0.1, s.b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]!}>
-                <planeGeometry args={[1.5, 0.56]} />
-              </mesh>
-            ) : null,
+            s.level === lv.level && HANGING.includes(s.key) ? <HungSign key={i} a={s.a} b={s.b} top={WALL_H} sign={s.key} {...signWords(s)} look={SIGN_LOOK} /> : null,
           )}
           {/* The ceiling: seen only from below (from your seat), so the
               camera above still looks in. */}
@@ -699,4 +672,11 @@ export function UjsRoom({ it, now, focus }: { it: Interior; now: Date; focus: Re
       <ambientLight intensity={0.35} />
     </group>
   )
+}
+
+const SIGN_LOOK: SignLook = { bg: NAVY, fg: '#ffffff', accent: '#cfe0ff' }
+
+/** A hung sign's words: a classroom or stairs sign says its own floor. */
+function signWords(s: PlanSign) {
+  return s.key === 'room' || s.key === 'stairs' ? { t: s.t ?? UJS.signs.stairs.t, en: s.en ?? UJS.signs.stairs.en } : UJS.signs[s.key]
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { HungSign, type SignLook } from '../signage'
 import type { Interior } from '../interior'
-import { Bx, GOTHIC, Panel, SERIF, Wall, canvasTexture, disposeAll, noise, plaqueTex } from './kit'
+import { Bx, GOTHIC, Panel, SERIF, Wall, canvasTexture, disposeAll, noise } from './kit'
 import { SHAMROCK, shamrockPlan, shamrockTime, type Box } from './shamrock'
 
 // Inside Shamrock by Abbot's Choice, as a cutaway: white walls over dark
@@ -241,16 +242,11 @@ function useMats() {
       tapBlack: new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.3 }),
       cream: new THREE.MeshBasicMaterial({ color: '#efe3c4' }),
       posters: [0, 1, 2, 3].map((i) => new THREE.MeshLambertMaterial({ map: posterTex(i) })),
-      signs: (Object.keys(SHAMROCK.signs) as (keyof typeof SHAMROCK.signs)[]).reduce(
-        (o, k) => ({ ...o, [k]: new THREE.MeshBasicMaterial({ map: plaqueTex(SHAMROCK.signs[k].t, SHAMROCK.signs[k].en, '#c9a24a', '#f4ead0', '#123a20'), side: THREE.DoubleSide }) }),
-        {} as Record<keyof typeof SHAMROCK.signs, THREE.MeshBasicMaterial>,
-      ),
     }
   }, [])
   useEffect(
     () => () => {
-      const { posters, signs, ...rest } = mats
-      disposeAll({ ...rest, posters, signs: Object.values(signs) })
+      disposeAll(mats)
     },
     [mats],
   )
@@ -440,9 +436,7 @@ export function ShamrockRoom({ it, now }: { it: Interior; now: Date }) {
       ))}
       {plan.signs.map(([k, a, b], i) =>
         k === 'exit' ? null : (
-          <mesh key={i} position={[a, WALL_H - 0.4, b]} rotation={[1.05, Math.PI, 0]} material={m.signs[k]}>
-            <planeGeometry args={[1.0, 0.31]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={SHAMROCK.signs[k].t} en={SHAMROCK.signs[k].en} look={SIGN_LOOK} drop={0.4} />
         ),
       )}
       <pointLight position={[(A0 + A1) / 2, 2.7, D * 0.3]} intensity={open ? 6 : 1.5} distance={10} decay={1.3} color="#ffd29a" />
@@ -451,3 +445,5 @@ export function ShamrockRoom({ it, now }: { it: Interior; now: Date }) {
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: '#123a20', fg: '#f4ead0', accent: '#c9a24a' }

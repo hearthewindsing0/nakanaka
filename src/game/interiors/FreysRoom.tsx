@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { FREYS_RED } from '../landmarks/Freys'
 import { FREYS, freysPlan, type Box } from './freys'
+
+const SIGN_LOOK: SignLook = { bg: FREYS_RED, fg: '#ffffff', accent: '#ffe2e6' }
 
 // Inside Frey's Famous Pizzeria, as a cutaway with low walls so the camera
 // can see in: white plaster walls and a warm plank floor; the long high
@@ -200,25 +203,6 @@ function posterTex() {
   })
 }
 
-/** A small plaque for the info signs: white on Frey's red. */
-function plaqueTex(t: string, en: string) {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = FREYS_RED
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = '#ffffff'
-    c.lineWidth = 6
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 8 ? 36 : 56}px ${SANS}`
-    c.fillText(t, 256, 64)
-    c.fillStyle = '#ffe2e6'
-    c.font = `700 26px ${SANS}`
-    c.fillText(en.toUpperCase(), 256, 124)
-  })
-}
-
 /** A pizza on its plate, from above. */
 function pizzaTex() {
   return canvasTexture(128, 128, (c) => {
@@ -270,11 +254,10 @@ export function FreysRoom({ it }: { it: Interior }) {
       menu: menuTex(),
       poster: posterTex(),
       pizza: pizzaTex(),
-      signs: plan.signs.map(([k]) => plaqueTex(FREYS.signs[k].t, FREYS.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.plaster, tex.marble, tex.brick, tex.fire, tex.menu, tex.poster, tex.pizza, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.plaster, tex.marble, tex.brick, tex.fire, tex.menu, tex.poster, tex.pizza].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set(W / 2.4, (room.b1 - room.b0) / 2.4)
     tex.plaster.repeat.set(3, 1)
@@ -309,7 +292,6 @@ export function FreysRoom({ it }: { it: Interior }) {
       toppings: ['#c8381f', '#f3eedf', '#2f7a3a', '#8a5a3a', '#e6c14a', '#7b2a1e'].map((color) => new THREE.MeshLambertMaterial({ color })),
       ceiling: new THREE.MeshLambertMaterial({ color: '#e7e4dd' }),
       lamp: new THREE.MeshBasicMaterial({ color: '#fff8ea', toneMapped: false }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
   }, [tex, room, W])
   useEffect(
@@ -631,11 +613,9 @@ export function FreysRoom({ it }: { it: Interior }) {
         <planeGeometry args={[0.6, 0.84]} />
       </mesh>
       {/* Info plaques hung over where they belong. */}
-      {plan.signs.map(([, a, b], i) =>
+      {plan.signs.map(([k, a, b], i) =>
         b < 0 ? null : (
-          <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.2, 0.375]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={FREYS.signs[k].t} en={FREYS.signs[k].en} look={SIGN_LOOK} />
         ),
       )}
       {/* Bright ceiling lights: flat panels down the room. */}

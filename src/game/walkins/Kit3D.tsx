@@ -10,6 +10,7 @@ import { seeThroughUniforms } from '../seeThrough'
 import type { Focus } from '../World'
 import { Bin, seeThrough } from '../landmarks/common'
 import type { Front, Plan, Rect } from './kit'
+import { HungSign, type SignLook } from '../signage'
 
 export const GOTHIC = '"M PLUS 1 Variable", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif'
 export const MINCHO = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif'
@@ -55,25 +56,6 @@ export function planks(c: CanvasRenderingContext2D, w: number, h: number, base: 
     }
     c.restore()
   }
-}
-
-/** A sign plaque: big Japanese, small English. */
-export function plaqueTex(t: string, en: string, bg = '#16191d', fg = '#ffffff', accent = '#9fdcff') {
-  return paint(512, 160, (c) => {
-    c.fillStyle = bg
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = accent
-    c.lineWidth = 6
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = fg
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 8 ? 36 : 54}px ${GOTHIC}`
-    c.fillText(t, 256, 64, 464)
-    c.fillStyle = accent
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124, 464)
-  })
 }
 
 /** Textures made once per room and disposed with it. */
@@ -152,19 +134,15 @@ export function RoomWalls({ r, h, door, tex, front, per, y = 0, color }: { r: Re
   )
 }
 
-/** The info plaques of a plan, hung over their spots (tilted down to the
- *  camera). */
+/** The info signs of a plan, hung from the ceiling over their spots (`h`
+ *  is about 0.4 m under the ceiling, as it always was). */
 export function Plaques({ plan, data, h, skip = [], colors }: { plan: Plan; data: Record<string, { t: string; en: string }>; h: number; skip?: string[]; colors?: [string, string, string] }) {
   const list = useMemo(() => plan.signs.filter((s) => s.b >= 0 && !skip.includes(s.key) && data[s.key]), [plan, data, skip])
-  const tex = useMemo(() => list.map((s) => plaqueTex(data[s.key].t, data[s.key].en, ...(colors ?? []))), [list, data, colors])
-  useEffect(() => () => tex.forEach((t) => t.dispose()), [tex])
+  const look = useMemo<SignLook | undefined>(() => (colors ? { bg: colors[0], fg: colors[1], accent: colors[2] } : undefined), [colors?.[0], colors?.[1], colors?.[2]])
   return (
     <group>
       {list.map((s, i) => (
-        <mesh key={i} position={[s.a, (s.y ?? 0) + h + 0.25, s.b]} rotation={[1.05, Math.PI, 0]}>
-          <planeGeometry args={[1.2, 0.375]} />
-          <meshBasicMaterial map={tex[i]} side={THREE.DoubleSide} />
-        </mesh>
+        <HungSign key={i} a={s.a} b={s.b} top={(s.y ?? 0) + h + 0.4} sign={s.key} t={data[s.key].t} en={data[s.key].en} look={look} />
       ))}
     </group>
   )

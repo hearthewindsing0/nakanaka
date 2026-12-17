@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { drawLogo } from '../landmarks/HardRock'
 import type { Focus } from '../World'
 import { HARDROCK, UP, hardrockPlan, type Floor, type WallThing } from './hardrock'
@@ -17,7 +18,6 @@ import { HARDROCK, UP, hardrockPlan, type Floor, type WallThing } from './hardro
 
 const WALL_H = 2.9
 const SANS = '"Arial Black", "Helvetica Neue", Impact, sans-serif'
-const GOTHIC = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "M PLUS 1 Variable", "Yu Gothic", sans-serif'
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat = false) {
   const cv = document.createElement('canvas')
@@ -385,25 +385,6 @@ function pinsTex() {
   })
 }
 
-/** A small plaque for the info signs: white on black, red rule. */
-function plaqueTex(t: string, en: string) {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = '#121214'
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = '#d2101e'
-    c.lineWidth = 6
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 9 ? 34 : 54}px ${GOTHIC}`
-    c.fillText(t, 256, 64, 480)
-    c.fillStyle = '#ffb4b4'
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124, 480)
-  })
-}
-
 /** The restroom doors: men's and women's figures. */
 function wcTex() {
   return canvasTexture(256, 256, (c) => {
@@ -456,14 +437,7 @@ function useMats(plan: ReturnType<typeof hardrockPlan>) {
     }),
     [],
   )
-  const signs = useMemo(
-    () => ({
-      ground: plan.ground.signs.map(([k]) => plaqueTex(HARDROCK.signs[k].t, HARDROCK.signs[k].en)),
-      upper: plan.upper.signs.map(([k]) => plaqueTex(HARDROCK.signs[k].t, HARDROCK.signs[k].en)),
-    }),
-    [plan],
-  )
-  useEffect(() => () => [...Object.values(tex).flat(), ...signs.ground, ...signs.upper].forEach((t) => (t as THREE.Texture).dispose()), [tex, signs])
+  useEffect(() => () => Object.values(tex).flat().forEach((t) => (t as THREE.Texture).dispose()), [tex])
   const mats = useMemo(() => {
     const W = room.a1 - room.a0
     const D = room.b1 - room.b0
@@ -512,20 +486,15 @@ function useMats(plan: ReturnType<typeof hardrockPlan>) {
       cymbal: new THREE.MeshPhongMaterial({ color: '#c9a240', shininess: 70 }),
       drum: new THREE.MeshLambertMaterial({ color: '#8e101c' }),
       step: new THREE.MeshLambertMaterial({ color: '#3a2618' }),
-      signs: {
-        ground: signs.ground.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
-        upper: signs.upper.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
-      },
       damask: { down: tex.damaskDown, shop: tex.damaskShop, up: tex.damaskUp },
     }
-  }, [tex, signs, room])
+  }, [tex, room])
   useEffect(
     () => () => {
       const all: THREE.Material[] = []
       for (const [k, m] of Object.entries(mats)) {
         if (k === 'damask') continue
-        if (k === 'signs') all.push(...(m as { ground: THREE.Material[]; upper: THREE.Material[] }).ground, ...(m as { ground: THREE.Material[]; upper: THREE.Material[] }).upper)
-        else if (Array.isArray(m)) all.push(...m)
+        if (Array.isArray(m)) all.push(...m)
         else all.push(m as THREE.Material)
       }
       all.forEach((m) => m.dispose())
@@ -923,18 +892,18 @@ function GlassRack({ floor, mats }: { floor: Floor; mats: Mats }) {
   )
 }
 
-/** Info plaques, hanging at the top of the walls. */
-function Plaques({ floor, mats }: { floor: Floor; mats: THREE.Material[] }) {
+/** Info signs, hung from the ceiling. */
+function Plaques({ floor }: { floor: Floor }) {
   return (
     <>
-      {floor.signs.map(([, a, b], i) => (
-        <mesh key={i} position={[a, WALL_H + 0.25, b]} rotation={[1.05, Math.PI, 0]} material={mats[i]}>
-          <planeGeometry args={[1.2, 0.375]} />
-        </mesh>
+      {floor.signs.map(([k, a, b], i) => (
+        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={HARDROCK.signs[k].t} en={HARDROCK.signs[k].en} look={SIGN_LOOK} />
       ))}
     </>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: '#121214', fg: '#ffffff', accent: '#ffb4b4' }
 
 /** A black crystal chandelier: a ring of candle bulbs and hanging drops. */
 function Chandelier({ at, mats }: { at: [number, number, number]; mats: Mats }) {
@@ -1031,7 +1000,7 @@ export function HardRockRoom({ it, focus }: { it: Interior; focus: React.RefObje
         <WallThings things={plan.ground.wall} mats={mats} up={false} />
         <Taps floor={plan.ground} mats={mats} up={false} side={side} />
         <GlassRack floor={plan.ground} mats={mats} />
-        <Plaques floor={plan.ground} mats={mats.signs.ground} />
+        <Plaques floor={plan.ground} />
         {/* The stairs: dark wood steps climbing toward the back. */}
         {steps.map((s, k) => (
           <mesh key={k} position={[stair.a, s.y / 2, s.b]} material={mats.step}>
@@ -1088,7 +1057,7 @@ export function HardRockRoom({ it, focus }: { it: Interior; focus: React.RefObje
         <Boxes floor={plan.upper} mats={mats} up side={side} />
         <WallThings things={plan.upper.wall} mats={mats} up />
         <Taps floor={plan.upper} mats={mats} up side={side} />
-        <Plaques floor={plan.upper} mats={mats.signs.upper} />
+        <Plaques floor={plan.upper} />
         {/* Black crystal chandeliers down the middle. */}
         {range(Math.max(2, Math.floor(W / 3.2))).map((k, _, arr) => {
           const a = room.a0 + (W / arr.length) * (k + 0.5)
