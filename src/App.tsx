@@ -548,15 +548,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const landmarkDoors = useMemo(() => {
     return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
+  const allDoors = useMemo(() => [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])], [map, landmarkDoors])
   // Where the places people point you to are (tips.ts).
   useEffect(() => {
     tipsWorld.map = map
-    tipsWorld.doors = [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])]
+    tipsWorld.doors = allDoors
     tipsWorld.area = map?.id ?? AREA_ID
     tipsWorld.offset = clockOffset
-  }, [map, landmarkDoors, clockOffset])
+  }, [map, allDoors, clockOffset])
   const ug = useMemo(() => {
-    const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
+    const interiors = buildInteriors(allDoors)
     const u = map?.stations?.length || interiors.length ? new Underground(map?.stations ?? [], interiors) : null
     // The ticket gates read the IC card (card.ts).
     if (u)
@@ -574,7 +575,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         return tapGate(station, inward)
       }
     return u
-  }, [map, landmarkDoors])
+  }, [map, allDoors])
   // Just come from another area: out of Naka-meguro Station, or still in
   // the cab (it picks up the ride a few hundred meters out). The train into
   // Roppongi is TrainRide's.
@@ -872,7 +873,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} />
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
           {/* A cutaway shows only its own set. Lights in distant rooms also
