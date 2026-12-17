@@ -82,8 +82,9 @@ export interface MapFile {
   areas: { t: number; p: Flat; h: Flat[] }[]
   /** [x, y, scale] triples. */
   trees: number[]
-  /** Street objects seen in street-level photos. r: facing, in radians. */
-  props?: { k: PropKind; x: number; y: number; r: number }[]
+  /** Street objects seen in street-level photos. r: facing, in radians.
+   *  ox, oy: where it was seen, when the game moved it (propSpots.ts). */
+  props?: { k: PropKind; x: number; y: number; r: number; ox?: number; oy?: number }[]
   /** Data sources to credit on screen. */
   credits?: string[]
   pois: Poi[]
