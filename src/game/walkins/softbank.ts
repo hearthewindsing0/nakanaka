@@ -117,16 +117,46 @@ export function softbankLayout(p: InteriorPlace) {
  *  where you can buy a phone. */
 export function atDesk(it: Interior, x: number, y: number) {
   const plan = softbankPlan(it.place)
-  const toMap = placeFrame(it.place)
-  const [ox, oy] = toMap(0, 0)
-  const [ax, ay] = toMap(1, 0)
-  const [bx, by] = toMap(0, 1)
-  // Local (a, b) from map (x, y): the frame is orthonormal.
-  const a = (x - ox) * (ax - ox) + (y - oy) * (ay - oy)
-  const b = (x - ox) * (bx - ox) + (y - oy) * (by - oy)
+  const [a, b] = localOf(it, x, y)
   const rec = Math.hypot(a - plan.reception.a, b - (plan.reception.b - 0.9)) < 1.3
   const counter = b > plan.counterB - 1.9 && a > plan.counters[0] - 1.1 && a < plan.counters[plan.counters.length - 1] + 1.1
   return rec || counter
+}
+
+/** The counter you get called to: its index (clerk key `clerk-<k>`), the
+ *  number over it, and where you stand at it (local a, b). */
+export function calledCounter(plan: SoftbankPlan) {
+  const k = Math.min(1, plan.counters.length - 1)
+  return { k, n: plan.counters.length - k, at: [plan.counters[k], plan.counterB - 1.4] as [number, number] }
+}
+
+/** Map points to walk from (x, y) to your counter: round the waiting
+ *  chairs, down the aisle in the middle. */
+export function walkToCounter(it: Interior, x: number, y: number): [number, number][] {
+  const plan = softbankPlan(it.place)
+  const toMap = placeFrame(it.place)
+  const { at } = calledCounter(plan)
+  const aisle = (plan.room.a0 + plan.room.a1) / 2 - plan.side * 0.3
+  const [, b] = localOf(it, x, y)
+  const path: [number, number][] = []
+  if (b < plan.counterB - 2.2) {
+    // From the reception: out in front of it first (the ticket machine is
+    // beside it), then up the aisle.
+    path.push(toMap(aisle, b < 2.6 ? 0.8 : b))
+    path.push(toMap(aisle, plan.counterB - 1.8))
+  }
+  path.push(toMap(at[0], at[1]))
+  return path
+}
+
+function localOf(it: Interior, x: number, y: number): [number, number] {
+  const p = it.place
+  const len = Math.hypot(p.ux, p.uy) || 1
+  const ux = p.ux / len
+  const uy = p.uy / len
+  const dx = x - p.x
+  const dy = y - p.y
+  return [dx * ux + dy * uy, -dx * uy + dy * ux]
 }
 
 /** Open 10:00 to 20:00. Busier at lunch, after work and at weekends. */
@@ -153,11 +183,13 @@ export function softbankCast(it: Interior, now: Date): Figure[] {
   const spots: Spot[] = [
     { key: 'reception', at: [reception.a, reception.b + 0.65], to: [reception.a, 0], role: 'softbankStaff', female: true, look: vest },
   ]
+  const yours = calledCounter(plan).k
   counters.forEach((a, k) => {
-    // Every counter staffed when busy; one stays free for you.
-    if (when === 'quiet' && k % 2 === 1) return
+    // Every counter staffed when busy; when quiet every other one, always
+    // with yours (the one you get called to), which stays free for you.
+    if (when === 'quiet' && k % 2 !== yours % 2) return
     spots.push({ key: `clerk-${k}`, at: [a, counterB + 0.7], to: [a, counterB - 2], role: 'softbankStaff', female: k % 2 === 0, look: vest })
-    if (k > 0 && (when === 'busy' || k === 2)) spots.push({ key: `customer-${k}`, at: [a, counterB - 0.85], to: [a, counterB], role: 'softbankGuest', female: k % 2 === 1, sit: true })
+    if (k !== yours) spots.push({ key: `customer-${k}`, at: [a, counterB - 0.85], to: [a, counterB], role: 'softbankGuest', female: k % 2 === 1, sit: true })
   })
   const chairs = plan.boxes.filter((b) => b.kind === 'chairs')
   const waiting = when === 'busy' ? 4 : 1

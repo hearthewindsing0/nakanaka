@@ -16,11 +16,11 @@ import { PHONE_YEN, SIM_YEN } from './shop'
 export { PHONE_SHOP } from './phone-shop-names'
 
 /** What you came for: a phone with a SIM in it, or just the SIM. */
-type Want = 'phone' | 'sim'
+export type Want = 'phone' | 'sim'
 
-type Text = { ja: string; en: string }
+export type Text = { ja: string; en: string }
 
-interface Choice {
+export interface Choice {
   ja: string
   en: string
   /** The step it leads to; a line is the clerk's gentle redirect. */
@@ -29,15 +29,16 @@ interface Choice {
   want?: Want
 }
 
-interface Step {
-  /** The clerk's line, which can depend on what you're buying. */
-  say: Text | ((w: Want) => Text)
+export interface Step {
+  /** The clerk's line, which can depend on what you're buying and the
+   *  counter you're called to. */
+  say: Text | ((w: Want, counter: number) => Text)
   choices: Choice[]
   /** Only asked when buying this. */
   only?: Want
 }
 
-const STEPS: Step[] = [
+export const STEPS: Step[] = [
   // 0. At the reception.
   {
     say: { ja: 'いらっしゃいませ。本日はどのようなご用件でしょうか？', en: 'Welcome. How can I help you today?' },
@@ -71,16 +72,16 @@ const STEPS: Step[] = [
   },
   // 2. Called to a counter.
   {
-    say: {
-      ja: '大変お待たせいたしました。12番の番号札でお待ちのお客様、3番カウンターへどうぞ。',
-      en: 'Sorry for the wait. Customer with ticket number 12, please come to counter 3.',
-    },
+    say: (_, n) => ({
+      ja: `大変お待たせいたしました。12番の番号札でお待ちのお客様、${n}番カウンターへどうぞ。`,
+      en: `Sorry for the wait. Customer with ticket number 12, please come to counter ${n}.`,
+    }),
     choices: [
       { ja: 'はい！（12番です）', en: 'Yes! (That’s me, number 12.)', to: 3 },
       {
         ja: '12番…わたしですか？',
         en: 'Number 12… is that me?',
-        to: { ja: 'はい、お客様の番号札が12番ですね。3番カウンターへどうぞ。', en: 'Yes, your ticket is number 12. Please go to counter 3.' },
+        to: { ja: 'はい、お客様の番号札が12番ですね。あちらのカウンターへどうぞ。', en: 'Yes, your ticket is number 12. Please go to that counter over there.' },
       },
     ],
   },
@@ -169,16 +170,39 @@ const STEPS: Step[] = [
   },
 ]
 
-const sayOf = (st: Step, w: Want) => (typeof st.say === 'function' ? st.say(w) : st.say)
+export const sayOf = (st: Step, w: Want, counter = 3) => (typeof st.say === 'function' ? st.say(w, counter) : st.say)
 
 /** The next step for what you're buying (skipping the SIM questions when
  *  buying a phone). */
-const stepFor = (n: number, w: Want) => (STEPS[n].only && STEPS[n].only !== w ? n + 1 : n)
+export const stepFor = (n: number, w: Want) => (STEPS[n].only && STEPS[n].only !== w ? n + 1 : n)
 
-function number() {
+export function number() {
   const d = () => Math.floor(Math.random() * 10)
   return `080-${d()}${d()}${d()}${d()}-${d()}${d()}${d()}${d()}`
 }
+
+/** Pays with the KAERU card and hands over the phone (or SIM): the number,
+ *  or null when the card is short. Offline (no card here): on the house. */
+export async function buyPhone(w: Want): Promise<string | null> {
+  const r = await payAtShop([w === 'sim' ? 'phone:sim' : 'phone:prepaid'])
+  if (!r.ok && r.reason === 'low') return null
+  const n = number()
+  give({
+    id: 'phone',
+    ja: w === 'sim' ? 'プリペイドSIM' : 'プリペイド携帯',
+    en: w === 'sim' ? 'Prepaid Japanese SIM (in your own phone)' : 'Prepaid Japanese phone',
+    note: n,
+  })
+  return n
+}
+
+/** The clerk's thank-you with your new number. */
+export const doneLine = (w: Want, n: string): Text =>
+  w === 'sim'
+    ? { ja: `ありがとうございます！SIMを入れておきました。お客様の番号は${n}です。`, en: `Thank you! I’ve put the SIM in for you. Your number is ${n}.` }
+    : { ja: `ありがとうございます！お客様の番号は${n}です。`, en: `Thank you! Your number is ${n}.` }
+
+export const LOW_LINE: Text = { ja: '申し訳ございません、カードの残高が足りないようです。', en: 'I’m sorry, the card doesn’t seem to have enough on it.' }
 
 export function PhoneShopPanel({
   shop,
@@ -225,33 +249,13 @@ export function PhoneShopPanel({
     if (c.want) setWant(c.want)
     if (c.to === 'pay') {
       setPaying(true)
-      const r = await payAtShop([w === 'sim' ? 'phone:sim' : 'phone:prepaid'])
+      const n = await buyPhone(w)
       setPaying(false)
-      if (!r.ok && r.reason === 'low') {
-        clerk({
-          ja: '申し訳ございません、カードの残高が足りないようです。',
-          en: 'I’m sorry, the card doesn’t seem to have enough on it.',
-        })
+      if (!n) {
+        clerk(LOW_LINE)
         return
       }
-      // Paid (or no card here, offline: on the house).
-      const n = number()
-      give({
-        id: 'phone',
-        ja: w === 'sim' ? 'プリペイドSIM' : 'プリペイド携帯',
-        en: w === 'sim' ? 'Prepaid Japanese SIM (in your own phone)' : 'Prepaid Japanese phone',
-        note: n,
-      })
-      const end =
-        w === 'sim'
-          ? {
-              ja: `ありがとうございます！SIMを入れておきました。お客様の番号は${n}です。`,
-              en: `Thank you! I’ve put the SIM in for you. Your number is ${n}.`,
-            }
-          : {
-              ja: `ありがとうございます！お客様の番号は${n}です。`,
-              en: `Thank you! Your number is ${n}.`,
-            }
+      const end = doneLine(w, n)
       clerk(end)
       setDone(end)
       return
