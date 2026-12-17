@@ -1,16 +1,16 @@
-// Something in a person's right hand: a cigar (smoking) or a drink. Built
+// Something in a person's right hand: a cigar or cigarette (smoking) or a drink. Built
 // in meters, upright, and set into the hand every frame by Person3D; the
 // cigar's smoke rises from wherever its tip has been.
 import * as THREE from 'three'
 
-export type Hold = 'cigar' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine'
+export type Hold = 'cigar' | 'cigarette' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine'
 
-export const HOLDS: Hold[] = ['cigar', 'shot', 'rocks', 'beer', 'cocktail', 'wine']
+export const HOLDS: Hold[] = ['cigar', 'cigarette', 'shot', 'rocks', 'beer', 'cocktail', 'wine']
 
 export interface Held {
   /** Set at the palm, upright, facing the way the person does. */
   group: THREE.Group
-  /** The cigar's lit end, in the group (null for drinks). */
+  /** The cigar's or cigarette's lit end, in the group (null for drinks). */
   tip: THREE.Object3D | null
   /** Smoke puffs, hung on the person's root, not the hand. */
   smoke: THREE.Group
@@ -45,6 +45,14 @@ export function makeHeld(hold: Hold): Held {
     const ember = mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.008, 10), new THREE.MeshBasicMaterial({ color: '#ff6a1a' }), [0, 0.108, 0], c)
     mesh(new THREE.CylinderGeometry(0.0115, 0.011, 0.01, 10), new THREE.MeshLambertMaterial({ color: '#9a9a96' }), [0, 0.1, 0], c)
     tip = ember
+  } else if (hold === 'cigarette') {
+    // Thin and white with a tan filter, between two fingers.
+    const c = new THREE.Group()
+    c.rotation.set(-Math.PI / 2 + 0.2, 0, 0.45)
+    group.add(c)
+    mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.062, 8), new THREE.MeshLambertMaterial({ color: '#f4f1ea' }), [0, 0.035, 0], c)
+    mesh(new THREE.CylinderGeometry(0.0044, 0.0044, 0.022, 8), new THREE.MeshLambertMaterial({ color: '#c98a46' }), [0, -0.007, 0], c)
+    tip = mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.005, 8), new THREE.MeshBasicMaterial({ color: '#ff5a12' }), [0, 0.068, 0], c)
   } else if (hold === 'shot') {
     // A tall tequila caballito.
     mesh(new THREE.CylinderGeometry(0.024, 0.019, 0.085, 12, 1, true), glass, [0, 0.01, 0])
