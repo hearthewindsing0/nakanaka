@@ -1,4 +1,6 @@
 // Keyboard + on-screen d-pad input, read as a movement vector.
+import { behind } from '../state/prefs'
+
 export type Dir = 'up' | 'down' | 'left' | 'right'
 
 const KEYS: Record<string, Dir> = {
@@ -100,10 +102,24 @@ export const input = {
     // The thumbstick, when held: its direction, and walking speed by how far
     // it's pushed (len stays 1 so the vector keeps the stick's length).
     if (!len && stick.on && Math.hypot(stick.x, stick.y) > 0.01) [x, y, len] = [stick.x, stick.y, 1]
+    // Camera behind you: left and right turn (see turn()), so only up and
+    // down move you, straight into the screen or backing out of it.
+    if (behind()) {
+      x = 0
+      if (stick.on && len === 1) y = Math.abs(stick.y) > 0.25 ? stick.y : 0
+      len = Math.abs(y) > 0.01 ? (stick.on ? 1 : Math.abs(y)) : 0
+    }
     if (!len) return [0, 0]
     const c = Math.cos(view.yaw)
     const s = Math.sin(view.yaw)
     return [(x * c + y * s) / len, (-x * s + y * c) / len]
+  },
+  /** Camera behind you: how hard you're turning, -1 (left) to 1 (right). */
+  turn(): number {
+    if (inputLock.on || rideView.on) return 0
+    const k = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
+    if (k) return k
+    return stick.on && Math.abs(stick.x) > 0.12 ? Math.sign(stick.x) * Math.min(1, (Math.abs(stick.x) - 0.12) / 0.7) : 0
   },
   running: () => running || (stick.on && stick.run),
   press,
@@ -121,3 +137,7 @@ export const autopilot: { path: [number, number][]; done?: () => void; heading?:
  *  `base` is the view's yaw when you got in: turning the view (Q/E, a
  *  drag, a twist) from there looks round the cab, out of the side windows. */
 export const rideView = { on: false, amount: 0, base: 0 }
+
+/** The camera behind you (prefs camera 'behind'): `amount` eases from 0
+ *  (from above) to 1 (behind you); Player.tsx drives it. */
+export const chaseView = { amount: 0 }

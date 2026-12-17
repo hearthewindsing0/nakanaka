@@ -5,7 +5,7 @@ import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
-import { autopilot, cameraNudge, chatView, input, platformView, rideView, view } from './input'
+import { autopilot, cameraNudge, chaseView, chatView, input, platformView, rideView, view } from './input'
 import { circleBlocked, groundAt, isBlocked, type GameMap } from './map'
 import { chatCut, seeThroughCone } from './seeThrough'
 import type { Underground } from './station'
@@ -18,6 +18,7 @@ import { standUp } from './ride-seat'
 import { carToMap, taxiLive, useTaxi } from './taxi/ride'
 import { classSeat } from './lessons/classroom'
 import { stepLifts } from './elevator'
+import { behind } from '../state/prefs'
 import { addBody, carHit, obstacleHit, personBlocks, tickBodies } from './bodies'
 
 const WALK_SPEED = 4.5 // m/s
@@ -48,6 +49,15 @@ const CHAT_FACE = 1.5
  *  the driver and the meter. */
 const RIDE_EYE = { x: 0.3, y: 1.33, z: -0.8 }
 const RIDE_FOV = 66
+/** Camera behind you (the "behind" camera): a wider lens, low and a few
+ *  steps back, looking ahead up the street. How far back follows the zoom. */
+const CHASE_FOV = 56
+const CHASE_MIN = 2.4
+const CHASE_MAX = 12
+/** Turning, radians a second, and walking backwards (share of walk speed). */
+const CHASE_TURN = 2.3
+const CHASE_BACK_SPEED = 0.55
+
 /** The narrowest the chat lens gets (vertical, degrees), and the widest. */
 const CHAT_FOV = 38
 const CHAT_FOV_MAX = 72
@@ -76,7 +86,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
   const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false })
+  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -350,7 +360,28 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       ix = talkStep.x
       iy = talkStep.y
     }
-    const target = ix || iy ? (talkStep ? WALK_SPEED * 0.3 * Math.min(1, talkStep.d / 0.25 + 0.3) : input.running() && !auto ? RUN_SPEED : auto ? WALK_SPEED * 0.75 : WALK_SPEED) : 0
+    // Camera behind you: left/right turn you (and the camera with you); you
+    // always face into the screen, and down backs you up.
+    const chase = behind() && !auto && !seat && !talkStep && rideLive.seat == null && !rideView.on
+    let backing = false
+    if (chase) {
+      // Turning speeds up and settles quickly (no jolt on a key press), and
+      // moves the camera's yaw directly: no extra easing behind it, which
+      // made turns feel swimmy.
+      const t = input.turn()
+      const want = -t * CHASE_TURN * (input.running() ? 1.2 : 1)
+      st.turnVel = damp(st.turnVel, want, t ? 9 : 16, dt)
+      if (Math.abs(st.turnVel) < 0.002 && !t) st.turnVel = 0
+      view.target += st.turnVel * dt
+      view.yaw += st.turnVel * dt
+      const fwd = -Math.sin(view.yaw) * ix - Math.cos(view.yaw) * iy
+      backing = fwd < -0.01
+      if (!chatView.on) {
+        const d = Math.atan2(Math.sin(view.yaw + Math.PI - st.heading), Math.cos(view.yaw + Math.PI - st.heading))
+        st.heading += d * (1 - Math.exp(-22 * dt))
+      }
+    }
+    const target = ix || iy ? (backing ? WALK_SPEED * CHASE_BACK_SPEED : talkStep ? WALK_SPEED * 0.3 * Math.min(1, talkStep.d / 0.25 + 0.3) : input.running() && !auto ? RUN_SPEED : auto ? WALK_SPEED * 0.75 : WALK_SPEED) : 0
     st.speed = damp(st.speed, target, 14, dt)
 
     if (ix || iy) {
@@ -359,11 +390,25 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       const want = Math.atan2(ix, iy)
       let diff = want - st.heading
       diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-      if (!talkStep) st.heading += diff * (1 - Math.exp(-18 * dt))
+      if (!talkStep && !chase) st.heading += diff * (1 - Math.exp(-18 * dt))
       const step = st.speed * dt
       // Move each axis on its own so the player slides along walls.
+      const bx = f.x
+      const by = f.y
       tryMove(f.x + ix * step, f.y)
       tryMove(f.x, f.y + iy * step)
+      // Stopped dead (a pole, someone in the way): edge round it, trying a
+      // little to either side, so walking down a busy street doesn't snag.
+      if (f.x === bx && f.y === by && !auto && !talkStep) {
+        for (const a of [0.5, -0.5, 1, -1]) {
+          const c = Math.cos(a)
+          const sn = Math.sin(a)
+          const dx = (ix * c - iy * sn) * step * 0.8
+          const dy = (ix * sn + iy * c) * step * 0.8
+          tryMove(f.x + dx, f.y + dy)
+          if (f.x !== bx || f.y !== by) break
+        }
+      }
     }
 
     if (talkStep) st.talkStuck = Math.hypot(f.x - was.x, f.y - was.y) < 0.05 * dt ? st.talkStuck + dt : 0
@@ -406,7 +451,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
 
     // Walk cycle.
     const moving = st.speed > 0.3
-    st.phase += dt * st.speed * 2.4
+    st.phase += dt * st.speed * 2.4 * (backing ? -1 : 1)
     const swing = moving ? Math.sin(st.phase) * Math.min(1, st.speed / WALK_SPEED) * 0.7 : 0
     const r = rig.current
     if (r.legL) r.legL.rotation.x = swing
@@ -486,7 +531,13 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       sm.across = damp(sm.across, raw.across, 4, dt)
     }
     const shot = raw && { ...raw, look: sm.look, fov: sm.fov, yaw: sm.yaw, across: sm.across }
-    const fov = ((FOV + (PLATFORM_FOV - FOV) * k) * (1 - e) + (shot?.fov ?? FOV) * e) * (1 - re) + RIDE_FOV * re
+    // The behind camera: eased in and out, and not on platforms, in seats
+    // or at windows (those have their own low views).
+    chaseView.amount = placed.current ? damp(chaseView.amount, behind() ? 1 : 0, 3, dt) : behind() ? 1 : 0
+    const ch0 = chaseView.amount * chaseView.amount * (3 - 2 * chaseView.amount)
+    const ch = ch0 * (1 - k)
+    const baseFov = FOV + (CHASE_FOV - FOV) * ch
+    const fov = ((baseFov + (PLATFORM_FOV - baseFov) * k) * (1 - e) + (shot?.fov ?? FOV) * e) * (1 - re) + RIDE_FOV * re
     const near = (0.5 - 0.3 * Math.max(k, e)) * (1 - re) + 0.05 * re
     if (Math.abs(cam.fov - fov) > 0.05 || Math.abs(cam.near - near) > 0.01) {
       cam.fov = fov
@@ -495,8 +546,11 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
     // The see-through hole shrinks: this close, a big one would eat the
     // walls beside you.
-    seeThroughCone.value = (1 - 0.85 * e) * (1 - 0.95 * re)
-    chatCut.uCut.value = e
+    seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
+    // With the camera behind you, trees and awnings between it and you open
+    // up the same way (aimed at your shoulders).
+    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 
     // Camera: behind and above the player, turned by the view's yaw.
@@ -526,7 +580,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const pitch = CAMERA_PITCH + (PLATFORM_PITCH - CAMERA_PITCH) * k
     // The long lens sits further back to frame the same "distance".
     const dist = distance * LENS + (low - distance * LENS) * k
-    const back = Math.cos(pitch) * dist
+    let back = Math.cos(pitch) * dist
     // Close in, a little higher, to see over the player's head.
     let rise = Math.sin(pitch) * dist * (1 - k) + (PLATFORM_EYE + Math.max(0, 4 - low) * 0.2) * k
     // Under the car's ceiling.
@@ -536,6 +590,30 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const lookY = 0.8 * (1 - k) + 1.5 * k
     const ahead = back + 8 * k
     look.set(-Math.sin(view.yaw) * ahead, lookY - rise, -Math.cos(view.yaw) * ahead)
+    if (ch > 0) {
+      // Behind you, a little above head height, looking up the street
+      // ahead; zooming moves it closer (almost your own eyes) or further.
+      // (On a tall phone screen, a step further back and looking a little
+      // lower, so you're not filling the bottom of it.)
+      const tall = cam.aspect < 1
+      let cb = Math.min(CHASE_MAX, Math.max(CHASE_MIN, distance * 0.14)) * (tall ? 1.3 : 1)
+      // Not back into a building (or through a room's wall): come in closer.
+      for (let d = 0.5; d <= cb; d += 0.25) {
+        const bx = f.x + Math.sin(view.yaw) * d
+        const by = f.y + Math.cos(view.yaw) * d
+        if (f.under ? ug && !ug.inHall(bx, by, f.z ?? 0) : isBlocked(map, bx, by)) {
+          cb = Math.max(0.6, d - 0.45)
+          break
+        }
+      }
+      // About 30° down on the street ahead.
+      const cr = 2.6 + 0.85 * cb
+      const ca = cb + 6
+      const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0 : 0.6) - cr, -Math.cos(view.yaw) * ca).normalize()
+      back += (cb - back) * ch
+      rise += (cr - rise) * ch
+      look.normalize().multiplyScalar(1 - ch).addScaledVector(cl, ch)
+    }
     let yaw = view.yaw
     let across = back
     let up = rise
@@ -568,7 +646,9 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       placed.current = true
     } else {
       // Quicker while talking, so the shot holds steady on them.
-      const rate = 8 + 10 * e
+      // Behind you, the camera stays locked to you (its smoothness comes
+      // from the turning); trailing behind made walking feel floaty.
+      const rate = (8 + 10 * e) * (1 - ch) + 30 * ch
       camera.position.x = damp(camera.position.x, cx, rate, dt)
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
