@@ -40,6 +40,7 @@ import { r2Dj, r2Time } from './interiors/r2'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { barPerson, hashId } from './passersby'
+import type { Hold } from './people3d/hold'
 import { takoPerson } from './story/people'
 import { FONT } from './Stations'
 import type { Focus } from './World'
@@ -233,12 +234,13 @@ function planksTex() {
 
 const STAFF: Look = { shirt: '#1d1d1f', pants: '#2b2b2b', skin: '#eec19a', hair: '#1a1412', bag: '#f2b705', backpack: false, longHair: true, height: 0.98 }
 /** The regulars: where each stands, which way they face, and who they're
- *  with (the two at the first standing table are out together). */
-const GUESTS: { look: Look; at: [number, number]; face: number; female: boolean; group?: string }[] = [
-  { look: { shirt: '#227093', pants: '#2b3445', skin: '#f2c9a0', hair: '#3b2a20', bag: '#000', backpack: false, longHair: false, height: 1.04 }, at: [1.0, 5.75], face: 0, female: false, group: 'table' },
+ *  with (the two at the first standing table are out together). Smoking is
+ *  allowed anywhere in the bar, so a couple of them have a cigarette going. */
+const GUESTS: { look: Look; at: [number, number]; face: number; female: boolean; group?: string; hold?: Hold }[] = [
+  { look: { shirt: '#227093', pants: '#2b3445', skin: '#f2c9a0', hair: '#3b2a20', bag: '#000', backpack: false, longHair: false, height: 1.04 }, at: [1.0, 5.75], face: 0, female: false, group: 'table', hold: 'cigarette' },
   { look: { shirt: '#e9e4d8', pants: '#1b1f27', skin: '#d9a77c', hair: '#141414', bag: '#000', backpack: false, longHair: true, height: 0.95 }, at: [1.55, 6.55], face: -Math.PI / 2, female: true, group: 'table' },
   { look: { shirt: '#6d214f', pants: '#3a3f4b', skin: '#f6d3b3', hair: '#8a6a4a', bag: '#000', backpack: false, longHair: false, height: 1.0 }, at: [1.0, 9.6], face: Math.PI, female: false },
-  { look: { shirt: '#cc8e35', pants: '#1e3a5f', skin: '#e8b98e', hair: '#2a211c', bag: '#000', backpack: false, longHair: false, height: 1.0 }, at: [3.55, 8.2], face: Math.PI / 2, female: false },
+  { look: { shirt: '#cc8e35', pants: '#1e3a5f', skin: '#e8b98e', hair: '#2a211c', bag: '#000', backpack: false, longHair: false, height: 1.0 }, at: [3.55, 8.2], face: Math.PI / 2, female: false, hold: 'cigarette' },
 ]
 
 /** A box in local (a, b) meters, from height y0 up h. */
@@ -262,6 +264,28 @@ function Pic({ a, b, y, w, h, n, tex, glow = false }: { a: number; b: number; y:
   )
 }
 
+/** A small glass ashtray with a stubbed-out butt or two, its base at height y. */
+function Ashtray({ a, b, y, butts = 1 }: { a: number; b: number; y: number; butts?: number }) {
+  return (
+    <group position={[a, y, b]}>
+      <mesh position={[0, 0.012, 0]}>
+        <cylinderGeometry args={[0.055, 0.05, 0.024, 16]} />
+        <meshLambertMaterial color="#a9b4b8" transparent opacity={0.85} />
+      </mesh>
+      <mesh position={[0, 0.025, 0]}>
+        <cylinderGeometry args={[0.042, 0.042, 0.003, 16]} />
+        <meshLambertMaterial color="#5d5a55" />
+      </mesh>
+      {Array.from({ length: butts }, (_, i) => (
+        <mesh key={i} position={[0.012 - i * 0.02, 0.031, i * 0.012]} rotation={[0, i * 1.9, Math.PI / 2]}>
+          <cylinderGeometry args={[0.0045, 0.0045, 0.03, 6]} />
+          <meshLambertMaterial color={i % 2 ? '#f4f1ea' : '#c98a46'} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObject<Focus>; glasses: Glass[] }) {
   const tex = useMemo(
     () => ({
@@ -271,7 +295,7 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
       board: tapBoard(),
       tv: tvTex(),
       posters: [posterTex('地ビール', 'CRAFT BEER FES', '#f2b705', '#1d1d1f'), posterTex('IPA', '箕面ビール', '#1e3a5f', '#f4f1ea'), posterTex('乾杯!', 'KANPAI', '#b33939', '#f4f1ea')],
-      nosmoking: plateTex(ANTNBEE.signs.nosmoking.t, 'NO SMOKING'),
+      smoking: plateTex(ANTNBEE.signs.smoking.t, 'SMOKING OK', '#1e3a5f', '#f4f1ea'),
       toilet: plateTex(ANTNBEE.signs.toilet.t, 'RESTROOM', '#2f3542', '#f4f1ea'),
       exit: plateTex(ANTNBEE.signs.exit.t, 'EXIT ↑', '#2e7d32', '#ffffff'),
     }),
@@ -475,6 +499,10 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
           <cylinderGeometry args={[0.045, 0.035, 0.16, 10]} />
         </mesh>
       ))}
+      {/* Smoking's allowed anywhere: ashtrays all along the counter */}
+      {[6.3, 8.0, 9.9].map((b, i) => (
+        <Ashtray key={b} a={COUNTER.front - 0.24} b={b} y={1.07} butts={1 + (i % 2)} />
+      ))}
       {glasses.map((g, i) => (
         <group key={i} position={[COUNTER.front - 0.2, 1.06, g.b + ((i % 3) - 1) * 0.12]}>
           <mesh position={[0, 0.08, 0]}>
@@ -501,15 +529,17 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
           <mesh position={[0.1, 1.16, 0.08]} material={mats.beer}>
             <cylinderGeometry args={[0.045, 0.035, 0.16, 10]} />
           </mesh>
+          <Ashtray a={-0.12} b={-0.06} y={1.075} butts={2 - i} />
         </group>
       ))}
       <B a={SOLID[3].a} b={SOLID[3].b} ha={SOLID[3].ha} hb={SOLID[3].hb} y0={1.02} h={0.05} mat={mats.top} />
+      <Ashtray a={SOLID[3].a} b={SOLID[3].b - 0.3} y={1.07} butts={2} />
       <B a={ROOM.a1 - 0.05} b={SOLID[3].b} ha={0.05} hb={0.5} y0={1.45} h={0.62} mat={mats.dark} />
       <Pic a={ROOM.a1 - 0.1} b={SOLID[3].b} y={1.76} w={0.92} h={0.52} n={[-1, 0]} tex={tex.tv} glow />
       <Pic a={ROOM.a1 - 0.12} b={ledgeB0 - 0.7} y={1.55} w={0.6} h={0.84} n={[-1, 0]} tex={tex.posters[0]} />
       <Pic a={ROOM.a1 - 0.12} b={10.65} y={1.95} w={0.8} h={0.25} n={[-1, 0]} tex={tex.toilet} />
       <B a={ROOM.a1 - 0.06} b={10.65} ha={0.05} hb={0.42} h={1.8} mat={mats.wood} />
-      <Pic a={3.0} b={ROOM.b0 + 0.12} y={1.6} w={0.7} h={0.22} n={[0, 1]} tex={tex.nosmoking} />
+      <Pic a={3.0} b={ROOM.b0 + 0.12} y={1.6} w={0.7} h={0.22} n={[0, 1]} tex={tex.smoking} />
       <Pic a={-0.6} b={ROOM.b1 - 0.12} y={1.55} w={0.6} h={0.84} n={[0, -1]} tex={tex.posters[1]} />
       <Pic a={2.6} b={ROOM.b1 - 0.12} y={1.55} w={0.6} h={0.84} n={[0, -1]} tex={tex.posters[2]} />
 
@@ -524,6 +554,7 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
           <mesh position={[s.a - 0.15, 0.81, s.b + 0.1]} material={mats.beer}>
             <cylinderGeometry args={[0.045, 0.035, 0.16, 10]} />
           </mesh>
+          <Ashtray a={s.a + 0.14} b={s.b - 0.05} y={0.73} butts={i % 3} />
         </group>
       ))}
       {CHAIRS.map(([a, b], i) => (
@@ -537,7 +568,7 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
       {/* People: the bartender and a few regulars */}
       <Person look={STAFF} position={[BARTENDER[0], 0, BARTENDER[1]]} face={Math.PI / 2} refCb={(g) => void (staff.current = g)} />
       {GUESTS.map((g, i) => (
-        <Person key={i} look={g.look} position={[g.at[0], 0, g.at[1]]} face={g.face} refCb={(r) => void (guests.current[i] = r)} />
+        <Person key={i} look={g.look} position={[g.at[0], 0, g.at[1]]} face={g.face} hold={g.hold} refCb={(r) => void (guests.current[i] = r)} />
       ))}
 
       {/* Warm light */}
