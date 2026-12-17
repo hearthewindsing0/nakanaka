@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { drape, ribbonsGeometry, type HeightFn } from './geometry'
 import { tileGroundAt, type Flat, type MapTile } from './map'
+import { crossingWidth } from './crossings'
 import { offsetLine } from './traffic'
 import { toyLift } from './Toy'
 import { removeObstacles, setObstacles } from './bodies'
@@ -53,7 +54,7 @@ class SegGrid {
       }
   }
   /** True if (x, y) is within a segment's half width plus pad, skipping segments of road `skip`. */
-  hit(x: number, y: number, pad: number, skip = -1) {
+  hit(x: number, y: number, pad: number, skip?: number) {
     const list = this.cells.get(Math.floor(x / 16) * 100003 + Math.floor(y / 16))
     if (!list) return false
     for (const [ax, ay, bx, by, half, id] of list) {
@@ -140,8 +141,8 @@ export function streetBits(tile: MapTile): StreetBits {
   const crossings = new SegGrid()
   for (const c of tile.paths) {
     if (c.t !== 'crossing' && c.t !== 'footway' && c.t !== 'steps' && c.t !== 'pedestrian') continue
-    const pad = c.t === 'crossing' ? 2.2 : 0.9
-    for (let i = 0; i + 3 < c.p.length; i += 2) crossings.add(c.p[i], c.p[i + 1], c.p[i + 2], c.p[i + 3], Math.max(c.w, 2) / 2 + pad, -1)
+    const half = c.t === 'crossing' ? crossingWidth(c.w) / 2 + 1.2 : Math.max(c.w, 2) / 2 + 0.9
+    for (let i = 0; i + 3 < c.p.length; i += 2) crossings.add(c.p[i], c.p[i + 1], c.p[i + 2], c.p[i + 3], half, -1)
   }
 
   const curbs: StreetBits['curbs'] = []
@@ -179,7 +180,7 @@ export function streetBits(tile: MapTile): StreetBits {
       const off = r.w / 2 - 0.4
       for (const side of [1, -1]) {
         const line = offsetLine(r.p, off * side)
-        for (const run of runs(line, (x, y) => !grid.hit(x, y, 0.3, id), 2)) edges.push({ p: run, w: 0.14 })
+        for (const run of runs(line, (x, y) => !grid.hit(x, y, 0.3, id) && !crossings.hit(x, y, 0), 2)) edges.push({ p: run, w: 0.14 })
       }
     }
   })

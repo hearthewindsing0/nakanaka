@@ -19,12 +19,27 @@ import { WALKIN_BANKS, WALKIN_GUEST, WALKIN_RECOMMEND, WALKIN_STAFF, type Walkin
 export type Bank = Approach['lines']
 const L = (ja: string, en: string): ApproachLine => ({ ja, en })
 
+// Downloaded cast files can predate the greeting rules. Only the opening
+// turn needs this check. Later dialogue can react to what the player said.
+export function firstGreeting(p: Pick<LifePerson, 'approach' | 'mood'>, turn: number): ApproachLine {
+  const a = p.approach
+  const lines = a?.lines.greet ?? []
+  const line = lines[turn % Math.max(1, lines.length)]
+  if (line && !/日本語|日本人じゃない|英語[？?]/.test(line.ja)) return line
+  if (a?.openness === 'busy') return BUSY.greet[turn % BUSY.greet.length]
+  if (a?.register === 'keigo') return KEIGO.greet[0]
+  if (a?.openness === 'shy' || /quiet|nervous|hesitant/i.test(p.mood)) return L('あの…私ですか？', 'Um… did you mean me?')
+  if (a?.register === 'casual') return CASUAL.greet[turn % 2]
+  if (a?.openness === 'chatty' || /cheerful|friendly|excited/i.test(p.mood)) return POLITE.greet[1]
+  return POLITE.greet[2]
+}
+
 /** Polite: most adults talking to a stranger. */
 export const POLITE: Bank = {
   greet: [
     L('はい、こんにちは。どうしましたか？', 'Yes, hello. What is it?'),
     L('あ、こんにちは。何かお困りですか？', 'Oh, hello. Do you need help with something?'),
-    L('こんにちは。日本語、上手ですね。', 'Hello. Your Japanese is good.'),
+    L('はい？ 何かご用ですか？', 'Hm? What can I do for you?'),
     L('はい？ あ、こんにちは。', 'Yes? Oh, hello.'),
   ],
   recommend: [
@@ -56,7 +71,7 @@ export const POLITE: Bank = {
 export const CASUAL: Bank = {
   greet: [
     L('あ、こんにちは！どうしたの？', 'Oh, hi! What’s up?'),
-    L('え、日本語話せるの？すごい！', 'Wait, you speak Japanese? Amazing!'),
+    L('ん？ どうかした？', 'Hm? Something up?'),
     L('こんにちは〜。観光？', 'Hi~. Sightseeing?'),
   ],
   recommend: [
@@ -126,7 +141,7 @@ export const KEIGO: Bank = {
 /** Youth slang: students and the young, chatty with anyone their age. */
 export const SLANG: Bank = {
   greet: [
-    L('え、待って、日本語しゃべれんの？やば！', 'Wait, you can speak Japanese? No way!'),
+    L('えっ、私？ どうしたの？', 'Huh, me? What’s up?'),
     L('どしたの？迷子系？', 'What’s up? Lost or something?'),
     L('こんちゃー。なんか用？', 'Heyo. Need something?'),
   ],
@@ -156,7 +171,7 @@ export const SLANG: Bank = {
 export const KANSAI: Bank = {
   greet: [
     L('はいはい、どないしたん？', 'Yes, yes, what’s the matter?'),
-    L('え、日本語しゃべれるん？めっちゃすごいやん！', 'Oh, you speak Japanese? That’s amazing!'),
+    L('ん？ どないしたん？', 'Hm? What’s up?'),
     L('こんにちは〜。うちらも観光やねん。', 'Hi~. We’re sightseeing too.'),
   ],
   recommend: [
@@ -186,7 +201,7 @@ export const ROUGH: Bank = {
   greet: [
     L('おう、なんだ？', 'Yeah, what?'),
     L('ん？なんか用か？', 'Hm? You want something?'),
-    L('おっ、日本語できんのか。で、どうした？', 'Oh, you can speak Japanese. So, what is it?'),
+    L('あ？ 何の用だ？', 'Huh? What do you want?'),
   ],
   recommend: [
     L('うまいもん食いたきゃ、裏の定食屋に行け。', 'If you want good food, go to the set-meal place round the back.'),
@@ -234,7 +249,7 @@ export const SUSU: Bank = {
 export const ELDER: Bank = {
   greet: [
     L('あら、こんにちは。どうなさったの？', 'Oh, hello. What’s the matter, dear?'),
-    L('まあ、日本語がお上手ねえ。', 'My, your Japanese is good.'),
+    L('あら、どうなさったの？', 'Oh, what’s the matter, dear?'),
   ],
   recommend: [
     L('ミッドタウンのお庭、季節ごとにきれいなのよ。', 'The gardens at Midtown are lovely every season.'),
@@ -1762,6 +1777,18 @@ export function passerby(id: string, seed: number, look: Look, female?: boolean,
   const speaks = style ?? styleOf({ id, age, gender, occupation: job })
   const casual = !busy && (speaks.register === 'casual' || speaks.register === 'rough')
   let lines = bankFor(speaks, age, woman, busy)
+  // A stranger's first reaction depends on their disposition. Keep the
+  // distinct dialects and formal or brusque speech of specialist banks.
+  const shy = !busy && (lines === POLITE || lines === CASUAL) && r() < 0.2
+  const warm = !busy && !shy && speaks.register !== 'rough' && (casual || r() < 0.35)
+  if (shy) lines = { ...lines, greet: casual
+    ? [L(woman ? 'えっ、私？' : 'えっ、僕？', 'Oh, me?'), L('あ、えっと…何？', 'Oh, um… what is it?')]
+    : [L('あの…私ですか？', 'Um… did you mean me?'), L('えっ？ あ、はい…', 'Huh? Oh, yes…')] }
+  else if (warm && lines === POLITE) lines = { ...lines, greet: [
+    L('はい、どうしました？', 'Hi, what’s up?'),
+    L('あ、何かお探しですか？', 'Oh, are you looking for something?'),
+    L('何かお手伝いしましょうか？', 'Can I help with anything?'),
+  ] }
   // What they're up to at this hour, in their own manner.
   const topics = street && KIND_TOPICS[street.kind][dayPart(street.hour)]
   if (topics && !busy) lines = { ...lines, topic: speaks.register === 'casual' || speaks.register === 'rough' ? topics.casual : topics.polite }
@@ -1774,12 +1801,12 @@ export function passerby(id: string, seed: number, look: Look, female?: boolean,
     gender,
     occupation: job,
     personality: '',
-    mood: '',
+    mood: busy ? 'in a hurry' : shy ? 'hesitant' : warm ? 'friendly' : 'reserved',
     look,
     voice: '',
     style: speaks,
     approach: {
-      openness: busy ? 'busy' : casual ? 'chatty' : 'polite-brief',
+      openness: busy ? 'busy' : shy ? 'shy' : warm ? 'chatty' : 'polite-brief',
       register: speaks.register === 'rough' ? 'casual' : speaks.register,
       topics: [],
       knows: [],

@@ -20,6 +20,7 @@ import { QUALITY } from './quality'
 import { Signals } from './Signals.tsx'
 import { Cars } from './Cars'
 import type { StreetTime } from './crowd-mix'
+import { crossingsOnRoad } from './crossings'
 import { cutAtZebras, laneLines } from './traffic'
 import { groundAt, tileGroundAt, type GameMap, type MapTile } from './map'
 import { COLORS, T } from './tiles'
@@ -45,7 +46,9 @@ export interface Focus {
 }
 
 // Ground layers are stacked a few centimeters apart so they never z-fight.
-const Y = { ground: 0, area: 0.02, sidewalk: 0.04, road: 0.06, line: 0.07, path: 0.08, crossing: 0.09 }
+// Footpaths often extend to the road centreline. Let the draped asphalt
+// cover the ends and joins, including where a plaza overlaps a junction.
+const Y = { ground: 0, area: 0.02, path: 0.03, sidewalk: 0.04, road: 0.06, line: 0.07, crossing: 0.09 }
 
 const AREA_PATTERN: Record<number, Pattern | undefined> = {
   [T.GRASS]: 'grass',
@@ -114,64 +117,6 @@ function groundGeometry(tile: MapTile) {
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   return geo
-}
-
-/** Crosswalks cut to the part over the roadway: OpenStreetMap's crossing
- *  ways often run onto the sidewalks, where nobody paints stripes. */
-function crossingsOnRoad(tile: MapTile) {
-  // Road segments as [ax, ay, bx, by, half width].
-  const segs: number[][] = []
-  for (const r of tile.roads) {
-    if (r.b) continue
-    for (let i = 0; i + 3 < r.p.length; i += 2) segs.push([r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w / 2])
-  }
-  let near: number[][] = []
-  const onRoad = (x: number, y: number) => {
-    for (const [ax, ay, bx, by, half] of near) {
-      const dx = bx - ax
-      const dy = by - ay
-      const len2 = dx * dx + dy * dy || 1e-9
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2))
-      if (Math.hypot(ax + t * dx - x, ay + t * dy - y) < half) return true
-    }
-    return false
-  }
-  const out: { p: number[]; w: number }[] = []
-  const STEP = 0.3
-  for (const c of tile.paths) {
-    if (c.t !== 'crossing') continue
-    // Only the roads around this crossing.
-    let x0 = Infinity
-    let y0 = Infinity
-    let x1 = -Infinity
-    let y1 = -Infinity
-    for (let i = 0; i < c.p.length; i += 2) {
-      x0 = Math.min(x0, c.p[i])
-      x1 = Math.max(x1, c.p[i])
-      y0 = Math.min(y0, c.p[i + 1])
-      y1 = Math.max(y1, c.p[i + 1])
-    }
-    near = segs.filter(([ax, ay, bx, by, half]) => Math.max(ax, bx) + half > x0 && Math.min(ax, bx) - half < x1 && Math.max(ay, by) + half > y0 && Math.min(ay, by) - half < y1)
-    let run: number[] = []
-    const flush = () => {
-      if (run.length >= 4 && Math.hypot(run[run.length - 2] - run[0], run[run.length - 1] - run[1]) > 1.5) out.push({ p: run, w: Math.max(c.w, 4) })
-      run = []
-    }
-    for (let i = 0; i + 3 < c.p.length; i += 2) {
-      const ax = c.p[i]
-      const ay = c.p[i + 1]
-      const len = Math.hypot(c.p[i + 2] - ax, c.p[i + 3] - ay)
-      const n = Math.max(1, Math.ceil(len / STEP))
-      for (let k = i === 0 ? 0 : 1; k <= n; k++) {
-        const x = ax + ((c.p[i + 2] - ax) * k) / n
-        const y = ay + ((c.p[i + 3] - ay) * k) / n
-        if (onRoad(x, y)) run.push(x, y)
-        else flush()
-      }
-    }
-    flush()
-  }
-  return out
 }
 
 function useDisposable<T extends { dispose(): void }>(make: () => T, deps: unknown[]) {

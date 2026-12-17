@@ -78,6 +78,12 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
   const [hearing, setHearing] = useState(false)
   const [interim, setInterim] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const clearError = useCallback(() => setError(null), [])
+  useEffect(() => {
+    if (!error || listening) return
+    const timer = window.setTimeout(clearError, 4000)
+    return () => window.clearTimeout(timer)
+  }, [error, listening, clearError])
   const rec = useRef<Recognition | null>(null)
   const got = useRef('')
   const mid = useRef('')
@@ -235,7 +241,7 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
     },
     [],
   )
-  return { supported: canListen() || scribe, listening, hearing, interim, error, start, stop }
+  return { supported: canListen() || scribe, listening, hearing, interim, error, clearError, start, stop }
 }
 
 // ---- Recording a turn, for Scribe ----

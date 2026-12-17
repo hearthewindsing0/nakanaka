@@ -7,6 +7,7 @@
 import { groundAt, tileGroundAt, type Flat, type GameMap, type MapTile } from './map'
 import { tokyoMinute } from './life'
 import { signalState } from './signals'
+import { overlap } from './vehicleSpace'
 import { vehicleLength, vehiclePaints, type VehicleKind } from './vehicles'
 
 export { signalState }
@@ -85,6 +86,8 @@ export interface Car {
   /** Seconds held up by a car across its path; after a long wait it
    *  edges through (no two drivers wait for each other for ever). */
   blocked?: number
+  /** Time unable to advance through a blocked junction. */
+  jam?: number
   /** A planned route (a taxi taking a fare, taxi/route.ts) and the leg
    *  it's on: it follows it instead of wandering, turns where the route
    *  turns (not only at a road's end) and stops at the end of the last
@@ -515,7 +518,7 @@ export class Traffic {
   }
 
   /** Puts a new car somewhere between minDist and maxDist from (px, py). */
-  private spawn(px: number, py: number, minDist: number, maxDist: number, hour: number) {
+  private spawn(map: GameMap, px: number, py: number, minDist: number, maxDist: number, hour: number) {
     const cand = this.range
     const total = this.rangeWeight
     if (!cand.length) return false
@@ -568,6 +571,11 @@ export class Traffic {
       car.oy = o.y
       car.x = pt.x + o.x
       car.y = pt.y + o.y
+      car.z = pt.z ?? groundAt(map, car.x, car.y)
+      if (this.cars.some(other => overlap(car, other))) {
+        this.release(car)
+        continue
+      }
       this.cars.push(car)
       return true
     }
@@ -576,7 +584,7 @@ export class Traffic {
 
   /** Puts a car on a planned route (the taxi the player hails), at the
    *  start of its first leg. Null if there's no slot free. */
-  addRouted(kind: VehicleKind, color: string, plan: RouteLeg[], curbSide: 1 | -1 = 1): Car | null {
+  addRouted(kind: VehicleKind, color: string, plan: RouteLeg[], curbSide: 1 | -1, map: GameMap): Car | null {
     const slot = this.free.get(kind)!.pop()
     if (slot === undefined || !plan.length) return null
     const leg = plan[0]
@@ -613,6 +621,11 @@ export class Traffic {
     car.oy = o.y
     car.x = pt.x + o.x
     car.y = pt.y + o.y
+    car.z = pt.z ?? groundAt(map, car.x, car.y)
+    if (this.cars.some(other => overlap(car, other))) {
+      this.release(car)
+      return null
+    }
     this.cars.push(car)
     return car
   }
@@ -717,9 +730,9 @@ export class Traffic {
     const target = this.target
     if (!this.cars.length) {
       // First fill: anywhere in range, even in sight.
-      for (let i = 0; i < target; i++) this.spawn(px, py, 0, radius, hour)
+      for (let i = 0; i < target; i++) this.spawn(map, px, py, 0, radius, hour)
     } else if (this.cars.length < target) {
-      for (let i = 0; i < 3 && this.cars.length < target; i++) if (!this.spawn(px, py, minSpawn, radius, hour)) break
+      for (let i = 0; i < 3 && this.cars.length < target; i++) if (!this.spawn(map, px, py, minSpawn, radius, hour)) break
     }
 
     // Cars in each lane, front first, to keep a distance.
@@ -747,6 +760,7 @@ export class Traffic {
 
     const remove = new Set<Car>()
     for (const c of this.cars) {
+      const before = { ...c }
       const w = c.way
       const p = prog(c)
       const left = w.total - p
@@ -847,8 +861,8 @@ export class Traffic {
       const fare = c.ours && c.plan && c.leg === c.plan.length - 1 && Math.abs(c.plan[c.leg].to - c.d) < 25
       if (playerOnStreet && !fare) yieldTo(px, py, 1.7, 'player')
       // Any other car in the way: its front, middle and back.
-      // (Stuck for a while, a car squeezes past; a taxi on its way to a fare
-      // sooner.)
+      // After waiting, inch closer. The footprint check below still
+      // applies, even when the driver has priority.
       if ((c.blocked ?? 0) < (c.hurry ? 2 : 6)) {
         let car = Infinity
         const gx = Math.floor(c.x / 12)
@@ -892,7 +906,7 @@ export class Traffic {
       // Speed: as fast as the road allows, slowing to stop ~2 m short.
       const room = free - 2
       const safe = room <= 0 ? 0 : Math.sqrt(2 * 4 * room)
-      const want = Math.min(c.vmax, safe, turnCap)
+      const want = Math.min(c.vmax, safe, turnCap, (c.blocked ?? 0) >= (c.hurry ? 2 : 6) ? 1.2 : Infinity)
       if (want > c.v) c.v = Math.min(want, c.v + 2.8 * dt)
       else c.v = Math.max(want, c.v - 7 * dt)
       if (room <= 0) c.v = 0
@@ -970,12 +984,32 @@ export class Traffic {
       c.x = nx
       c.y = ny
       c.z = pt.z ?? groundAt(map, nx, ny)
+      // Validate the actual pose after easing, including lateral movement
+      // and lane changes. Revert route progress and odometer together.
+      const gx = Math.floor(nx / 12)
+      const gy = Math.floor(ny / 12)
+      let blocked = false
+      for (let ix = gx - 1; ix <= gx + 1 && !blocked; ix++)
+        for (let iy = gy - 1; iy <= gy + 1 && !blocked; iy++)
+          blocked = grid.get(ix * 100003 + iy)?.some(o => o !== c && overlap(c, o)) ?? false
+      if (blocked) {
+        Object.assign(c, before, { v: 0, why: 'car', blocked: c.blocked })
+      } else if (cell(before.x, before.y) !== cell(nx, ny)) {
+        const key = cell(nx, ny)
+        const bucket = grid.get(key)
+        if (bucket) bucket.push(c)
+        else grid.set(key, [c])
+      }
+      // Recycle gridlocked background traffic out of view. Never move
+      // the player's taxi or a car that's simply waiting at a light.
+      c.jam = c.v < 0.15 && (c.why === 'car' || c.why === 'lead') ? (before.jam ?? 0) + dt : 0
+      if (c.jam > 10 && !c.plan && !c.ours && Math.hypot(c.x - px, c.y - py) > Math.max(60, radius * 0.4)) remove.add(c)
     }
     if (remove.size) {
       for (const c of remove) this.release(c)
       this.cars = this.cars.filter((c) => !remove.has(c))
       // Replace them out of sight right away, so the street stays as busy.
-      for (let i = 0; i < remove.size && this.cars.length < target; i++) this.spawn(px, py, minSpawn, radius, hour)
+      for (let i = 0; i < remove.size && this.cars.length < target; i++) this.spawn(map, px, py, minSpawn, radius, hour)
     }
 
     // For the sound: the moving cars closest to the player.
