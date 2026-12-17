@@ -831,7 +831,7 @@ export function TSiteRoom({ it, focus, night = false }: { it: Interior; focus: R
   // Signs hung on wires: a card the same on both faces, leaning a little so
   // it reads from the camera above.
   const hanging = (list: [keyof typeof TSITE.signs, number, number, unknown?][]) =>
-    list.map(([k, a, b], i) => <HungSign key={i} a={a} b={b} top={WALL_H + 0.3} sign={k} t={TSITE.signs[k].t} en={TSITE.signs[k].en} look={SIGN_LOOK} drop={0.3} />)
+    list.map(([k, a, b], i) => <HungSign key={i} a={a} b={b} top={WALL_H + 0.3} sign={k} t={TSITE.signs[k].t} en={TSITE.signs[k].en} look={SIGN_LOOK} always drop={0.3} />)
   return (
     <group>
       <group ref={upstairs} position-y={UP} visible={false}>

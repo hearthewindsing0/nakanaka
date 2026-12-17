@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { stick, turnView } from './input'
+import { stick, turnView, view } from './input'
+import { behind } from '../state/prefs'
 
 const R = 56 // how far the knob travels, in CSS px
 
@@ -44,6 +45,16 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
       } else if (e.clientX >= innerWidth / 2) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
     }
     const move = (e: PointerEvent) => {
+      // Camera behind you: a finger on the right half looks around as it
+      // drags (no quarter turns).
+      if (swipe && e.pointerId === swipe.id && behind()) {
+        view.target -= (e.clientX - swipe.x) * 0.007
+        view.yaw = view.target
+        swipe.x = e.clientX
+        swipe.y = e.clientY
+        swipe.t = -1e9
+        return
+      }
       if (e.pointerId !== id) return
       let dx = e.clientX - origin.x
       let dy = e.clientY - origin.y
@@ -93,8 +104,8 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
   if (!knob) return null
   return (
     <div className="pointer-events-none fixed z-10" style={{ left: knob.ox, top: knob.oy }} aria-hidden>
-      <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/45 bg-black/15" style={{ width: R * 2, height: R * 2 }} />
-      <div className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/75 shadow-[0_2px_8px_rgb(0_0_0/0.35)]" style={{ left: knob.x, top: knob.y }} />
+      <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/45 bg-ink/55" style={{ width: R * 2, height: R * 2 }} />
+      <div className="absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral/90 shadow-[0_2px_8px_rgb(0_0_0/0.35)]" style={{ left: knob.x, top: knob.y }} />
     </div>
   )
 }

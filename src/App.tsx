@@ -94,7 +94,7 @@ import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, setSlow, nextReading, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { Prologue } from './onboarding/prologue/Prologue'
@@ -110,6 +110,10 @@ import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
 
 const MIN_DIST = 10
+/** Floating place-name tags over the city: off (Henry, 2026-12-16: they
+ *  clutter the view; the map and the nearby-place line name places).
+ *  ?labels=1 brings them back for testing. */
+const SHOW_LABELS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('labels') === '1'
 const MAX_DIST = 160
 /** Camera distance (for tiles and fog) while the title circles the city. */
 const TITLE_DIST = 90
@@ -177,7 +181,7 @@ export default function App() {
   useEffect(() => {
     finishSignIn().then((r) => {
       if (r === 'connected') toast({ title: 'Key connected', body: 'Walk up to anyone and talk: they’ll answer whatever you say.' })
-      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from 🔑 Own key, or paste a key.' })
+      else if (r === 'failed') toast({ title: 'OpenRouter sign-in failed', body: 'Try again from Own key, or paste a key.' })
     })
   }, [])
 
@@ -331,6 +335,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
+  const cameraMode = usePrefs((s) => s.camera)
   const soundCredits = useSoundCredits()
   // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
@@ -431,6 +436,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if (!e.repeat && (e.key === 'm' || e.key === 'M')) { setPhoneOpen(false); setBigMap((b) => !b) }
       if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
+      if (!e.repeat && (e.key === 'g' || e.key === 'G')) nextCamera()
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
       if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
@@ -466,6 +472,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         else return
       }
       e.preventDefault()
+      // Camera behind you: a sideways two-finger swipe (or Shift+wheel)
+      // turns you.
+      if (behind() && !e.ctrlKey && !chatView.on) {
+        const side = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
+        if (Math.abs(side) > Math.abs(e.deltaY) * 0.6 || e.shiftKey) {
+          view.target -= side * 0.004
+          view.yaw = view.target
+          return
+        }
+      }
       zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))
     }
     // Safari's own pinch gesture.
@@ -555,15 +571,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const landmarkDoors = useMemo(() => {
     return JSON.stringify([donkiDoor(map, tiles), nactDoor(map, tiles), starbucksDoor(map, tiles), ujsDoor(map, tiles), kamasutraDoor(map, tiles), brewdogDoor(map, tiles), colorDoor(map, tiles), tsiteDoor(map, tiles), afuriDoor(map, tiles), wanDoor(map, tiles), feriaDoor(map, tiles), shamrockDoor(map, tiles), r2Door(map, tiles), hardrockDoor(map, tiles), freysDoor(map, tiles), ...walkInDoors(map, tiles), frijolesDoor(map, tiles)].filter(Boolean))
   }, [map, tiles])
+  const allDoors = useMemo(() => [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])], [map, landmarkDoors])
   // Where the places people point you to are (tips.ts).
   useEffect(() => {
     tipsWorld.map = map
-    tipsWorld.doors = [...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])]
+    tipsWorld.doors = allDoors
     tipsWorld.area = map?.id ?? AREA_ID
     tipsWorld.offset = clockOffset
-  }, [map, landmarkDoors, clockOffset])
+  }, [map, allDoors, clockOffset])
   const ug = useMemo(() => {
-    const interiors = buildInteriors([...(map?.interiors ?? []), ...(JSON.parse(landmarkDoors) as InteriorPlace[])])
+    const interiors = buildInteriors(allDoors)
     const u = map?.stations?.length || interiors.length ? new Underground(map?.stations ?? [], interiors) : null
     // The ticket gates read the IC card (card.ts).
     if (u)
@@ -581,7 +598,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         return tapGate(station, inward)
       }
     return u
-  }, [map, landmarkDoors])
+  }, [map, allDoors])
   // Just come from another area: out of Naka-meguro Station, or still in
   // the cab (it picks up the ride a few hundred meters out). The train into
   // Roppongi is TrainRide's.
@@ -869,7 +886,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       onPointerMove={(e) => {
         // Right-drag (or Ctrl-drag) turns the view freely.
         if (e.buttons === 2 || (e.buttons === 1 && e.ctrlKey)) {
-          view.target += e.movementX * 0.006
+          // (With the camera behind you, it's like turning your head: drag
+          // right to look right.)
+          view.target += e.movementX * (behind() ? -0.005 : 0.006)
           view.yaw = view.target
         }
       }}
@@ -887,7 +906,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soft-edged shadows, for the diorama's gentle light. */}
         {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
-        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} />
+        <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <Toy>
           {/* A cutaway shows only its own set. Lights in distant rooms also
@@ -928,11 +947,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       </Canvas>
       <RideFade />
 
-      {!under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
+      {SHOW_LABELS && !under && phase === 'play' && !chatting && !riding && <Labels scale={hud.labelScale} map={map} tiles={tiles} x={pos.x} y={pos.y} distance={distance} layer={labelLayer} />}
 
       {phase === 'title' && (
         <Title
           saved={avatar}
+          time={`${String(clock.h).padStart(2, '0')}:${String(clock.m).padStart(2, '0')}`}
           scale={hud.scale}
           width={hud.width}
           height={hud.height}
@@ -953,7 +973,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <div className="absolute inset-x-0 bottom-6 flex justify-center px-3">
             <Panel className="pointer-events-auto flex items-center gap-4 px-5 py-3">
               <div className="text-center">
-                <div className="font-pixel text-2xl leading-tight" lang="ja">
+                <div className="font-sans text-2xl leading-tight" lang="ja">
                   六本木駅
                 </div>
                 <div className="text-sm text-paper-dim">Roppongi Station · heading up to the street</div>
@@ -999,13 +1019,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <div
             className={cn(
               'absolute flex flex-col gap-3',
-              'bottom-4 left-1/2 w-[min(46rem,calc(100%-24px))] -translate-x-1/2 items-center',
+              'bottom-4 left-1/2 -translate-x-1/2 items-center',
+              chatting ? 'jg-chat-stage w-[min(70rem,calc(100%-24px))]' : 'w-[min(46rem,calc(100%-24px))]',
             )}
           >
             {AREA_ID !== 'roppongi' && !under && !chatting && !riding && Math.hypot(pos.x - NAKAMEGURO_GATE.x, pos.y - NAKAMEGURO_GATE.y) < NAKAMEGURO_GATE.r && (
               <button
                 type="button"
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
                 onClick={() => {
                   // Through the gates with the KAERU card, onto the next
                   // train for Roppongi.
@@ -1077,7 +1098,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <>
                 {example && (
                   <FadeTip id="word" hold={4500} onDone={wordHintSeen} className="bg-black/75 text-sm">
-                    {coarse ? 'Tap' : 'Click'} <span className="underline decoration-kin decoration-2 underline-offset-4">{example}</span> below for its meaning.
+                    {coarse ? 'Tap' : 'Click'} <span className="underline decoration-accent decoration-2 decoration-dotted underline-offset-4">{example}</span> below for its meaning.
                   </FadeTip>
                 )}
                 <TalkCaption subtitles caption={caption} dict={dict} furigana={furigana} english={english} onWord={showWord} onEnglish={() => setEnglish((v) => !v)} />
@@ -1087,7 +1108,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <button
                 type="button"
                 onClick={() => setReading(readable.key)}
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
               >
                 <span className="text-[1.3em] leading-none" aria-hidden>
                   {readable.icon}
@@ -1098,14 +1119,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   </span>
                   <span className="truncate text-[0.8em] text-paper-dim">{readable.en}</span>
                 </span>
-                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
+                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
               </button>
             )}
             {shopHere && shopRef.current && !(shopOpen && (shopAt === 'street' || inside?.id === 'softbank')) && !chatting && (
               <button
                 type="button"
                 onClick={() => (setShopAt(shopAtRef.current), setShopOpen(true))}
-                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/75 px-3.5 py-2 text-left text-paper backdrop-blur-sm drop-hard-sm hover:bg-ink/90"
+                className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
               >
                 <span className="text-[1.3em] leading-none" aria-hidden>
                   📱
@@ -1116,7 +1137,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   </span>
                   <span className="truncate text-[0.8em] text-paper-dim">{shopHere.desk ? 'Buy a phone or SIM card' : `${shopHere.nameEn && shopHere.nameEn !== shopHere.name ? `${shopHere.nameEn} · ` : ''}phone shop`}</span>
                 </span>
-                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{shopHere.desk ? (coarse ? 'Tap' : approachable ? 'Enter' : 'Space') : coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
+                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{shopHere.desk ? (coarse ? 'Tap' : approachable ? 'Enter' : 'Space') : coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
               </button>
             )}
             {here && !(barOpen && inside) && shows(`d:${here.id}`) && (
@@ -1252,8 +1273,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               >
                 {tipId === 'talk'
                   ? coarse
-                    ? 'Tap the 💬 bubble to talk to them.'
-                    : 'Press Space (or click the 💬 bubble) to talk to them.'
+                    ? 'Tap the prompt above them to talk.'
+                    : 'Press Space or click the prompt above them to talk.'
                   : tipId === 'turn'
                     ? 'Pinch to zoom · twist to look around'
                     : coarse
@@ -1268,31 +1289,31 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             </div>
           )}
           {!bigMap && !phoneOpen && (
-            // Tokyo time and the card balance, faint in the top-right corner.
+            // Tokyo clock and card balance over the minimap.
             <div
-              className="pointer-events-auto absolute top-2.5 right-3 flex items-center gap-2.5 text-[0.8em] text-white/75 tabular-nums [text-shadow:0_0_2px_rgb(0_0_0/0.9),0_1px_3px_rgb(0_0_0/0.7)]"
+              className="pointer-events-auto absolute top-3 right-3 flex min-h-8 items-center gap-2.5 corner-sm bg-ink/85 px-2.5 font-mono text-[0.85em] text-paper frame"
               onClick={(e) => e.stopPropagation()}
             >
-              <span title="Tokyo time">
+              <span title="Tokyo time" className="font-bold text-accent">
                 {String(clock.h).padStart(2, '0')}:{String(clock.m).padStart(2, '0')}
-                <span className="ml-1 text-[0.8em] text-white/55">東京</span>
+                <span className="ml-1.5 font-sans text-[0.9em] text-paper">東京</span>
               </span>
               {cardSt.status === 'ready' && (
-                <button type="button" className="hover:text-white" title="KAERU card balance (C)" onClick={() => setCardOpen(true)}>
-                  🐸 {yen(cardSt.card.balance)}
+                <button type="button" className="hover:text-accent" title="KAERU card balance (C)" onClick={() => setCardOpen(true)}>
+                  {yen(cardSt.card.balance)}
                 </button>
               )}
             </div>
           )}
           {!chatting && !phoneOpen && !bigMap && (
-            <div className="pointer-events-auto absolute top-3 left-3 flex rounded-2xl bg-ink/80 text-sm font-semibold text-paper shadow-md backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
-              <button type="button" aria-keyshortcuts="P" onClick={() => setPhoneOpen(true)} className="flex min-h-11 items-center gap-2 rounded-l-2xl px-3 hover:bg-white/15">
+            <div className="pointer-events-auto absolute top-3 left-3 flex corner-sm bg-ink/90 text-sm font-semibold text-paper frame" onClick={(e) => e.stopPropagation()}>
+              <button type="button" aria-keyshortcuts="P" onClick={() => setPhoneOpen(true)} className="flex min-h-11 items-center gap-2 px-3 hover:text-accent">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14" /></svg>
-                Menu {!coarse && <span className="text-xs text-paper/60" aria-hidden>P</span>}
+                Menu {!coarse && <span className="font-mono text-xs text-accent" aria-hidden>P</span>}
               </button>
-              <button type="button" aria-keyshortcuts="M" onClick={() => setBigMap(true)} className="flex min-h-11 items-center gap-2 rounded-r-2xl border-l border-white/20 px-3 hover:bg-white/15">
+              <button type="button" aria-keyshortcuts="M" onClick={() => setBigMap(true)} className="flex min-h-11 items-center gap-2 border-l border-paper/25 px-3 hover:text-accent">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2zM6 1v12m4-10v12" /></svg>
-                Map {!coarse && <span className="text-xs text-paper/60" aria-hidden>M</span>}
+                Map {!coarse && <span className="font-mono text-xs text-accent" aria-hidden>M</span>}
               </button>
             </div>
           )}
@@ -1302,7 +1323,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               onOpenChange={setPhoneOpen}
               lock={
                 <div className="flex flex-col gap-0.5">
-                  <div className="font-pixel text-[2.2em] leading-none text-gold">{japaneseTime(now)}</div>
+                  <div className="font-mono text-[1.9em] leading-tight tracking-tight text-accent">{japaneseTime(now)}</div>
                   <div>
                     {words.icon} {ja(words.ja)}{' '}
                     <span className="text-[0.85em] text-paper-dim">
@@ -1326,21 +1347,22 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </div>
               }
               apps={[
-                ...(!inside && !station && !under && DESTS_BY_AREA[map.id] && taxiPhase === 'idle' ? [{ id: 'taxi', icon: '🚕', label: 'Hail a taxi', shortcut: 'X', onClick: () => { setPhoneOpen(false); void hail(map, pos.x, pos.y, hour) } }] : []),
-                { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
-                { id: 'people', icon: '💬', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
-                { id: 'card', icon: '🐸', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },
+                ...(!inside && !station && !under && DESTS_BY_AREA[map.id] && taxiPhase === 'idle' ? [{ id: 'taxi', label: 'Hail a taxi', shortcut: 'X', onClick: () => { setPhoneOpen(false); void hail(map, pos.x, pos.y, hour) } }] : []),
+                { id: 'map', label: 'Map', shortcut: 'M', onClick: () => { setPhoneOpen(false); setBigMap(true) } },
+                { id: 'people', label: 'Talk', note: unread ? `${unread} new` : undefined, onClick: () => { setPhoneOpen(false); setPeopleOpen(true) } },
+                { id: 'card', label: 'IC card', shortcut: 'C', note: cardSt.status === 'ready' ? yen(cardSt.card.balance) : undefined, onClick: () => { setPhoneOpen(false); setCardOpen(true) } },
                 ...(account.status === 'guest' || account.status === 'signed'
-                  ? [{ id: 'account', icon: account.status === 'signed' ? '☁' : '💾', label: account.status === 'signed' ? 'Saved' : 'Save game', onClick: () => { setPhoneOpen(false); setSaveReason(null); setAccountOpen(true) } }]
+                  ? [{ id: 'account', label: account.status === 'signed' ? 'Saved' : 'Save game', onClick: () => { setPhoneOpen(false); setSaveReason(null); setAccountOpen(true) } }]
                   : []),
-                { id: 'ai', icon: '🔑', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
-                ...(coarse ? [] : [{ id: 'keys', icon: '⌨', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
+                { id: 'ai', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
+                ...(coarse ? [] : [{ id: 'keys', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
               ]}
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
                 { id: 'english', icon: 'EN', label: 'English mode', note: english ? 'on' : 'off', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
-                { id: 'slow', icon: '🐢', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
-                { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
+                { id: 'slow', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
+                { id: 'camera', label: cameraMode === 'behind' ? 'Camera: behind you' : 'Camera: from above', shortcut: 'G', on: cameraMode === 'behind', onClick: nextCamera },
+                { id: 'sound', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },
                 { id: 'credits', icon: '©', label: 'Credits', onClick: () => { setPhoneOpen(false); setCredits(true) } },
@@ -1515,6 +1537,7 @@ const HELP: [string, string][] = [
   ['Shift', 'Run'],
   ['+ / −, mouse wheel', 'Zoom'],
   ['Q / E, right-drag', 'Turn'],
+  ['G', 'Camera from above / behind you (behind: ←→ turn, ↑↓ walk, swipe sideways to turn)'],
   ['M', 'Big map'],
   ['C', 'KAERU IC card'],
   ['F', 'Furigana, romaji or neither'],

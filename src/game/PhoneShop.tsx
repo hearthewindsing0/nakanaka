@@ -278,7 +278,7 @@ export function PhoneShopPanel({
       {done ? (
         <div className="flex flex-col gap-2">
           <p className="text-[0.9em] text-paper-dim">📱 {want === 'sim' ? 'Your phone has a Japanese number now' : 'You have a Japanese phone'}. Ask people you meet: 「番号交換しませんか？」. Texts show up in 💬 Talk on the menu.</p>
-          <Button variant="gold" onClick={onDone}>
+          <Button variant="primary" onClick={onDone}>
             {ja('ありがとうございました！')}
           </Button>
         </div>

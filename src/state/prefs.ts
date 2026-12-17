@@ -9,6 +9,11 @@ import { flag, hint, keptIn, type Field } from './local'
 export type Reading = 'off' | 'kana' | 'romaji'
 const READINGS: Reading[] = ['off', 'kana', 'romaji']
 
+/** Where the camera sits: high above (the diorama view) or low behind
+ *  you, turning as you turn (G switches; ?camera=behind|above). */
+export type CameraMode = 'above' | 'behind'
+const CAMERAS: CameraMode[] = ['above', 'behind']
+
 export const HUD_SIZES = [1, 1.25, 1.5, 2, 3, 4]
 
 interface Prefs {
@@ -34,6 +39,7 @@ interface Prefs {
   talkHint: boolean
   /** HUD size the player picked with A−/A+ (null: fit the screen). */
   hudSize: number | null
+  camera: CameraMode
 }
 
 const hudSize: Field<number | null> = {
@@ -46,7 +52,7 @@ const count = (key: string): Field<number> => ({ key, read: (r) => (Number.isFin
 
 export const usePrefs = create<Prefs>()(
   persist(
-    () => ({ help: false, english: false, slow: false, slowNo: 0, englishNo: 0, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null }),
+    () => ({ help: false, english: false, slow: false, slowNo: 0, englishNo: 0, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null, camera: 'above' as CameraMode }),
     keptIn<Prefs>({
       help: flag('japango.help'),
       english: flag('japango.english'),
@@ -58,6 +64,7 @@ export const usePrefs = create<Prefs>()(
       wordHint: hint('japango.wordHint'),
       talkHint: hint('japango.talkHint'),
       hudSize,
+      camera: { key: 'nakanaka.camera', read: (r) => (CAMERAS.includes(r as CameraMode) ? (r as CameraMode) : undefined), write: (v) => v },
     }),
   ),
 )
@@ -85,3 +92,13 @@ export const nextReading = () => usePrefs.setState((s) => ({ reading: READINGS[(
 export const setHudSize = setter('hudSize')
 export const wordHintSeen = () => usePrefs.getState().wordHint && usePrefs.setState({ wordHint: false })
 export const talkHintSeen = () => usePrefs.getState().talkHint && usePrefs.setState({ talkHint: false })
+export const setCamera = setter('camera')
+/** Above ↔ behind. */
+export const nextCamera = () => usePrefs.setState((s) => ({ camera: s.camera === 'behind' ? 'above' : 'behind' }))
+/** Behind the player, turning with them: up/down walk, left/right turn. */
+export const behind = () => usePrefs.getState().camera === 'behind'
+
+if (typeof location !== 'undefined') {
+  const c = new URLSearchParams(location.search).get('camera')
+  if (CAMERAS.includes(c as CameraMode)) usePrefs.setState({ camera: c as CameraMode })
+}

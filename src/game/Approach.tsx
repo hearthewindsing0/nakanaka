@@ -874,7 +874,7 @@ export function Approach({
       <button
         type="button"
         onClick={start}
-        className="corner pointer-events-auto flex items-center gap-3 bg-ink/90 px-4 py-2 text-left text-paper frame drop-hard-sm"
+        className="corner pointer-events-auto flex items-center gap-3 bg-ink/90 px-4 py-2 text-left text-paper frame elevation-sm"
       >
         <Kbd className="text-[0.8em]">Space</Kbd>
         <span className="flex flex-col leading-tight">
@@ -883,7 +883,7 @@ export function Approach({
             {group ? `Join the conversation · ${near.group.map((g) => g.name).join('、')}` : `Talk to ${p.family}${p.name} · ${p.age}, ${p.occupation}`}
           </span>
           {level > 0 && (
-            <span className="text-[0.8em] text-kin">
+            <span className="text-[0.8em] text-accent">
               {LEVEL_NAME[level].ja} · {group ? `${p.name}: ` : ''}
               {LEVEL_NAME[level].en}, met {bondOf(p.id)!.met}× · {ENGLISH_BADGE[englishOf(p).english]}
             </span>
@@ -953,21 +953,21 @@ export function Approach({
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
-  return (
-    <div ref={box} className="pointer-events-auto flex w-full flex-col gap-2">
+  const dialogue = (
+    <div className="flex min-w-0 flex-col gap-2">
       {/* Leave any time (Escape on a keyboard; phones had no way out but
           saying goodbye). */}
       {!bye && (
-        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85 backdrop-blur-sm hover:bg-black/60 hover:text-white">
+        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end corner-sm min-h-9 bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper hover:bg-ink-3 hover:text-white">
           ✕ Leave
         </button>
       )}
       {/* What you said, as the game heard it. */}
       {(h || ear) && (
-        <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink drop-hard-sm [&_rt]:text-ink/60">
+        <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink elevation-sm [&_rt]:text-ink/60">
           <div className="flex items-baseline gap-2">
-            <span className="shrink-0 font-pixel text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
-            {!ear && h?.register && <span className="shrink-0 rounded-full border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
+            <span className="shrink-0 font-sans text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
+            {!ear && h?.register && <span className="shrink-0 corner-sm border border-ink/30 px-1.5 text-[0.7em] text-ink/70">{REGISTER_TAG[h.register]}</span>}
             <span className="text-[1.1em] leading-[1.8]">
               {ear ? (
                 <>
@@ -985,7 +985,7 @@ export function Approach({
           </div>
           {!ear && h?.en && english && <p className="text-[0.85em] text-ink/70">“{h.en}”</p>}
           {!ear && h?.as && <p className="text-[0.8em] text-ink/60">Heard as {h.as}.</p>}
-          {!ear && h?.tip && <p className="mt-0.5 border-l-4 border-kin pl-2 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
+          {!ear && h?.tip && <p className="mt-0.5 text-[0.85em] text-ink/80">💡 {h.tip}</p>}
         </div>
       )}
       {compact ? (
@@ -1001,7 +1001,7 @@ export function Approach({
         >
           {huhButton}
           {bye && (
-            <button type="button" onClick={end} className="mt-2 rounded-full bg-black/30 px-4 py-1 text-[0.85em] text-white/80 backdrop-blur-sm hover:bg-black/50 hover:text-white">
+            <button type="button" onClick={end} className="mt-2 corner-sm bg-ink/85 px-4 py-1 text-[0.85em] text-white/80 hover:bg-ink-3 hover:text-white">
               またね · Walk on ▸
             </button>
           )}
@@ -1027,10 +1027,10 @@ export function Approach({
         <button
           type="button"
           onClick={() => void say(chat.suggest)}
-          className={cn('self-start px-3 py-1.5 text-left', compact ? 'mx-auto rounded-full bg-black/35 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'corner-sm bg-kin text-sumi drop-hard-sm')}
+          className={cn('self-start px-3 py-1.5 text-left', compact ? 'mx-auto corner-sm bg-ink/85 text-white/90 hover:bg-ink-3' : 'corner-sm bg-coral text-sumi elevation-sm')}
           title="Say this"
         >
-          <span className="font-pixel text-[0.75em]">Try saying</span>{' '}
+          <span className="font-sans text-[0.75em]">Try saying</span>{' '}
           <span className="text-[1.05em]">
             <Furigana text={jaSegments(chat.suggest, dict)} furigana={furigana} />
           </span>
@@ -1072,12 +1072,24 @@ export function Approach({
         />
       )}
       {micError && (
-        <button type="button" onClick={mic.clearError} className="self-center rounded-xl bg-ink/90 px-3 py-2 text-sm text-paper">
+        <button type="button" onClick={mic.clearError} className="self-center corner-sm bg-ink/90 px-3 py-2 text-sm text-paper">
           <span role="status">🎤 {micError}</span> <span className="ml-2 underline">Dismiss</span>
         </button>
       )}
+    </div>
+  )
+  return (
+    <div
+      ref={box}
+      data-ui
+      className={cn(
+        'hud-scroll pointer-events-auto grid max-h-[calc(var(--hud-h)*0.8)] w-full touch-pan-y items-end gap-2 overflow-y-auto overscroll-contain',
+        compact && !bye && 'jg-chat-layout',
+      )}
+    >
+      {dialogue}
       {!bye && (
-        <div className={cn('flex flex-col gap-2 p-2', compact ? 'mx-auto w-[min(30rem,100%)] rounded-2xl bg-black/30 backdrop-blur-sm' : 'corner bg-ink/95 frame')}>
+        <div className={cn('flex flex-col gap-2 p-2', compact ? 'w-full min-w-0 corner-sm bg-ink/85' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">
             {compact ? (
               <CompactTalkRow
@@ -1096,7 +1108,7 @@ export function Approach({
               >
                 <input
                   ref={field}
-                  className="h-10 w-full min-w-0 rounded-full bg-white/8 px-3 text-white outline-none placeholder:text-white/45 focus:bg-white/12"
+                  className="h-10 w-full min-w-0 corner-sm bg-white/8 px-3 text-white outline-none placeholder:text-paper-dim focus:ring-1 focus:ring-inset focus:ring-accent"
                   value={typed}
                   lang="ja"
                   placeholder="日本語で入力… type it"
@@ -1131,7 +1143,7 @@ export function Approach({
                   </Button>
                 )}
                 <input
-                  className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none placeholder:text-paper-dim/70 focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
+                  className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none placeholder:text-paper-dim/70 focus:shadow-[inset_0_0_0_2px_var(--color-coral)]"
                   value={typed}
                   lang="ja"
                   placeholder={mic.supported ? 'または日本語で入力… or type' : '日本語で入力… type in Japanese'}
@@ -1149,7 +1161,7 @@ export function Approach({
             {(!compact || ai) && <button
               type="button"
               onClick={onAiSettings}
-              className={cn('h-10 shrink-0 px-2 text-[0.75em] leading-tight', compact ? 'rounded-full bg-white/8 text-white/70 hover:text-white' : cn('corner-sm', ai ? 'bg-matcha text-sumi' : 'bg-ink-3 text-paper-dim hover:text-paper'))}
+              className={cn('h-10 shrink-0 px-2 text-[0.75em] leading-tight', compact ? 'corner-sm bg-white/8 text-white/70 hover:text-white' : cn('corner-sm', ai ? 'bg-matcha text-sumi' : 'bg-ink-3 text-paper-dim hover:text-paper'))}
               title={ai ? 'Talking through your own key. Click for settings.' : 'Use your own key, or change how you pay for conversations.'}
             >
               🔑 Own key
@@ -1187,7 +1199,7 @@ export function Approach({
             />
           ) : (
             <ChoiceList
-              key={`${chat.step}:${chat.turn}`}
+              key={`${chat.step}:${chat.turn}:${more}`}
               autoFocus={!typed}
               numbered
               subtle={compact}
@@ -1196,7 +1208,7 @@ export function Approach({
             />
           )}
           {compact && !more && !story && !fitting && (
-            <button type="button" onClick={() => setMore(true)} className="self-start px-2 text-[0.8em] text-white/50 hover:text-white">
+            <button type="button" onClick={() => setMore(true)} className="self-start min-h-9 px-2 text-[0.85em] text-paper-dim hover:text-accent">
               もっと · more replies
             </button>
           )}
@@ -1242,10 +1254,10 @@ function CompactTalkRow({
           aria-label="Hold to speak (Japanese, English or both)"
           style={{ flexGrow: typing ? 0 : 1 }}
           className={cn(
-            'flex shrink-0 basis-10 touch-none items-center justify-center gap-2 overflow-hidden rounded-full whitespace-nowrap select-none disabled:opacity-40',
+            'flex shrink-0 basis-10 touch-none items-center justify-center gap-2 overflow-hidden corner-sm whitespace-nowrap select-none disabled:opacity-40',
             slide,
             typing ? 'h-10' : 'h-12',
-            mic.listening ? 'animate-pulse bg-shu/85 text-white' : typing ? 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white' : 'bg-white/15 text-white hover:bg-white/25',
+            mic.listening ? 'animate-pulse bg-shu/85 text-white' : typing ? 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white' : 'bg-ink-2 text-paper frame hover:bg-ink-3',
           )}
         >
           <span className={cn('shrink-0', typing ? 'text-[1em]' : 'text-[1.25em]')}>🎤</span>
@@ -1280,9 +1292,9 @@ function CompactTalkRow({
           title={keyboard ? 'Hide the text box' : 'Type instead'}
           className={cn(
             // Same height as the button beside it: the wide talk button, or the text box.
-            'grid shrink-0 place-items-center rounded-full transition-colors',
+            'grid shrink-0 place-items-center corner-sm transition-colors',
             typing ? 'size-10' : 'size-12',
-            keyboard ? 'bg-white/85 text-sumi' : 'bg-white/8 text-white/70 hover:bg-white/20 hover:text-white',
+            keyboard ? 'bg-coral text-sumi' : 'bg-white/8 text-white/70 hover:bg-white/20 hover:text-white',
           )}
         >
           <KeyboardIcon />
@@ -1308,8 +1320,8 @@ export function HuhButton({ asked, compact, onClick }: { asked: number; compact:
       onClick={onClick}
       title={asked ? 'Still lost? Show the English (?)' : 'Didn’t catch that? Ask them to say it again, slowly (?)'}
       className={cn(
-        'mt-1.5 inline-flex items-baseline gap-1.5 rounded-full px-3 py-0.5 text-[0.85em] transition-colors',
-        compact ? 'bg-black/25 text-white/70 backdrop-blur-sm hover:bg-black/45 hover:text-white' : 'corner-sm self-start bg-ink/80 text-paper-dim hover:text-paper',
+        'mt-1.5 inline-flex min-h-9 items-center gap-1.5 corner-sm px-3 py-1 text-[0.85em] transition-colors',
+        compact ? 'frame bg-ink-2 text-paper hover:bg-ink-3' : 'corner-sm self-start bg-ink/80 text-paper-dim hover:text-paper',
       )}
     >
       {asked ? (
@@ -1341,7 +1353,7 @@ export function ModeOffer({ mode, compact, onAnswer = answerOffer }: { mode: 'sl
       aria-label={o.en}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-[0.85em]',
-        compact ? 'rounded-2xl bg-black/45 text-white/90 backdrop-blur-sm' : 'corner-sm bg-ink/90 text-paper drop-hard-sm',
+        compact ? 'corner-sm bg-ink/90 text-paper' : 'corner-sm bg-ink/90 text-paper elevation-sm',
       )}
     >
       <span className="flex flex-col leading-tight">
@@ -1351,10 +1363,10 @@ export function ModeOffer({ mode, compact, onAnswer = answerOffer }: { mode: 'sl
         <span className="text-[0.85em] opacity-60">{o.why}</span>
       </span>
       <span className="flex gap-1.5">
-        <button type="button" onClick={() => onAnswer(true)} className="rounded-full bg-kin px-3 py-0.5 text-sumi hover:brightness-110">
+        <button type="button" onClick={() => onAnswer(true)} className="corner-sm bg-coral px-3 py-0.5 text-sumi hover:brightness-110">
           うん · Yes
         </button>
-        <button type="button" onClick={() => onAnswer(false)} className={cn('rounded-full px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
+        <button type="button" onClick={() => onAnswer(false)} className={cn('corner-sm px-3 py-0.5', compact ? 'bg-white/10 hover:bg-white/20' : 'bg-paper/10 hover:bg-paper/20')}>
           Not now
         </button>
       </span>
@@ -1409,7 +1421,7 @@ function OutOfFree({
           ? HELD[held]
           : { ja: '無料の会話はここまで', en: 'That’s all your free conversations.' }
   return (
-    <div className="corner-sm flex flex-col gap-2 bg-paper px-3 py-2 text-ink drop-hard-sm">
+    <div className="corner-sm flex flex-col gap-2 bg-paper px-3 py-2 text-ink elevation-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[1.05em]">{title.ja}</p>
@@ -1424,16 +1436,16 @@ function OutOfFree({
       <div className="flex flex-wrap gap-2">
         {!signedIn ? (
           canSignIn && (
-            <Button size="sm" variant="gold" onClick={onSignIn}>
+            <Button size="sm" variant="primary" onClick={onSignIn}>
               Create an account to keep talking
             </Button>
           )
         ) : low ? (
-          <Button size="sm" variant="gold" onClick={onCharge}>
+          <Button size="sm" variant="primary" onClick={onCharge}>
             🐸 Charge card{balance !== null ? ` (${yen(balance)})` : ''}
           </Button>
         ) : (
-          <Button size="sm" variant="gold" onClick={onPay}>
+          <Button size="sm" variant="primary" onClick={onPay}>
             🐸 Pay {yen(price)} a reply from card ({yen(balance ?? 0)})
           </Button>
         )}

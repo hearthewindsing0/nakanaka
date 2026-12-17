@@ -230,11 +230,11 @@ export function SoftbankChat({ it, x, y, dict, furigana, english, muted, onWord,
       )}
       {asking && <ChoiceList key={shownKey} autoFocus numbered subtle className="pointer-events-auto w-[min(32rem,100%)]" items={items} />}
       {paid && !said && (
-        <div className="corner pointer-events-auto flex w-[min(32rem,100%)] flex-col gap-2 bg-ink/80 px-3.5 py-2.5 text-paper backdrop-blur-sm drop-hard-sm">
+        <div className="corner pointer-events-auto flex w-[min(32rem,100%)] flex-col gap-2 bg-ink/85 px-3.5 py-2.5 text-paper elevation-sm">
           <p className="text-[0.9em]">
             📱 {want === 'sim' ? 'Your phone has a Japanese number now' : 'You have a Japanese phone'}: {paid}. Ask people you meet 「番号交換しませんか？」 to swap numbers. Texts show up in 💬 Talk on the menu.
           </p>
-          <Button variant="gold" onClick={onDone}>
+          <Button variant="primary" onClick={onDone}>
             <span lang="ja">ありがとうございました！</span>
           </Button>
         </div>

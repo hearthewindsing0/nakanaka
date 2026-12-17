@@ -237,7 +237,7 @@ export function DonkiRoom({ it }: { it: Interior }) {
       )}
       {/* Section signs hung over the aisles, tilted up so they read from above. */}
       {plan.signs.map(([k, a, b], i) => (
-        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={DONKI.signs[k].t} en={DONKI.signs[k].en} look={SIGN_LOOK} />
+        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={DONKI.signs[k].t} en={DONKI.signs[k].en} look={SIGN_LOOK} always />
       ))}
       {/* Strip lights. */}
       <pointLight position={[(room.a0 + room.a1) / 2, 3.2, (room.b0 + room.b1) / 2]} intensity={12} distance={30} decay={1.2} color="#fff8e8" />

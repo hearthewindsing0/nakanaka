@@ -1,9 +1,9 @@
 /* The game page and the world labels. Everything over the game (HUD,
    cards, menus) is drawn with the UI kit in src/ui/. */
 :root {
-  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
-  color: #f4f4f5;
-  background: #111114;
+  font-family: var(--font-sans);
+  color: var(--color-paper);
+  background: var(--color-ink);
 }
 * {
   box-sizing: border-box;
@@ -26,6 +26,8 @@ body,
   height: 100%;
   text-align: center;
   padding: 16px;
+  font-family: var(--font-mono);
+  letter-spacing: .06em;
 }
 code {
   background: #27272a;
@@ -39,11 +41,11 @@ code {
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
-  text-shadow:
-    0 0 3px #fff,
-    0 0 3px #fff,
-    0 0 3px #fff;
-  color: #18181b;
+  color: var(--color-paper);
+  text-shadow: 0 1px 3px #000;
+  background: rgb(10 13 18 / 82%);
+  padding: 2px 6px;
+  border-radius: 2px;
 }
 .label-ja {
   font-size: calc(13px * var(--label, 1));
@@ -51,14 +53,14 @@ code {
 }
 .label-en {
   font-size: calc(10px * var(--label, 1));
-  color: #3f3f46;
+  color: var(--color-paper-dim);
 }
 .label-fav .label-ja {
   font-size: calc(15px * var(--label, 1));
-  color: #b45309;
+  color: var(--color-coral);
 }
 .label-gone .label-ja {
-  color: #78716c;
+  color: var(--color-paper-dim);
   font-style: italic;
 }
 .label-station .label-ja,

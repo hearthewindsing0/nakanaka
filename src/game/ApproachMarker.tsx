@@ -44,12 +44,12 @@ export function ApproachMarker({
           type="button"
           onClick={onTap}
           aria-label={`Talk to ${near.person.family}${near.person.name}`}
-          className="pointer-events-auto relative flex select-none items-center gap-1 whitespace-nowrap rounded-full border-2 border-white bg-[#1f2329]/90 px-2.5 py-1 font-sans text-[13px] font-bold leading-none text-white shadow-[0_2px_0_rgba(0,0,0,0.35)]"
+          className="pointer-events-auto relative flex select-none items-center gap-1 whitespace-nowrap corner-sm border border-solid border-paper/70 bg-ink/90 px-2.5 py-2 font-sans text-[13px] font-semibold leading-none text-paper focus-visible:outline-coral"
         >
-          <span aria-hidden>💬</span>
+          <span aria-hidden className="text-coral">→</span>
           <span>{near.group.length > 1 ? '会話に入る' : '話しかける'}</span>
-          {hint && <span className="ml-0.5 rounded-[4px] border border-white/60 px-1 py-px text-[10px] font-semibold">{hint}</span>}
-          <span className="absolute -bottom-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-white" />
+          {hint && <span className="ml-0.5 corner-sm border border-solid border-white/60 px-1 py-px text-[10px] font-semibold">{hint}</span>}
+          <span className="absolute -bottom-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-coral" />
         </button>
       </Html>
     </group>

@@ -3,7 +3,7 @@ import { Kbd, Shade, cn } from '../ui'
 
 export interface MenuItem {
   id: string
-  icon: ReactNode
+  icon?: ReactNode
   label: ReactNode
   /** Small line under the label (a balance, a count). */
   note?: ReactNode
@@ -11,6 +11,19 @@ export interface MenuItem {
   /** A switch that's on (furigana, sound...). */
   on?: boolean
   onClick: () => void
+}
+
+const symbols: Record<string, string> = {
+  taxi: 'M3 17V10L6 5H18L21 10V17ZM3 10H21M6 14H8M16 14H18M6 17V20M18 17V20M10 3H14',
+  map: 'M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22',
+  people: 'M3 4H21V17H10L4 21V17H3ZM7 9H17M7 13H13',
+  card: 'M2 5H22V19H2ZM2 10H22M6 15H10',
+  account: 'M4 21V18Q4 14 12 14T20 18V21M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7Z',
+  ai: 'M13 11A5.5 5.5 0 1 1 16 14L9 21H3V16ZM17 7H18',
+  keys: 'M2 5H22V19H2ZM6 10H7M10 10H11M14 10H15M18 10H19M8 15H16',
+  camera: 'M2 6H15V18H2ZM15 10L22 6V18L15 14Z',
+  sound: 'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18',
+  slow: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 6V12L16 14',
 }
 
 export function PhoneMenu({
@@ -31,33 +44,46 @@ export function PhoneMenu({
   switches: MenuItem[]
   footer?: ReactNode
 }) {
-  const tile = (it: MenuItem, kind: 'app' | 'switch') => (
+  const tile = (it: MenuItem) => (
     <button
       key={it.id}
       type="button"
       onClick={it.onClick}
-      aria-pressed={kind === 'switch' ? !!it.on : undefined}
+      aria-pressed={it.on}
       className={cn(
-        'relative flex min-h-[4.8em] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-center transition-colors',
-        kind === 'switch' && it.on ? 'bg-white/85 text-sumi' : 'bg-white/8 text-white hover:bg-white/15',
+        'corner-sm relative flex min-h-[4.5em] flex-col items-center justify-center gap-1.5 border px-1 py-2.5 text-center transition-colors',
+        it.on ? 'border-accent bg-coral/10 text-accent' : 'border-paper/25 bg-ink-2/60 text-paper hover:border-paper/80 hover:bg-ink-3',
       )}
     >
-      <span className="text-[1.6em] leading-none" aria-hidden>
-        {it.icon}
-      </span>
+      {it.on && <span aria-hidden className="absolute top-1 right-2 text-xs">✓</span>}
+      {symbols[it.id] ? (
+        <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+          <path d={symbols[it.id]} />
+        </svg>
+      ) : (
+        <span className="font-mono text-xl leading-[22px]" aria-hidden>{it.icon}</span>
+      )}
       <span className="text-[0.95em] leading-tight">{it.label}</span>
-      {it.note && <span className={cn('text-[0.75em] leading-tight', kind === 'switch' && it.on ? 'text-sumi/70' : 'text-white/55')}>{it.note}</span>}
-      {it.shortcut && <Kbd className="absolute top-1.5 left-1.5 text-[0.62em] opacity-50">{it.shortcut}</Kbd>}
+      {it.note && <span className="font-mono text-xs leading-tight uppercase">{it.note}</span>}
+      {it.shortcut && <Kbd className="absolute top-1.5 left-1.5 text-[0.7em] opacity-75 pointer-coarse:hidden">{it.shortcut}</Kbd>}
     </button>
   )
   return (
     <Shade open={open} onOpenChange={onOpenChange} title="Menu">
-      <div className="flex flex-col gap-4">
-        <div className="px-2 pt-1">{lock}</div>
-        <div className="grid grid-cols-3 gap-2">{apps.map((it) => tile(it, 'app'))}</div>
+      <div className="relative flex flex-col gap-4">
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="corner-sm absolute top-0 right-0 size-10 border border-paper/30 hover:text-accent"
+          onClick={() => onOpenChange(false)}
+        >
+          ✕
+        </button>
+        <div className="border-b border-paper/20 px-1 pt-1 pb-3">{lock}</div>
+        <div className="grid grid-cols-3 gap-2">{apps.map(tile)}</div>
         <div>
-          <div className="mb-1.5 px-1 text-[0.8em] text-white/55">設定 · Settings</div>
-          <div className="grid grid-cols-3 gap-2">{switches.map((it) => tile(it, 'switch'))}</div>
+          <div className="eyebrow mb-2 px-1">設定 · Settings</div>
+          <div className="grid grid-cols-3 gap-2">{switches.map(tile)}</div>
         </div>
         {footer}
       </div>

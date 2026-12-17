@@ -512,9 +512,11 @@ Everything drawn over the 3D world (HUD boxes, cards, dialogue, menus,
 buttons) has a component in `src/ui/`, built the shadcn/ui way: Radix
 primitives for behaviour and focus, Tailwind v4 for looks, `cva` for
 variants, and the source lives in the repo so it can be changed freely.
-The look is retro arcade kept readable: M PLUS 1 for text, DotGothic16 and Press Start 2P pixel fonts for titles and labels,
-ink-black rounded panels with a thin frame line, short hard shadows and
-vermilion / gold accents.
+The Last Train theme uses translucent near-black surfaces, ivory text,
+coral actions and fine outlines. M PLUS 1 keeps Japanese and furigana
+legible. Georgia sets titles and translations, and monospaced labels
+mark time, shortcuts and sections. Keep the sides of panels free of
+accent bars. Use the full outline, text or background to show selection.
 
 - `import './ui/theme.css'` once, wrap UI in `<UiRoot scale={…}>`, then
   `import { Button, Panel, DialogueBox, … } from './ui'`.
@@ -522,7 +524,7 @@ vermilion / gold accents.
   `A−`/`A+` drive. Popups, windows and toasts follow the same scale.
 - Dark (default) and light themes: `<UiRoot theme="dark" | "light" | "system">`.
   The light theme swaps the ink and paper tokens and darkens the accents;
-  paper cards (word card, station signs) stay dark text on white in both.
+  paper cards (station signs) stay dark text on white in both.
 - The theme skips Tailwind's preflight reset, so it can sit next to the
   game's own CSS (`src/index.css`) without changing it.
 - Furigana in hand-written text: `六本木[ろっぽんぎ]`; `<Furigana>` turns

@@ -20,7 +20,7 @@ export function HumanCheck({ inline = false }: { inline?: boolean }) {
       aria-label="Quick check"
       className={cn(
         inline ? 'w-full' : 'pointer-events-auto absolute bottom-[22%] left-1/2 z-50 w-[340px] max-w-[92vw] -translate-x-1/2',
-        on ? 'corner-sm flex flex-col gap-2 bg-paper px-3 py-2.5 text-ink drop-hard-sm' : 'pointer-events-none h-0 overflow-hidden opacity-0',
+        on ? 'corner-sm flex flex-col gap-2 bg-paper px-3 py-2.5 text-ink elevation-sm' : 'pointer-events-none h-0 overflow-hidden opacity-0',
       )}
     >
       {on && (

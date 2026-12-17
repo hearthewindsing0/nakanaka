@@ -274,8 +274,10 @@ export function Props({ tile, slopes, clip, night = 0 }: { tile: MapTile; slopes
       if (p.k === 'trafficlight' && byLight(p.x, p.y)) continue
       let key: string = p.k
       if (p.k === 'sign') {
-        // Same sign every time for the same spot.
-        let h = Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453
+        // Same sign every time for the same spot (where it was seen, if
+        // propSpots.ts moved it).
+        const seen = p as { ox?: number; oy?: number }
+        let h = Math.sin((seen.ox ?? p.x) * 12.9898 + (seen.oy ?? p.y) * 78.233) * 43758.5453
         h -= Math.floor(h)
         for (let i = 0; i < SIGN_KINDS.length; i++) {
           if (h < SIGN_KINDS[i].share) {

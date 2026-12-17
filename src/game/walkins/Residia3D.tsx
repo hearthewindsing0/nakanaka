@@ -559,13 +559,13 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus?: React.RefObje
           </group>
         )}
         {rented && name && <Nameplate a={plan.unitDoor.a + S * 0.75} b={unit.b1 + 0.08} text={name} />}
-        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} colors={['#ffffff', '#2a2420', BROWN]} />
+        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} skip={NO_HANG} colors={['#ffffff', '#2a2420', BROWN]} />
         <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 6]} intensity={5} distance={9} decay={1.2} color="#ffffff" />
         <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 11]} intensity={3} distance={6} decay={1.2} color="#fff4e0" />
         <pointLight position={[0, 2.3, 14]} intensity={3} distance={8} decay={1.2} color="#ffe6bd" />
       </group>
       <group ref={(g) => void (floors.current[2] = g)}>
-        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => !s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} colors={['#ffffff', '#2a2420', BROWN]} />
+        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => !s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} skip={NO_HANG} colors={['#ffffff', '#2a2420', BROWN]} />
       </group>
       <ambientLight intensity={0.45} />
       <ShowFloor0 floors={floors} focus={focus} z={it.z} />
@@ -606,3 +606,6 @@ function Nameplate({ a, b, text }: { a: number; b: number; text: string }) {
     </mesh>
   )
 }
+
+// Nobody hangs a sign over the toilet door in their own flat.
+const NO_HANG = ['toilet']

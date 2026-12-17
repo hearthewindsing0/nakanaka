@@ -153,6 +153,8 @@ Add these to any link (`&name=value`).
 | `area=ebisu` | Which map: `roppongi` (default) or `ebisu`. | `area=ebisu&play` |
 | `yaw=deg` | Turns the camera (0 = north up). | `yaw=90` |
 | `dist=m` | Camera distance. | `dist=12` |
+| `labels=1` | Shows the floating place-name tags over the city (off by default). | `labels=1` |
+| `camera=behind` / `above` | Camera low behind you, turning as you turn (←→ turn, ↑↓ walk; G or Menu switches back). Saved in your browser. `dist=` sets how far back. | [behind you](https://staging.nakanaka.app/?play&camera=behind) |
 | `time`, `life`, `day` | See [The clock](#the-clock-in-one-line). | `day=sat&time=01:00&life=01:00` |
 | `beat=story:beat` | Jumps a storyline to that beat; the person is there right away. Storylines: `linh` (break, study), `takosan` (pint, keg), `tout` (pitch, inside, bill, street). | `beat=tout:bill` |
 | `flags=a,b` | With `beat=`: what already happened in that storyline (e.g. `met`, `champagne`, `police`). | `beat=tout:street&flags=met,police` |

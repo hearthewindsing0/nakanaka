@@ -34,6 +34,8 @@ import { groundHole, riverEdgeTest, Water, waterBodies } from './Water'
 import { Landmarks } from './Landmarks'
 import { Toy } from './Toy'
 import { SEE_THROUGH_UNIFORMS, seeThroughGlsl, seeThroughUniforms, type SeeThroughUniforms } from './seeThrough'
+import { placeProps } from './propSpots'
+import type { InteriorPlace } from './interior'
 
 /** Shared state the world reads every frame: where the player is. */
 export interface Focus {
@@ -541,7 +543,7 @@ function Sun({ map, focus, sky, surface }: { map: GameMap; focus: React.RefObjec
 }
 
 /** One square of the map: everything on it, clipped to its edges. */
-function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; tile: MapTile; focus: React.RefObject<Focus>; sky: SkyState; when: StreetTime; day: number; minute: number }) {
+function TileView({ map, tile, focus, sky, when, day, minute, doors }: { map: GameMap; tile: MapTile; focus: React.RefObject<Focus>; sky: SkyState; when: StreetTime; day: number; minute: number; doors: InteriorPlace[] }) {
   const clip = useClipPlanes(tile)
   const height = useMemo(() => heightFn(tile), [tile])
   // Cherry trees line the rivers; railings stop where a road bridges them.
@@ -563,22 +565,26 @@ function TileView({ map, tile, focus, sky, when, day, minute }: { map: GameMap; 
       return false
     }
   }, [tile])
+  // Street-photo props off the carriageway and out of doorways (propSpots.ts).
+  const propTile = useMemo(() => ({ ...tile, props: placeProps(tile, doors) }), [tile, doors])
   // Landmarks bring their own signs.
   const signTile = useMemo(() => (tile.signs.some((s) => LANDMARK_SIGNS.has(s.t)) ? { ...tile, signs: tile.signs.filter((s) => !LANDMARK_SIGNS.has(s.t)) } : tile), [tile])
   return (
     <>
       <Ground tile={tile} clip={clip} sky={sky} />
-      <Streetscape tile={tile} clip={clip} height={height} cell={cellOf(tile)} night={sky.night} />
+      <Streetscape tile={propTile} clip={clip} height={height} cell={cellOf(tile)} night={sky.night} />
       <Buildings map={map} tile={tile} clip={clip} focus={focus} night={sky.night} />
       <Facades map={map} tile={tile} clip={clip} height={height} focus={focus} night={sky.night} />
       <Water tile={tile} clip={clip} cell={cellOf(tile)} onBridge={onBridge} lanterns={map.id === 'ebisu' && (when.month === 3 || when.month === 4)} night={sky.night} />
       <Trees tile={tile} clip={clip} month={when.month} banks={map.id === 'ebisu' ? bodies : undefined} onBridge={onBridge} byRiver={byRiver} streets={map.streets} night={sky.night} />
-      <Props tile={tile} slopes={map.slopes} clip={clip} night={sky.night} />
+      <Props tile={propTile} slopes={map.slopes} clip={clip} night={sky.night} />
       <Signs tile={signTile} clip={clip} height={height} day={day} minute={minute} night={sky.night} />
       <Crowd tile={tile} clip={clip} flow={map.peopleFlow} when={when} rain={sky.rain} />
     </>
   )
 }
+
+const NO_DOORS: InteriorPlace[] = []
 
 export function World({
   map,
@@ -591,6 +597,7 @@ export function World({
   surface = true,
   outdoors = surface,
   distance = 32,
+  doors = NO_DOORS,
 }: {
   map: GameMap
   /** The loaded tiles; a new array whenever one loads or unloads. */
@@ -607,6 +614,8 @@ export function World({
   outdoors?: boolean
   /** Camera distance, for how far around the player cars drive. */
   distance?: number
+  /** Walk-in doors, kept clear of street props. */
+  doors?: InteriorPlace[]
 }) {
   // Keep the detail radius (lod.ts) round the player.
   useFrame(() => updateNear(focus.current.x, focus.current.y, distance))
@@ -615,7 +624,7 @@ export function World({
       <Sun map={map} focus={focus} sky={sky} surface={surface} />
       <group visible={surface}>
         {tiles.map((t) => (
-          <TileView key={t.key} map={map} tile={t} focus={focus} sky={sky} when={when} day={day} minute={minute} />
+          <TileView key={t.key} map={map} tile={t} focus={focus} sky={sky} when={when} day={day} minute={minute} doors={doors} />
         ))}
         <Toy>
           <Landmarks map={map} tiles={tiles} focus={focus} night={sky.night} />

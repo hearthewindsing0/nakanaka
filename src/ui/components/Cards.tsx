@@ -52,21 +52,21 @@ export function WordCard({
   className?: string
 }) {
   return (
-    <Panel tone="paper" className={cn('w-[22rem] max-w-full animate-pop', className)}>
+    <Panel tone="ink" className={cn('w-[22rem] max-w-full animate-pop bg-ink/95', className)}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          {reading && <div className="text-sm text-ink/60">{reading}</div>}
-          <div className="font-pixel text-4xl leading-tight" lang="ja">
+          {reading && <div className="text-sm text-accent">{reading}</div>}
+          <div className="font-sans text-4xl leading-tight" lang="ja">
             {word}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink/70">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-paper-dim">
             {jlpt && <JlptBadge level={jlpt} />}
             {romaji && <span className="italic">{romaji}</span>}
-            {pos && <span className="corner-sm bg-ink/10 px-1.5">{pos}</span>}
+            {pos && <span className="corner-sm bg-paper/10 px-1.5">{pos}</span>}
           </div>
         </div>
         {onClose && (
-          <button className="corner-sm grid size-8 place-items-center bg-ink text-paper hover:bg-shu" onClick={onClose} aria-label="Close">
+          <button className="corner-sm grid size-10 place-items-center border border-paper/30 text-paper hover:text-accent" onClick={onClose} aria-label="Close">
             ✕
           </button>
         )}
@@ -74,7 +74,7 @@ export function WordCard({
       <ol className="mt-3 list-none space-y-0.5">
         {meanings.map((m, i) => (
           <li key={i} className="flex gap-2">
-            <span className="font-arcade text-[0.6em] leading-[2.4] text-shu">{i + 1}.</span>
+            <span className="font-mono font-bold text-[0.75em] leading-[2.4] text-accent">{i + 1}.</span>
             {m}
           </li>
         ))}
@@ -82,15 +82,15 @@ export function WordCard({
       {kanji.length > 0 && (
         <div className="mt-3 grid gap-2">
           {kanji.map((k) => (
-            <div key={k.char} className="corner-sm flex items-center gap-3 bg-ink/5 p-2">
+            <div key={k.char} className="corner-sm flex items-center gap-3 bg-paper/5 p-2">
               {k.glyph ?? (
-              <span className="grid size-10 shrink-0 place-items-center bg-paper text-2xl [box-shadow:inset_0_0_0_2px_var(--color-ink)] [background-image:linear-gradient(rgb(232_67_46/0.25)_1px,transparent_1px),linear-gradient(90deg,rgb(232_67_46/0.25)_1px,transparent_1px)] [background-position:center] [background-size:50%_50%]">
+              <span className="grid size-10 shrink-0 place-items-center bg-paper text-2xl text-ink [box-shadow:inset_0_0_0_2px_var(--color-ink)] [background-image:linear-gradient(rgb(232_67_46/0.25)_1px,transparent_1px),linear-gradient(90deg,rgb(232_67_46/0.25)_1px,transparent_1px)] [background-position:center] [background-size:50%_50%]">
                 {k.char}
               </span>
               )}
               <div className="min-w-0 text-sm leading-snug">
                 <div className="font-bold">{k.meanings.join(', ')}</div>
-                <div className="text-ink/65">
+                <div className="text-paper-dim">
                   {[k.on?.length && `音 ${k.on.join('・')}`, k.kun?.length && `訓 ${k.kun.join('・')}`, k.strokes && `${k.strokes}画`].filter(Boolean).join('　')}
                 </div>
               </div>
@@ -99,14 +99,14 @@ export function WordCard({
         </div>
       )}
       {example && (
-        <div className="mt-3 border-t border-ink/15 pt-2">
+        <div className="mt-3 border-t border-paper/20 pt-2">
           <div className="text-lg leading-[1.9]">
             <Furigana text={example} furigana={furigana} onWord={onWord} />
           </div>
-          {exampleEn && <div className="text-sm text-ink/60">{exampleEn}</div>}
+          {exampleEn && <div className="translation">{exampleEn}</div>}
         </div>
       )}
-      {footer && <div className="mt-2 text-[0.7em] text-ink/50">{footer}</div>}
+      {footer && <div className="mt-2 text-[0.7em] text-paper-dim">{footer}</div>}
     </Panel>
   )
 }
@@ -141,7 +141,7 @@ export function PlaceCard({
   return (
     <Panel className={cn('w-80 max-w-full', className)}>
       <div className="mb-1 text-[0.8em] text-paper-dim">近く · nearby</div>
-      <div className="font-pixel text-2xl leading-tight">
+      <div className="font-sans text-2xl leading-tight">
         <Furigana text={name} furigana={furigana} onWord={onWord} />
       </div>
       {nameEn && <div className="text-paper-dim">{nameEn}</div>}
@@ -191,9 +191,9 @@ export function SignCard({
 }) {
   const plate = kind === 'station' ? 'jg-paper bg-paper text-ink' : kind === 'door' ? 'bg-shu text-white' : 'bg-[#2c5e3f] text-white'
   return (
-    <div className={cn('w-80 max-w-full drop-hard', className)}>
+    <div className={cn('w-80 max-w-full elevation', className)}>
       <div className={cn('corner px-4 py-3 [box-shadow:inset_0_0_0_2px_rgb(255_255_255/0.6)]', plate)}>
-        <div className="flex items-baseline gap-2 font-pixel text-3xl leading-tight">
+        <div className="flex items-baseline gap-2 font-sans text-3xl leading-tight">
           <Furigana text={title} furigana={furigana} onWord={onWord} />
           {kana && <span className="text-base opacity-75">{kana}</span>}
         </div>
@@ -228,9 +228,9 @@ export function DiscoveryCard({
   className?: string
 }) {
   return (
-    <Panel tone="gold" className={cn('w-[26rem] max-w-full', className)}>
-      <PanelTitle>Discovery ★</PanelTitle>
-      <div className="font-pixel text-2xl leading-tight">
+    <Panel tone="ink" className={cn('w-[26rem] max-w-full', className)}>
+      <PanelTitle>Discovery</PanelTitle>
+      <div className="font-sans text-2xl leading-tight">
         <Furigana text={name} furigana={furigana} onWord={onWord} /> {nameEn && <span className="text-base text-paper-dim">{nameEn}</span>}
       </div>
       {textJa && (
@@ -284,13 +284,13 @@ export function LocationPanel({
   return (
     <Panel size="sm" className={cn('w-72 max-w-full px-3', className)}>
       <div className="flex items-baseline gap-2">
-        <span className="font-pixel text-2xl leading-tight">
+        <span className="font-sans text-2xl leading-tight">
           <Furigana text={area} furigana={furigana} />
         </span>
         {areaEn && <span className="text-sm text-paper-dim">{areaEn}</span>}
       </div>
       {(time || temp !== undefined) && (
-        <div className="mt-1 flex items-center gap-2 font-arcade text-[0.65em] text-gold">
+        <div className="mt-1 flex items-center gap-2 font-mono font-bold text-[0.75em] text-accent">
           {time && <span>{time}</span>}
           <span className="text-[1.6em] leading-none">{WEATHER[weather]}</span>
           {temp !== undefined && <span>{temp}°C</span>}

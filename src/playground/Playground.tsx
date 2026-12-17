@@ -19,12 +19,12 @@ function backdropStyle(b: Backdrop): React.CSSProperties {
   if (b === 'day' || b === 'night' || b === 'rain') return { background: `#111 url(${BASE}playground/${b}.webp) center / cover` }
   if (b === 'grid')
     return {
-      backgroundColor: '#1a1822',
-      backgroundImage: 'linear-gradient(#2a2733 1px, transparent 1px), linear-gradient(90deg, #2a2733 1px, transparent 1px)',
+      backgroundColor: '#181e28',
+      backgroundImage: 'linear-gradient(#222b38 1px, transparent 1px), linear-gradient(90deg, #222b38 1px, transparent 1px)',
       backgroundSize: '16px 16px',
     }
-  if (b === 'paper') return { background: '#e9dfc6' }
-  return { background: '#0d0c12' }
+  if (b === 'paper') return { background: '#f7f3ec' }
+  return { background: '#0a0d12' }
 }
 
 function defaults(s: Story) {
@@ -130,23 +130,23 @@ export function Playground() {
     <TooltipProvider delayDuration={200}>
       <div className="jg-ui flex h-dvh flex-col bg-ink text-paper" data-theme={theme}>
         {/* Top bar */}
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-4 border-shu bg-ink-2 px-4 py-2">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-paper/20 bg-ink px-4 py-2">
           <button className="corner-sm bg-ink-3 px-2 py-1 md:hidden" onClick={() => setMenu((m) => !m)} aria-label="Components">
             ☰
           </button>
-          <a href={BASE} className="font-arcade text-sm text-paper [text-shadow:2px_2px_0_var(--color-shu)]">
+          <a href={BASE} className="font-mono font-bold text-sm tracking-[.13em] text-paper">
             NAKA NAKA
           </a>
-          <span className="text-sm text-paper-dim">UI kit · 遊び場</span>
+          <span className="text-sm text-paper-dim">Last Train · 遊び場</span>
           <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
-            <div className="flex rounded-full bg-ink-3 p-0.5" role="radiogroup" aria-label="Theme">
+            <div className="flex corner-sm bg-ink-3 p-0.5" role="radiogroup" aria-label="Theme">
               {(['dark', 'light', 'system'] as const).map((t) => (
                 <button
                   key={t}
                   role="radio"
                   aria-checked={theme === t}
                   onClick={() => setTheme(t)}
-                  className={cn('rounded-full px-2.5 py-0.5 capitalize text-paper-dim', theme === t && 'bg-paper font-semibold text-ink')}
+                  className={cn('corner-sm px-2.5 py-0.5 capitalize text-paper-dim', theme === t && 'bg-paper font-semibold text-ink')}
                 >
                   {t === 'dark' ? '☾ Dark' : t === 'light' ? '☀ Light' : 'System'}
                 </button>
@@ -170,7 +170,7 @@ export function Playground() {
               <Button size="sm" onClick={() => setScale((s) => UI_SIZES[Math.max(0, UI_SIZES.indexOf(s as 1) - 1)] ?? 1)} disabled={scale <= 1}>
                 A−
               </Button>
-              <span className="w-10 text-center font-arcade text-[10px] text-gold">{scale}×</span>
+              <span className="w-10 text-center font-mono font-bold text-[10px] text-accent">{scale}×</span>
               <Button size="sm" onClick={() => setScale((s) => UI_SIZES[Math.min(UI_SIZES.length - 1, UI_SIZES.indexOf(s as 1) + 1)] ?? 1)} disabled={scale >= 4}>
                 A+
               </Button>
@@ -182,7 +182,7 @@ export function Playground() {
           {/* Sidebar */}
           <nav
             className={cn(
-              'w-60 shrink-0 overflow-y-auto border-r-2 border-ink-3 bg-ink-2 p-3 max-md:absolute max-md:inset-y-0 max-md:top-[52px] max-md:z-30 max-md:shadow-[8px_0_0_rgb(0_0_0/0.5)]',
+              'w-60 shrink-0 overflow-y-auto border-r border-paper/15 bg-ink-2 p-3 max-md:absolute max-md:inset-y-0 max-md:top-[52px] max-md:z-30 max-md:elevation',
               !menu && 'max-md:hidden',
             )}
           >
@@ -194,7 +194,7 @@ export function Playground() {
             />
             {groups.map(([g, list]) => (
               <div key={g} className="mb-4">
-                <div className="mb-1 font-arcade text-[9px] tracking-widest text-gold uppercase">{g}</div>
+                <div className="mb-1 font-mono font-bold text-xs tracking-widest text-accent uppercase">{g}</div>
                 {list.map((s) => (
                   <a
                     key={s.id}
@@ -204,7 +204,7 @@ export function Playground() {
                       s.id === current.id && 'bg-paper text-ink hover:bg-paper',
                     )}
                   >
-                    {s.id === current.id && <span className="absolute left-1 animate-blink text-shu">▶</span>}
+                    {s.id === current.id && <span className="absolute left-1">→</span>}
                     {s.name}
                   </a>
                 ))}
@@ -214,10 +214,10 @@ export function Playground() {
 
           <main className="flex min-w-0 flex-1 flex-col max-lg:overflow-y-auto lg:flex-row">
             {/* Stage */}
-            <section className="flex min-w-0 flex-1 flex-col max-lg:h-[78dvh] max-lg:shrink-0">
-              <div className="border-b-2 border-ink-3 px-4 py-2">
+            <section className="flex min-w-0 flex-1 flex-col max-lg:h-[78dvh] max-lg:flex-none">
+              <div className="border-b border-paper/15 px-4 py-2">
                 <div className="flex items-baseline gap-2">
-                  <h1 className="text-xl">{current.name}</h1>
+                  <h1 className="font-serif text-3xl font-normal tracking-tight">{current.name}</h1>
                   <Badge variant="outline" className="text-xs text-paper-dim">
                     {current.group}
                   </Badge>
@@ -225,7 +225,7 @@ export function Playground() {
                 <p className="text-sm text-paper-dim">{current.description}</p>
               </div>
               <div className="relative min-h-0 flex-1 overflow-auto" style={backdropStyle(backdrop)}>
-                <UiRoot theme={theme} scale={scale} onScaleChange={setScale} className={cn('min-h-full', fill ? 'h-full' : 'grid grid-cols-[minmax(0,1fr)] place-items-center p-8')} style={fill ? { height: `${100 / scale}%` } : { minHeight: `${100 / scale}%` }}>
+                <UiRoot theme={theme} scale={scale} onScaleChange={setScale} className={cn('min-h-full', fill ? 'h-full' : 'grid grid-cols-[minmax(0,1fr)] place-items-center p-3 sm:p-6')} style={fill ? { height: `${100 / scale}%` } : { minHeight: `${100 / scale}%` }}>
                   {current.render(props as never, logFn)}
                   <Toaster />
                 </UiRoot>
@@ -233,10 +233,10 @@ export function Playground() {
             </section>
 
             {/* Props + actions */}
-            <aside className="flex w-full shrink-0 flex-col border-t-2 border-ink-3 bg-ink-2 lg:overflow-y-auto lg:w-80 lg:border-t-0 lg:border-l-2">
+            <aside className="flex w-full shrink-0 flex-col border-t border-paper/15 bg-ink-2 lg:overflow-y-auto lg:w-80 lg:border-t-0 lg:border-l">
               <div className="p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">PROPS</span>
+                  <span className="font-mono font-bold text-xs tracking-widest text-accent">PROPS</span>
                   {controls.length > 0 && (
                     <button className="ml-auto text-xs text-paper-dim hover:text-paper" onClick={() => setProps(defaults(current))}>
                       ↺ reset
@@ -250,9 +250,9 @@ export function Playground() {
                   ))}
                 </div>
               </div>
-              <div className="border-t-2 border-ink-3 p-3">
+              <div className="border-t border-paper/15 p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">CODE</span>
+                  <span className="font-mono font-bold text-xs tracking-widest text-accent">CODE</span>
                   <button
                     className="ml-auto text-xs text-paper-dim hover:text-paper"
                     onClick={() => {
@@ -270,9 +270,9 @@ export function Playground() {
                   import {'{'} {current.component} {'}'} from './ui'
                 </p>
               </div>
-              <div className="border-t-2 border-ink-3 p-3">
+              <div className="border-t border-paper/15 p-3">
                 <div className="mb-2 flex items-center">
-                  <span className="font-arcade text-[9px] tracking-widest text-gold">ACTIONS</span>
+                  <span className="font-mono font-bold text-xs tracking-widest text-accent">ACTIONS</span>
                   {log.length > 0 && (
                     <button className="ml-auto text-xs text-paper-dim hover:text-paper" onClick={() => setLog([])}>
                       clear
@@ -286,14 +286,14 @@ export function Playground() {
                     {log.map((l) => (
                       <li key={l.n} className="flex gap-2">
                         <span className="text-paper-dim">{l.t}</span>
-                        <span className="text-gold">{l.name}</span>
+                        <span className="text-accent">{l.name}</span>
                         <span className="truncate">{l.args}</span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-              <div className="mt-auto border-t-2 border-ink-3 p-3 text-xs text-paper-dim">
+              <div className="mt-auto border-t border-paper/15 p-3 text-xs text-paper-dim">
                 <Kbd>Tab</Kbd> through controls · stage scales with <Kbd>A−</Kbd>/<Kbd>A+</Kbd>
               </div>
             </aside>
@@ -333,7 +333,7 @@ function ControlField({ name, control, value, onChange }: { name: string; contro
         <label className="grid gap-1">
           <span className="flex justify-between">
             {label}
-            <span className="font-arcade text-[9px] text-gold">{String(value)}</span>
+            <span className="font-mono font-bold text-[11px] text-accent">{String(value)}</span>
           </span>
           <Slider value={[value as number]} min={control.min} max={control.max} step={control.step ?? 1} onValueChange={(v) => onChange(v[0])} />
         </label>

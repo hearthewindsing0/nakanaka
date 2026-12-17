@@ -76,7 +76,7 @@ const yen = (n: number) => `¥${n.toLocaleString('en-US')}`
 function Costs({ english }: { english: boolean }) {
   const total = RESIDIA.costs.reduce((s, c) => s + (c[3] as number), 0)
   return (
-    <div className="corner pointer-events-auto max-h-[45vh] w-[min(34rem,100%)] overflow-y-auto bg-paper/95 px-3.5 py-2 text-ink drop-hard-sm">
+    <div className="corner pointer-events-auto max-h-[45vh] w-[min(34rem,100%)] overflow-y-auto bg-paper/95 px-3.5 py-2 text-ink elevation-sm">
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="font-semibold" lang="ja">
           初期費用のお見積もり
@@ -293,13 +293,13 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
   // On the way to the next room: she says it when you're both there.
   if (walking)
     return (
-      <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.85em] text-white/85">
+      <div className="pointer-events-auto corner-sm bg-ink/85 px-3 py-1.5 text-[0.85em] text-paper">
         <span lang="ja">森さんについて行く…</span> Following Mori-san to the next room
       </div>
     )
   if (waiting)
     return (
-      <div className="corner pointer-events-auto max-w-full self-center bg-ink/75 px-3.5 py-2 text-paper backdrop-blur-sm drop-hard-sm">
+      <div className="corner pointer-events-auto max-w-full self-center bg-ink/85 px-3.5 py-2 text-paper elevation-sm">
         <span lang="ja">森さんが212号室でお待ちです。</span>
         <span className="ml-2 text-[0.85em] text-paper-dim">Mori-san is waiting in unit 212: take the elevator at the back of the lobby to 2F.</span>
       </div>
@@ -317,10 +317,10 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
     <div className="flex w-full flex-col items-center gap-2">
       {beat.card === 'costs' && <Costs english={english} />}
       {beat.card === 'phone' && run.fresh && run.k >= 1 && run.k <= 3 && (
-        <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85">📞 <span lang="ja">保証会社に電話中…</span> On the phone to the guarantor company</div>
+        <div className="pointer-events-auto corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper">📞 <span lang="ja">保証会社に電話中…</span> On the phone to the guarantor company</div>
       )}
       {beat.card === 'free' && (
-        <div className="corner pointer-events-auto bg-[#1f6f4a]/90 px-3 py-1 text-[0.85em] text-white drop-hard-sm">In Naka Naka the move-in costs are on the house: nothing is charged to your KAERU card.</div>
+        <div className="corner pointer-events-auto bg-[#1f6f4a]/90 px-3 py-1 text-[0.85em] text-white elevation-sm">In Naka Naka the move-in costs are on the house: nothing is charged to your KAERU card.</div>
       )}
       {showing && (
         <Subtitle
@@ -337,7 +337,7 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
       )}
       {/* What you asked, and her "I'll say it slowly". */}
       {showing && !showing.me && asked === 1 && (
-        <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85">
+        <div className="pointer-events-auto corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper">
           <span lang="ja">{HUH_ASK.ja}</span> → <span lang="ja">{HUH_PREFACE.polite.ja}</span>
           {(english || romajiOn || slowMode) && <span className="ml-1.5 text-white/60">{HUH_ASK.en}</span>}
         </div>
@@ -350,7 +350,7 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
             (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact onClick={sayHuh} />
           )}
           {held && (
-            <button type="button" onClick={goOn} className="pointer-events-auto mt-1.5 rounded-full bg-white/85 px-3 py-0.5 text-[0.85em] text-sumi hover:bg-white">
+            <button type="button" onClick={goOn} className="pointer-events-auto mt-1.5 corner-sm bg-coral px-3 py-2 text-[0.85em] text-sumi hover:bg-white">
               <span lang="ja">次へ</span> <span className="opacity-70">Next ▸</span>
             </button>
           )}
@@ -410,7 +410,7 @@ export function RentPanel({ it, x, y, z, now, dict, furigana, english, muted, co
         onDone={() => setTouring(false)}
       />
     )
-  const box = 'corner pointer-events-auto flex max-w-full flex-col gap-1 self-center bg-ink/75 px-3.5 py-2 text-paper backdrop-blur-sm drop-hard-sm'
+  const box = 'corner pointer-events-auto flex max-w-full flex-col gap-1 self-center bg-ink/85 px-3.5 py-2 text-paper elevation-sm'
   if (lease) {
     const since = new Date(lease.since)
     return (
