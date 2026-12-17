@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { HungSign, type SignLook } from '../signage'
 import type { Interior } from '../interior'
-import { Bx, GOTHIC, Panel, Wall, canvasTexture, disposeAll, noise, plaqueTex } from './kit'
+import { Bx, GOTHIC, Panel, Wall, canvasTexture, disposeAll, noise } from './kit'
 import { R2, r2Dj, r2Plan, r2Time, type Box } from './r2'
 
 // Inside R2 Supperclub (mid-2010s), as a cutaway: a big dim room on a
@@ -137,16 +138,11 @@ function useMats() {
       linen: new THREE.MeshLambertMaterial({ color: '#efe9dc' }),
       green: new THREE.MeshLambertMaterial({ color: '#2f5a2c' }),
       glow: new THREE.MeshBasicMaterial({ color: '#ffb060', transparent: true, opacity: 0.55, toneMapped: false }),
-      signs: (Object.keys(R2.signs) as (keyof typeof R2.signs)[]).reduce(
-        (o, k) => ({ ...o, [k]: new THREE.MeshBasicMaterial({ map: plaqueTex(R2.signs[k].t, R2.signs[k].en, '#c9a24a', '#e9d9a8', '#151210'), side: THREE.DoubleSide }) }),
-        {} as Record<keyof typeof R2.signs, THREE.MeshBasicMaterial>,
-      ),
     }
   }, [])
   useEffect(
     () => () => {
-      const { signs, ...rest } = mats
-      disposeAll({ ...rest, signs: Object.values(signs) })
+      disposeAll(mats)
     },
     [mats],
   )
@@ -347,9 +343,7 @@ export function R2Room({ it, now }: { it: Interior; now: Date }) {
       </group>
       {plan.signs.map(([k, a, b], i) =>
         k === 'exit' ? null : (
-          <mesh key={i} position={[a, WALL_H - 0.45, b]} rotation={[1.05, Math.PI, 0]} material={m.signs[k]}>
-            <planeGeometry args={[1.0, 0.31]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={R2.signs[k].t} en={R2.signs[k].en} look={SIGN_LOOK} drop={0.45} />
         ),
       )}
       <pointLight position={[bar.a, 2.6, bar.b]} intensity={open ? 7 : 1.5} distance={9} decay={1.3} color="#ffcf8a" />
@@ -359,3 +353,5 @@ export function R2Room({ it, now }: { it: Interior; now: Date }) {
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: '#151210', fg: '#e9d9a8', accent: '#c9a24a' }

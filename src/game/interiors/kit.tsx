@@ -4,7 +4,7 @@ import * as THREE from 'three'
 
 // Small shared pieces for the rooms of walk-in places (Feria, Shamrock,
 // R2): canvas textures, boxes and walls in a room's local (a, b) meters
-// (x = a, z = b, y up), and the hanging info plaques.
+// (x = a, z = b, y up). Hung info signs are in ../signage.tsx.
 
 export const GOTHIC = '"M PLUS 1 Variable", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif'
 export const SERIF = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, "Times New Roman", serif'
@@ -62,25 +62,6 @@ export function useRepeat(tex: THREE.Texture, w: number, h: number, tw: number, 
   }, [tex, w, h, tw, th])
   useEffect(() => () => map.dispose(), [map])
   return map
-}
-
-/** The hanging info plaque: the sign's Japanese over its English. */
-export function plaqueTex(t: string, en: string, edge: string, ink = '#ffffff', ground = '#15161a') {
-  return canvasTexture(512, 160, (c) => {
-    c.fillStyle = ground
-    c.fillRect(0, 0, 512, 160)
-    c.strokeStyle = edge
-    c.lineWidth = 6
-    c.strokeRect(8, 8, 496, 144)
-    c.fillStyle = ink
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 8 ? 36 : 54}px ${GOTHIC}`
-    c.fillText(t, 256, 64, 470)
-    c.globalAlpha = 0.8
-    c.font = `700 26px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 124, 470)
-  })
 }
 
 /** Dispose every material (and its map) in a record of materials. */

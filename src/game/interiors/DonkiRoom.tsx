@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { drawDonpen, drawGoods, drawPop } from '../landmarks/DonQuijote'
 import { DONKI, donkiPlan } from './donki'
+
+const SIGN_LOOK: SignLook = { bg: '#ffd400', fg: '#e60012', accent: '#0052a5' }
 
 // Inside Don Quijote: a cutaway of the ground floor, drawn like the other
 // walk-in places, with low walls so the camera can see in from above.
@@ -39,25 +42,6 @@ function goodsTex(seed: number) {
     },
     true,
   )
-}
-
-/** Hanging section sign: red text on yellow, English under it. */
-function signTex(t: string, en: string) {
-  return canvasTexture(512, 192, (c) => {
-    c.fillStyle = '#ffd400'
-    c.fillRect(0, 0, 512, 192)
-    c.strokeStyle = '#e60012'
-    c.lineWidth = 10
-    c.strokeRect(5, 5, 502, 182)
-    c.fillStyle = '#e60012'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `900 ${t.length > 5 ? 62 : 84}px ${GOTHIC}`
-    c.fillText(t, 256, 78)
-    c.fillStyle = '#0052a5'
-    c.font = `700 34px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 154)
-  })
 }
 
 function floorTex() {
@@ -118,7 +102,6 @@ export function DonkiRoom({ it }: { it: Interior }) {
       wall: wallTex(),
       reg: regTex(),
       goods: Array.from({ length: 7 }, (_, i) => goodsTex(i + 2)),
-      signs: plan.signs.map(([k]) => signTex(DONKI.signs[k].t, DONKI.signs[k].en)),
       pops: DONKI.pops.map((t, i) =>
         canvasTexture(128, 128, (c) => {
           c.clearRect(0, 0, 128, 128)
@@ -128,7 +111,7 @@ export function DonkiRoom({ it }: { it: Interior }) {
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.reg, ...tex.goods, ...tex.signs, ...tex.pops].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.reg, ...tex.goods, ...tex.pops].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 1.2, (room.b1 - room.b0) / 1.2)
     return {
@@ -140,7 +123,6 @@ export function DonkiRoom({ it }: { it: Interior }) {
       reg: new THREE.MeshLambertMaterial({ map: tex.reg }),
       steel: new THREE.MeshLambertMaterial({ color: '#8d9399' }),
       dark: new THREE.MeshLambertMaterial({ color: '#2a2d31' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
       pops: tex.pops.map((map) => new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })),
       wire: new THREE.MeshLambertMaterial({ color: '#555b61' }),
     }
@@ -254,10 +236,8 @@ export function DonkiRoom({ it }: { it: Interior }) {
             )),
       )}
       {/* Section signs hung over the aisles, tilted up so they read from above. */}
-      {plan.signs.map(([, a, b], i) => (
-        <mesh key={i} position={[a, WALL_H + 0.35, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-          <planeGeometry args={[1.6, 0.6]} />
-        </mesh>
+      {plan.signs.map(([k, a, b], i) => (
+        <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={DONKI.signs[k].t} en={DONKI.signs[k].en} look={SIGN_LOOK} />
       ))}
       {/* Strip lights. */}
       <pointLight position={[(room.a0 + room.a1) / 2, 3.2, (room.b0 + room.b1) / 2]} intensity={12} distance={30} decay={1.2} color="#fff8e8" />

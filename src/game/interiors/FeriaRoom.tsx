@@ -1,11 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { HungSign, type SignLook } from '../signage'
 import type { Interior } from '../interior'
 import type { Focus } from '../World'
 import { useClubBeat } from './clubBeat'
 import { FERIA, FLOOR_H, HIGH, LOW, WALL_H, feriaPlan, feriaTime, levelY, type Box, type FeriaPlan } from './feria'
-import { Bx, Flight, GOTHIC, Panel, SERIF, Wall, canvasTexture, disposeAll, noise, plaqueTex } from './kit'
+import { Bx, Flight, GOTHIC, Panel, SERIF, Wall, canvasTexture, disposeAll, noise } from './kit'
 
 // Inside FERIA TOKYO, as cutaways with low walls so the camera sees in,
 // one floor at a time (the one you're on; between floors on the stairs,
@@ -201,7 +202,7 @@ const guideTex = () =>
   })
 
 /** A Feria info plaque. */
-const signTex = (t: string, en: string) => plaqueTex(t, en, GREEN, '#ffffff', '#101310')
+const SIGN_LOOK: SignLook = { bg: '#101310', fg: '#ffffff', accent: GREEN }
 
 function Statue({ a, b, n, mat }: { a: number; b: number; n: number; mat: THREE.Material }) {
   // White plaster copies of the classical figures on the terrace: the
@@ -301,7 +302,6 @@ function useMats(plan: FeriaPlan) {
       screen: new THREE.MeshBasicMaterial({ map: screenTex(), toneMapped: false }),
       guide: new THREE.MeshBasicMaterial({ map: guideTex() }),
       string: new THREE.MeshBasicMaterial({ color: '#ff9a9a', transparent: true, opacity: 0.35, toneMapped: false, side: THREE.DoubleSide }),
-      signs: plan.signs.map((s) => new THREE.MeshBasicMaterial({ map: signTex(FERIA.signs[s.key].t, FERIA.signs[s.key].en), side: THREE.DoubleSide })),
     }
   }, [plan])
   useEffect(() => () => disposeAll(mats as unknown as Record<string, THREE.Material | THREE.Material[]>), [mats])
@@ -571,9 +571,7 @@ export function FeriaRoom({ it, now, focus }: { it: Interior; now: Date; focus: 
   const signs = (L: number) =>
     plan.signs.map((s, i) =>
       s.level !== L || s.b < 0 ? null : (
-        <mesh key={i} position={[s.a, WALL_H - 0.35, s.b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-          <planeGeometry args={[1.1, 0.34]} />
-        </mesh>
+        <HungSign key={i} a={s.a} b={s.b} top={WALL_H} sign={s.key} t={FERIA.signs[s.key].t} en={FERIA.signs[s.key].en} look={SIGN_LOOK} drop={0.35} />
       ),
     )
   const mid = (A0 + A1) / 2

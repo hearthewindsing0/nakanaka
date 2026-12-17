@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { FRIJOLES, frijolesPlan } from './frijoles'
+
 
 // Inside Frijoles: a cutaway of the shop with low walls so the camera can
 // see in. As in the photos: grey concrete floor, white walls and ceiling,
@@ -125,25 +127,6 @@ function boardTex() {
   })
 }
 
-/** Hanging sign: maroon with the text in white, English under it. */
-function signTex(t: string, en: string) {
-  return canvasTexture(512, 192, (c) => {
-    c.fillStyle = MAROON
-    c.fillRect(0, 0, 512, 192)
-    c.strokeStyle = YELLOW
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 492, 172)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 7 ? 48 : t.length > 5 ? 60 : 76}px ${GOTHIC}`
-    c.fillText(t, 256, 80)
-    c.fillStyle = YELLOW
-    c.font = `700 32px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 150)
-  })
-}
-
 /** The pans under the sneeze guard, seen from above. */
 function pansTex() {
   return canvasTexture(1024, 96, (c) => {
@@ -259,11 +242,10 @@ export function FrijolesRoom({ it }: { it: Interior }) {
         c.textBaseline = 'middle'
         c.fillText('PICK UP', 128, 45)
       }),
-      signs: plan.signs.map(([k]) => signTex(FRIJOLES.signs[k].t, FRIJOLES.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pans, tex.counter, tex.fridge, tex.pickup, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pans, tex.counter, tex.fridge, tex.pickup].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2, (room.b1 - room.b0) / 2)
     return {
@@ -288,7 +270,6 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       foil: new THREE.MeshLambertMaterial({ color: '#dfe3e6' }),
       basket: new THREE.MeshLambertMaterial({ color: '#c0392b' }),
       lamp: new THREE.MeshBasicMaterial({ color: '#ffe3b0' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
   }, [tex, room])
   useEffect(
@@ -541,11 +522,9 @@ export function FrijolesRoom({ it }: { it: Interior }) {
       <mesh position={[(plan.line.start + plan.line.end) / 2, WALL_H + 0.45, plan.line.b + 0.3]} rotation={[0.7, Math.PI, 0]} material={mats.board}>
         <planeGeometry args={[Math.min(Math.abs(plan.line.end - plan.line.start), 4.4), Math.min(Math.abs(plan.line.end - plan.line.start), 4.4) * 0.375]} />
       </mesh>
-      {plan.signs.map(([, a, b], i) =>
+      {plan.signs.map(([k, a, b], i) =>
         b < 0 ? null : (
-          <mesh key={i} position={[a, WALL_H + 0.3, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.05, 0.4]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={FRIJOLES.signs[k].t} en={FRIJOLES.signs[k].en} look={SIGN_LOOK} />
         ),
       )}
       {/* The front door: a black frame in the glass, the glass door swung
@@ -588,3 +567,5 @@ export function FrijolesRoom({ it }: { it: Interior }) {
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: MAROON, fg: '#ffffff', accent: YELLOW }

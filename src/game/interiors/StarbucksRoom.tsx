@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
+import { HungSign, type SignLook } from '../signage'
 import { drawSiren } from '../landmarks/Midtown'
 import { STARBUCKS, starbucksPlan } from './starbucks'
+
 
 // Inside the Starbucks at Midtown: a cutaway of the café with low walls so
 // the camera can see in. Warm wood floor, the counter with its pastry case
@@ -110,24 +112,6 @@ function boardTex() {
   })
 }
 
-/** Hanging sign: white on the green, English under it. */
-function signTex(t: string, en: string) {
-  return canvasTexture(512, 192, (c) => {
-    c.fillStyle = GREEN
-    c.fillRect(0, 0, 512, 192)
-    c.strokeStyle = '#f4efe4'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 492, 172)
-    c.fillStyle = '#ffffff'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = `800 ${t.length > 6 ? 56 : 76}px ${GOTHIC}`
-    c.fillText(t, 256, 80)
-    c.font = `600 32px ${GOTHIC}`
-    c.fillText(en.toUpperCase(), 256, 150)
-  })
-}
-
 /** Pastry case front: glass over rows of pastries. */
 function caseTex() {
   return canvasTexture(512, 192, (c) => {
@@ -169,11 +153,10 @@ export function StarbucksRoom({ it }: { it: Interior }) {
       board: boardTex(),
       pastry: caseTex(),
       counter: counterTex(),
-      signs: plan.signs.map(([k]) => signTex(STARBUCKS.signs[k].t, STARBUCKS.signs[k].en)),
     }),
     [plan],
   )
-  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pastry, tex.counter, ...tex.signs].forEach((t) => t.dispose()), [tex])
+  useEffect(() => () => [tex.floor, tex.wall, tex.board, tex.pastry, tex.counter].forEach((t) => t.dispose()), [tex])
   const mats = useMemo(() => {
     tex.floor.repeat.set((room.a1 - room.a0) / 2.4, (room.b1 - room.b0) / 2.4)
     return {
@@ -204,7 +187,6 @@ export function StarbucksRoom({ it }: { it: Interior }) {
       leather: new THREE.MeshLambertMaterial({ color: '#6e3b25' }),
       cup: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
       lamp: new THREE.MeshBasicMaterial({ color: '#ffd9a0' }),
-      signs: tex.signs.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide })),
     }
   }, [tex, room])
   useEffect(
@@ -353,11 +335,9 @@ export function StarbucksRoom({ it }: { it: Interior }) {
       <mesh position={[plan.boards.a, WALL_H + 0.5, room.b1 - 0.3]} rotation={[0.75, Math.PI, 0]} material={mats.board}>
         <planeGeometry args={[Math.min(plan.boards.w, 6), Math.min(plan.boards.w, 6) * 0.31]} />
       </mesh>
-      {plan.signs.map(([, a, b], i) =>
+      {plan.signs.map(([k, a, b], i) =>
         b < 0 ? null : (
-          <mesh key={i} position={[a, WALL_H + 0.3, b]} rotation={[1.05, Math.PI, 0]} material={mats.signs[i]}>
-            <planeGeometry args={[1.5, 0.56]} />
-          </mesh>
+          <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={STARBUCKS.signs[k].t} en={STARBUCKS.signs[k].en} look={SIGN_LOOK} />
         ),
       )}
       {/* Pendant lights. */}
@@ -372,3 +352,5 @@ export function StarbucksRoom({ it }: { it: Interior }) {
     </group>
   )
 }
+
+const SIGN_LOOK: SignLook = { bg: GREEN, fg: '#ffffff', accent: '#f4efe4' }
