@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { withChatCut } from './seeThrough'
 import { toyLift } from './Toy'
 import { removeObstacles, setObstacles } from './bodies'
 import { tileGroundAt, type MapTile, type PropKind, type Slope } from './map'
@@ -193,7 +194,7 @@ function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapT
           {part.basic ? (
             <meshBasicMaterial color={part.color} clippingPlanes={clip} />
           ) : (
-            <meshLambertMaterial color={toyPaint(part.color)} clippingPlanes={clip} />
+            <meshLambertMaterial color={toyPaint(part.color)} clippingPlanes={clip} onUpdate={part.at[1] > 0.7 ? withChatCut : undefined} />
           )}
         </instancedMesh>
       ))}
