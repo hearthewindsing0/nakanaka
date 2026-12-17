@@ -9,7 +9,7 @@ import { registerTools } from '../characters/webmcp'
 import { Turntable, type Shot, type StageLook } from './Turntable'
 
 // The character creator, built on the character playground (/characters/):
-// the same modeled chibi anime person on a turntable, the playground's body
+// the same modeled Pocket Cinema person on a turntable, the playground's body
 // types and size sliders, face previews, and its WebMCP tools so an AI
 // agent in the browser can design the character too. Then the name. Every
 // choice is labelled in Japanese with its reading and English. Built to be
@@ -337,7 +337,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
             scrub: null,
             shot,
             material: 'style',
-            modelStyle: 'chibi-anime',
+            modelStyle: 'pocket',
             spin: true,
           }
         },

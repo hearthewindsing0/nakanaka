@@ -4,11 +4,8 @@ import type { Avatar, Build, HairStyle, Height, Outfit } from '../avatar'
 import type { Look } from '../character'
 import type { Expression } from './expressions'
 
-// Everyone is drawn as a chibi anime person (Henry, 2026-12-10: no more
-// blocky toys): modeled people (Person3D) near the player, and the simple
-// chibi build (character.ts) farther off, where thousands are drawn as one
-// instanced mesh. The old toy/modeled switch (?people=, Shift+P) is gone;
-// PeopleMode stays so callers keep working.
+// Nearby people use the Pocket Cinema rigs. The far crowd uses the
+// lightweight instanced figures in character.ts.
 
 export type PeopleMode = 'modeled'
 

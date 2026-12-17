@@ -50,8 +50,8 @@ const merge = (parts: THREE.BufferGeometry[]) => {
   parts.forEach((g) => g.dispose())
   return out
 }
-// Chibi anime figures, the simple build of the modeled people
-// (people3d/, chibi-*.glb): a big round head with a soft V chin, a cap of
+// Chibi anime figures stand in for the detailed characters
+// (people3d/, pocket-*.glb): a big round head with a soft V chin, a cap of
 // hair with a fringe, tall anime eyes with a shine, a slim body on thin
 // limbs. Drawn wherever a modeled person would cost too much: the far
 // crowd (one instanced mesh, Crowd.tsx), station crowds, and as the

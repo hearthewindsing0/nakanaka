@@ -41,9 +41,9 @@ const PLATFORM_FOV = 62
 /** Talking to someone: the camera comes down behind your shoulder, about
  *  where your own eyes would be, a step back (meters). */
 const CHAT_BACK = 2.5
-const CHAT_HEIGHT = 2.05
-/** Their face: a toy person's eyes are about this high. */
-const CHAT_FACE = 1.5
+const CHAT_HEIGHT = 1.86
+/** The street model's eyes sit at 1.486 m before PERSON_SCALE. */
+const CHAT_FACE = 1.63
 /** In a taxi's back seat: where your eyes are (car space: x to the door
  *  side, z forward, meters) and the lens, wide enough for the windscreen,
  *  the driver and the meter. */
@@ -59,10 +59,10 @@ const CHASE_TURN = 2.3
 const CHASE_BACK_SPEED = 0.55
 
 /** The narrowest the chat lens gets (vertical, degrees), and the widest. */
-const CHAT_FOV = 38
+const CHAT_FOV = 26
 const CHAT_FOV_MAX = 72
 /** How much of the view, side to side, a lone person and your shoulder take. */
-const CHAT_HALF_WIDTH = (26 * Math.PI) / 180
+const CHAT_HALF_WIDTH = (18 * Math.PI) / 180
 /** How much further back the long lens sits than the old 38° one, to frame the same view. */
 export const LENS = Math.tan((38 / 2) * (Math.PI / 180)) / Math.tan((FOV / 2) * (Math.PI / 180))
 

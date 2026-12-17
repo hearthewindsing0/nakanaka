@@ -7,7 +7,7 @@ import type { Clip, Expression, FaceKey } from '../game/people3d/expressions'
 import { Person3D } from '../game/people3d/Person3D'
 
 // The character creator's stage: the player's modeled person (the same
-// chibi anime model as the character playground and the street, see
+// Pocket Cinema model as the character playground and the street, see
 // game/people3d) on a little wooden turntable that turns slowly on its
 // own. Drag to spin it. The camera leans in for the face and hair, and the
 // person hops when you change something and waves when you get to the name.
@@ -54,7 +54,7 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
       sp.angle += sp.vel * dt
     }
     if (table.current) table.current.rotation.y = sp.angle
-    // Camera: whole person, or close on the face (chibi anime face height,
+    // Camera: whole person, or close on the face (Pocket Cinema face height,
     // as in the playground's faceY).
     const k = HEIGHT_SCALE[avatar.height]
     const head = avatar.headSize ?? 1

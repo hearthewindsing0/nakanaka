@@ -6,7 +6,7 @@ and a set of animations. Writes public/characters/base.glb (the chibi base).
 clips, clothes and body keys, with anime proportions (a smaller head), a
 bust on the feminine key, and gendered anime faces (big lashed eyes, a
 small V chin and thin brows for women; sharper eyes, thick brows and a
-square jaw for men). These are what the game and /characters/ load.
+square jaw for men). For the street models see build_pocket.py.
 
 Run with Blender 4.2+ (or the `bpy` pip wheel):
 
@@ -592,7 +592,7 @@ def body_type_tubes(fem, q):
     return tubes
 
 
-def body_type(name, fem, q, skin, top, bottom):
+def body_type(name, fem, q, skin, top, bottom, style=None):
     q = {**BODY_BASE, **q}
     verts, faces = [], []
     for vs, fs in body_type_tubes(fem, q):
@@ -611,7 +611,7 @@ def body_type(name, fem, q, skin, top, bottom):
     dc.ratio = 0.16
     ob = bake(ob, name)
     # Hands stay separate (the remesh would melt the thumbs).
-    hv, hf = body_parts(fem=fem, parts=('hands',))
+    hv, hf = style.hands(fem) if style else body_parts(fem=fem, parts=('hands',))
     hands = mesh_object('hands', [v * 1 for v in hv], hf, skin)
     if q['hand'] != 1.0:
         for side in (1, -1):
@@ -1683,7 +1683,7 @@ def scale_head(ob):
         v.co = f(v.co)
 
 
-def main():
+def main(style=None):
     global HEAD_BVH
     clear_scene()
     define_bones()
@@ -1694,10 +1694,14 @@ def main():
     body = body_variant('Body', skin, parts=('torso', 'arms', 'legs', 'neck', 'hands', 'pelvis'), inner=True)
     skin_to(body, rig)
 
-    head = make_head(skin)
+    head = style.make_head(skin) if style else make_head(skin)
     HEAD_BVH = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
-    face = make_face_anime(head) if GENDER else make_face(head)
-    hairs = make_hair()
+    if style:
+        face = style.make_face(head)
+        hairs = style.make_hair()
+    else:
+        face = make_face_anime(head) if GENDER else make_face(head)
+        hairs = make_hair()
     for ob in [head, face, *hairs.values()]:
         scale_head(ob)
     on_head = lambda co: {'Head': 1.0}
@@ -1714,6 +1718,8 @@ def main():
         skin_to(ob, rig, fixed=w)
 
     clothes = make_clothes(rig)
+    if style:
+        style.tailor(clothes)
     for name, ob in clothes.items():
         if name in ('Skirt', 'Dress_skirt'):
             w = skirt_weights
@@ -1730,10 +1736,13 @@ def main():
         top, bottom = mat('top', '#e5484d', 0.85), mat('bottom', '#2b3445', 0.85)
         for label, q in BODY_TYPES[GENDER]:
             bid = body_id(label)
-            ob = body_type(f'Body_{bid}', fem, q, skin, top, bottom)
+            ob = body_type(f'Body_{bid}', fem, q, skin, top, bottom, style)
             skin_to(ob, rig, allow=[b for b in BODY_BONES if b != 'Head'])
             print('  body type', bid, len(ob.data.vertices), 'verts')
-            bp = backpack_for(f'Backpack_{bid}', ob)
+            if style:
+                for garment in style.garments(bid, ob, q):
+                    skin_to(garment, rig, allow=[b for b in BODY_BONES if b != 'Head'])
+            bp = (style.backpack_for if style else backpack_for)(f'Backpack_{bid}', ob)
             skin_to(bp, rig, fixed={'Spine2': 1.0})
             # Skirt and dress fitted to this body's own outline.
             qq = {**BODY_BASE, **q}
@@ -1749,8 +1758,12 @@ def main():
                 padded.append((v.x * (r + 0.008) / r, v.y * (r + 0.008) / r, v.z))
             for nm, mt, z0, z1, fl in ((f'Skirt_{bid}', bottom, 1.0, 0.6, 0.06), (f'Dress_{bid}', top, 0.95, 0.52, 0.075)):
                 sk = skirt(nm, mt, z0, z1, fl, outline=padded)
+                if style:
+                    style.drape(sk)
                 skin_to(sk, rig, fixed=skirt_weights)
     extras = make_extras()
+    if style:
+        style.fit_extras(extras)
     for name, ob in extras.items():
         if name != 'Backpack':
             scale_head(ob)

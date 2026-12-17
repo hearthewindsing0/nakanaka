@@ -6,6 +6,7 @@ import { groundAt, type GameMap, type MapTile } from './map'
 import { tokyoMinute } from './life'
 import { pedSignals, signalState, walkPhase, type PedCrossing } from './signals'
 import { buildNetwork, pointAt } from './traffic'
+import { withChatCut } from './seeThrough'
 import { toyLift } from './Toy'
 import { removeObstacles, setObstacles } from './bodies'
 
@@ -190,7 +191,7 @@ export function Signals({ map, tiles }: { map: GameMap; tiles: MapTile[] }) {
   }, [cars, peds])
 
   const mats = useMemo(() => {
-    const metal = new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color('#8e9399'), 0.18) })
+    const metal = withChatCut(new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color('#8e9399'), 0.18) }))
     const box = new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color('#3a3d42'), 0.1) })
     const lamp = new THREE.MeshBasicMaterial({ toneMapped: false })
     const walkFig = new THREE.MeshBasicMaterial({ map: figureTexture(true), toneMapped: false })
