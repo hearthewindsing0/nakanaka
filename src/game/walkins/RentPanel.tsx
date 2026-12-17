@@ -13,7 +13,7 @@ import { HuhButton, ModeOffer, keepMode, startChat } from '../Approach'
 import { offerMode, usePrefs } from '../../state/prefs'
 import { HUH_ASK, HUH_PREFACE } from '../huh'
 import { toRomaji } from '../romaji'
-import { moveOut, setStop, setViewing, signLease, useHome } from '../../state/home'
+import { moveOut, setStop, setTalking, setViewing, signLease, useHome } from '../../state/home'
 import { autopilot, chatView } from '../input'
 import { RESIDIA, residiaHours, residiaWhere, tourWalk, type TourStop } from './residia'
 import { AGENT_VOICE, SCRIPT, type BeatId, type Choice, type Line } from './rent'
@@ -378,6 +378,14 @@ export function RentPanel({ it, x, y, z, now, dict, furigana, english, muted, co
     },
     [],
   )
+  // While she's talking you through it, no sign cards ("Mailboxes · read")
+  // pop up over the conversation.
+  useEffect(() => {
+    setTalking(touring)
+    return () => {
+      setTalking(false)
+    }
+  }, [touring])
   // The locked-door hint fades after a few seconds.
   useEffect(() => {
     if (!locked) return
