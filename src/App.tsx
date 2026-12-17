@@ -87,6 +87,7 @@ import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
 import { StoryPeople } from './game/story/StoryPeople'
 import { PHONE_SHOP, PhoneShopPanel } from './game/PhoneShop'
+import { SOFTBANK, atDesk, softbankOpen } from './game/walkins/softbank'
 import { unreadTotal, usePhone } from './state/phone'
 import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
@@ -745,8 +746,15 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const atCounter = !!barAt && barAt[0] < ORDER_SPOT.a && barAt[1] > ORDER_SPOT.b0 && barAt[1] < ORDER_SPOT.b1
   // On the street, right by a walk-in place's door.
   const door = !under && ug && !riding ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
-  const sign = under && ug ? ug.signNear(pos.x, pos.y, z) : null
-  shopRef.current = !!phoneShop && !door && !sign && !here && !riding
+  // At SoftBank's reception or counters: buying wins over reading a sign.
+  const inShop = inside?.id === 'softbank' && softbankOpen(new Date(Date.now() + clockOffset)) && atDesk(inside, pos.x, pos.y)
+  const sign = under && ug && !inShop ? ug.signNear(pos.x, pos.y, z) : null
+  // SoftBank Roppongi is a walk-in: you buy there at the reception or a
+  // counter, not from the street.
+  const sbDoor = landmarkDoors.includes('"softbank"') ? (JSON.parse(landmarkDoors) as InteriorPlace[]).find((d) => d.id === 'softbank') : undefined
+  const streetShop = phoneShop && !(sbDoor && Math.hypot(sbDoor.x - phoneShop.x, sbDoor.y - phoneShop.y) < 25) ? phoneShop : null
+  const shopHere = inShop ? { name: SOFTBANK.name, nameEn: SOFTBANK.nameEn, desk: true } : streetShop ? { name: streetShop.name, nameEn: streetShop.nameEn, desk: false } : null
+  shopRef.current = !!shopHere && (inShop || (!door && !sign && !here && !riding))
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
@@ -1083,7 +1091,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
               </button>
             )}
-            {phoneShop && shopRef.current && !shopOpen && !chatting && (
+            {shopHere && shopRef.current && !shopOpen && !chatting && (
               <button
                 type="button"
                 onClick={() => setShopOpen(true)}
@@ -1094,11 +1102,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span className="truncate text-[1.05em]" lang="ja">
-                    {phoneShop.name}
+                    {shopHere.desk ? '受付 · 携帯・SIMを買う' : shopHere.name}
                   </span>
-                  <span className="truncate text-[0.8em] text-paper-dim">{phoneShop.nameEn && phoneShop.nameEn !== phoneShop.name ? `${phoneShop.nameEn} · ` : ''}phone shop</span>
+                  <span className="truncate text-[0.8em] text-paper-dim">{shopHere.desk ? 'Buy a phone or SIM card' : `${shopHere.nameEn && shopHere.nameEn !== shopHere.name ? `${shopHere.nameEn} · ` : ''}phone shop`}</span>
                 </span>
-                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
+                <span className="ml-1 shrink-0 rounded-md border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{shopHere.desk ? (coarse ? 'Tap' : approachable ? 'Enter' : 'Space') : coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
               </button>
             )}
             {here && !(barOpen && inside) && shows(`d:${here.id}`) && (
@@ -1186,7 +1194,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           {word && dict && <WordPopup key={word.key} pick={word} dict={dict} furigana={furigana} onWord={showWord} onClose={() => setWord(null)} />}
   
           <Window open={shopOpen} onOpenChange={setShopOpen} width={480} title="携帯ショップ" subtitle="Phone shop">
-            {shopOpen && <PhoneShopPanel shop={phoneShop?.name ?? '携帯ショップ'} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />}
+            {shopOpen && <PhoneShopPanel shop={inside?.id === 'softbank' ? SOFTBANK.name : (phoneShop?.name ?? '携帯ショップ')} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />}
           </Window>
           <Window open={peopleOpen} onOpenChange={setPeopleOpen} width={480} title="トーク" subtitle="People you know · texts">
             <PeoplePanel dict={dict} furigana={furigana} english={english} onWord={showWord} />

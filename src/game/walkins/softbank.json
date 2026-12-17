@@ -1,0 +1,82 @@
+{
+  "id": "softbank",
+  "name": "ソフトバンク六本木",
+  "nameEn": "SoftBank Roppongi",
+  "kind": "携帯ショップ",
+  "kindEn": "phone shop",
+  "floor": "1階",
+  "floorEn": "ground floor",
+  "chip": "1F",
+  "address": "東京都港区六本木4-9-7 三菱UFJ銀行六本木支店ビル1F",
+  "hours": "10:00〜20:00",
+  "hoursEn": "10 am to 8 pm, every day",
+  "door": {
+    "t": "ソフトバンク",
+    "en": "SoftBank",
+    "n": "ソフトバンク is one of Japan's three big phone carriers (with ドコモ and au). This shop shares the bank building on the corner of Roppongi Crossing. Inside you take a number at the reception, wait, and get called to a counter. You can buy a prepaid phone, or just a SIM card for your own phone: bring your passport."
+  },
+  "enter": "Walk in through the glass door.",
+  "goods": [
+    ["プリペイド携帯", "Prepaid phone (with SIM)", 500],
+    ["SIMカード", "SIM card only", 300],
+    ["スマホケース", "Phone case", 2980],
+    ["充電器", "Charger", 1980],
+    ["画面保護フィルム", "Screen protector", 1480]
+  ],
+  "phrases": [
+    { "ja": "携帯を買いたいんですが。", "en": "I'd like to buy a phone." },
+    { "ja": "SIMカードだけほしいです。", "en": "I just want a SIM card." },
+    { "ja": "プリペイドでお願いします。", "en": "Prepaid, please." },
+    { "ja": "SIMフリーです。", "en": "It's SIM-free (unlocked)." },
+    { "ja": "パスポートでいいですか？", "en": "Is my passport OK?" },
+    { "ja": "どのくらい待ちますか？", "en": "How long is the wait?" },
+    { "ja": "英語のできる方はいますか？", "en": "Is there anyone who speaks English?" }
+  ],
+  "signs": {
+    "reception": {
+      "t": "受付",
+      "en": "Reception",
+      "n": "受付 (うけつけ) is reception. Say what you came for (ご用件, ごようけん): 新規 (しんき, a new line), 機種変更 (きしゅへんこう, a new phone on your line), or プリペイド. You get a number (番号札, ばんごうふだ) and wait to be called."
+    },
+    "ticket": {
+      "t": "番号札",
+      "en": "Number tickets",
+      "n": "番号札 (ばんごうふだ) is a number ticket. When the screen shows your number, or you hear 「◯番の番号札でお待ちのお客様、◯番カウンターへどうぞ」 (customer with ticket no. ◯, please come to counter ◯), it's your turn. Waits of 30 minutes or more are normal at weekends."
+    },
+    "counter": {
+      "t": "カウンター",
+      "en": "Counters",
+      "n": "The numbered counters where you sit down with a clerk. Have your 身分証明書 (みぶんしょうめいしょ, ID: your passport) ready. Contracts (契約, けいやく) need a 在留カード (residence card) and a Japanese bank account or card; prepaid needs only a passport."
+    },
+    "phones": {
+      "t": "最新機種",
+      "en": "Latest phones",
+      "n": "Demo phones on the table, tied down on cables. 機種 (きしゅ) is a phone model, 最新 (さいしん) the newest. 色 (いろ) colors, 容量 (ようりょう) storage. iPhones are the big sellers in Japan, about half of all phones."
+    },
+    "pepper": {
+      "t": "Pepper",
+      "en": "Robot Pepper",
+      "n": "Pepper (ペッパー) is SoftBank's robot, standing by the door of SoftBank shops since 2014. It says いらっしゃいませ, chats a little and plays games on the tablet on its chest. Say こんにちは!"
+    },
+    "accessories": {
+      "t": "アクセサリー",
+      "en": "Accessories",
+      "n": "ケース (cases), 充電器 (じゅうでんき, chargers), 画面保護フィルム (screen protectors), モバイルバッテリー (power banks). Japanese plugs are type A, 100 V."
+    },
+    "waiting": {
+      "t": "お待ちのお客様",
+      "en": "Waiting area",
+      "n": "おかけになってお待ちください: please have a seat and wait. Watch the number screen. 少々お待ちください (しょうしょう) is 'please wait a moment'; you'll hear it a lot."
+    },
+    "screen": {
+      "t": "呼び出し番号",
+      "en": "Now calling",
+      "n": "呼び出し (よびだし) is calling out. The screen shows which number goes to which counter: 12番 → 3番カウンター."
+    }
+  },
+  "sources": [
+    "https://ymobile.jp/shop/detail/T248/?wovn=en",
+    "https://www.softbank.jp/en/mobile/special/prepaid-sim-for-travel/en/",
+    "https://www.openstreetmap.org/"
+  ]
+}

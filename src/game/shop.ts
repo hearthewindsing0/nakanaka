@@ -39,6 +39,9 @@ export const AI_REPLY_YEN = 10
  *  so nobody has to pay real money to get a number and meet people. */
 export const PHONE_YEN = 500
 
+/** Just a SIM card, for an unlocked phone you brought (same campaign). */
+export const SIM_YEN = 300
+
 /** The most a ぼったくり bill can take from the KAERU card: card yen may be
  *  real money, so the shock is in the story, not the wallet. */
 export const KAMASUTRA_BILL_YEN = 8000
@@ -48,6 +51,7 @@ export const KAMASUTRA_BILL_YEN = 8000
  *    ai:reply           one live AI reply (AI_REPLY_YEN)
  *    antnbee:<size>     a beer at Ant 'n Bee, by glass size
  *    phone:prepaid      a prepaid Japanese phone (PHONE_YEN)
+ *    phone:sim          a prepaid SIM card only (SIM_YEN)
  *    kamasutra:bill     the club's padded bill, capped (KAMASUTRA_BILL_YEN)
  *    kamasutra:bill-fair  the bill after arguing it down (¥3,500)
  *    taxi:<m>:<s>:<d|n> a taxi ride on the meter: meters driven, seconds
@@ -61,6 +65,7 @@ export function priceOf(item: string): { yen: number; ja: string; en: string } |
   if (item === 'kamasutra:bill') return { yen: KAMASUTRA_BILL_YEN, ja: 'カーマスートラ お会計', en: 'Kamasutra bill (capped)' }
   if (item === 'kamasutra:bill-fair') return { yen: 3500, ja: 'カーマスートラ お会計', en: 'Kamasutra bill (argued down)' }
   if (item === 'phone:prepaid') return { yen: PHONE_YEN, ja: 'プリペイド携帯', en: 'Prepaid phone' }
+  if (item === 'phone:sim') return { yen: SIM_YEN, ja: 'プリペイドSIM', en: 'Prepaid SIM card' }
   const taxi = /^taxi:(\d{1,5}):(\d{1,4}):([dn])$/.exec(item)
   if (taxi) {
     const m = Number(taxi[1])

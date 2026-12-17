@@ -17,6 +17,7 @@ import { OnibusFront, OnibusRoom } from './Onibus3D'
 import { AgaveFront, AgaveRoom } from './Agave3D'
 import { LatinoFront, LatinoRoom } from './Latino3D'
 import { RitzFront, RitzRoom } from './Ritz3D'
+import { SoftbankFront, SoftbankRoom } from './Softbank3D'
 
 type FrontProps = { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }
 
@@ -37,9 +38,10 @@ const ROOMS: Record<string, (p: RoomProps) => React.JSX.Element> = {
   agave: AgaveRoom,
   latino: LatinoRoom,
   residia: ResidiaRoom,
+  softbank: SoftbankRoom,
 }
 
-const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront, AgaveFront, LatinoFront, ResidiaFront]
+const FRONTS: ((p: FrontProps) => React.JSX.Element | null)[] = [GonpachiFront, IchiranFront, KonbiniFront, RoasteryFront, YokochoFront, GrubFront, UnitFront, YebisuFront, AsakuraFront, OnibusFront, RitzFront, AgaveFront, LatinoFront, ResidiaFront, SoftbankFront]
 
 export const hasRoom = (id: string) => id in ROOMS
 

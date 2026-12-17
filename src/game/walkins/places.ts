@@ -17,6 +17,7 @@ import { ASAKURA, asakuraCast, asakuraDoor, asakuraLayout, asakuraTime } from '.
 import { ONIBUS, onibusCast, onibusDoor, onibusLayout, onibusTime } from './onibus'
 import { AGAVE, agaveCast, agaveDoor, agaveLayout, agaveTime } from './agave'
 import { LATINO, latinoCast, latinoDoor, latinoLayout, latinoTime } from './latino'
+import { SOFTBANK, softbankCast, softbankDoor, softbankLayout, softbankTime } from './softbank'
 import { RITZ, ritzBucket, ritzCast, ritzDoor, ritzLayout } from './ritz'
 
 export interface WalkIn {
@@ -55,6 +56,7 @@ export const WALKINS: WalkIn[] = [
   { id: 'onibus', info: info(ONIBUS), layout: onibusLayout, door: onibusDoor, cast: onibusCast, bucket: onibusTime },
   { id: 'agave', info: info(AGAVE), layout: agaveLayout, door: agaveDoor, cast: agaveCast, bucket: agaveTime },
   { id: 'latino', info: info(LATINO), layout: latinoLayout, door: latinoDoor, cast: latinoCast, bucket: latinoTime },
+  { id: 'softbank', info: info(SOFTBANK), layout: softbankLayout, door: softbankDoor, cast: softbankCast, bucket: softbankTime },
   { id: 'ritz', info: info(RITZ), layout: ritzLayout, door: ritzDoor, cast: ritzCast, bucket: ritzBucket },
 ]
 

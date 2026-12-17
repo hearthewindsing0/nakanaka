@@ -67,7 +67,7 @@ for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'col
 }
 // The walk-ins in src/game/walkins/ (Gonpachi, Ichiran, the 7-Eleven, the
 // Roastery, Ebisu Yokocho).
-for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino', 'residia']) {
+for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino', 'residia', 'softbank']) {
   const it = JSON.parse(await readFile(`src/game/walkins/${f}.json`, 'utf8'))
   for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
   for (const p of it.phrases ?? []) add(p.ja)
