@@ -46,7 +46,7 @@ export function AiSettingsPanel() {
             <label className="flex items-center gap-2 text-[0.9em]">
               <input
                 type="checkbox"
-                className="size-4 accent-[var(--color-kin)]"
+                className="size-4 accent-[var(--color-coral)]"
                 checked={pay}
                 onChange={(e) => setPay(e.target.checked)}
               />
@@ -78,7 +78,7 @@ export function AiSettingsPanel() {
           <label className="flex flex-col gap-1 text-[0.85em]">
             Model
             <input
-              className="corner-sm h-9 bg-ink px-2 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
+              className="corner-sm h-9 bg-ink px-2 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-coral)]"
               list="ai-models"
               value={ai.model}
               onChange={(e) => update({ ...ai, model: e.target.value })}
@@ -106,7 +106,7 @@ export function AiSettingsPanel() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Button variant="gold" size="lg" onClick={() => void signInOpenRouter()}>
+          <Button variant="primary" size="lg" onClick={() => void signInOpenRouter()}>
             Sign in with OpenRouter
           </Button>
           <p className="text-[0.8em] text-paper-dim">
@@ -119,7 +119,7 @@ export function AiSettingsPanel() {
             <div className="flex gap-2">
               <input
                 type="password"
-                className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-kin)]"
+                className="corner-sm h-10 min-w-0 flex-1 bg-ink-3 px-3 text-paper outline-none focus:shadow-[inset_0_0_0_2px_var(--color-coral)]"
                 value={key}
                 placeholder="sk-…"
                 autoComplete="off"
@@ -140,7 +140,7 @@ export function AiSettingsPanel() {
                 Use key
               </Button>
             </div>
-            {bad && <span className="text-shu">That doesn’t look like an OpenRouter or Anthropic key.</span>}
+            {bad && <span className="text-accent">That doesn’t look like an OpenRouter or Anthropic key.</span>}
           </details>
         </div>
       )}

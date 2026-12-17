@@ -55,7 +55,7 @@ function whoSays(c: SchoolClass, who: string): Who {
 
 /** A choice list over the classroom: on a dark pane, since the room is
  *  bright and white. */
-const LIST = 'pointer-events-auto w-[min(32rem,100%)] rounded-xl bg-black/50 p-1 backdrop-blur-sm'
+const LIST = 'pointer-events-auto w-[min(32rem,100%)]'
 
 /** How long a line stays up when nobody can be heard saying it. */
 const readMs = (text: string) => Math.min(9000, 1600 + text.length * 140)
@@ -260,11 +260,11 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
   if (phase === 'asking' || phase === 'pairing') return null
   const title = (
     <div className="pointer-events-auto flex max-w-full flex-col items-center gap-1">
-      <div className="rounded-full bg-black/35 px-3 py-0.5 text-[0.8em] text-white/80 backdrop-blur-sm">
+      <div className="corner-sm bg-ink/85 px-3 py-1.5 text-[0.8em] text-white/80">
         <span lang="ja">
           {cls.room}　{cls.level}（{cls.jlpt}）　{lesson.title}
         </span>
-        <span className="ml-2 text-white/55">
+        <span className="ml-2 text-paper-dim">
           {lesson.titleEn}
           {lesson.minutes ? ` · about ${lesson.minutes} min` : ''}
         </span>
@@ -282,7 +282,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
                 title={`${c.ja} · ${c.en}`}
                 aria-label={`Jump to ${c.en}`}
                 onClick={() => jump(c.i)}
-                className={cn('rounded-full px-2 py-0.5 backdrop-blur-sm', here ? 'bg-paper text-ink' : past ? 'bg-black/35 text-white/45' : 'bg-black/35 text-white/80 hover:bg-black/50')}
+                className={cn('corner-sm px-2 py-0.5', here ? 'bg-paper text-ink' : past ? 'bg-ink/85 text-white/45' : 'bg-ink/85 text-white/80 hover:bg-ink-3')}
               >
                 {/* The chapter you're in by name; the rest by number (hover for theirs). */}
                 {here ? (
@@ -341,7 +341,7 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
       {phase === 'speak' && step?.speak && <SpeakCard key={`speak:${lesson.id}:${i}`} line={step.speak} also={step.speak.also} name={you.name} nameEn={you.nameEn} dict={dict} furigana={furigana} english={english} onWord={onWord} onDone={answered} />}
       {phase === 'game' && step?.game && <Karuta key={`game:${lesson.id}:${i}`} game={step.game} rivalName={whoSays(cls, step.game.rival).label} say={sayAs} english={english} onDone={next} />}
       {phase === 'roleplay' && step?.roleplay && (
-        <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col gap-1.5 bg-ink/80 px-4 py-3 text-paper backdrop-blur-sm drop-hard-sm">
+        <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col gap-1.5 bg-ink/80 px-4 py-3 text-paper elevation-sm">
           <div className="text-[0.8em] tracking-wide text-paper-dim">
             PAIR WORK · with <span lang="ja">{whoSays(cls, step.roleplay.with).label}</span> · a real conversation
           </div>
@@ -446,7 +446,7 @@ export function ClassPanel({ it, x, y, z, now, dict, furigana, english, muted, c
   const lesson = lessonOf(cls, now)
   const t = cls.teacher
   return (
-    <div className="corner pointer-events-auto flex max-w-full flex-col gap-1 self-center bg-ink/75 px-3.5 py-2 text-paper backdrop-blur-sm drop-hard-sm">
+    <div className="corner pointer-events-auto flex max-w-full flex-col gap-1 self-center bg-ink/85 px-3.5 py-2 text-paper elevation-sm">
       <div className="flex items-baseline gap-2">
         <span className="text-[1.05em]" lang="ja">
           {cls.room}教室　{cls.level}（{cls.jlpt}）　{t.family}先生
@@ -462,7 +462,7 @@ export function ClassPanel({ it, x, y, z, now, dict, furigana, english, muted, c
             <span className="ml-2 text-paper-dim">Today: {lesson.titleEn}</span>
           </div>
           {canSit && (
-            <button type="button" autoFocus onClick={() => seat && sitDown(seat)} className="corner-sm mt-1.5 flex items-center justify-center gap-2 self-stretch bg-paper px-4 py-2 text-[1.1em] font-semibold text-ink drop-hard-sm hover:bg-white">
+            <button type="button" autoFocus onClick={() => seat && sitDown(seat)} className="corner-sm mt-1.5 flex items-center justify-center gap-2 self-stretch bg-coral px-4 py-2 text-[1.1em] font-semibold text-ink elevation-sm hover:bg-white">
               <span lang="ja">🪑 授業に参加する</span>
               <span className="font-normal">Join the class</span>
               {!coarse && <span className="rounded border border-ink/30 px-1.5 text-[0.7em] font-normal text-ink/60">Space</span>}

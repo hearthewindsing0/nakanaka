@@ -61,7 +61,7 @@ export function Furigana({
           <button
             key={i}
             type="button"
-            className="rounded-sm underline decoration-kin decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none] hover:bg-kin hover:text-sumi hover:decoration-transparent"
+            className="corner-sm underline decoration-accent decoration-2 decoration-dotted underline-offset-[5px] [text-decoration-skip-ink:none] hover:bg-coral hover:text-sumi hover:decoration-transparent hover:[&_rt]:text-sumi"
             onClick={(e) => {
               e.stopPropagation()
               onWord(key, e.currentTarget)

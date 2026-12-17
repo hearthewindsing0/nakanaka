@@ -104,9 +104,9 @@ export function Karuta({ game, rivalName, say, english, onDone }: { game: Game; 
 
   return (
     <div className="pointer-events-auto flex w-[min(40rem,100%)] flex-col items-center gap-2">
-      <div className="flex items-center gap-3 rounded-full bg-black/45 px-3 py-0.5 text-[0.85em] text-white backdrop-blur-sm">
+      <div className="flex items-center gap-3 corner-sm bg-ink/85 px-3 py-1.5 text-[0.85em] text-paper">
         <span lang="ja">かるた</span>
-        <span className="text-white/60">
+        <span className="text-paper-dim">
           Round {Math.min(round + 1, game.rounds.length)}/{game.rounds.length}
         </span>
         <span className="text-[#9ef0b0]">You {mine}</span>
@@ -144,7 +144,7 @@ export function Karuta({ game, rivalName, say, english, onDone }: { game: Game; 
           )
         })}
       </div>
-      <p className="max-w-[80%] rounded-full bg-black/45 px-3 py-0.5 text-center text-[0.8em] text-white/85 backdrop-blur-sm">Listen, then slap the card before {rivalName} does</p>
+      <p className="max-w-[80%] corner-sm bg-ink/85 px-3 py-1.5 text-center text-[0.8em] text-paper">Listen, then slap the card before {rivalName} does</p>
     </div>
   )
 }

@@ -18,11 +18,11 @@ import { Turntable, type Shot, type StageLook } from './Turntable'
 // materials, animation scrubbing) stay on /characters/.
 
 type Tab = 'body' | 'face' | 'hair' | 'clothes'
-const TABS: { v: Tab; ja: string; yomi: string; en: string; icon: string; shot: Shot }[] = [
-  { v: 'body', ja: '体', yomi: 'からだ', en: 'Body', icon: '🧍', shot: 'full' },
-  { v: 'face', ja: '顔', yomi: 'かお', en: 'Face', icon: '🙂', shot: 'face' },
-  { v: 'hair', ja: '髪', yomi: 'かみ', en: 'Hair', icon: '💇', shot: 'face' },
-  { v: 'clothes', ja: '服', yomi: 'ふく', en: 'Clothes', icon: '👕', shot: 'full' },
+const TABS: { v: Tab; ja: string; yomi: string; en: string; shot: Shot }[] = [
+  { v: 'body', ja: '体', yomi: 'からだ', en: 'Body', shot: 'full' },
+  { v: 'face', ja: '顔', yomi: 'かお', en: 'Face', shot: 'face' },
+  { v: 'hair', ja: '髪', yomi: 'かみ', en: 'Hair', shot: 'face' },
+  { v: 'clothes', ja: '服', yomi: 'ふく', en: 'Clothes', shot: 'full' },
 ]
 
 /** Japanese with its reading over it (ruby), when it has one. */
@@ -65,11 +65,11 @@ function Choices<T extends string>({ items, value, onPick, cols = 3 }: { items: 
           onClick={() => onPick(c.v)}
           className={cn(
             'corner-sm flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center leading-tight transition-colors',
-            c.v === value ? 'bg-kin text-sumi shadow-[inset_0_-3px_0_var(--color-kin-dark)] [&_rt]:text-sumi/70' : 'bg-ink-3 text-paper shadow-[inset_0_-3px_0_var(--color-ink)] hover:bg-ink-4',
+            c.v === value ? 'bg-coral/10 text-paper border border-accent [&_rt]:text-paper' : 'bg-ink-2 text-paper border border-paper/20 hover:border-paper/60',
           )}
         >
           <Ja ja={c.ja} yomi={c.yomi} className={cn('font-bold whitespace-nowrap', c.ja.length > 5 ? 'text-sm' : 'text-base')} />
-          <span className={cn('text-xs', c.v === value ? 'text-sumi/75' : 'text-paper-dim')}>{c.en}</span>
+          <span className={cn('text-xs', c.v === value ? 'text-accent' : 'text-paper-dim')}>{c.en}</span>
         </button>
       ))}
     </div>
@@ -92,7 +92,7 @@ function Swatches({ items, value, onPick, cols = 8 }: { items: Swatch[]; value: 
             onClick={() => onPick(s.c)}
             className={cn(
               'aspect-square w-full max-w-10 rounded-full transition-transform hover:scale-110',
-              s.c === value ? 'shadow-[0_0_0_3px_var(--color-ink),0_0_0_5px_var(--color-kin)]' : 'shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.25)]',
+              s.c === value ? 'shadow-[0_0_0_3px_var(--color-ink),0_0_0_5px_var(--color-coral)]' : 'shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.25)]',
             )}
             style={{ background: s.c }}
           />
@@ -239,12 +239,12 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
             const name = e.target.value
             set({ name, kana: sound ? a.kana : nameToKatakana(name) })
           }}
-          className="corner-sm h-14 w-full bg-paper px-4 text-2xl text-ink outline-none placeholder:text-ink/40 focus-visible:shadow-[0_0_0_3px_var(--color-kin)]"
+          className="corner-sm h-14 w-full bg-paper px-4 text-2xl text-ink outline-none placeholder:text-ink/40 focus-visible:shadow-[0_0_0_3px_var(--color-coral)]"
         />
       </Section>
       <div className="corner flex flex-col items-center gap-3 bg-ink-2 px-3 py-4 frame">
-        <div className="text-xs tracking-wide text-paper-dim uppercase">In Japanese</div>
-        <div lang="ja" className="min-h-12 text-center font-pixel text-5xl leading-none text-paper">
+        <div className="eyebrow">In Japanese</div>
+        <div lang="ja" className="min-h-12 text-center font-sans text-5xl leading-none text-paper">
           {a.kana || '…'}
         </div>
         {reading.length > 0 && (
@@ -255,7 +255,7 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
                   <span lang="ja" className="text-xl leading-tight">
                     {p.kana}
                   </span>
-                  <span className="text-sm text-gold">{p.romaji}</span>
+                  <span className="text-sm text-accent">{p.romaji}</span>
                 </div>
               ))}
             </div>
@@ -274,7 +274,7 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
             setSound(v)
             set({ kana: v.trim() ? romajiToKatakana(v.trim()) : nameToKatakana(a.name) })
           }}
-          className="corner-sm h-12 w-full bg-ink-3 px-4 text-lg text-paper outline-none placeholder:text-paper-dim/70 focus-visible:shadow-[0_0_0_3px_var(--color-kin)]"
+          className="corner-sm h-12 w-full bg-ink-3 px-4 text-lg text-paper outline-none placeholder:text-paper-dim/70 focus-visible:shadow-[0_0_0_3px_var(--color-coral)]"
         />
       </Section>
       <p className="text-sm leading-relaxed text-paper-dim">
@@ -386,17 +386,23 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
   )
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_35%_40%,#fff3df_0%,#f3dcc0_45%,#d9b99a_100%)]">
+    <div className="absolute inset-0 overflow-hidden bg-ink">
       {/* The stage, in real pixels (outside the zoomed UI). */}
-      <div data-creator-stage className="absolute top-0 left-0" style={{ width: wide ? `calc(100% - ${panelW * scale}px)` : '100%', height: wide ? '100%' : stageH * scale }}>
+      <div data-creator-stage className="absolute top-0 left-0 bg-[radial-gradient(ellipse_at_50%_48%,#56667b_0%,#243043_42%,var(--color-ink)_75%)]" style={{ width: wide ? `calc(100% - ${panelW * scale}px)` : '100%', height: wide ? '100%' : stageH * scale }}>
         <Turntable avatar={a} shot={shot} wave={step === 'name'} look={pose} />
       </div>
       <UiRoot scale={scale} className="pointer-events-none absolute top-0 left-0" style={{ width, height }}>
+        <div className="absolute top-5 left-5">
+          <div className="eyebrow">{step === 'look' ? '01 / 02' : '02 / 02'}</div>
+          <h1 className={cn('font-serif font-normal tracking-tight', wide ? 'text-4xl' : 'text-xl')} lang="en">
+            {step === 'look' ? 'Your look' : 'Your name'}
+          </h1>
+        </div>
         <div className="pointer-events-auto absolute right-0 bottom-0 flex flex-col p-3" style={{ width: panelW, height: wide ? height : height - stageH }}>
           <div className="min-h-0 flex-1 [&>[data-slot=panel]]:h-full">
             <Panel className="flex h-full min-h-0 flex-col gap-0 p-0">
               {step === 'look' && (
-                <div className="grid grid-cols-4 gap-1.5 border-b border-paper/15 p-2">
+                <div className="grid grid-cols-4 border-b border-paper/20 bg-ink-2">
                   {TABS.map((t) => (
                     <button
                       key={t.v}
@@ -407,15 +413,12 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
                         setShotOver(null)
                       }}
                       className={cn(
-                        'corner-sm flex flex-col items-center justify-center gap-0.5 py-1.5 leading-tight',
-                        t.v === tab ? 'bg-paper text-ink [&_rt]:text-ink/60' : 'text-paper-dim hover:bg-white/10 hover:text-paper',
+                        'flex flex-col items-center justify-center gap-1 border-b-2 px-1 py-3 leading-tight',
+                        t.v === tab ? 'border-accent text-accent' : 'border-transparent text-paper-dim hover:bg-white/10 hover:text-paper',
                       )}
                     >
-                      <span className="text-xl leading-none" aria-hidden>
-                        {t.icon}
-                      </span>
                       <Ja ja={t.ja} yomi={t.yomi} className="text-lg font-bold" />
-                      <span className="text-xs">{t.en}</span>
+                      <span className="font-mono text-xs">{t.en}</span>
                     </button>
                   ))}
                 </div>
@@ -425,7 +428,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
                 {step === 'look' ? (
                   <>
                     <Button size="lg" variant="secondary" onClick={() => setA((old) => randomAvatar(old))}>
-                      🎲 <span>Random</span>
+                      Random
                     </Button>
                     <Button size="lg" variant="primary" onClick={() => setStep('name')}>
                       Next →
@@ -437,7 +440,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
                       ← Back
                     </Button>
                     <Button size="lg" variant="primary" disabled={!a.name.trim()} onClick={done}>
-                      Start!
+                      Start →
                     </Button>
                   </>
                 )}
@@ -445,7 +448,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
             </Panel>
           </div>
           {step === 'look' && (
-            <button type="button" onClick={onBack} className="mt-2 self-center text-sm text-ink/70 underline hover:text-ink">
+            <button type="button" onClick={onBack} className="mt-2 self-center py-1 text-sm text-paper-dim underline underline-offset-4 hover:text-accent">
               Back to title
             </button>
           )}

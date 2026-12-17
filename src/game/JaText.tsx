@@ -85,7 +85,7 @@ export function WordPopup({
   const left = Math.min(Math.max(px, half + 12), hudW - half - 12)
   return (
     <div
-      className="hud-scroll pointer-events-auto absolute z-10 overflow-y-auto rounded-[12px]"
+      className="hud-scroll pointer-events-auto absolute z-10 overflow-y-auto rounded-[3px]"
       style={{
         left,
         width: half * 2,
@@ -147,7 +147,7 @@ export function WordPopup({
 function KanjiStrokes({ char, k }: { char: string; k?: Kanji }) {
   const [run, setRun] = useState(0)
   const box =
-    'grid size-14 shrink-0 place-items-center rounded-md bg-paper [box-shadow:inset_0_0_0_1.5px_var(--color-ink)] [background-image:linear-gradient(rgb(232_67_46/0.25)_1px,transparent_1px),linear-gradient(90deg,rgb(232_67_46/0.25)_1px,transparent_1px)] [background-position:center] [background-size:50%_50%]'
+    'grid size-14 shrink-0 place-items-center corner-sm bg-paper text-ink [box-shadow:inset_0_0_0_1.5px_var(--color-ink)] [background-image:linear-gradient(rgb(232_67_46/0.25)_1px,transparent_1px),linear-gradient(90deg,rgb(232_67_46/0.25)_1px,transparent_1px)] [background-position:center] [background-size:50%_50%]'
   if (!k?.p) return <span className={`${box} text-4xl`}>{char}</span>
   return (
     <button type="button" className={box} onClick={() => setRun((r) => r + 1)} aria-label={`${char}: draw again`} title="Tap to draw again">

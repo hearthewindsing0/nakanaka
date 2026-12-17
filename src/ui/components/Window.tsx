@@ -38,9 +38,9 @@ export function Window({
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
-        {modal && <Dialog.Overlay data-theme={theme} className="jg-ui fixed inset-0 z-40 bg-[repeating-linear-gradient(45deg,color-mix(in_oklab,var(--color-ink)_75%,transparent)_0_4px,color-mix(in_oklab,var(--color-ink)_60%,transparent)_4px_8px)]" />}
+        {modal && <Dialog.Overlay data-theme={theme} className="jg-ui fixed inset-0 z-40 bg-[#05070d]/70" />}
         <Dialog.Content
-          className="jg-ui fixed top-1/2 left-1/2 z-50 max-h-[calc((100dvh-32px)/var(--z))] w-[min(var(--w),calc((100vw-32px)/var(--z)))] -translate-x-1/2 -translate-y-1/2 animate-pop drop-hard"
+          className="jg-ui fixed top-1/2 left-1/2 z-50 max-h-[calc((100dvh-32px)/var(--z))] w-[min(var(--w),calc((100vw-32px)/var(--z)))] -translate-x-1/2 -translate-y-1/2 animate-pop elevation"
           // Viewport units aren't zoomed, so divide them by the zoom to fit the screen.
           style={{ zoom: scale, ['--w' as string]: `${width}px`, ['--z' as string]: scale }}
           aria-describedby={undefined}
@@ -49,15 +49,15 @@ export function Window({
           <div
             className={cn(
               'corner flex max-h-[inherit] flex-col overflow-hidden frame',
-              tone === 'ink' ? 'bg-ink text-paper' : 'jg-paper bg-paper text-ink [&_rt]:text-ink/60',
+              tone === 'ink' ? 'bg-ink/95 text-paper' : 'jg-paper bg-paper text-ink [&_rt]:text-ink/60',
             )}
           >
-            <div className="flex items-center gap-3 bg-shu px-4 py-2.5 text-white">
-              <Dialog.Title className="flex min-w-0 flex-1 items-baseline gap-2 font-pixel text-lg leading-tight">
-                <span className="truncate">{title}</span>
-                {subtitle && <span className="truncate text-[0.75em] text-white/80">{subtitle}</span>}
+            <div className="flex items-center gap-3 border-b border-current/20 px-5 py-3">
+              <Dialog.Title className="flex min-w-0 flex-1 flex-col-reverse gap-1 text-xl font-semibold leading-tight">
+                <span className={cn('truncate', subtitle && 'font-mono text-sm tracking-wide', subtitle && tone === 'ink' && 'text-accent')}>{title}</span>
+                {subtitle && <span className="font-serif text-2xl font-normal tracking-tight text-balance">{subtitle}</span>}
               </Dialog.Title>
-              <Dialog.Close className="grid size-7 place-items-center rounded-full bg-black/25 text-white hover:bg-white hover:text-shu" aria-label="Close">
+              <Dialog.Close className="corner-sm grid size-10 shrink-0 place-items-center border border-current/30 hover:bg-current/10" aria-label="Close">
                 ✕
               </Dialog.Close>
             </div>
