@@ -92,7 +92,7 @@ import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, setSlow, nextReading, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
 import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { Prologue } from './onboarding/prologue/Prologue'
@@ -325,6 +325,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
+  const cameraMode = usePrefs((s) => s.camera)
   const soundCredits = useSoundCredits()
   // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
@@ -425,6 +426,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if (!e.repeat && (e.key === 'm' || e.key === 'M')) { setPhoneOpen(false); setBigMap((b) => !b) }
       if (e.key === 'f' || e.key === 'F') nextReading()
       if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
+      if (!e.repeat && (e.key === 'g' || e.key === 'G')) nextCamera()
       if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
       if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
@@ -854,7 +856,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       onPointerMove={(e) => {
         // Right-drag (or Ctrl-drag) turns the view freely.
         if (e.buttons === 2 || (e.buttons === 1 && e.ctrlKey)) {
-          view.target += e.movementX * 0.006
+          // (With the camera behind you, it's like turning your head: drag
+          // right to look right.)
+          view.target += e.movementX * (behind() ? -0.005 : 0.006)
           view.yaw = view.target
         }
       }}
@@ -1322,6 +1326,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
                 { id: 'english', icon: 'EN', label: 'English mode', note: english ? 'on' : 'off', shortcut: 'T', on: english, onClick: () => setEnglish((v) => !v) },
                 { id: 'slow', icon: '🐢', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
+                { id: 'camera', icon: '🎥', label: cameraMode === 'behind' ? 'Camera: behind you' : 'Camera: from above', shortcut: 'G', on: cameraMode === 'behind', onClick: nextCamera },
                 { id: 'sound', icon: muted ? '🔇' : '🔊', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },
@@ -1497,6 +1502,7 @@ const HELP: [string, string][] = [
   ['Shift', 'Run'],
   ['+ / −, mouse wheel', 'Zoom'],
   ['Q / E, right-drag', 'Turn'],
+  ['G', 'Camera from above / behind you (behind: ←→ turn, ↑↓ walk)'],
   ['M', 'Big map'],
   ['C', 'KAERU IC card'],
   ['F', 'Furigana, romaji or neither'],
