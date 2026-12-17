@@ -465,6 +465,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         else return
       }
       e.preventDefault()
+      // Camera behind you: a sideways two-finger swipe (or Shift+wheel)
+      // turns you.
+      if (behind() && !e.ctrlKey && !chatView.on) {
+        const side = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
+        if (Math.abs(side) > Math.abs(e.deltaY) * 0.6 || e.shiftKey) {
+          view.target -= side * 0.004
+          view.yaw = view.target
+          return
+        }
+      }
       zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))
     }
     // Safari's own pinch gesture.
@@ -1506,7 +1516,7 @@ const HELP: [string, string][] = [
   ['Shift', 'Run'],
   ['+ / −, mouse wheel', 'Zoom'],
   ['Q / E, right-drag', 'Turn'],
-  ['G', 'Camera from above / behind you (behind: ←→ turn, ↑↓ walk)'],
+  ['G', 'Camera from above / behind you (behind: ←→ turn, ↑↓ walk, swipe sideways to turn)'],
   ['M', 'Big map'],
   ['C', 'KAERU IC card'],
   ['F', 'Furigana, romaji or neither'],

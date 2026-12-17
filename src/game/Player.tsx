@@ -86,7 +86,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
   const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false })
+  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -365,13 +365,20 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const chase = behind() && !auto && !seat && !talkStep && rideLive.seat == null && !rideView.on
     let backing = false
     if (chase) {
+      // Turning speeds up and settles quickly (no jolt on a key press), and
+      // moves the camera's yaw directly: no extra easing behind it, which
+      // made turns feel swimmy.
       const t = input.turn()
-      if (t) view.target -= t * CHASE_TURN * (input.running() ? 1.25 : 1) * dt
+      const want = -t * CHASE_TURN * (input.running() ? 1.2 : 1)
+      st.turnVel = damp(st.turnVel, want, t ? 9 : 16, dt)
+      if (Math.abs(st.turnVel) < 0.002 && !t) st.turnVel = 0
+      view.target += st.turnVel * dt
+      view.yaw += st.turnVel * dt
       const fwd = -Math.sin(view.yaw) * ix - Math.cos(view.yaw) * iy
       backing = fwd < -0.01
       if (!chatView.on) {
         const d = Math.atan2(Math.sin(view.yaw + Math.PI - st.heading), Math.cos(view.yaw + Math.PI - st.heading))
-        st.heading += d * (1 - Math.exp(-14 * dt))
+        st.heading += d * (1 - Math.exp(-22 * dt))
       }
     }
     const target = ix || iy ? (backing ? WALK_SPEED * CHASE_BACK_SPEED : talkStep ? WALK_SPEED * 0.3 * Math.min(1, talkStep.d / 0.25 + 0.3) : input.running() && !auto ? RUN_SPEED : auto ? WALK_SPEED * 0.75 : WALK_SPEED) : 0
@@ -386,8 +393,22 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       if (!talkStep && !chase) st.heading += diff * (1 - Math.exp(-18 * dt))
       const step = st.speed * dt
       // Move each axis on its own so the player slides along walls.
+      const bx = f.x
+      const by = f.y
       tryMove(f.x + ix * step, f.y)
       tryMove(f.x, f.y + iy * step)
+      // Stopped dead (a pole, someone in the way): edge round it, trying a
+      // little to either side, so walking down a busy street doesn't snag.
+      if (f.x === bx && f.y === by && !auto && !talkStep) {
+        for (const a of [0.5, -0.5, 1, -1]) {
+          const c = Math.cos(a)
+          const sn = Math.sin(a)
+          const dx = (ix * c - iy * sn) * step * 0.8
+          const dy = (ix * sn + iy * c) * step * 0.8
+          tryMove(f.x + dx, f.y + dy)
+          if (f.x !== bx || f.y !== by) break
+        }
+      }
     }
 
     if (talkStep) st.talkStuck = Math.hypot(f.x - was.x, f.y - was.y) < 0.05 * dt ? st.talkStuck + dt : 0
@@ -625,7 +646,9 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       placed.current = true
     } else {
       // Quicker while talking, so the shot holds steady on them.
-      const rate = 8 + 10 * e
+      // Behind you, the camera stays locked to you (its smoothness comes
+      // from the turning); trailing behind made walking feel floaty.
+      const rate = (8 + 10 * e) * (1 - ch) + 30 * ch
       camera.position.x = damp(camera.position.x, cx, rate, dt)
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
