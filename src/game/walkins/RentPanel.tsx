@@ -9,8 +9,9 @@ import { loadAvatar } from '../avatar'
 import { voiceFor } from '../voices'
 import { playerId } from '../../state/player'
 import { setChat, useChat } from '../../state/chat'
-import { startChat } from '../Approach'
-import { usePrefs } from '../../state/prefs'
+import { HuhButton, ModeOffer, keepMode, startChat } from '../Approach'
+import { offerMode, usePrefs } from '../../state/prefs'
+import { HUH_ASK, HUH_PREFACE } from '../huh'
 import { toRomaji } from '../romaji'
 import { moveOut, setStop, setViewing, signLease, useHome } from '../../state/home'
 import { autopilot, chatView } from '../input'
@@ -50,6 +51,8 @@ interface Said {
 }
 
 interface Run {
+  /** Which run this is (a "Huh?" belongs to one line of one run). */
+  seq: number
   beat: BeatId
   lines: Said[]
   k: number
@@ -57,6 +60,15 @@ interface Run {
   then: 'ask' | BeatId | 'end'
   /** The beat's own lines (not an answer): its act happens after them. */
   fresh: boolean
+}
+
+let runs = 0
+
+/** "Huh?" on one of her lines: asked once, she says it again slowly; twice,
+ *  its English shows. `of` is `${run.seq}:${line index}`. */
+interface Huh {
+  of: string
+  n: number
 }
 
 const yen = (n: number) => `¥${n.toLocaleString('en-US')}`
@@ -104,14 +116,20 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
     const b = SCRIPT[beat]
     // Back to the same question after an answer: "anything else?".
     const say = again && b.again ? b.again : b.say
-    return { beat, lines: say.map((line) => ({ line })), k: 0, then: b.ask ? 'ask' : (b.next ?? 'end'), fresh: true }
+    return { seq: ++runs, beat, lines: say.map((line) => ({ line })), k: 0, then: b.ask ? 'ask' : (b.next ?? 'end'), fresh: true }
   }
   // Questions already asked (and answered) aren't offered again.
-  const [asked, setAsked] = useState<string[]>([])
+  const [answered, setAnswered] = useState<string[]>([])
   const [run, setRun] = useState<Run>(() => fresh(start))
   const job = useRef('')
   const you = useMemo(me, [])
   const romajiOn = usePrefs((s) => s.reading === 'romaji')
+  const slowMode = usePrefs((s) => s.slow)
+  // "Huh?" on her current line, and the offer to keep that help on (once
+  // each a viewing, as in a chat).
+  const [huh, setHuh] = useState<Huh | null>(null)
+  const [offer, setOffer] = useState<'slow' | 'english' | null>(null)
+  const offered = useRef<('slow' | 'english')[]>([])
   const chatting = useChat((s) => !!s.chat)
   const beat = SCRIPT[run.beat]
   const waiting = beat.where === 'unit' && where !== 'unit' && run.fresh && run.k === 0
@@ -168,18 +186,23 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
   useEffect(() => {
     if (waiting || chatting || walking) return
     if (said) {
+      // After a "Huh?" the line stays up until they go on (Next).
+      const asked = huh?.of === `${run.seq}:${run.k}` ? huh.n : 0
+      if (asked) return
       let off = false
       const t0 = Date.now()
-      const least = readMs(said.line.ja) * 0.75
+      // Slow mode: she speaks slowly, so each line takes longer.
+      const slow = slowMode && !said.me
+      const least = readMs(said.line.ja) * (slow ? 1.1 : 0.75)
       const done = () => {
         if (off) return
         off = true
         window.setTimeout(() => setRun((r) => (r.k === run.k && r.beat === run.beat ? { ...r, k: r.k + 1 } : r)), Math.max(600, least - (Date.now() - t0)))
       }
-      if (muted) window.setTimeout(done, readMs(said.line.ja))
+      if (muted) window.setTimeout(done, readMs(said.line.ja) * (slow ? 1.5 : 1))
       else {
-        void speak(said.line.ja, said.me ? you.person : agentVoice, done, said.me ? { huh: true, me: true } : {})
-        window.setTimeout(done, readMs(said.line.ja) + 6000)
+        void speak(said.line.ja, said.me ? you.person : agentVoice, done, said.me ? { huh: true, me: true } : slow ? { huh: true, slow: true } : {})
+        window.setTimeout(done, readMs(said.line.ja) * (slow ? 1.6 : 1) + 6000)
       }
       return () => {
         off = true
@@ -195,14 +218,62 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
     }
     else setRun(fresh(run.then, run.then === run.beat))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, waiting, chatting, walking])
+  }, [run, waiting, chatting, walking, huh])
   useEffect(() => () => hush(), [])
   const choose = (c: Choice) => {
     if (c.job) job.current = c.job
     const next = c.go ?? beat.next ?? 'end'
-    if (next === run.beat) setAsked((a) => [...a, c.ja])
-    setRun({ beat: run.beat, lines: [{ me: true, line: c }, ...(c.then ?? []).map((line) => ({ line }))], k: 0, then: next, fresh: false })
+    if (next === run.beat) setAnswered((a) => [...a, c.ja])
+    setRun({ seq: ++runs, beat: run.beat, lines: [{ me: true, line: c }, ...(c.then ?? []).map((line) => ({ line }))], k: 0, then: next, fresh: false })
   }
+  // Her line on screen: the one being said, or the last one while you choose.
+  const shownAt = said ? run.k : run.lines.length - 1
+  const shownKey = `${run.seq}:${shownAt}`
+  const asked = huh?.of === shownKey ? huh.n : 0
+  /** "Huh?" (button or ?): first she says it again slowly, then its
+   *  English shows. Inside the tap, so phones let her voice play. */
+  const sayHuh = () => {
+    const l = run.lines[shownAt]
+    if (!l || l.me || asked >= 2) return
+    if (english && (asked === 1 || slowMode)) return
+    const ask = (mode: 'slow' | 'english') => {
+      if (!offerMode(mode) || offered.current.includes(mode)) return setOffer(null)
+      offered.current.push(mode)
+      setOffer(mode)
+    }
+    if (asked === 1 || slowMode) {
+      setHuh({ of: shownKey, n: 2 })
+      ask('english')
+      return
+    }
+    setHuh({ of: shownKey, n: 1 })
+    ask('slow')
+    if (muted) return
+    const again = () => void speak(l.line.ja, agentVoice, undefined, { huh: true, slow: true })
+    void speak(HUH_PREFACE.polite.ja, agentVoice, again, { huh: true })
+  }
+  const goOn = () => {
+    hush()
+    setOffer(null)
+    setRun((r) => (r.seq === run.seq && r.k === run.k ? { ...r, k: r.k + 1 } : r))
+  }
+  // ?: "Huh?"; Enter: on to her next line after one.
+  const keys = useRef({ sayHuh, goOn, held: false })
+  keys.current = { sayHuh, goOn, held: !!said && asked > 0 }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || useChat.getState().chat) return
+      if (e.key === '?') {
+        e.preventDefault()
+        keys.current.sayHuh()
+      } else if (e.key === 'Enter' && keys.current.held) {
+        e.preventDefault()
+        keys.current.goOn()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
   const askLive = () => {
     const a = streetLive.get(SRC)?.().find((w) => w.id === AGENT_ID)
     if (!a) return
@@ -213,6 +284,11 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
     // Things you might ask about a flat, not the street's small talk.
     setChat((c) => c && { ...c, line, log: [{ who: 'npc', ja: line.ja }], replies: VIEWING_ASKS })
   }
+  // "Huh?" first: say it slowly (unless slow mode already does); then the
+  // English (unless English mode already shows it).
+  const askSlow = !slowMode && asked === 0
+  const askEnglish = !english && asked < 2 && (asked === 1 || slowMode)
+  const held = !!said && asked > 0
   if (chatting) return null
   // On the way to the next room: she says it when you're both there.
   if (walking)
@@ -228,10 +304,13 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
         <span className="ml-2 text-[0.85em] text-paper-dim">Mori-san is waiting in unit 212: take the elevator at the back of the lobby to 2F.</span>
       </div>
     )
-  const showing = said ?? run.lines[run.lines.length - 1]
+  const showing = run.lines[shownAt]
   const asking = !said && run.then === 'ask'
+  // Slow mode (or romaji reading): romaji and English on your answers too,
+  // as in a chat.
+  const hint = (c: Line) => [(romajiOn || slowMode) && toRomaji(c.ja, dict), (english || slowMode) && c.en].filter(Boolean).join(' · ') || undefined
   const items = [
-    ...(beat.ask ?? []).filter((c) => !asked.includes(c.ja)).map((c) => ({ label: <span lang="ja">{c.ja}</span>, hint: english ? c.en : undefined, onSelect: () => choose(c) })),
+    ...(beat.ask ?? []).filter((c) => !answered.includes(c.ja)).map((c) => ({ label: <span lang="ja">{c.ja}</span>, hint: hint(c), onSelect: () => choose(c) })),
     ...(beat.live ? [{ label: '💬 Ask your own question', hint: 'A live chat with Mori-san', onSelect: askLive }] : []),
   ]
   return (
@@ -250,11 +329,32 @@ function Viewing({ start, it, x, y, where, dict, furigana, english, muted, onWor
           speakerIndex={showing.me ? 3 : 0}
           text={jaSegments(showing.line.ja, dict)}
           english={showing.line.en}
-          showEnglish={english}
+          showEnglish={english || (!showing.me && asked >= 2)}
           furigana={furigana}
-          romaji={romajiOn ? toRomaji(showing.line.ja, dict) : null}
+          romaji={romajiOn || slowMode || (!showing.me && asked > 0) ? toRomaji(showing.line.ja, dict) : null}
           onWord={pickWord(onWord)}
         />
+      )}
+      {/* What you asked, and her "I'll say it slowly". */}
+      {showing && !showing.me && asked === 1 && (
+        <div className="pointer-events-auto rounded-full bg-black/40 px-3 py-0.5 text-[0.8em] text-white/85">
+          <span lang="ja">{HUH_ASK.ja}</span> → <span lang="ja">{HUH_PREFACE.polite.ja}</span>
+          {(english || romajiOn || slowMode) && <span className="ml-1.5 text-white/60">{HUH_ASK.en}</span>}
+        </div>
+      )}
+      {showing && !showing.me && (offer || askSlow || askEnglish || held) && (
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+          {offer ? (
+            <ModeOffer mode={offer} compact onAnswer={(yes) => (keepMode(offer, yes), setOffer(null))} />
+          ) : (
+            (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact onClick={sayHuh} />
+          )}
+          {held && (
+            <button type="button" onClick={goOn} className="pointer-events-auto mt-1.5 rounded-full bg-white/85 px-3 py-0.5 text-[0.85em] text-sumi hover:bg-white">
+              <span lang="ja">次へ</span> <span className="opacity-70">Next ▸</span>
+            </button>
+          )}
+        </div>
       )}
       {asking && <ChoiceList key={`${run.beat}:${run.lines.length}`} autoFocus numbered subtle className="pointer-events-auto w-[min(32rem,100%)]" items={items} />}
     </div>
