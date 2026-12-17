@@ -39,9 +39,9 @@ const NODOKA: Avatar = {
   skin: '#f2cdb4',
   eyes: 'round',
   hair: 'bob',
-  hairColor: '#2a1d1a',
+  hairColor: '#36211d',
   outfit: 'tee',
-  top: '#a3c4df',
+  top: '#c54b43',
   bottom: '#2c3550',
   accent: '#7a5c48',
   glasses: 'none',
@@ -53,7 +53,7 @@ const NODOKA: Avatar = {
 
 /** Who else is on the flight: row, seat column, and whether they're asleep. */
 const PASSENGERS: { row: number; col: number; asleep?: boolean; low?: boolean }[] = [
-  { row: 0, col: 2, asleep: true, low: true },
+  { row: 0, col: 3, asleep: true, low: true },
   { row: 0, col: 4, low: true },
   { row: 1, col: 0, low: true },
   { row: 1, col: 2, low: true },
@@ -247,9 +247,10 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     const bump = Math.sin(c.t * 7.3) * 0.0012 + Math.sin(c.t * 2.1) * 0.0025
     // Move closer to the pane during the establishing shot, then ease
     // back to give Nodoka some space. Keep headroom above the captions.
-    camera.position.set(EYE.x - leanIn * (camera.aspect < 1 ? 0.067 : 0.085), EYE.y + bump + leanIn * 0.046, EYE.z)
+    camera.position.set(EYE.x - leanIn * (camera.aspect < 1 ? 0.067 : 0.085), EYE.y + bump + 0.064 - leanIn * 0.018, EYE.z)
     if (out) target.set(-1, c.ending ? -0.39 : -0.248, c.ending ? -0.49 : -0.32 + Math.sin(c.t * 0.24) * 0.05).add(camera.position)
-    else target.set(0.3, 1.12, camera.aspect < 0.85 ? 0.018 : -0.087)
+    else if (camera.aspect < 1.15) target.set(0.3, .99, -.012)
+    else target.set(0.3, 1.078, -.188)
     turnToward(look.current, camera.position, target, 1 - Math.exp(-2.65 * dt))
     camera.lookAt(target.copy(camera.position).add(look.current))
     applyLook(camera, c, dt, LOOK.plane)

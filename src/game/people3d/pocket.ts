@@ -12,7 +12,7 @@ const facePaint = `
   vec2 nose = (q - vec2(0.,-.057)) / vec2(.023,.018);
   float warmth = exp(-dot(cheek,cheek)) + .35 * exp(-dot(nose,nose));
   diffuseColor.rgb *= 1. - front * (
-    warmth * vec3(.00,.21,.17) + exp(-dot(socket,socket)) * vec3(.18,.28,.30)
+    warmth * vec3(.00,.17,.14) + exp(-dot(socket,socket)) * vec3(.18,.28,.30)
     + smoothstep(.022,.105,p.y) * .27);
   // Soft shadows in the smile creases and under the lower lip.
   vec2 dimple = (q-vec2(.041,-.091))/vec2(.008,.009);
@@ -29,7 +29,7 @@ const relief: Record<string,string> = {
   sclera: `
     float lid = smoothstep(0.,.49,vPatch.y);
     outgoingLight *= vec3(.84,.60,.46);
-    outgoingLight *= (.47 + .53*lid) * (1.-.4*pow(abs(vPatch.x*2.-1.),2.));
+    outgoingLight *= (.35 + .65*lid) * (1.-.4*pow(abs(vPatch.x*2.-1.),2.));
     outgoingLight += vec3(.13,.089,.063)*pow(gloss,21.)*lid;`,
   iris: `
     vec2 eye = vPatch * 2. - 1.;
@@ -39,7 +39,7 @@ const relief: Record<string,string> = {
   pupil: 'outgoingLight *= .43;',
   eyeShine: 'outgoingLight = vec3(1.35);',
   teeth: 'outgoingLight *= .82 + .17*sin(vPatch.y*2.8) - .12*pow(abs(cos(vPatch.x*22.)),18.);',
-  brow: 'outgoingLight *= .43 + .85*wrap;',
+  brow: 'outgoingLight *= .74 + .58*wrap;',
   lips: 'outgoingLight *= .76 + .4*wrap;',
   lowerLip: 'outgoingLight += .093*pow(max(0.,sin(3.14*vPatch.y)*sin(3.14*vPatch.x)),5.);',
 }
@@ -144,9 +144,9 @@ export function pocketMaterial(name: string, color: string, head: boolean, zones
           float fibre = vPatch.x*6.283185;
           float curve = smoothstep(0.,.42,vPatch.y) * (1.-smoothstep(.75,1.,vPatch.y));
           float detail = 1.-smoothstep(.09,.35,fwidth(fibre));
-          float ridge = (.25*sin(19.*fibre)+.13*sin(43.*fibre)+.16*sin(9.*fibre)) * detail;
-          outgoingLight += lightLevel * (.053 * vec3(1.,.73,.62) * pow(gloss,16.) + .009 * wrap);
-          outgoingLight += vec3(.085,.22,.58)*edge;
+          float ridge = (.15*sin(29.*fibre)+.105*sin(53.*fibre)+.08*sin(13.*fibre)) * detail;
+          outgoingLight += lightLevel * (.031 * vec3(1.,.69,.53) * pow(gloss,12.) + .005 * wrap);
+          outgoingLight += vec3(.063,.15,.35)*edge;
           outgoingLight *= (.53 + .54*curve) * (1. + ridge);
         ` : face ? `
           outgoingLight = albedo * (.26 + lightLevel * (.25 + .38 * wrap));
@@ -175,7 +175,7 @@ export function pocketMaterial(name: string, color: string, head: boolean, zones
         ` : ''}
         ${head ? `
           vec2 nostril = (q - vec2(.011,-.063)) / vec2(.004,.0022);
-          outgoingLight *= 1.-.68*front*exp(-dot(nostril,nostril));
+          outgoingLight *= 1.-.43*front*exp(-dot(nostril,nostril));
           outgoingLight *= 1.-.42*front*smoothstep(.009,.074,p.y);
           outgoingLight *= vec3(1.,.86,.81);
           outgoingLight += vec3(.21,.29,.44)*edge;
