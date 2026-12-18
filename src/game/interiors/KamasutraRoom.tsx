@@ -43,7 +43,7 @@ const floorTex = () =>
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 4; j++) {
           const n = Math.abs(Math.sin((i * 7 + j) * 12.9898) * 43758.5) % 1
-          c.fillStyle = `rgb(${18 + n * 10},${14 + n * 8},${22 + n * 10})`
+          c.fillStyle = `rgb(${46 + n * 14},${28 + n * 10},${44 + n * 12})`
           c.fillRect(i * 64, j * 64, 64, 64)
         }
       c.fillStyle = 'rgba(255,255,255,0.05)'
@@ -260,7 +260,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
       hallFloor: new THREE.MeshLambertMaterial({ color: '#6b6560' }),
       hallWall: new THREE.MeshLambertMaterial({ color: '#d8d2c8' }),
       wall: new THREE.MeshLambertMaterial({ map: wall }),
-      leather: new THREE.MeshStandardMaterial({ color: '#0c0c0e', roughness: 0.35, metalness: 0.05 }),
+      leather: new THREE.MeshStandardMaterial({ color: '#3a121f', roughness: 0.35, metalness: 0.05 }),
       table: new THREE.MeshStandardMaterial({ color: '#0a0a0a', roughness: 0.1, metalness: 0.4 }),
       stage: new THREE.MeshStandardMaterial({ color: '#111014', roughness: 0.15, metalness: 0.3 }),
       chrome: new THREE.MeshStandardMaterial({ color: '#e8e8f0', roughness: 0.08, metalness: 1 }),
@@ -513,9 +513,11 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
           ) : null,
         )}
 
-        {/* The lights: low and colored, bright only on the stage and the
-            back bar. Dimmer when the club is shut. */}
-        <ambientLight intensity={open ? 0.16 : 0.08} color="#b98ab0" />
+        {/* The lights: low and colored, brightest on the stage and the
+            back bar, with a soft warm fill so the booths and faces still
+            read from the camera. Dimmer when the club is shut. */}
+        <ambientLight intensity={open ? 0.34 : 0.1} color="#c9a0c0" />
+        <pointLight position={[A(3), 2.6, D / 2]} intensity={open ? 3 : 0} distance={10} decay={1.1} color="#ffd2b8" />
         <pointLight position={[counter.a, 2.2, D - 1]} intensity={open ? 4 : 1} distance={6} decay={1.2} color="#4d7cff" />
         <pointLight position={[A(4.5), 2.3, 1.4]} intensity={open ? 3.5 : 1} distance={7} decay={1.2} color="#c23cff" />
         <pointLight position={[A(1.0), 2.3, 1.6]} intensity={open ? 2.5 : 1} distance={5} decay={1.2} color="#ffb070" />
