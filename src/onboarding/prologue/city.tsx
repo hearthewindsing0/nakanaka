@@ -17,21 +17,21 @@ function windowTexture(seed: number) {
   c.width = 128
   c.height = 256
   const g = c.getContext('2d')!
-  g.fillStyle = '#0b0d18'
+  g.fillStyle = '#0a0d12'
   g.fillRect(0, 0, 128, 256)
   for (let y = 4; y < 256; y += 12)
     for (let x = 4; x < 128; x += 10) {
       const lit = r()
       if (lit < 0.42) {
         g.globalAlpha = 1
-        g.fillStyle = lit < 0.28 ? '#181d30' : '#1f2a41'
+        g.fillStyle = lit < 0.28 ? '#181e28' : '#223044'
         g.fillRect(x, y, 6, 7)
         continue
       }
-      g.fillStyle = lit > 0.93 ? '#cfe6ff' : lit > 0.7 ? '#ffd890' : '#a8875a'
+      g.fillStyle = lit > 0.98 ? '#ff755c' : lit > 0.93 ? '#aed9f3' : lit > 0.7 ? '#ffdda6' : '#c48156'
       g.globalAlpha = 0.45 + r() * 0.55
       g.fillRect(x, y, 6, 7)
-      g.fillStyle = '#13172c'
+      g.fillStyle = '#1b2331'
       g.globalAlpha = 0.56
       if (lit < 0.65) g.fillRect(x, y, 6, 1 + Math.floor(lit * 13) % 4)
       if (x % 30 === 4) g.fillRect(x + 3, y, 1, 7)

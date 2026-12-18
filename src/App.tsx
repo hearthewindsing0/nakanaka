@@ -12,18 +12,20 @@ import { LabelLayerSync, Labels } from './game/Labels'
 import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
-import { ControlsHelp, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
+import { ControlsHelp, ErrorScreen, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
-import { Minimap } from './game/Minimap'
+import { MapChip, Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
 import { DESTS_BY_AREA } from './game/taxi/lines'
 import { hail, resumeRide, taxiLive } from './game/taxi/ride'
-import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
+import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE, resumeIn } from './game/travel'
+import { useKeepSpot } from './game/keepSpot'
+import { forgetSpot, spotAt, useSpot, type Spot } from './state/spot'
 import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
-import { Toy } from './game/Toy'
+import { SetPalette } from './game/SetPalette'
 import { World, type Focus } from './game/World'
 import { loadAround, useTileStream } from './game/stream'
 import { discover, syncProgress, useProgress } from './game/progress'
@@ -149,6 +151,27 @@ function arrivalAt(): string | null {
   return null
 }
 
+/** Continue sent you here (?resume, from another area's title): where you
+ *  left off on this map, unless ?at= says somewhere else. */
+function resumeSpot(): Spot | null {
+  const q = new URLSearchParams(location.search)
+  const s = useSpot.getState().spot
+  return q.has('resume') && !q.has('at') && s?.area === AREA_ID ? s : null
+}
+
+/** A spot inside a building or a vending machine: out to the nearest open
+ *  ground, so you aren't stuck. */
+function openGround(m: GameMap, p: { x: number; y: number }): { x: number; y: number } {
+  if (!circleBlocked(m, p.x, p.y, 0.35)) return { x: p.x, y: p.y }
+  for (let r = 0.5; r <= 12; r += 0.5)
+    for (let k = 0; k < 16; k++) {
+      const x = p.x + Math.cos((k / 16) * Math.PI * 2) * r
+      const y = p.y + Math.sin((k / 16) * Math.PI * 2) * r
+      if (!circleBlocked(m, x, y, 0.35)) return { x, y }
+    }
+  return { x: p.x, y: p.y }
+}
+
 export default function App() {
   // ?play (or ?at=) skips the title, for testing and screenshots; with no
   // saved character the default one plays.
@@ -216,6 +239,8 @@ function NewGame({ phase, setPhase }: { phase: 'prologue' | 'create'; setPhase: 
             {...size}
             onDone={(a) => {
               saveAvatarEverywhere(a)
+              // A new character starts at the start, not where the last left off.
+              forgetSpot()
               setPhase('enter')
             }}
             onBack={() => setPhase('title')}
@@ -237,6 +262,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // the frame rate drops).
   const [dpr, setDpr] = useState<number | [number, number]>([1, QUALITY.maxDpr])
   const [tileError, setError] = useState<string | null>(null)
+  // Bumped by the error screen's Try again, to load the start tiles anew.
+  const [attempt, setAttempt] = useState(0)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   // Down in a station (off the street).
   const [under, setUnder] = useState(false)
@@ -264,6 +291,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // For poking at the player from the console while developing.
   if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view, overlaps, obstacleHit, obstacleSets })
   const [bigMap, setBigMap] = useState(false)
+  // Small touch screens keep the street clear: the minimap waits folded
+  // into a compass button until you tap it.
+  const [mapShown, setMapShown] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
   // Places found (progress.ts).
@@ -346,6 +376,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
   const hud = useHudScale()
+  // Phones (and narrow windows) fold the minimap into a compass button; at
+  // their size it would cover a third of the street.
+  const foldMap = (coarse && Math.min(hud.width, hud.height) * hud.scale < 600) || hud.width * hud.scale < 480
   const hudStep = useRef(hud.step)
   hudStep.current = hud.step
 
@@ -389,9 +422,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       .then((m) => {
         // ?at=x,y starts somewhere else (map meters), handy for testing.
         // (Or wherever the player was before charging their IC card.)
-        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn())?.split(',').map(Number)
+        // (Or, after Continue sent you to another area, where you left off.)
+        const resume = resumeSpot()
+        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
+        if (resume) view.yaw = view.target = resume.yaw
         // Roppongi starts on the pavement in front of ALMOND; turn the camera
         // round to the Roppongi-dori side so its storefront is the first
         // thing you see (Q/E or R turn it back to north-up).
@@ -406,17 +442,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           if (!alive) return
           // A spot inside a building or a vending machine: out to the
           // nearest open ground, so you aren't stuck.
-          if (at && !focus.current.under && circleBlocked(m, start.x, start.y, 0.35)) {
-            free: for (let r = 0.5; r <= 12; r += 0.5)
-              for (let k = 0; k < 16; k++) {
-                const x = start.x + Math.cos((k / 16) * Math.PI * 2) * r
-                const y = start.y + Math.sin((k / 16) * Math.PI * 2) * r
-                if (!circleBlocked(m, x, y, 0.35)) {
-                  start.x = focus.current.x = x
-                  start.y = focus.current.y = y
-                  break free
-                }
-              }
+          if (at && !focus.current.under) {
+            Object.assign(start, openGround(m, start))
+            Object.assign(focus.current, start)
           }
           setMap(m)
           setPos({ ...start })
@@ -424,7 +452,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       })
       .catch((e: Error) => alive && setError(e.message))
     return () => void (alive = false)
-  }, [manifest.data])
+  }, [manifest.data, attempt])
 
   useEffect(() => {
     const zoomBy = (f: number) => setDistance((d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d * f)))
@@ -665,6 +693,10 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
   const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  // Where you are, for Continue next time (state/spot.ts).
+  useKeepSpot(focus, phase === 'play' && !!map)
+  /** Continue was pressed (the tiles round the spot are on their way). */
+  const resumingRef = useRef(false)
   // Keep street ambience on the title. In a conversation, or while
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
@@ -730,28 +762,56 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   }, [phase, map])
 
   const error = manifest.error?.message ?? tileError
-  if (error)
+  if (error) {
+    // The map or its first tiles didn't load (offline, or the server's
+    // down): a friendly retry screen, the technical bit small underneath.
+    const retry = () => {
+      setError(null)
+      if (manifest.isError) void manifest.refetch()
+      else setAttempt((n) => n + 1)
+    }
     return (
-      <div className="center-msg">
-        <h1>Map not found</h1>
-        <p>{error}</p>
-        <p>
-          Generate it with <code>npm run map:fetch &amp;&amp; npm run map:build</code>.
-        </p>
-      </div>
+      <UiRoot className="fixed inset-0">
+        <ErrorScreen onRetry={retry} retrying={manifest.isFetching} detail={error}>
+          {import.meta.env.DEV && (
+            <p className="mt-4 text-sm text-paper-dim">
+              Dev: no map yet? Build it with <code>bun run map:fetch &amp;&amp; bun run map:build</code>.
+            </p>
+          )}
+        </ErrorScreen>
+      </UiRoot>
     )
+  }
   if (!map || !pos || phase === 'enter') return <div className="center-msg">読み込み中… Loading</div>
 
   const words = WEATHER_WORDS[weather.kind]
   const player = avatar ?? DEFAULT_AVATAR
 
-  /** Into the game at the start, for a returning player. */
+  /** Into the game for a returning player: back where they left off
+   *  (state/spot.ts), on another area's map if that's where (the page
+   *  loads it), else at the start. */
   const play = () => {
-    focus.current = { ...map.spawn }
-    if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
-    setPos({ ...map.spawn })
-    setUnder(false)
-    setPhase('play')
+    const s = useSpot.getState().spot
+    if (s && s.area !== AREA_ID) return resumeIn(s.area)
+    if (!s) {
+      focus.current = { ...map.spawn }
+      if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
+      setPos({ ...map.spawn })
+      setUnder(false)
+      setPhase('play')
+      return
+    }
+    if (resumingRef.current) return
+    resumingRef.current = true
+    // The tiles (and the walk-in places in them) around the spot first.
+    void loadAround(map, s.x, s.y, 32).then(() => {
+      const at = s.under ? { x: s.x, y: s.y } : openGround(map, s)
+      focus.current = s.under ? { ...at, z: s.z, under: true } : { ...at }
+      view.yaw = view.target = s.yaw
+      setPos({ ...at })
+      setUnder(!!s.under)
+      setPhase('play')
+    })
   }
   const skipArrival = () => {
     const end = autopilot.path[autopilot.path.length - 1]
@@ -901,11 +961,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         {inside && !aloft ? <RoomBackdrop /> : <color attach="background" args={[bg]} />}
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
-        {/* Soft-edged shadows, for the diorama's gentle light. */}
-        {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
+        {/* Soften long shadows across the pavement. */}
+        {QUALITY.softShadows && <SoftShadows size={10} samples={10} focus={0.5} />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
-        <Toy>
+        <SetPalette>
           {/* A cutaway shows only its own set. Lights in distant rooms also
               affect the whole scene, even when the rooms are off camera. */}
           <group visible={!inside}>
@@ -918,7 +978,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           </group>
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && (!under || inside) && <Interiors interiors={inside ? [inside] : ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
-        </Toy>
+        </SetPalette>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
         {!onTitle && !chatting && (
@@ -998,25 +1058,30 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         >
           {/* The full map, opened from the menu (M). */}
           <div className={cn('absolute right-3 max-w-[calc(100%-24px)]', bigMap ? 'top-3 z-[5]' : 'top-12', (chatClear || phoneOpen) && 'hidden')} onClick={(e) => e.stopPropagation()}>
-            <Minimap
-              map={map}
-              tiles={tiles}
-              x={pos.x}
-              y={pos.y}
-              big={bigMap}
-              label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
-              actions={
-                <>
-                  <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
-                    A−
-                  </SizeButton>
-                  <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
-                    A+
-                  </SizeButton>
-                </>
-              }
-              onToggleBig={() => setBigMap((b) => !b)}
-            />
+            {foldMap && !bigMap && !mapShown ? (
+              <MapChip map={map} x={pos.x} y={pos.y} onOpen={() => setMapShown(true)} />
+            ) : (
+              <Minimap
+                map={map}
+                tiles={tiles}
+                x={pos.x}
+                y={pos.y}
+                big={bigMap}
+                label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
+                actions={
+                  <>
+                    <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
+                      A−
+                    </SizeButton>
+                    <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
+                      A+
+                    </SizeButton>
+                  </>
+                }
+                onToggleBig={() => setBigMap((b) => !b)}
+                onCollapse={foldMap ? () => setMapShown(false) : undefined}
+              />
+            )}
           </div>
   
           {/* Bottom middle: overheard talk, a discovery, a sign. Stacked so
@@ -1564,7 +1629,7 @@ const NO_STATIONS: Station[] = []
 /** Until the real weather is in. */
 const CLEAR: Weather = { kind: 'clear', cloud: 0.1 }
 
-const UNDERGROUND_BG = new THREE.Color('#15171c')
+const UNDERGROUND_BG = new THREE.Color('#101720')
 
 /** A word or two of Japanese for each kind of station sign. */
 const SIGN_NOTES: Record<string, string> = {
