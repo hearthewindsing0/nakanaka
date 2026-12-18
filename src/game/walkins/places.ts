@@ -9,7 +9,7 @@ import { KONBINI, konbiniCast, konbiniDoor, konbiniLayout, konbiniTime } from '.
 import { ROASTERY, roasteryCast, roasteryDoor, roasteryLayout, roasteryTime } from './roastery'
 import { YOKOCHO, yokochoCast, yokochoDoor, yokochoLayout, yokochoTime } from './yokocho'
 import { ICHIRAN, ichiranCast, ichiranDoor, ichiranLayout, ichiranTime } from './ichiran'
-import { RESIDIA, residiaCast, residiaDoor, residiaLayout, residiaTime } from './residia'
+import { FLOOR_H as RESIDIA_FLOOR_H, RESIDIA, residiaCast, residiaDoor, residiaLayout, residiaTime } from './residia'
 import { GRUB, grubCast, grubDoor, grubLayout, grubTime } from './grub'
 import { UNIT, unitCast, unitDoor, unitLayout, unitTime } from './unit'
 import { YEBISU, yebisuCast, yebisuDoor, yebisuLayout, yebisuTime } from './yebisu'
@@ -48,7 +48,7 @@ export const WALKINS: WalkIn[] = [
   { id: 'konbini', info: info(KONBINI), layout: konbiniLayout, door: konbiniDoor, cast: konbiniCast, bucket: konbiniTime },
   { id: 'roastery', info: info(ROASTERY), layout: roasteryLayout, door: roasteryDoor, cast: roasteryCast, bucket: roasteryTime },
   { id: 'yokocho', info: info(YOKOCHO), layout: yokochoLayout, door: yokochoDoor, cast: yokochoCast, bucket: yokochoTime },
-  { id: 'residia', info: info(RESIDIA), layout: residiaLayout, door: residiaDoor, cast: residiaCast, bucket: residiaTime },
+  { id: 'residia', info: { ...info(RESIDIA), storey: RESIDIA_FLOOR_H }, layout: residiaLayout, door: residiaDoor, cast: residiaCast, bucket: residiaTime },
   { id: 'grub', info: info(GRUB), layout: grubLayout, door: grubDoor, cast: grubCast, bucket: grubTime },
   { id: 'unit', info: info(UNIT), layout: unitLayout, door: unitDoor, cast: unitCast, bucket: unitTime },
   { id: 'yebisu', info: info(YEBISU), layout: yebisuLayout, door: yebisuDoor, cast: yebisuCast, bucket: yebisuTime },
