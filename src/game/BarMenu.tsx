@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ANTNBEE } from './interiors/antnbee'
-import { Badge, Button, Furigana, Panel, PanelTitle, cn } from '../ui'
+import { Badge, Button, Furigana, Panel, PanelTitle, cn, toast } from '../ui'
 import { JaText, jaSegments, type WordPick } from './JaText'
 import type { Dict } from './dict'
 import { payAtShop } from './card'
+import { addOrder, clearTab, tabTotal, useBarTab } from '../state/barTab'
 
 // Ordering at the bar: the day's tap list, sizes and prices, and the
 // phrases you'd use, as a little back-and-forth with the bartender. Every
@@ -52,6 +53,9 @@ const CARD_LINES = {
   },
 }
 
+/** Tako-san, when you've an open tab and you're leaving or back. */
+const UNPAID = { ja: 'お客さん、お会計がまだですよ！', kana: 'おきゃくさん おかいけいが まだですよ', en: 'Excuse me, you haven’t paid yet!' }
+
 const phrase = (id: string) => ANTNBEE.phrases.find((p) => p.id === id)!
 
 export function BarMenu({
@@ -80,8 +84,10 @@ export function BarMenu({
   onCharge: () => void
 }) {
   const [beer, setBeer] = useState<Beer>(ANTNBEE.beers[0])
-  const [lines, setLines] = useState<Line[]>([{ who: 'staff', ...ANTNBEE.staff.welcome }])
-  const [tab, setTab] = useState<{ beer: Beer; size: Size }[]>([])
+  // Back with a tab still open (you walked off without paying): that first.
+  const [lines, setLines] = useState<Line[]>(() => [{ who: 'staff', ...(useBarTab.getState().orders.length ? UNPAID : ANTNBEE.staff.welcome) }])
+  const orders = useBarTab((s) => s.orders)
+  const tab = orders.map((o) => ({ beer: ANTNBEE.beers[o.beer], size: ANTNBEE.sizes.find((z) => z.id === o.size)! }))
   /** The bill's been asked for: waiting for the card. 'low': it bounced. */
   const [due, setDue] = useState<false | true | 'low' | 'paying'>(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -100,14 +106,14 @@ export function BarMenu({
   const order = (s: Size, b = beer) => {
     const v = vars(b, s)
     say({ who: 'you', ...fill(phrase('order'), v) }, { who: 'staff', ...fill(ANTNBEE.staff.confirm, v) })
-    setTab((t) => [...t, { beer: b, size: s }])
+    addOrder({ beer: ANTNBEE.beers.indexOf(b), size: s.id, yen: s.yen })
     later({ who: 'staff', ...ANTNBEE.staff.serve }, () => onServe(b.tap))
   }
   const again = () => {
     const last = tab[tab.length - 1]
     if (!last) return say({ who: 'you', ...phrase('again') }, { who: 'staff', ...ANTNBEE.staff.nothing })
     say({ who: 'you', ...phrase('again') }, { who: 'staff', ...fill(ANTNBEE.staff.confirm, vars(last.beer, last.size)) })
-    setTab((t) => [...t, last])
+    addOrder({ beer: ANTNBEE.beers.indexOf(last.beer), size: last.size.id, yen: last.size.yen })
     later({ who: 'staff', ...ANTNBEE.staff.serve }, () => onServe(last.beer.tap))
   }
   const recommend = () => {
@@ -136,7 +142,7 @@ export function BarMenu({
     }
     // Paid (or no card reader here, offline: on the house).
     later({ who: 'staff', ...ANTNBEE.staff.bye }, () => {
-      setTab([])
+      clearTab()
       setDue(false)
       onPaid()
     })
@@ -272,4 +278,19 @@ export function BarMenu({
       )}
     </div>
   )
+}
+
+/** Walking out of Ant 'n Bee with an open tab: Tako-san calls after you,
+ *  and the bill's waiting (menu open) when you come back in. */
+export function BarTabWatch({ inside, onBack }: { inside: string | undefined; onBack: () => void }) {
+  const was = useRef(inside)
+  useEffect(() => {
+    const before = was.current
+    was.current = inside
+    const orders = useBarTab.getState().orders
+    if (!orders.length || before === inside) return
+    if (before === 'antnbee') toast({ title: `タコさん「${UNPAID.ja}」`, body: `${UNPAID.en} Your ¥${tabTotal(orders).toLocaleString('en-US')} tab is still open at Ant 'n Bee.`, duration: 7000 })
+    else if (inside === 'antnbee') onBack()
+  }, [inside, onBack])
+  return null
 }

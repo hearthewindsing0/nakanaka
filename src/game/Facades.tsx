@@ -8,6 +8,7 @@ import { cellAt, groundAt, type GameMap, type MapTile } from './map'
 import { SEE_THROUGH_UNIFORMS, seeThroughGlsl, seeThroughUniforms } from './seeThrough'
 import type { Focus } from './World'
 import { inReach, near } from './lod'
+import { QUALITY } from './quality'
 
 // Draws facades.ts's details for one tile: painted parts, and the tenant
 // signs and billboards from one shared texture. Signs, vending machines and
@@ -175,7 +176,7 @@ function Parts({ shape, data, material }: { shape: PartShape; data: PartInstance
     m.instanceMatrix.array.set(data.matrices)
     m.instanceColor = new THREE.InstancedBufferAttribute(data.colors.slice(), 3)
     m.boundingSphere = data.bounds.clone()
-    m.castShadow = true
+    m.castShadow = QUALITY.detailShadows
     m.receiveShadow = true
     m.count = 0
     m.userData.version = -1

@@ -109,25 +109,6 @@ export function MinimapFrame({
   )
 }
 
-/** A stand-in map drawing for the playground and loading states. */
-export function MinimapPlaceholder() {
-  return (
-    <svg viewBox="0 0 100 100" className="size-full pixelated" aria-hidden>
-      <rect width="100" height="100" fill="#22302a" />
-      {[12, 30, 48, 70, 88].map((y) => (
-        <rect key={y} x="0" y={y} width="100" height={y === 48 ? 6 : 3} fill="#6d6a62" />
-      ))}
-      {[18, 42, 64, 84].map((x) => (
-        <rect key={x} x={x} y="0" width={x === 42 ? 6 : 3} height="100" fill="#6d6a62" />
-      ))}
-      <rect x="0" y="22" width="100" height="5" fill="#3d3a46" opacity="0.9" />
-      <rect x="50" y="54" width="12" height="10" fill="#2f855a" />
-      <circle cx="70" cy="20" r="2.5" fill="#e8432e" />
-      <circle cx="25" cy="60" r="2.5" fill="#f5c542" />
-    </svg>
-  )
-}
-
 /* ------------------------------------------------------------------ */
 /* Controls help                                                       */
 /* ------------------------------------------------------------------ */
@@ -165,128 +146,6 @@ export const DEFAULT_CONTROLS: [string, string][] = [
 ]
 
 /* ------------------------------------------------------------------ */
-/* D-pad                                                               */
-/* ------------------------------------------------------------------ */
-
-export type PadDir = 'up' | 'down' | 'left' | 'right'
-
-/** Touch D-pad. Presentational: wire onPress / onRelease to the game's input. */
-export function DPad({
-  onPress,
-  onRelease,
-  onTurn,
-  size = 150,
-  className,
-}: {
-  onPress?: (d: PadDir) => void
-  onRelease?: (d: PadDir) => void
-  onTurn?: (dir: -1 | 1) => void
-  size?: number
-  className?: string
-}) {
-  // A 3×3 grid with one gap size everywhere, so the four arrows sit the
-  // same distance from the center and from each other.
-  const gap = Math.max(3, Math.round(size / 40))
-  const pad = gap
-  const btn = (d: PadDir, label: string, col: number, row: number) => (
-    <button
-      aria-label={d}
-      className="grid place-items-center rounded-md bg-ink-3 text-paper frame active:translate-y-[2px] active:bg-shu active:text-white active:shadow-none"
-      style={{ gridColumn: col + 1, gridRow: row + 1 }}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId)
-        onPress?.(d)
-      }}
-      onPointerUp={() => onRelease?.(d)}
-      onPointerCancel={() => onRelease?.(d)}
-    >
-      {label}
-    </button>
-  )
-  const cell = (size - 2 * pad - 2 * gap) / 3
-  return (
-    <div className={cn('relative touch-none select-none elevation', className)} style={{ width: size, height: size }}>
-      {/* The cross behind the buttons, with the same padding on every side. */}
-      <span className="absolute rounded-lg bg-ink" style={{ left: pad + cell + gap - pad, top: 0, width: cell + 2 * pad, height: size }} />
-      <span className="absolute rounded-lg bg-ink" style={{ left: 0, top: pad + cell + gap - pad, width: size, height: cell + 2 * pad }} />
-      <div className="absolute grid" style={{ inset: pad, gap, gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)' }}>
-        {btn('up', '▲', 1, 0)}
-        {btn('left', '◀', 0, 1)}
-        {btn('right', '▶', 2, 1)}
-        {btn('down', '▼', 1, 2)}
-        <span className="relative rounded-md bg-ink-3" style={{ gridColumn: 2, gridRow: 2 }}>
-          <span className="absolute inset-[30%] rounded-full bg-ink" />
-        </span>
-      </div>
-      {onTurn && (
-        <>
-          <button className="corner-sm absolute -top-1 -left-1 grid size-9 place-items-center bg-ink text-paper hover:bg-shu hover:text-white" aria-label="Turn view left" onClick={() => onTurn(-1)}>
-            <TurnIcon dir={-1} />
-          </button>
-          <button className="corner-sm absolute -top-1 -right-1 grid size-9 place-items-center bg-ink text-paper hover:bg-shu hover:text-white" aria-label="Turn view right" onClick={() => onTurn(1)}>
-            <TurnIcon dir={1} />
-          </button>
-        </>
-      )}
-    </div>
-  )
-}
-
-/** A circular arrow, drawn so it sits exactly in the middle of its button. */
-function TurnIcon({ dir }: { dir: -1 | 1 }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={dir < 0 ? { transform: 'scaleX(-1)' } : undefined}>
-      <path d="M19 12a7 7 0 1 1-2.05-4.95" />
-      <path d="M19.5 3.5v4.5H15" />
-    </svg>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Bottom bar / hotbar                                                 */
-/* ------------------------------------------------------------------ */
-
-export interface HotbarSlot {
-  id: string
-  icon: ReactNode
-  label: string
-  shortcut?: string
-  badge?: ReactNode
-  active?: boolean
-  onClick?: () => void
-}
-
-/** The row of actions along the bottom: map, phrasebook, settings... */
-export function Hotbar({ slots, compact = false, className }: { slots: HotbarSlot[]; /** Smaller slots, for over the game. */ compact?: boolean; className?: string }) {
-  return (
-    <nav className={cn('inline-block elevation', className)}>
-      <div className={cn('corner flex gap-1 bg-ink frame', compact ? 'p-[5px]' : 'p-[6px]')}>
-        {slots.map((s) => (
-          <button
-            key={s.id}
-            onClick={s.onClick}
-            aria-pressed={s.active}
-            title={s.shortcut ? `${s.label} (${s.shortcut})` : s.label}
-            className={cn(
-              'corner-sm relative flex flex-col items-center gap-0.5 bg-ink-3 px-1 pb-1 text-paper frame hover:bg-ink-4',
-              compact ? 'w-14 pt-1.5' : 'w-16 pt-2',
-              'aria-pressed:bg-coral aria-pressed:text-sumi aria-pressed:shadow-none',
-            )}
-          >
-            <span className={cn('grid h-[1em] place-items-center leading-none', compact ? 'text-xl' : 'text-2xl')}>{s.icon}</span>
-            <span className="max-w-full truncate text-[0.7em]">{s.label}</span>
-            {s.shortcut && <span className="absolute top-0.5 left-1 font-mono font-bold text-[11px] opacity-60">{s.shortcut}</span>}
-            {s.badge !== undefined && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-shu px-1.5 text-center font-mono font-bold text-[11px] leading-5 text-white">{s.badge}</span>
-            )}
-          </button>
-        ))}
-      </div>
-    </nav>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* Loading / title                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -304,6 +163,47 @@ export function LoadingScreen({ progress, label = 'Loading map', tip }: { progre
           {label} {Math.round(progress)}%
         </div>
         {tip && <div className="mt-6 text-sm text-paper-dim">💡 {tip}</div>}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Full-screen "couldn't load" screen, the loading screen's twin: a friendly
+ * line for the player, a Try again button, and the technical detail small
+ * underneath (for bug reports).
+ */
+export function ErrorScreen({
+  title = 'The city didn’t load',
+  body = 'We couldn’t reach Tokyo just now. Check your connection, then try again.',
+  detail,
+  onRetry,
+  retrying = false,
+  children,
+}: {
+  title?: string
+  body?: ReactNode
+  detail?: ReactNode
+  onRetry?: () => void
+  retrying?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <div role="alert" className="scanlines grid size-full place-items-center overflow-y-auto bg-ink p-6">
+      <div className="w-full max-w-md text-center">
+        <div className="font-mono font-bold text-xs tracking-widest text-coral">CONNECTION LOST</div>
+        <div className="mt-1 font-sans text-3xl" lang="ja">
+          つながりません
+        </div>
+        <div className="mt-3 text-xl font-semibold">{title}</div>
+        <p className="mt-2 text-paper-dim">{body}</p>
+        {onRetry && (
+          <Button variant="primary" size="lg" className="mt-6" onClick={onRetry} disabled={retrying}>
+            {retrying ? 'Trying…' : 'もう一度 · Try again'}
+          </Button>
+        )}
+        {children}
+        {detail && <div className="mt-8 break-words font-mono text-[10px] text-paper-dim/70">{detail}</div>}
       </div>
     </div>
   )

@@ -21,6 +21,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { AREA } from './area.mjs'
+import { gameLines } from './game-lines.mjs'
 
 const require = createRequire(import.meta.url)
 const kuromoji = require('kuromoji')
@@ -67,7 +68,7 @@ for (const f of ['antnbee', 'brewdog', 'donki', 'nact', 'starbucks', 'ujs', 'col
 }
 // The walk-ins in src/game/walkins/ (Gonpachi, Ichiran, the 7-Eleven, the
 // Roastery, Ebisu Yokocho).
-for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino', 'residia']) {
+for (const f of ['gonpachi', 'ichiran', 'konbini', 'roastery', 'yokocho', 'agave', 'latino', 'residia', 'softbank']) {
   const it = JSON.parse(await readFile(`src/game/walkins/${f}.json`, 'utf8'))
   for (const t of [it.name, it.kind, it.floor, it.hours, it.door?.t]) add(t)
   for (const p of it.phrases ?? []) add(p.ja)
@@ -100,6 +101,26 @@ if (existsSync(talkFile)) {
     for (const s of c.speakers ?? []) add(s.name)
     for (const l of c.lines ?? []) add(l.ja)
   }
+}
+// What people say to you on the street and in chats, written into the
+// game's code: passers-by (passersby.ts), the places locals point you to
+// (tips.ts), the suggested replies (asks.ts), Huh? (huh.ts), taxi drivers,
+// storylines... Every quoted string with Japanese in it under src/game/,
+// so a new line gets furigana, romaji and word cards without a list here.
+for (const t of gameLines()) add(t)
+// The people of the area (Life workflow): what each says when you walk up,
+// and their conversations at the talking spots.
+for (const f of [`public/life/${AREA.id}/people.json`, `public/life/${AREA.id}/conversations.json`]) {
+  if (!existsSync(f)) {
+    console.warn(`No ${f} (pull the life set first); its lines get no furigana`)
+    continue
+  }
+  const life = JSON.parse(await readFile(f, 'utf8'))
+  for (const p of life.people ?? []) {
+    add(p.family && p.name ? `${p.family}${p.name}` : p.name)
+    for (const lines of Object.values(p.approach?.lines ?? {})) for (const l of Array.isArray(lines) ? lines : []) add(l?.ja)
+  }
+  for (const c of life.conversations ?? []) for (const l of c.lines ?? []) add(l.ja)
 }
 console.log(`${texts.size} Japanese texts in the map`)
 
@@ -158,21 +179,54 @@ function exampleOf(w) {
   return best
 }
 
+// Numbers with counters that IPADIC splits and reads digit by digit
+// (一回 → いち かい): one word with its real reading.
+const COUNTED = {
+  一回: 'いっかい', 一人: 'ひとり', 二人: 'ふたり', 一つ: 'ひとつ', 二つ: 'ふたつ', 三つ: 'みっつ',
+  一杯: 'いっぱい', 一本: 'いっぽん', 一緒: 'いっしょ', 一度: 'いちど', 一番: 'いちばん', 一日: 'いちにち',
+  二回: 'にかい', 三回: 'さんかい', 一階: 'いっかい', 二階: 'にかい', 三階: 'さんがい', 一分: 'いっぷん',
+  三分: 'さんぷん', 一時間: 'いちじかん', 二時間: 'にじかん', 一枚: 'いちまい',
+  一名: 'いちめい', 二名: 'にめい', 一週間: 'いっしゅうかん', 二十年: 'にじゅうねん', 一年: 'いちねん',
+}
+function joinCounted(tokens) {
+  const out = []
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]
+    const two = t.surface_form + (tokens[i + 1]?.surface_form ?? '')
+    const three = two + (tokens[i + 2]?.surface_form ?? '')
+    const hit = COUNTED[three] ? three : COUNTED[two] ? two : null
+    if (hit) {
+      const kana = COUNTED[hit]
+      out.push({ ...t, surface_form: hit, basic_form: hit, reading: kana.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)), pos: '名詞' })
+      i += hit === three ? 2 : 1
+    } else out.push(t)
+  }
+  return out
+}
+
 const words = {}
 const out = {}
 /** Split a text into furigana segments, adding its words to the dictionary. */
 function segment(text, withExamples) {
   const segs = []
-  for (const t of tokenizer.tokenize(text)) {
+  for (const t of joinCounted(tokenizer.tokenize(text))) {
     const surface = t.surface_form
     const base = t.basic_form && t.basic_form !== '*' ? t.basic_form : surface
-    const reading = t.reading && t.reading !== '*' ? kataToHira(t.reading) : ''
+    let reading = t.reading && t.reading !== '*' ? kataToHira(t.reading) : ''
+    // IPADIC reads 行って as 行う (おこなって); in what people say it's
+    // nearly always 行く (いって).
+    let fixedBase = null
+    if (surface === '行っ' && base === '行う') {
+      reading = 'いっ'
+      fixedBase = '行く'
+    }
+    const word = fixedBase ?? base
     const isWord = hasJa(surface) && !['記号', '助詞', '助動詞'].includes(t.pos)
     let key = ''
     if (isWord) {
-      const w = byKanji.get(base) ?? byKana.get(base) ?? byKanji.get(surface) ?? byKana.get(surface)
+      const w = byKanji.get(word) ?? byKana.get(word) ?? byKanji.get(surface) ?? byKana.get(surface)
       if (w) {
-        key = base
+        key = word
         if (!words[key]) {
           const r = w.kana[0]?.text ?? reading
           const entry = { r, g: glossesOf(w) }

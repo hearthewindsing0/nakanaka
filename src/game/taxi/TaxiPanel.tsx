@@ -14,12 +14,13 @@ import { useStill } from '../clean'
 import { endChat, startChat } from '../Approach'
 import { usePrefs } from '../../state/prefs'
 import { toRomaji } from '../romaji'
-import { payAtShop } from '../card'
+import { payAtShop, useCard } from '../card'
 import { yen } from '../shop'
 import { pointAt } from '../traffic'
 import type { Focus } from '../World'
 import type { GameMap } from '../map'
-import { NAVI, NAVI_VOICE, SCENES, SET, fareLine, type Beat, type Dest, type Driver, type Line, type Reply, type Scene } from './lines'
+import { fareOf, isNight } from './fare'
+import { NAVI, NAVI_VOICE, SCENES, SET, WAIVE, fareLine, type Beat, type Dest, type Driver, type Line, type Reply, type Scene } from './lines'
 import { cancelHail, carToMap, curbNear, destsFrom, driveAway, driverPerson, fareItem, getIn, getOut, goTo, hail, startMeter, stopSoon, taxiLive, useTaxi } from './ride'
 
 // What you see and say on a taxi ride. On the pavement by a road, standing
@@ -60,6 +61,25 @@ function remaining() {
   let n = Math.max(0, (c.plan[li].to - c.d) * c.dir)
   for (let k = li + 1; k < c.plan.length; k++) n += Math.abs(c.plan[k].to - c.plan[k].from)
   return n
+}
+
+/** Whether the route still has a turn to call out (so the navigation
+ *  doesn't say it's done and then call one). */
+function turnsLeft() {
+  const c = taxiLive.car
+  if (!c?.plan) return false
+  return c.plan.slice((c.leg ?? 0) + 1).some((p) => p.turn >= 0.6)
+}
+
+/** About what a ride to `d` costs from (x, y): the straight line plus a
+ *  third for the streets, a little time at lights, and the stretch off the
+ *  map for another area. */
+export function fareGuess(d: Dest, x: number, y: number, hour: number) {
+  const here = Math.hypot(d.at[0] - x, d.at[1] - y) * 1.3
+  const meters = here + (d.away?.meters ?? 0)
+  const crawl = meters * 0.04 + (d.away?.crawl ?? 0)
+  // Round up to the next ¥100 and a bit: an estimate should not undersell.
+  return Math.ceil((fareOf(meters, crawl, isNight(hour)) * 1.1) / 100) * 100
 }
 
 /** The next turn, if it's coming up: 'right' or 'left', with the leg it
@@ -215,7 +235,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
   const chatting = useChat((s) => !!s.chat)
   const romajiOn = usePrefs((s) => s.reading === 'romaji')
   const [shown, setShown] = useState<Shown | null>(null)
-  const [choices, setChoices] = useState<{ items: { ja: string; en: string }[]; key: number; grid?: boolean; done: (i: number) => void } | null>(null)
+  const [choices, setChoices] = useState<{ items: { ja: string; en: string; note?: string }[]; key: number; grid?: boolean; done: (i: number) => void } | null>(null)
   const [stage, setStage] = useState<'where' | 'ride' | 'nearly'>('where')
   const [stopping, setStopping] = useState(false)
   const arrived = useTaxi(s => s.arrived)
@@ -278,7 +298,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
       await sleep(Math.max(500, least - (Date.now() - start)))
       check()
     }
-    const ask = async (items: { ja: string; en: string }[], grid = false) => {
+    const ask = async (items: { ja: string; en: string; note?: string }[], grid = false) => {
       check()
       await free()
       check()
@@ -314,7 +334,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
         const car = taxiLive.car!
         const options = destsFrom(car.x, car.y)
         while (!target) {
-          const d = options[await ask(options.map((o) => ({ ja: o.ja, en: o.en })), true)]
+          const d = options[await ask(options.map((o) => ({ ja: o.ja, en: o.en, note: `≈ ${yen(fareGuess(o, car.x, car.y, hour))}` })), true)]
           await say('me', d.ask)
           // The driver plans the way while they answer.
           const going = goTo(d)
@@ -362,7 +382,7 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
           await say('navi', t.way === 'right' ? NAVI.right : NAVI.left)
           continue
         }
-        if (driver.navi && !endTold && left < 170 && !target.away) {
+        if (driver.navi && !endTold && left < 170 && !target.away && !turnsLeft()) {
           endTold = true
           await say('navi', NAVI.end)
           continue
@@ -465,7 +485,8 @@ function Ride({ focus, hour, month, rain, dict, furigana, english, muted, onWord
 
 function Checkout({ focus, fare, onCharge }: { focus: React.RefObject<Focus>; fare: number; onCharge: () => void }) {
   const locked = useRef(false)
-  const [status, setStatus] = useState<'ready' | 'paying' | 'paid' | 'low' | 'offline'>('ready')
+  const [status, setStatus] = useState<'ready' | 'paying' | 'paid' | 'low' | 'offline' | 'waived'>('ready')
+  const [said, setSaid] = useState(WAIVE.low)
   const pay = async () => {
     if (locked.current) return
     locked.current = true
@@ -480,13 +501,47 @@ function Checkout({ focus, fare, onCharge }: { focus: React.RefObject<Focus>; fa
       setStatus(result.reason)
     }
   }
+  // Can't pay (short on the card, or the reader's down): the driver lets
+  // it go this once rather than keep you in the back seat. Nobody gets
+  // stuck in a cab behind a top-up.
+  const waive = () => {
+    if (locked.current) return
+    locked.current = true
+    setStatus('waived')
+    const d = useTaxi.getState().driver
+    const line = status === 'offline' ? WAIVE.offline : WAIVE.low
+    setSaid(line)
+    if (d) void speak(line.ja, { id: `taxi:${d.id}`, voice: d.voice, gender: d.female ? 'female' : 'male', age: d.age } as unknown as LifePerson, () => {})
+    window.setTimeout(() => getOut(focus), 1600)
+  }
+  const stuck = status === 'low' || status === 'offline'
   return (
-    <div className="corner pointer-events-auto flex flex-col items-center gap-2 bg-ink/90 p-3 text-paper" role="status">
-      {status === 'low' && <button type="button" className="underline" onClick={onCharge}>Low balance · Top up KAERU</button>}
-      {status === 'offline' && <span>Card service unavailable. Try again.</span>}
-      <button type="button" disabled={status === 'paying' || status === 'paid'} onClick={pay} className="corner-sm bg-coral px-5 py-2 font-semibold text-ink">
-        {status === 'paid' ? 'ありがとうございました · Paid' : status === 'paying' ? '支払い中 · Paying…' : <>支払って降りる · Pay {yen(fare)} &amp; get out</>}
-      </button>
+    <div className="corner pointer-events-auto flex max-w-[min(30rem,92vw)] flex-col items-center gap-2 bg-ink/90 p-3 text-center text-paper" role="status">
+      {status === 'low' && <span>Not enough on your KAERU card for {yen(fare)}.</span>}
+      {status === 'offline' && <span>The card reader isn’t working right now.</span>}
+      {status === 'waived' && (
+        <span>
+          <span lang="ja">{said.ja}</span>
+          <span className="block text-[0.85em] text-paper-dim">{said.en}</span>
+        </span>
+      )}
+      {status !== 'waived' && (
+        <button type="button" disabled={status === 'paying' || status === 'paid'} onClick={pay} className="corner-sm bg-coral px-5 py-2 font-semibold text-ink">
+          {status === 'paid' ? 'ありがとうございました · Paid' : status === 'paying' ? '支払い中 · Paying…' : stuck ? <>もう一度 · Try again</> : <>支払って降りる · Pay {yen(fare)} &amp; get out</>}
+        </button>
+      )}
+      {stuck && (
+        <div className="flex flex-wrap items-center justify-center gap-3 text-[0.9em]">
+          {status === 'low' && (
+            <button type="button" className="underline" onClick={onCharge}>
+              Top up KAERU
+            </button>
+          )}
+          <button type="button" className="underline" onClick={waive}>
+            <span lang="ja">払えません</span> · I can’t pay
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -514,15 +569,18 @@ function AwayFade() {
 
 /** Where to: the places a driver knows, as a compact grid (1-9 on the
  *  keyboard), so the view out of the windscreen stays clear. */
-function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; onChoose: (i: number) => void }) {
+/** Keys for the destinations: 1-9, 0, then - and = (a 12-key row). */
+const DEST_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=']
+
+function DestGrid({ items, onChoose }: { items: { ja: string; en: string; note?: string }[]; onChoose: (i: number) => void }) {
+  const card = useCard()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      // 1-9, and 0 for the tenth.
-      const n = e.key === '0' ? 10 : Number(e.key)
-      if (n >= 1 && n <= items.length) {
+      const n = DEST_KEYS.indexOf(e.key)
+      if (n >= 0 && n < items.length) {
         e.preventDefault()
-        onChoose(n - 1)
+        onChoose(n)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -532,6 +590,7 @@ function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; on
     <div className="pointer-events-auto flex w-[min(40rem,100%)] flex-col gap-1.5">
       <div className="text-center text-[0.8em] text-white/75 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
         <span lang="ja">行き先を言う</span> · Tell the driver where to
+        {card.status === 'ready' && <> · KAERU {yen(card.card.balance)}</>}
       </div>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {items.map((d, i) => (
@@ -541,13 +600,14 @@ function DestGrid({ items, onChoose }: { items: { ja: string; en: string }[]; on
             onClick={() => onChoose(i)}
             className="flex items-center gap-2 corner-sm bg-ink/85 px-2.5 py-1.5 text-left text-white hover:bg-ink-3"
           >
-            <span className="w-4 shrink-0 text-center text-[0.75em] text-white/50 tabular-nums">{i < 9 ? i + 1 : i === 9 ? 0 : ''}</span>
+            <span className="w-4 shrink-0 text-center text-[0.75em] text-white/50 tabular-nums">{DEST_KEYS[i] ?? ''}</span>
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[0.95em]" lang="ja">
                 {d.ja}
               </span>
               <span className="truncate text-[0.72em] text-white/60">{d.en}</span>
             </span>
+            {d.note && <span className="ml-auto shrink-0 pl-1 text-[0.72em] text-white/55 tabular-nums">{d.note}</span>}
           </button>
         ))}
       </div>

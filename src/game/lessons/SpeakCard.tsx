@@ -17,7 +17,7 @@ const MARK: Record<Grade, { label: string; color: string }> = {
   off: { label: '△ もう一回 Not quite', color: 'text-[#ffb3a3]' },
 }
 
-export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, onWord, onDone }: { line: Line; also?: string[]; name: string; nameEn: string; dict: Dict | null; furigana: boolean; english: boolean; onWord: (w: WordPick) => void; onDone: (ok: boolean) => void }) {
+export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, onWord, onDone }: { line: Line; also?: string[]; name: string; nameEn: string; dict: Dict | null; furigana: boolean; english: boolean; onWord: (w: WordPick) => void; onDone: (ok: boolean, skipped?: boolean) => void }) {
   const [tries, setTries] = useState(0)
   const [heard, setHeard] = useState<{ text: string; grade: Grade } | null>(null)
   const target = name ? line.ja.replaceAll('{name}', name) : line.ja.replaceAll('{name}', 'わたし')
@@ -49,6 +49,12 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
     }
   })
   const done = heard && (heard.grade !== 'off' || tries >= 2)
+  // The mic didn't work (blocked, none, nothing heard): keep the reason up
+  // and let them say it aloud anyway, instead of only Skip.
+  const [trouble, setTrouble] = useState<string | null>(null)
+  useEffect(() => {
+    if (mic.error) setTrouble(mic.error)
+  }, [mic.error])
   return (
     <div className="corner pointer-events-auto flex w-[min(34rem,100%)] flex-col items-center gap-1.5 bg-ink/80 px-4 py-3 text-paper elevation-sm">
       <div className="eyebrow">YOUR TURN · say it out loud</div>
@@ -70,7 +76,7 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
           <p className={cn('text-[1em] font-semibold', MARK[heard.grade].color)}>{MARK[heard.grade].label}</p>
         </div>
       )}
-      {mic.error && <p className="text-[0.8em] text-[#ffb3a3]">{mic.error}</p>}
+      {trouble && !mic.listening && !mic.hearing && !heard && <p className="text-center text-[0.85em] text-[#ffb3a3]">🎤 {trouble}</p>}
       <div className="mt-1 flex flex-wrap justify-center gap-2 max-sm:self-start">
         {done ? (
           <button type="button" autoFocus onClick={() => onDone(heard.grade !== 'off')} className="corner-sm bg-coral px-3 py-2 text-[0.9em] text-ink hover:bg-white">
@@ -97,8 +103,13 @@ export function SpeakCard({ line, also, name, nameEn, dict, furigana, english, o
             I said it out loud ▸
           </button>
         )}
+        {!done && trouble && mic.supported && (
+          <button type="button" onClick={() => onDone(true)} className="corner-sm bg-white/10 px-3 py-1 text-[0.9em] text-paper hover:bg-white/20">
+            I said it out loud ▸
+          </button>
+        )}
         {!done && (
-          <button type="button" onClick={() => onDone(false)} className="corner-sm bg-white/10 px-3 py-1 text-[0.9em] text-paper hover:bg-white/20">
+          <button type="button" onClick={() => onDone(false, true)} className="corner-sm bg-white/10 px-3 py-1 text-[0.9em] text-paper hover:bg-white/20">
             Skip
           </button>
         )}

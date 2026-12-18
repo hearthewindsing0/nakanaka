@@ -50,7 +50,7 @@ export function TalkCaption({
       type="button"
       onClick={() => setPeek(key)}
       title="What did they say? Show this line in English (?)"
-      className="mt-1 inline-flex min-h-9 items-center gap-1.5 corner-sm frame bg-ink-2 px-3 py-1.5 text-[0.8em] text-paper-dim transition-colors hover:bg-ink-3 hover:text-white"
+      className="mt-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 corner-sm frame bg-ink-2 px-3 py-1.5 text-[0.8em] text-paper-dim transition-colors hover:bg-ink-3 hover:text-white"
     >
       <span lang="ja">え？</span>
       <span className="text-[0.85em] opacity-75">Huh?</span>
@@ -62,24 +62,30 @@ export function TalkCaption({
       EN
     </Toggle>
   )
+  // data-stick: a thumb that lands on these words and drags walks
+  // (Thumbstick.tsx); a clean tap still opens the word card.
   if (subtitles)
-    return l ? (
-      <Subtitle
-        className="pointer-events-auto"
-        speaker={speaker && <JaText text={speaker.name} dict={dict} furigana={furigana} onWord={onWord} />}
-        speakerIndex={l.s}
-        text={jaSegments(l.ja, dict)}
-        english={l.en}
-        showEnglish={english || peeked}
-        furigana={furigana}
-        romaji={romajiOn ? toRomaji(l.ja, dict) : null}
-        clarity={clear}
-        onWord={pickWord(onWord)}
-      >
-        {huh}
-      </Subtitle>
-    ) : (
-      <EndNote key={conv.id} note={conv.note} summary={english ? conv.summary : undefined} />
+    return (
+      <div data-stick className="contents">
+        {l ? (
+          <Subtitle
+            className="pointer-events-auto touch-none"
+            speaker={speaker && <JaText text={speaker.name} dict={dict} furigana={furigana} onWord={onWord} />}
+            speakerIndex={l.s}
+            text={jaSegments(l.ja, dict)}
+            english={l.en}
+            showEnglish={english || peeked}
+            furigana={furigana}
+            romaji={romajiOn ? toRomaji(l.ja, dict) : null}
+            clarity={clear}
+            onWord={pickWord(onWord)}
+          >
+            {huh}
+          </Subtitle>
+        ) : (
+          <EndNote key={conv.id} note={conv.note} summary={english ? conv.summary : undefined} />
+        )}
+      </div>
     )
   if (!l)
     return (

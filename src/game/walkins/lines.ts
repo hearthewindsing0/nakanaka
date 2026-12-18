@@ -507,6 +507,35 @@ export const MANAGER_STAFF: Bank = {
 }
 
 /** Customers' tips about the place they're in, by place. */
+/** SoftBank Roppongi's staff: shop keigo, patient, quick with a number. */
+export const SOFTBANK_STAFF: Bank = {
+  greet: [
+    L('いらっしゃいませ。本日はどのようなご用件でしょうか？', 'Welcome. What can I help you with today?'),
+    L('いらっしゃいませ。ご来店ありがとうございます。', 'Welcome. Thank you for coming in.'),
+    L('こんにちは。ご予約はされていますか？', 'Hello. Do you have a reservation?'),
+  ],
+  recommend: [
+    L('日本に来たばかりでしたら、プリペイドがおすすめです。パスポートだけで大丈夫ですよ。', 'If you’ve just arrived, I’d recommend prepaid. Your passport is all you need.'),
+    L('お持ちのスマホがSIMフリーでしたら、SIMカードだけでもお使いいただけます。', 'If your own phone is SIM-free, you can just use a SIM card.'),
+    L('ただいま、プリペイドのキャンペーン中なんです。', 'There’s a campaign on prepaid right now.'),
+  ],
+  directions: [
+    L('受付で番号札をお取りになって、おかけになってお待ちください。', 'Take a number at the reception, and please have a seat and wait.'),
+    L('お呼びしましたら、番号のカウンターへどうぞ。', 'When we call you, please go to the counter with that number.'),
+    L('銀行のATMは、ビルの角の入口からどうぞ。', 'For the bank’s ATMs, use the entrance on the corner of the building.'),
+  ],
+  topic: [
+    L('こちらのPepperくん、話しかけてみてください。', 'Try talking to Pepper here.'),
+    L('身分証明書は、パスポートで大丈夫です。', 'For ID, a passport is fine.'),
+    L('ご契約には、在留カードが必要になります。', 'For a contract, you’ll need a residence card.'),
+  ],
+  bye: [
+    L('ありがとうございました。またお越しくださいませ。', 'Thank you very much. Please come again.'),
+    L('ありがとうございます。何かあればいつでもご来店ください。', 'Thank you. If anything comes up, come in any time.'),
+    L('お気をつけて。', 'Take care.'),
+  ],
+}
+
 export const WALKIN_RECOMMEND = {
   tequila: {
     polite: [
@@ -552,6 +581,17 @@ export const WALKIN_RECOMMEND = {
     casual: [
       L('ここ、一人で集中して食べられるからいいんだよね。', 'What’s great here is you can eat alone and focus.'),
       L('赤いたれ、最初は少なめがいいよ。けっこう辛い。', 'Go easy on the red sauce at first. It’s pretty spicy.'),
+    ],
+  },
+  softbank: {
+    polite: [
+      L('週末は混むので、平日に来たほうがいいですよ。', 'It gets crowded at weekends, so it’s better to come on a weekday.'),
+      L('番号札、もう取りました？受付で取れますよ。', 'Did you get a number yet? You get one at the reception.'),
+      L('外国の方なら、プリペイドが一番簡単みたいですよ。', 'For people from abroad, prepaid seems to be the easiest.'),
+    ],
+    casual: [
+      L('けっこう待つよね、ここ。', 'You wait a while here, huh.'),
+      L('Pepperくん、たまに話しかけてくるよ。', 'Pepper talks to you sometimes.'),
     ],
   },
   konbini: {
@@ -676,7 +716,7 @@ export const WALKIN_RECOMMEND = {
 
 export type WalkinTopic = keyof typeof WALKIN_RECOMMEND
 
-export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest' | 'estateAgent' | 'buildingManager' | 'resident'
+export type WalkinRole = 'gonpachiStaff' | 'gonpachiGuest' | 'ichiranStaff' | 'ichiranGuest' | 'konbiniClerk' | 'konbiniShopper' | 'roasteryStaff' | 'roasteryGuest' | 'yokochoMaster' | 'yokochoGuest' | 'grubStaff' | 'grubGuest' | 'unitStaff' | 'unitPlayer' | 'unitGuest' | 'yebisuStaff' | 'yebisuGuest' | 'asakuraStaff' | 'asakuraGuest' | 'onibusStaff' | 'onibusGuest' | 'ritzStaff' | 'ritzBartender' | 'ritzPianist' | 'ritzGuest' | 'agaveStaff' | 'agaveGuest' | 'latinoStaff' | 'latinoGuest' | 'softbankStaff' | 'softbankGuest' | 'estateAgent' | 'buildingManager' | 'resident'
 
 /** Staff: their job, stock lines, what they talk about and know. */
 export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank; topics: string[]; knows: string[]; chatty?: boolean; spanish?: Spanish }>> = {
@@ -753,6 +793,19 @@ export const WALKIN_STAFF: Partial<Record<WalkinRole, { job: string; bank: Bank;
       'prices: drip coffee from about ¥700, lattes ¥800 to ¥1,000, cocktails ¥1,500 to ¥2,000',
       'hours: 7:00 to 23:00',
       'the way to Naka-Meguro Station (about 10 minutes along the river)',
+    ],
+  },
+  softbankStaff: {
+    job: 'shop staff at ソフトバンク六本木 (SoftBank Roppongi), the SoftBank shop on the ground floor of the MUFG bank building on the corner of Roppongi Crossing (4-9-7 Roppongi). It is the mid-2010s. You speak polite shop keigo, slowly for foreigners, and a few words of English if they are stuck',
+    bank: SOFTBANK_STAFF,
+    topics: ['phones and SIM cards', 'Pepper the robot', 'getting set up in Japan'],
+    knows: [
+      'how it works: take a number ticket (番号札) at the reception, wait in the chairs, get called to a numbered counter; weekends can mean a 30 to 60 minute wait',
+      'prepaid (プリペイド) for visitors: a prepaid phone with a SIM is ¥500 on the shop campaign, or just a SIM card for an unlocked (SIM-free) phone is ¥300; both need only a passport and give a Japanese 080 number; pay with the KAERU card at the counter (the player buys it with the 📱 card at the reception or a counter)',
+      'a contract (契約) needs a residence card (在留カード), a Japanese bank account or credit card, and a 2-year plan; most newcomers start prepaid',
+      'the iPhone is the big seller; demo phones on the tables by the window; cases, chargers (¥1,980), screen protectors on the wall; Japanese plugs are type A, 100 V',
+      'Pepper, SoftBank’s robot, stands by the door and greets people',
+      'hours 10:00 to 20:00; the bank (MUFG) is in the same building; Roppongi Station exit 3 is a minute away',
     ],
   },
   estateAgent: {
@@ -901,6 +954,7 @@ export const WALKIN_GUEST: Partial<Record<WalkinRole, { where: string; about: Wa
   latinoGuest: { where: 'out dancing salsa and bachata at El Café Latino in Roppongi (mid-2010s), warm and sociable, happy to show a beginner the basic step or ask the player to dance one song (nothing more than a dance)', about: 'salsa' },
   gonpachiGuest: { where: 'eating and drinking at Gonpachi Nishi-Azabu (the “Kill Bill” izakaya) with friends', about: 'izakaya' },
   ichiranGuest: { where: 'eating alone at Ichiran Roppongi in a solo ramen booth, not keen on long chats while the noodles go soft', about: 'tonkotsu' },
+  softbankGuest: { where: 'at the SoftBank shop on Roppongi Crossing, waiting with a number ticket for a counter or trying the demo phones, a little bored', about: 'softbank' },
   konbiniShopper: { where: 'picking something up at the 7-Eleven at Roppongi Crossing', about: 'konbini' },
   roasteryGuest: { where: 'visiting the Starbucks Reserve Roastery Tokyo in Naka-Meguro', about: 'roastery' },
   resident: { where: 'living at Residia Roppongi Hinokichokoen, an apartment building in Akasaka near Hinokicho Park', about: 'residia' },
@@ -930,6 +984,7 @@ export const WALKIN_BANKS: { bank: Bank; older: boolean }[] = [
   { bank: LATINO_STAFF, older: false },
   { bank: RITZ_STAFF, older: false },
   { bank: RITZ_BAR, older: false },
+  { bank: SOFTBANK_STAFF, older: false },
   { bank: AGENT_STAFF, older: false },
   { bank: MANAGER_STAFF, older: true },
 ]

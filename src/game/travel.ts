@@ -49,6 +49,28 @@ export function arrived() {
   }
 }
 
+/** Test settings that ride along to the next area (docs/test-links.md):
+ *  without them a night test turns into the real time of day on arrival. */
+const KEEP = ['time', 'life', 'day', 'weather', 'month', 'crowd', 'quality', 'fx', 'camera', 'dist', 'labels', 'voicelog']
+
+/** `HH:MM` moved on by `minutes` (wrapping past midnight). */
+export function later(hhmm: string, minutes: number) {
+  const m = /^(\d{1,2}):(\d\d)$/.exec(hhmm)
+  if (!m) return hhmm
+  const t = (((Number(m[1]) * 60 + Number(m[2]) + Math.round(minutes)) % 1440) + 1440) % 1440
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+
+function carrySettings(q: URLSearchParams, minutes: number) {
+  const now = new URLSearchParams(location.search)
+  for (const k of KEEP) {
+    const v = now.get(k)
+    if (v == null) continue
+    // The clock keeps running: on by the time spent here and on the way.
+    q.set(k, k === 'time' || k === 'life' ? later(v, minutes) : v)
+  }
+}
+
 /** Off to another area: remember how, and load it. */
 export function travel(area: string, how: Arrival) {
   try {
@@ -59,6 +81,21 @@ export function travel(area: string, how: Arrival) {
   const q = new URLSearchParams()
   if (area !== 'roppongi') q.set('area', area)
   q.set('play', '1')
+  // Minutes not played out: the taxi's middle stretch, or the train back
+  // to Roppongi, which you join about a minute out (TrainRide comingIn).
+  const skipped = how.how === 'taxi' ? how.taxi.minutes : area === 'roppongi' ? 11 : 0
+  carrySettings(q, performance.now() / 60_000 + skipped)
+  location.assign(`${location.pathname}?${q}`)
+}
+
+/** Continue, when you left off on another area's map: load it, and
+ *  start where you were (?resume, state/spot.ts). */
+export function resumeIn(area: string) {
+  const q = new URLSearchParams()
+  if (area !== 'roppongi') q.set('area', area)
+  q.set('play', '1')
+  carrySettings(q, performance.now() / 60_000)
+  q.set('resume', '1')
   location.assign(`${location.pathname}?${q}`)
 }
 
