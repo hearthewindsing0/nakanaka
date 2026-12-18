@@ -139,20 +139,27 @@ export function unitCast(it: Interior, now: Date): Figure[] {
     { a: sm + 0.2, job: 'the drummer of a Japanese indie rock band playing UNIT tonight', f: false, back: true },
   ]
   players.forEach((pl, i) => spots.push({ key: `p${i}`, at: [pl.a, stage.b0 + ('back' in pl ? 2.8 : 1.2)], to: [pl.a, stage.b0 - 3], y: STAGE_H, role: 'unitPlayer', female: pl.f, job: pl.job }))
-  // The crowd: rows in front of the stage, thicker at the front.
-  const rows = when === 'club' ? 6 : 7
-  let n = 0
-  for (let row = 0; row < rows; row++) {
-    const b = stage.b0 - 1.0 - row * 0.95
-    if (b < 4.5) break
-    const fill = 0.9 - row * 0.08
-    for (let a = stage.a0 + 0.5 + (row % 2) * 0.4; a < stage.a1 - 0.5; a += 0.85) {
-      if (Math.abs(a - (bar.a - side * 0.6)) < 0.8) continue
-      const h = Math.abs(Math.sin(n * 3.77 + row) * 43758.5) % 1
-      n++
-      if (h > fill) continue
-      spots.push({ key: `c${row}-${a.toFixed(1)}`, at: [a + (h - 0.5) * 0.25, b], to: [sm + (a - sm) * 0.3, stage.b1], role: 'unitGuest', female: n % 2 === 0, group: n % 5 === 0 ? `c${row}-${Math.round(a / 2)}` : undefined })
-    }
+  // The crowd: packed toward the stage and thinning out behind, scattered
+  // (no rows), most looking at the stage, friends turned to each other.
+  const depth = when === 'club' ? 6 : 7
+  const rnd = (k: number) => Math.abs(Math.sin(k * 12.9898 + 78.233) * 43758.5453) % 1
+  const front = stage.b0 - 1.0
+  const back = Math.max(4.5, front - (depth - 1) * 0.95)
+  const placed: [number, number][] = []
+  for (let k = 0, tries = 0; tries < 900 && placed.length < 70; tries++) {
+    const at: [number, number] = [stage.a0 + 0.5 + rnd(tries * 1.31) * (stage.a1 - stage.a0 - 1), back + rnd(tries * 2.17 + 0.5) * (front - back)]
+    // Thick at the front, thinning toward the back.
+    const t = (front - at[1]) / Math.max(0.1, front - back)
+    if (rnd(tries * 3.7 + 1) > 0.95 - t * 0.6) continue
+    if (Math.abs(at[0] - (bar.a - side * 0.6)) < 0.8) continue
+    if (placed.some(([a, b]) => Math.hypot(a - at[0], b - at[1]) < 0.62)) continue
+    placed.push(at)
+    k++
+    // Where they look: the stage, a step either side of the middle; one
+    // in seven turned to the person beside them.
+    const chat = rnd(k * 4.1) < 0.14
+    const to: [number, number] = chat ? [at[0] + (rnd(k * 6.7) < 0.5 ? -1 : 1), at[1] + (rnd(k * 8.3) - 0.5) * 0.8] : [sm + (at[0] - sm) * 0.35 + (rnd(k * 9.1) - 0.5) * 2.4, stage.b1]
+    spots.push({ key: `c${k}`, at, to, role: 'unitGuest', female: k % 2 === 0, group: chat || k % 5 === 0 ? `c${Math.round(at[0] / 2)}-${Math.round(at[1] / 2)}` : undefined })
   }
   // A few at the bar and on the stools by the wall.
   for (const k of [0.2, 0.55, 0.85]) spots.push({ key: `atbar${k}`, at: [bar.a - side * 0.75, bar.b0 + (bar.b1 - bar.b0) * k], to: [bar.a, bar.b0 + (bar.b1 - bar.b0) * k], role: 'unitGuest', female: k > 0.5, group: k > 0.5 ? 'bar' : undefined })
