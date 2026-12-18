@@ -148,6 +148,7 @@ Add these to any link (`&name=value`).
 
 | Parameter | What it does | Example |
 |---|---|---|
+| `hair` | Selects a cut in `/characters/`. Use `gender=man` with short, buzz, spiky, side, slick or wolf. Use `gender=woman` with bob, long, ponytail, bun, pixie or waves. | [Wolf cut](https://staging.nakanaka.app/characters/?style=pocket&gender=man&hair=wolf&shot=face) · [Pixie](https://staging.nakanaka.app/characters/?style=pocket&gender=woman&hair=pixie&shot=face) |
 | `play` | Skips the title screen (any `at=` does too). Uses your saved character, or the default one. | `?play` |
 | `at=x,y` | Starts at that spot (map meters). A third number is the floor height, to start inside or underground. | `at=1118.6,1035.1,14.33` |
 | `area=ebisu` | Which map: `roppongi` (default) or `ebisu`. | `area=ebisu&play` |

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { HEIGHT_SCALE, tuneBones, type Avatar } from '../avatar'
+import { HEIGHT_SCALE, LEGACY_HAIR, tuneBones, type Avatar } from '../avatar'
 import { MODEL_FOR, STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
 import { pocketMaterial } from './pocket'
 import { makeHeld, stepSmoke, type Hold } from './hold'
@@ -98,8 +98,9 @@ const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(
 const mix = (a: string, b: string, k: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()
 
 function hairPart(a: Avatar, has: (part: string) => boolean) {
-  if (a.hat === 'none') return 'Hair_' + a.hair
-  const style = a.hair === 'bun' ? 'ponytail' : a.hair
+  const hair = has('Hair_' + a.hair) ? a.hair : LEGACY_HAIR[a.hair] ?? a.hair
+  if (a.hat === 'none') return 'Hair_' + hair
+  const style = hair === 'bun' ? 'ponytail' : hair
   if (has('Hair_tucked_bob')) {
     const tucked = 'Hair_tucked_' + style
     return has(tucked) ? tucked : 'Hair_buzz'
@@ -183,13 +184,15 @@ export interface Wear {
 /** Paint for each material slot in the model. */
 function paintFor(a: Avatar): Record<string, string> {
   const skirted = a.outfit === 'dress' || a.outfit === 'skirt'
+  const accent = a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent
   return {
     skin: a.skin,
     hair: a.hairColor,
-    brow: shade(a.hairColor, 0.8),
+    brow: mix(a.hairColor, '#58342a', 0.32),
     top: a.top,
     bottom: a.bottom,
-    accent: a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent,
+    accent,
+    visor: shade(accent, 0.68),
     bag: a.accent,
     trim: mix(a.top, '#ffffff', 0.7),
     shoes: a.outfit === 'tee' || a.outfit === 'hoodie' ? '#ece8df' : skirted ? (a.bottom === a.top ? '#3a3330' : shade(a.bottom, 0.6)) : '#3a3330',
@@ -495,14 +498,22 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   const typed = avatar.body && meshes.some((m) => m.part === 'Body_' + avatar.body) ? bodyTypeOf(avatar.gender, avatar.body) : undefined
   const legs = typed?.legs ?? 1
   const allBones = useMemo(() => {
-    if (legs === 1) return bones
+    // Scale around the neck in the rig so hair, glasses and facial keys
+    // stay aligned and material details retain their bind-space positions.
+    const pocket = !url || url.split('?')[0] === MODEL_FOR[avatar.gender]
+    if (legs === 1 && !pocket) return bones
     const out = { ...bones }
+    if (pocket) {
+      const scale = avatar.gender === 'woman' ? .81 : .83
+      const head = out.Head ?? 1
+      out.Head = typeof head === 'number' ? head * scale : [head[0] * scale, head[1] * scale, head[2] * scale]
+    }
     for (const n of ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']) {
       const b = out[n] ?? 1
       out[n] = typeof b === 'number' ? [b, b * legs, b] : [b[0], b[1] * legs, b[2]]
     }
     return out
-  }, [legs, bones])
+  }, [legs, bones, url, avatar.gender])
 
   useEffect(() => {
     onInfo?.({
@@ -520,7 +531,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   useLayoutEffect(() => {
     const has = (p: string) => meshes.some((m) => m.part === p)
     const on = parts ? new Set(parts) : partsFor(avatar, has)
-    if (!parts && !jewelry && avatar.gender === 'woman' && avatar.outfit === 'dress') on.add('Hoops')
+    if (!parts && !jewelry && avatar.gender === 'woman' && (avatar.outfit === 'dress' || seatedRole === 'seatmate')) on.add('Hoops')
     const paint = { ...paintFor(avatar), ...paintOver }
     const wear: Wear = { outfit: avatar.outfit, top: paint.top, bottom: paint.bottom, zones: WEAR[avatar.outfit] ?? WEAR.tee, shoulder: avatar.gender === 'woman' ? 0.142 : 0.152 }
     const made = new Map<string, THREE.Material>()
@@ -570,7 +581,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [look, meshes, jewelry, taperBuzz, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
+  }, [look, meshes, jewelry, seatedRole, taperBuzz, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
 
   // Body animation: idle/talk/walk loops, one-shot gestures on top.
   const state = useRef({ base: '' as Clip | '', gesture: null as THREE.AnimationAction | null })
@@ -731,25 +742,28 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       } else if (seatedRole === 'passenger') {
         // Keep forearms over the lap, clear of the shared armrests.
         for (const side of ['Left', 'Right']) {
-          turn(boneMap.get(side + 'Arm'), -0.32)
+          turn(boneMap.get(side + 'Arm'), -0.24)
           turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.24 : 0.24, FWD)
-          turn(boneMap.get(side + 'ForeArm'), -1.02)
+          turn(boneMap.get(side + 'ForeArm'), -.84)
           turn(boneMap.get(side + 'ForeArm'), side === 'Left' ? -0.64 : 0.64, UP)
         }
       } else if (seatedRole === 'seatmate') {
         const glance = d.glance ?? 0
         turn(boneMap.get('Spine'), 0.38 * glance, UP)
         turn(boneMap.get('Spine1'), 0.3 * glance, UP)
-        turn(boneMap.get('Head'), 0.82 * glance, UP)
-        // Pitch around the turned face, keeping the chin up as she
-        // turns from looking forward to looking across the aisle.
-        const pitch = -0.19 + 0.023 * Math.sin(t * 2.1)
-        turn(boneMap.get('Head'), pitch * Math.cos(1.5 * glance), SIDE)
-        turn(boneMap.get('Head'), -pitch * Math.sin(1.5 * glance), FWD)
+        turn(boneMap.get('Head'), 0.735 * glance, UP)
+        // Let the eyes complete the turn. Tilt about her own sightline
+        // as she leans in, with a small nod during speech.
+        const yaw = 1.415 * glance
+        const pitch = -.045 * glance + (talking ? .024 : .01) * Math.sin(t * 2.1)
+        const roll = (.145 + .016 * Math.sin(t * 1.3)) * glance
+        turn(boneMap.get('Head'), pitch * Math.cos(yaw) + roll * Math.sin(yaw), SIDE)
+        turn(boneMap.get('Head'), roll * Math.cos(yaw) - pitch * Math.sin(yaw), FWD)
         for (const side of ['Left', 'Right']) {
-          turn(boneMap.get(side + 'Arm'), -0.46)
-          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.16 : 0.16, FWD)
-          turn(boneMap.get(side + 'ForeArm'), -1.11)
+          turn(boneMap.get(side + 'Arm'), -0.27)
+          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.18 : 0.18, FWD)
+          turn(boneMap.get(side + 'ForeArm'), -.89)
+          turn(boneMap.get(side + 'ForeArm'), side === 'Left' ? -.45 : .45, UP)
         }
       }
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
@@ -918,10 +932,15 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       target.laugh = .2
       if (portrait && avatar.gender === 'man') {
         target.browUp = .22
-        target.browAngry = .21
+        target.browAngry = .11
       }
     }
-    if (seatedRole && expression === 'happy') {
+    if (seatedRole === 'seatmate' && expression === 'happy') {
+      target.happy = .135
+      target.browUp = .18
+      target.smile = .93
+      target.laugh = .07
+    } else if (seatedRole && expression === 'happy') {
       target.happy = 0.06
       target.browUp = 0.2
     }
@@ -943,8 +962,9 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       f.gazeAt = t + 1.2 + Math.random() * 3
       f.gaze = Math.random() < 0.55 ? [0, 0] : [(Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.4]
     }
-    const gx = portrait ? portrait.gaze + f.gaze[0] * .14 : f.gaze[0]
-    const gy = portrait ? f.gaze[1] * .12 : f.gaze[1]
+    const contact = seatedRole === 'seatmate' ? d.glance ?? 0 : 0
+    const gx = portrait ? portrait.gaze + f.gaze[0] * .14 : f.gaze[0] * (1 - .78 * contact) + .86 * contact
+    const gy = portrait ? f.gaze[1] * .12 : f.gaze[1] * (1 - .78 * contact) + .085 * contact
     target.lookLeft = (target.lookLeft ?? 0) + Math.max(0, gx)
     target.lookRight = (target.lookRight ?? 0) + Math.max(0, -gx)
     target.lookUp = (target.lookUp ?? 0) + Math.max(0, gy)

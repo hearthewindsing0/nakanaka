@@ -36,9 +36,10 @@ const clamp = (v: unknown, lo: number, hi: number) => Math.min(hi, Math.max(lo, 
 const color = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Hex color like #e5484d' }
 const unit = (description: string) => ({ type: 'number', minimum: 0, maximum: 1, description })
 
+const hairByGender = { man: values(HAIRS.man), woman: values(HAIRS.woman) }
 const LOOK = {
   gender: values(GENDERS),
-  hair: values(HAIRS),
+  hair: [...hairByGender.man, ...hairByGender.woman],
   outfit: values(OUTFITS),
   glasses: values(GLASSES),
   hat: values(HATS),
@@ -74,6 +75,8 @@ export function tools(api: PlaygroundApi): Tool[] {
           character: describe(api),
           options: {
             ...LOOK,
+            hair: hairByGender[api.get().avatar.gender],
+            hairByGender,
             skinSwatches: SKIN_TONES.map((t) => ({ color: t.c, name: t.en })),
             expressions: Object.keys(EXPRESSIONS),
             faceKeys: i.faceKeys,
@@ -91,7 +94,7 @@ export function tools(api: PlaygroundApi): Tool[] {
         type: 'object',
         properties: {
           gender: { type: 'string', enum: LOOK.gender },
-          hair: { type: 'string', enum: LOOK.hair },
+          hair: { type: 'string', enum: LOOK.hair, description: `Men can choose ${hairByGender.man.join(', ')}. Women can choose ${hairByGender.woman.join(', ')}.` },
           outfit: { type: 'string', enum: LOOK.outfit },
           glasses: { type: 'string', enum: LOOK.glasses },
           hat: { type: 'string', enum: LOOK.hat },
@@ -115,7 +118,8 @@ export function tools(api: PlaygroundApi): Tool[] {
         for (const k of ['hair', 'outfit', 'glasses', 'hat', 'height', 'build'] as const) {
           const v = input[k]
           if (v === undefined) continue
-          if ((LOOK[k] as string[]).includes(v as string)) a = { ...a, [k]: v }
+          const allowed: string[] = k === 'hair' ? hairByGender[a.gender] : LOOK[k]
+          if (typeof v === 'string' && allowed.includes(v)) a = { ...a, [k]: v }
           else bad.push(`${k}=${String(v)}`)
         }
         if (typeof input.body === 'string') {
