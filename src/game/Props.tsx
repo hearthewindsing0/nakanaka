@@ -202,9 +202,17 @@ function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapT
   )
 }
 
+/** Whether a utility pole has a lamp, the same every visit. */
+const poleLit = (x: number, y: number) => {
+  const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+  return h - Math.floor(h) < 0.34
+}
+
 /** Pools of warm light under street lights, fading in after dark. */
 function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
-  const lamps = useMemo(() => tile.props.filter((p) => p.k === 'streetlight' || p.k === 'pole'), [tile])
+  // Street lights, and only some utility poles (about one in three carries
+  // a lamp): a pool under every pole stacked into bright blotches.
+  const lamps = useMemo(() => tile.props.filter((p) => p.k === 'streetlight' || (p.k === 'pole' && poleLit(p.x, p.y))), [tile])
   const on = night >= 0.05
   const mesh = useRef<THREE.InstancedMesh>(null)
   const geo = useMemo(() => new THREE.CircleGeometry(4.5, 24).rotateX(-Math.PI / 2), [])
@@ -250,7 +258,8 @@ function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
     if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
   }, [tile, lamps, on])
   useLayoutEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
-  mat.uniforms.uAlpha.value = night * 0.46
+  // Softer than it was (0.46): with bloom, overlapping pools read as discs.
+  mat.uniforms.uAlpha.value = night * 0.34
   if (!on) return null
   return <instancedMesh ref={mesh} args={[geo, mat, lamps.length]} frustumCulled={false} />
 }
