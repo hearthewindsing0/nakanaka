@@ -163,6 +163,7 @@ Add these to any link (`&name=value`).
 | `month=1`…`12` | Season for the trees (cherry blossom in 4, autumn leaves in 11). | `month=4` |
 | `crowd=` | Crowd density multiplier. | `crowd=1.5` |
 | `quality=low` / `high` | Forces the phone or desktop render budget. | `quality=low` |
+| `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
 | `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
