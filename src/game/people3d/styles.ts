@@ -1,7 +1,6 @@
 import type { Gender } from '../avatar'
 
-// The range of people styles, from the street's blocky toys to realistic
-// people, for picking a direction in the playground (/characters/).
+// The range of people styles, from chibi to realistic people, for picking a direction in the playground (/characters/).
 // Each style is a model file plus how it is drawn: the shading, an ink
 // outline, and bone sizes for proportions.
 
@@ -46,8 +45,8 @@ export interface ModelStyle {
   en: string
   /** One line on what it is. */
   note: string
-  /** The model for a gender; null = the street's toy figure (AvatarFigure). */
-  file: ((g: Gender) => string) | null
+  /** The model for a gender. */
+  file: (g: Gender) => string
   shading: Shading
   /** Ink outline thickness in meters (0 = none). */
   outline: number
@@ -62,7 +61,6 @@ const by = (man: string, woman: string) => (g: Gender) => `/characters/${g === '
 export const MODEL_FOR = { man: '/characters/pocket-man.glb', woman: '/characters/pocket-woman.glb' } as const
 
 export const MODEL_STYLES: ModelStyle[] = [
-  { id: 'toy', ja: 'おもちゃ', en: 'Blocky toy', note: 'The original soft block figures.', file: null, shading: 'lambert', outline: 0 },
   { id: 'chibi', ja: 'ちび', en: 'Chibi', note: 'The first Blender model: big head, dot eyes.', file: () => '/characters/base.glb', shading: 'lambert', outline: 0 },
   { id: 'chibi-anime', ja: 'ちびアニメ', en: 'Chibi anime', note: 'Chibi proportions, anime faces, soft anime shading. Previous street style.', file: by('chibi-man', 'chibi-woman'), shading: 'anime', outline: 0, anime: 'soft' },
   { id: 'pocket', ja: 'ポケットシネマ', en: 'Pocket Cinema', note: 'Street characters with sculpted features and expressive eyes.', file: (g) => MODEL_FOR[g], shading: 'anime', outline: 0, anime: 'pocket' },

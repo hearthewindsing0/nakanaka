@@ -236,12 +236,12 @@ export function tools(api: PlaygroundApi): Tool[] {
     },
     {
       name: 'set_view',
-      description: 'Camera and stage: shot full|face|torso|duo|styles, model style (blocky toy to realistic), turntable spins the character.',
+      description: 'Camera and stage: shot full|face|torso|duo|styles, model style (chibi to realistic), turntable spins the character.',
       inputSchema: {
         type: 'object',
         properties: {
           shot: { type: 'string', enum: ['full', 'face', 'torso', 'duo', 'styles', 'bodies', 'looks'], description: 'duo shows a conversation, styles shows every model, bodies compares builds and looks compares materials' },
-          modelStyle: { type: 'string', enum: MODEL_STYLES.map((m) => m.id), description: 'Kind of model, from blocky toy to realistic: ' + MODEL_STYLES.map((m) => `${m.id} (${m.note})`).join('; ') },
+          modelStyle: { type: 'string', enum: MODEL_STYLES.map((m) => m.id), description: 'Kind of model, from chibi to realistic: ' + MODEL_STYLES.map((m) => `${m.id} (${m.note})`).join('; ') },
           turntable: { type: 'boolean' },
         },
       },

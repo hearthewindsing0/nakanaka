@@ -1,10 +1,3 @@
-import '@fontsource/shippori-mincho/700.css'
-import '@fontsource/shippori-mincho/800.css'
-import '@fontsource/yuji-syuku/400.css'
-import '@fontsource/pacifico/400.css'
-import '@fontsource/playfair-display/700.css'
-import '@fontsource/playfair-display/900.css'
-import '@fontsource/m-plus-rounded-1c/800.css'
 import brandsJson from './signs/brands.json'
 import roppongiJson from './signs/roppongi.json'
 
@@ -95,6 +88,10 @@ export function fontOf(st: SignStyle, size: number) {
   return `${st.italic ? 'italic ' : ''}${weight} ${size}px ${FAMILY[f]}, ${FALLBACK}`
 }
 
+// The sign typefaces' stylesheet, fetched once, the first time signs are drawn.
+let signFonts: Promise<unknown> | null = null
+const loadSignFonts = () => (signFonts ??= import('./signFonts').catch(() => {}))
+
 /** Fonts (with the characters) every style on this tile needs, to wait for before drawing. */
 export function fontLoads(items: { text: string; st: SignStyle }[]) {
   const by = new Map<string, string>()
@@ -102,7 +99,7 @@ export function fontLoads(items: { text: string; st: SignStyle }[]) {
     const key = fontOf(st, 36)
     by.set(key, (by.get(key) ?? '') + text + (st.sub ?? '') + (st.vtext ?? ''))
   }
-  return [...by].map(([font, text]) => document.fonts.load(font, text))
+  return [...by].map(([font, text]) => loadSignFonts().then(() => document.fonts.load(font, text)))
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {

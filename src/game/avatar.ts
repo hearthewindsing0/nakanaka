@@ -1,6 +1,6 @@
 // The player's own character, made in the character creator at the start
 // (src/onboarding/). Kept in this browser so returning players go straight
-// back in. Everything a toy figure can wear is listed here with its
+// back in. Everything a character can wear is listed here with its
 // Japanese name, so the creator doubles as a little vocabulary lesson and a
 // clothes shop later can reuse the same lists.
 
@@ -122,7 +122,7 @@ export const HAIRS = {
   ],
 } as const satisfies Record<Gender, Choice<string>[]>
 
-/** Closest silhouettes for the toy figure and models predating Pocket Cinema. */
+/** Closest silhouettes for models predating Pocket Cinema. */
 export const LEGACY_HAIR: Partial<Record<HairStyle, HairStyle>> = {
   slick: 'side', wolf: 'long', pixie: 'short', waves: 'long',
 }
@@ -293,6 +293,5 @@ export const loadAvatar = () => useAvatar.getState().avatar
 export const saveAvatar = (avatar: Avatar) => useAvatar.setState({ avatar })
 export const forgetAvatar = () => useAvatar.setState({ avatar: null })
 
-/** Overall scale for a height, and how wide the body is for a build. */
+/** Overall scale for a height. */
 export const HEIGHT_SCALE: Record<Height, number> = { short: 0.92, average: 1, tall: 1.08 }
-export const BUILD_WIDTH: Record<Build, number> = { slim: 0.86, average: 1, sturdy: 1.18 }

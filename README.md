@@ -1,6 +1,6 @@
 # Naka Naka (なかなか)
 
-A soft toy-diorama walk through real Tokyo, starting in Roppongi, where you
+A cinematic 3D walk through real Tokyo, starting in Roppongi, where you
 overhear and join the conversations of everyone on the street while you learn
 Japanese. なかなか means "quite" or "not bad at all". Play it at
 https://nakanaka.app (the old japango.hearthewindsing0.workers.dev address
@@ -34,7 +34,15 @@ The streets, buildings, parks and place names come from
 [OpenStreetMap](https://www.openstreetmap.org). The map is turned so that
 Roppongi-dori runs straight across the screen (the minimap's compass points
 north), and drawn as smooth 3D shapes: roads with sidewalks and lane lines,
-crossings, paths, parks, low buildings with windows, and trees.
+crossings, paths, parks, storefronts, towers, and seasonal trees.
+
+The Last Train city palette pairs blue-grey shadows with warm windows and
+coral accents. `src/game/sky.ts` follows Tokyo time and weather. Street lamps,
+open shop signs and festival lanterns share a moving light map in
+`src/game/streetLights.ts`. Pavement and water sample it for reflections, so
+the lighting also works on phones with post-processing disabled. To compare
+the same block, try `/play/?play&time=12:15&weather=clear` and
+`/play/?play&time=22:15&weather=rain`.
 
 - Each map area is a file in `areas/<id>.json`: the playable rectangle's
   center, size in meters and rotation, and the spawn point. The download box
@@ -358,7 +366,7 @@ Spend Management (Billing) and budget alerts.
 Everyone plays as a **guest** first: an anonymous player id in the browser,
 and a KAERU card in a cookie. The game asks after walking up out of the
 station, then after every conversation (once the player has said something)
-until they save or tick **Don't ask me again**, to **save to an account** (the 💾 Save slot on the hotbar does
+until they save or tick **Don't ask me again**, to **save to an account** (**Save game** in the phone menu does
 it any time; the title has "I have an account" for a new device). Charging
 the card with real money **needs an account**: a guest who picks a pack is
 sent to sign in first, and `/api/card/charge` refuses guests while accounts
@@ -530,8 +538,8 @@ accent bars. Use the full outline, text or background to show selection.
 - Furigana in hand-written text: `六本木[ろっぽんぎ]`; `<Furigana>` turns
   each `word[reading]` into ruby text that can be tapped for a word card.
 
-**Playground**: `bun run dev` and open `/playground/`, or the deployed
-site at `/playground/`. Each component has a story in
+**Playground**: `bun run dev` and open `/playground/`, or staging (or a
+PR preview) at `/playground/`; the live site doesn't build it. Each component has a story in
 `src/playground/stories.tsx`: pick it on the left, tweak its props on the
 right, see the JSX for those props, and watch its callbacks in the
 Actions log. The stage can show a game screenshot behind the component
@@ -551,6 +559,6 @@ that file with its controls (`text`, `boolean`, `select`, `number`,
 - `src/game/trains.ts`, `scripts/trains/build-timetables.mjs`: train timetables.
 - `src/game/interior.ts`, `src/game/Interiors.tsx`, `src/game/BarMenu.tsx`: walk-in places (Ant 'n Bee) and ordering at the bar.
 - `src/game/Labels.tsx`: Japanese/English name tags for nearby places.
-- `src/game/Minimap.tsx`, `src/game/DPad.tsx`: overview map and touch controls.
+- `src/game/Minimap.tsx`, `src/game/Thumbstick.tsx`: overview map and touch controls.
 - `src/query/`: data loading (TanStack Query client, queries, fetch helpers).
 - `src/game/map.ts`, `src/game/tiles.ts`: map loading, ground types, colors and lookups.

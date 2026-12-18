@@ -6,7 +6,9 @@
 // World keeps `near` up to date; anything that culls by it repacks its
 // instances when `version` changes (the player moved a few meters or the
 // camera zoomed), not every frame.
+import * as THREE from 'three'
 import { LENS } from './Player'
+import { QUALITY } from './quality'
 
 export const near = {
   x: 0,
@@ -17,8 +19,9 @@ export const near = {
   version: 0,
 }
 
-/** Fog starts at distance * LENS * 2.2 (App.tsx); detail goes a bit past it. */
-const REACH = 2.6
+/** Fog starts at distance * LENS * 2.2 (App.tsx); detail goes a bit past it
+ *  (a little less far on phones: parts there are a few pixels across). */
+const REACH = QUALITY.reach
 /** Smallest radius, so zooming right in still shows the block around you. */
 const MIN_R = 90
 /** Largest: zoomed right out, an AC unit or a person 200 m off is a pixel or
@@ -38,3 +41,60 @@ export function updateNear(x: number, y: number, distance: number) {
 
 /** Whether a point is in reach, with an extra margin. */
 export const inReach = (x: number, y: number, margin = 0) => (x - near.x) ** 2 + (y - near.y) ** 2 < (near.r + margin) ** 2
+
+/** Every instance of something small, kept on the CPU so only the ones in
+ *  reach go to the GPU (see packInReach). */
+export type ReachSet = {
+  count: number
+  /** 16 floats per instance; the position is at 12 (x) and 14 (z). */
+  matrices: Float32Array
+  /** 3 floats per instance, or none. */
+  colors: Float32Array | null
+  /** How far past the reach radius each instance still counts (its own
+   *  half-length, for long ones), or none. */
+  margins: Float32Array | null
+  /** Bounds of the whole set, and the largest margin. */
+  bounds: THREE.Sphere
+  margin: number
+}
+
+export function reachSet(matrices: Float32Array, colors: Float32Array | null = null, margins: Float32Array | null = null): ReachSet {
+  const count = matrices.length / 16
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i < count; i++) pts.push(new THREE.Vector3(matrices[i * 16 + 12], matrices[i * 16 + 13], matrices[i * 16 + 14]))
+  const bounds = new THREE.Sphere().setFromPoints(pts)
+  let margin = 0
+  if (margins) for (const m of margins) margin = Math.max(margin, m)
+  bounds.radius += margin + 2
+  return { count, matrices, colors, margins, bounds, margin }
+}
+
+/** Packs the instances of `set` within reach to the front of the mesh's
+ *  buffers and draws only those. Cheap to call every frame: it only does
+ *  the work when `near` has moved (or the set changed). */
+export function packInReach(mesh: THREE.InstancedMesh, set: ReachSet) {
+  if (mesh.userData.version === near.version && mesh.userData.set === set) return
+  mesh.userData.version = near.version
+  mesh.userData.set = set
+  const { matrices, colors, margins, bounds: b } = set
+  const M = mesh.instanceMatrix.array as Float32Array
+  const C = colors && mesh.instanceColor ? (mesh.instanceColor.array as Float32Array) : null
+  let k = 0
+  if (inReach(b.center.x, b.center.z, b.radius))
+    for (let i = 0; i < set.count; i++) {
+      if (!inReach(matrices[i * 16 + 12], matrices[i * 16 + 14], margins ? margins[i] : 0)) continue
+      M.set(matrices.subarray(i * 16, i * 16 + 16), k * 16)
+      if (C) C.set(colors!.subarray(i * 3, i * 3 + 3), k * 3)
+      k++
+    }
+  for (const a of C ? [mesh.instanceMatrix, mesh.instanceColor!] : [mesh.instanceMatrix]) {
+    a.clearUpdateRanges()
+    a.addUpdateRange(0, k * a.itemSize)
+    a.needsUpdate = true
+  }
+  mesh.count = k
+  // Cull and shadow against what's drawn, not the whole set.
+  mesh.boundingSphere ??= new THREE.Sphere()
+  mesh.boundingSphere.center.set(near.x, b.center.y, near.y)
+  mesh.boundingSphere.radius = near.r + set.margin + 20
+}

@@ -1,7 +1,7 @@
 import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing'
 import { QUALITY } from './quality'
 
-// Screen effects that make the diorama look lit rather than flat:
+// Screen effects that make the city look lit rather than flat:
 // - soft ambient occlusion (N8AO), the gentle dark where things meet: under
 //   cars and people, at the foot of walls, inside hedges and tree crowns,
 //   in the corners of balconies;
@@ -14,8 +14,8 @@ export function PostFx({ night }: { night: number }) {
   if (!QUALITY.post || off) return null
   return (
     <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO aoRadius={1.5} distanceFalloff={0.8} intensity={1.75} color="#403449" halfRes quality="medium" />
-      <Bloom intensity={0.08 + 0.38 * night} luminanceThreshold={0.91} luminanceSmoothing={0.32} mipmapBlur />
+      <N8AO aoRadius={1.5} distanceFalloff={0.8} intensity={2.1} color="#1c273b" halfRes quality="medium" />
+      <Bloom intensity={0.055 + 0.52 * night} luminanceThreshold={0.8} luminanceSmoothing={0.32} mipmapBlur />
     </EffectComposer>
   )
 }
