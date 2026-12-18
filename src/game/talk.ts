@@ -2,6 +2,7 @@
 // scripts/fetch-conversations.mjs). Walk up and you hear them: each line
 // plays from the speaker's head, panned and fading with distance, and the
 // words show as subtitles once you're close enough to follow.
+import { fitsSeason } from './season'
 import { useEffect, useRef, useState } from 'react'
 import { queryClient } from '../query/client'
 import { clipQuery } from '../query/queries'
@@ -206,9 +207,12 @@ interface Inputs {
   talk: Talk | null
   focus: { current: { x: number; y: number; under?: boolean } }
   hour: number
+  /** Month in Tokyo, 1–12: no 暑いね in December. */
+  month: number
   rain: number
   muted: boolean
 }
+
 
 /** Plays the nearest spot's conversations and returns what to show. */
 export function useTalk(inputs: Inputs): Caption | null {
@@ -280,10 +284,10 @@ export function useTalk(inputs: Inputs): Caption | null {
     let shown = ''
 
     const pick = (spot: Spot) => {
-      const { hour, rain } = live.current
+      const { hour, month, rain } = live.current
       const band = timeBand(hour)
       const wet = rain > 0.2
-      const here = talk.conversations.filter((c) => c.spot === spot.id)
+      const here = talk.conversations.filter((c) => c.spot === spot.id && fitsSeason(c, month))
       const fits = here.filter((c) => c.when.includes(band) && (c.weather === 'any' || wet))
       // Rain talk first when it's raining, and ones not heard yet first.
       const pool = (fits.length ? fits : here).slice().sort((a, b) => score(b) - score(a))
