@@ -41,23 +41,43 @@ export function Subtitle({
   /** Extra line under the subtitle (e.g. a culture note). */
   children?: ReactNode
 }) {
+  // On short screens (a phone on its side) a line of talk keeps to as few
+  // rows as it can: tighter padding, a bit smaller, and the extra (Huh?)
+  // beside the text instead of under it.
+  const short = text != null
   return (
     <div
-      className={cn('flex w-full flex-col items-start corner-sm bg-ink/85 px-4 py-2.5 text-left text-paper transition-opacity duration-500', className)}
+      className={cn(
+        'flex w-full flex-col items-start corner-sm bg-ink/85 px-4 py-2.5 text-left text-paper transition-opacity duration-500',
+        short && '[@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-end [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5',
+        className,
+      )}
       style={{ opacity: 0.25 + 0.75 * clarity }}
     >
-      {speaker && (
-        <div className="eyebrow text-[0.85em]" style={{ color: SPEAKER_COLORS[speakerIndex % SPEAKER_COLORS.length] }}>
-          {speaker}
-        </div>
-      )}
-      {text != null && (
-        <p className={cn('text-[1.35em] font-medium whitespace-pre-line text-pretty', furigana ? 'leading-[1.8]' : 'leading-snug')} lang="ja">
-          <Furigana text={text} furigana={furigana} onWord={onWord} />
-        </p>
-      )}
-      {romaji && <p className="leading-snug tracking-wide text-paper-dim">{romaji}</p>}
-      {showEnglish && english && <p className="translation mt-0.5" lang="en">{english}</p>}
+      <div className="min-w-0 flex-1 self-stretch">
+        {speaker && (
+          <div className="eyebrow text-[0.85em]" style={{ color: SPEAKER_COLORS[speakerIndex % SPEAKER_COLORS.length] }}>
+            {speaker}
+          </div>
+        )}
+        {text != null && (
+          <p
+            className={cn(
+              'text-[1.35em] font-medium whitespace-pre-line text-pretty [@media(max-height:500px)]:text-[1.2em]',
+              furigana ? 'leading-[1.8] [@media(max-height:500px)]:leading-[1.65]' : 'leading-snug',
+            )}
+            lang="ja"
+          >
+            <Furigana text={text} furigana={furigana} onWord={onWord} />
+          </p>
+        )}
+        {romaji && <p className="leading-snug tracking-wide text-paper-dim">{romaji}</p>}
+        {showEnglish && english && (
+          <p className="translation mt-0.5" lang="en">
+            {english}
+          </p>
+        )}
+      </div>
       {children}
     </div>
   )
