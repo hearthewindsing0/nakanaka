@@ -116,7 +116,7 @@ jobs:
           fi
           EOF
       - name: The conversations and map so far, from the server
-        run: bun scripts/data.mjs pull sources talk
+        run: bun scripts/data.mjs pull sources talk life
       - name: Write the conversations
         if: ${{ !inputs.preview }}
         run: |

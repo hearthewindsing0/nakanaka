@@ -118,7 +118,7 @@ jobs:
       - name: Last run's data from the server
         # A source that fails this time is built from its last snapshot, and
         # the dictionary also covers the conversations' words.
-        run: bun scripts/data.mjs pull sources talk
+        run: bun scripts/data.mjs pull sources talk life
       - name: Download every source at once, build the map and tiles
         run: bun scripts/fetch-all.mjs
       - name: Japanese dictionary for the map's text (JMdict, Tatoeba, KANJIDIC2, KanjiVG)
