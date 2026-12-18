@@ -90,7 +90,7 @@ export function Minimap({
       aspect={big ? gw / gh : 1}
       marker={false}
       heading={-map.rotationDeg}
-      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {guide.en}</span> : label ?? 'Map'}
+      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {big ? guide.en : guide.en.replace(/\s*\(.*\)$/, '')}</span> : label ?? 'Map'}
       actions={big && actions}
       onToggleBig={onToggleBig}
       big={big}

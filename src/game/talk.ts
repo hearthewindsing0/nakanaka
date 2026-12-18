@@ -173,7 +173,13 @@ export interface Caption {
   line: number
   /** 1 close enough to follow, 0 too far for subtitles. */
   clear: number
+  /** Close enough to be listening in (LISTEN): their words show. Further
+   *  off you still hear them, but no subtitles cover the street. */
+  close?: boolean
 }
+
+/** How near you stop to people talking before their words show (meters). */
+export const LISTEN = 7
 
 interface Inputs {
   map: GameMap | null
@@ -425,11 +431,11 @@ export function useTalk(inputs: Inputs): Caption | null {
         }
       }
       const clear = Math.max(0, Math.min(1, (FADE - d) / (FADE - HEAR)))
-      publish({ spot: cur.spot, conv: cur.conv, line: cur.phase === 'note' ? -1 : cur.line, clear }, clear)
+      publish({ spot: cur.spot, conv: cur.conv, line: cur.phase === 'note' ? -1 : cur.line, clear, close: d <= LISTEN }, clear)
     }
 
     function publish(c: Caption | null, clear: number) {
-      const key = c ? `${c.conv.id}:${c.line}:${Math.round(clear * 10)}` : ''
+      const key = c ? `${c.conv.id}:${c.line}:${Math.round(clear * 10)}:${c.close}` : ''
       if (key === shown) return
       shown = key
       setCaption(c)
