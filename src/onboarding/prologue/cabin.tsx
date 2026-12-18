@@ -659,6 +659,12 @@ export function Cabin({ winZ, winY, winW, winH, wall }: { winZ: number[]; winY: 
         <planeGeometry args={[16, 1.9]} />
         <meshStandardMaterial map={wall} alphaTest={0.5} side={THREE.DoubleSide} roughness={0.85} />
       </mesh>
+      {/* The sidewall below the panel down to the carpet (the city showed
+          through the gap under your tray). */}
+      <mesh position={[WALL + 0.01, 0.14, -4]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[14, 0.3]} />
+        <meshStandardMaterial color="#77749a" roughness={0.95} side={THREE.DoubleSide} />
+      </mesh>
       {/* The sidewall below the windows: a heater grille along the floor. */}
       <mesh position={[WALL + 0.02, 0.12, -4]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[14, 0.1]} />
