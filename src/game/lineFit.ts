@@ -1,4 +1,5 @@
 import type { ApproachLine } from './life'
+import { AREA_ID } from './area'
 import { tipsWorld } from './tips'
 
 // Stock lines that would sound wrong right now: 「今日も暑いですね」 in
@@ -12,6 +13,9 @@ function tokyoNow() {
   return { month: t.getUTCMonth() + 1, hour: t.getUTCHours() }
 }
 
+/** Places only on the Roppongi map. */
+const ROPPONGI = /六本木|ヒルズ|ミッドタウン|国立新美術館|ドンキ|麻布|乃木坂|東京タワー|交差点の角/
+
 /** Does a stock line fit the season, the hour and where they are? */
 export function fitsNow(l: ApproachLine, indoors = false) {
   const { month, hour } = tokyoNow()
@@ -22,6 +26,10 @@ export function fitsNow(l: ApproachLine, indoors = false) {
   if (/おはよう/.test(l.ja) && hour >= 11) return false
   // Someone sitting in a bar or a ramen shop isn't rushing off.
   if (indoors && /急いで|バタバタ|時間がない|時間ない/.test(l.ja)) return false
+  // Nor lost, off somewhere, or out in the crowds: street small talk.
+  if (indoors && /迷子|迷って|人多|人が多|カラオケ|仕事に戻る|散歩|今から|帰るところ|向かって/.test(l.ja)) return false
+  // Stock banks were written for Roppongi: off that map, no Roppongi talk.
+  if (AREA_ID !== 'roppongi' && ROPPONGI.test(l.ja)) return false
   return true
 }
 
