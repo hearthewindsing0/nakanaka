@@ -23,12 +23,15 @@
 // ANTHROPIC_API_KEY).
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { AREA_ID } from '../area.mjs'
+import { AREA, AREA_ID } from '../area.mjs'
 import { VOICES } from '../voices.mjs'
 import { checkCircle, fixMeets, PLACE_KINDS_SOCIAL } from './plan.mjs'
 import { habits, listenerFrom, REGISTER_GUIDE, REGISTER_TEXT, registerFor, STYLE_SCHEMA } from '../../src/game/speech-style.ts'
 import { EXEMPLARS, SPOKEN_RULES } from '../../src/game/spoken-japanese.ts'
 import { MODEL as TALK_MODEL, ask as askOpus, client, qaOf, refine, summary } from '../realism.mjs'
+
+// The map's name in prompts ("real-life Roppongi", "real-life Ebisu, Daikanyama and Naka-Meguro").
+const AREA_NAME = AREA_ID === 'ebisu' ? 'Ebisu, Daikanyama and Naka-Meguro' : (AREA.nameEn ?? 'Roppongi')
 
 const MODEL = 'claude-haiku-5-5'
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d
@@ -56,7 +59,7 @@ const listOf = (kinds) =>
 // The place list Claude chooses from, sent once per call and cached.
 const PLACE_LIST = `Places in the area (id: name). Use these ids exactly.
 
-Landmarks everyone in Roppongi knows (good for days out, and the ones marked "meeting point" are where people arrange to meet):
+Landmarks everyone in ${AREA_NAME} knows (good for days out, and the ones marked "meeting point" are where people arrange to meet):
 ${places
   .filter((p) => p.landmark)
   .map((p) => `${label(p)}${p.meet ? ' [meeting point]' : ''}`)
@@ -113,7 +116,7 @@ async function ask(system, prompt, schema, check, tag) {
 
 // ---- Pass 1: the people ----
 
-const STYLE = `You write the people of a game set in real-life Roppongi, Tokyo, for learners of Japanese. Every person on the street is someone: they have a name, a life, a day that makes sense, and they talk like real people in Tokyo today. Keep everything friendly enough for a teenager: no politics, no slurs, no sexual content, drinking only in passing. Never real or famous people.`
+const STYLE = `You write the people of a game set in real-life ${AREA_NAME}, Tokyo, for learners of Japanese. Every person on the street is someone: they have a name, a life, a day that makes sense, and they talk like real people in Tokyo today. Keep everything friendly enough for a teenager: no politics, no slurs, no sexual content, drinking only in passing. Never real or famous people.`
 
 const hex = { type: 'string', description: 'Colour as #rrggbb' }
 const PEOPLE_SCHEMA = {
@@ -385,16 +388,28 @@ ${TALK_RULES}`
 const dir = `data/life/${AREA_ID}/circles`
 await mkdir(dir, { recursive: true })
 const have = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort()
-const SEEDS = [
-  'four friends in their twenties who work around Roppongi and like to go out after work',
-  'a small design studio: a boss and a few staff who have lunch together',
-  'a family who lives in Roppongi: parents, a teenager at school, a grandparent who visits',
-  'university students who meet in Roppongi to study and hang out',
-  'people who work at a restaurant and a konbini near the crossing, and their regulars',
-  'neighbours in one apartment block: a retired couple, a young couple, a single office worker, a foreign resident who speaks some Japanese',
-  'coworkers at an embassy and a foreign company in Roppongi Hills',
-  'old school friends in their forties who meet once a month',
-]
+const SEEDS =
+  AREA_ID === 'ebisu'
+    ? [
+        'four friends in their twenties who work around Ebisu and drink at Ebisu Yokocho after work',
+        'staff at a Daikanyama select shop and a Naka-Meguro cafe, and their regulars',
+        'a family who lives near the Meguro River: parents, a teenager at school, a grandparent who walks the river every morning',
+        'designers and editors at a small Ebisu agency who have lunch together',
+        'university students who meet in Daikanyama to study at the bookshop and hang out',
+        'neighbours in one Ebisu apartment block: a retired couple, a young couple, a single office worker, a foreign resident who speaks some Japanese',
+        'people who work at Yebisu Garden Place: an office worker, a museum attendant, a brewery guide',
+        'old school friends in their forties who meet once a month by the river',
+      ]
+    : [
+      'four friends in their twenties who work around Roppongi and like to go out after work',
+      'a small design studio: a boss and a few staff who have lunch together',
+      'a family who lives in Roppongi: parents, a teenager at school, a grandparent who visits',
+      'university students who meet in Roppongi to study and hang out',
+      'people who work at a restaurant and a konbini near the crossing, and their regulars',
+      'neighbours in one apartment block: a retired couple, a young couple, a single office worker, a foreign resident who speaks some Japanese',
+      'coworkers at an embassy and a foreign company in Roppongi Hills',
+      'old school friends in their forties who meet once a month',
+      ]
 
 const report = []
 if (TALKS_ONLY) {
@@ -447,7 +462,7 @@ For each of them, by key, write how they talk and what happens when the player w
 "style" is how they talk, as data, matching what is said above. ${REGISTER_GUIDE}
 Put in "toward" only where someone breaks that pattern (stays polite with friends, is casual with their boss).
 
-"approach" is what happens when the player, a stranger learning Japanese, walks up to them: how open they are, how much English they speak and how they take to foreigners (like real Roppongi: most know a little English and are polite but reserved; give each circle one or two who speak English well and are welcoming, since beginners lean on them, and maybe one who refuses to use English), what they like talking about, places they know (ids), and a bank of short lines (2 or 3 each) in their own voice (the register in style.register, with their dialect and habits) for greeting the player, recommending a place, giving directions, chatting about one of their topics, and saying goodbye. At greet the player has approached but has not spoken yet. React to being approached according to mood, friendliness, and how busy they are. Never assume what language they speak or praise their Japanese. ${TALK_RULES}`,
+"approach" is what happens when the player, a stranger learning Japanese, walks up to them: how open they are, how much English they speak and how they take to foreigners (like real ${AREA_NAME}: most know a little English and are polite but reserved; give each circle one or two who speak English well and are welcoming, since beginners lean on them, and maybe one who refuses to use English), what they like talking about, places they know (ids), and a bank of short lines (2 or 3 each) in their own voice (the register in style.register, with their dialect and habits) for greeting the player, recommending a place, giving directions, chatting about one of their topics, and saying goodbye. At greet the player has approached but has not spoken yet. React to being approached according to mood, friendliness, and how busy they are. Never assume what language they speak or praise their Japanese. ${TALK_RULES}`,
     VOICE_SCHEMA,
     checkVoices(keys),
     `${id} voices`,
@@ -471,7 +486,7 @@ Rules, which are checked:
 - Times don't overlap: leave time for the walk (about 1 minute per 80 m) and for a meeting (about 5 minutes) between arriving somewhere and the next outing. "stay" is how long they plan to stay; it may run up to their next outing.
 - Places are open when they're there.
 - A group meets somewhere on the way for everyone, usually outside the place they end up going to, or a well-known spot nearby (ALMOND at the crossing, a station exit), never across town.
-- 3 to 6 outings per person. Use real places from the list, mostly within Roppongi.
+- 3 to 6 outings per person. Use real places from the list, mostly within ${AREA_NAME}.
 - Every key in from/to is on the outing, and every person on the outing appears in both.`,
     OUTINGS_SCHEMA,
     (out) => {
