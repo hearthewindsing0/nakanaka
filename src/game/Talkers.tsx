@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { PARTS, UMBRELLAS, hasPart, paintOf, randomLook, type Look } from './character'
 import type { Avatar } from './avatar'
+import { chaseView, chatView, platformView, rideView } from './input'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
 import { avatarFromLook, chatFace, MODELED_RANGE } from './people3d/mode'
@@ -159,8 +160,9 @@ export function Person(props: PersonArgs) {
   const [near, setNear] = useState(false)
   const check = useRef(props.phase % 0.5)
   const v = useMemo(() => new THREE.Vector3(), [])
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     if (!here.current) return
+    here.current.visible = !inTheLens(here.current, camera, v)
     check.current -= dt
     if (check.current > 0) return
     check.current = 0.5
@@ -172,6 +174,35 @@ export function Person(props: PersonArgs) {
     if (want !== near) setNear(want)
   })
   return <group ref={here}>{near ? <ModeledPerson {...props} /> : <SimplePerson {...props} />}</group>
+}
+
+/** How close (m) someone can be to a low camera before they're hidden.
+ *  (A seated guest's head 2 m off still fills the bottom of the screen.) */
+const LENS_CLEAR = 2.2
+/** Body height (m) checked against the camera: feet to just over the head. */
+const LENS_BODY = 1.85
+
+/**
+ * True when a low camera (eye level on a platform, at a big window, in a
+ * station seat; or the chase view behind you) is right up against this
+ * person, so their head or shoulders would fill the screen: then they're
+ * hidden, like a film camera cutting round a stranger. Only people nearer
+ * the camera than you are, so no one by your side vanishes; and not while
+ * talking (the people you talk to stay in shot) or riding in a taxi.
+ */
+function inTheLens(g: THREE.Object3D, camera: THREE.Camera, v: THREE.Vector3) {
+  if (platformView.amount < 0.5 && chaseView.amount < 0.5) return false
+  if (chatView.on || rideView.on) return false
+  g.getWorldPosition(v)
+  const c = camera.position
+  // Distance from the camera to the person's upright body (a segment from
+  // their feet to over their head).
+  const dy = c.y < v.y ? v.y - c.y : c.y > v.y + LENS_BODY ? c.y - v.y - LENS_BODY : 0
+  const d = Math.hypot(c.x - v.x, c.z - v.z, dy)
+  if (d >= LENS_CLEAR) return false
+  // (World x, z are the map's x, y.)
+  const p = lifeLive.player
+  return d < Math.hypot(c.x - p.x, c.z - p.y) - 0.5
 }
 
 /** Lipstick, black heels, gold trim. */
