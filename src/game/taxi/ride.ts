@@ -17,6 +17,7 @@ import { CRAWL, fareOf, FLAG_YEN, isNight } from './fare'
 import { DESTS, DESTS_BY_AREA, DRIVER_BANK, DRIVERS, type Dest, type Driver } from './lines'
 import { AREA_ID } from '../area'
 import { travel, type TaxiCarry } from '../travel'
+import { obstacleHit } from '../bodies'
 import { halfWidth, nearestRoad, planRoute, routeLength, routeNetwork, type Prefer } from './route'
 
 export type Phase =
@@ -178,7 +179,7 @@ export async function hail(map: GameMap, x: number, y: number, hour: number) {
   const left = at.side > 0
   const dir: 1 | -1 = at.way.oneway ? 1 : left ? 1 : -1
   const curbSide: 1 | -1 = at.way.oneway ? (left ? 1 : -1) : 1
-  const d = Math.max(6, Math.min(at.way.total - 6, at.d))
+  const d = pullInAt(at.way, Math.max(6, Math.min(at.way.total - 6, at.d)), dir, x, y)
   // A cab already cruising down the street sees you: it comes from 40-110 m
   // back along the road, best straight on with no lights in between, so
   // it's there in under ten seconds.
@@ -256,6 +257,65 @@ function lightsOn(plan: RouteLeg[]) {
   return n
 }
 
+/** Where along the road to pull in near `d` for someone at (x, y): not
+ *  on a zebra crossing, with the rear door at a gap in the guard rail or
+ *  hedge (so you can step straight onto the pavement) and not under a
+ *  street tree or against a pole. Searches up to `reach` m either way;
+ *  if nowhere is clean, the least bad spot. */
+export function pullInAt(w: Way, d: number, dir: 1 | -1, x: number, y: number, reach = 30) {
+  const hw = halfWidth(w)
+  const c = pointOn(w, d)
+  const a = pointOn(w, Math.max(0, d - 0.5))
+  const b = pointOn(w, Math.min(w.total, d + 0.5))
+  const tl = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  // Which side the person is on: the curb the cab pulls in to.
+  const side = Math.sign(((x - c.x) * -(b.y - a.y) + (y - c.y) * (b.x - a.x)) / tl) || 1
+  let best = d
+  let bestScore = Infinity
+  for (let k = -reach; k <= reach; k += 1) {
+    const s = d + k
+    if (s < 6 || s > w.total - 6) continue
+    const p = pointOn(w, s)
+    // Not in the junction at either end of the street (no stopping within
+    // 5 m of a crossroads): ways start at the middle of the junction.
+    const inJunction = w.total > 60 && (s < 16 || s > w.total - 16)
+    const p0 = pointOn(w, Math.max(0, s - 0.5))
+    const p1 = pointOn(w, Math.min(w.total, s + 0.5))
+    const l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1
+    const tx = ((p1.x - p0.x) / l) * dir
+    const ty = ((p1.y - p0.y) / l) * dir
+    // Normal toward the curb.
+    const nx = -(p1.y - p0.y) / l * side * 1
+    const ny = ((p1.x - p0.x) / l) * side
+    const doorX = p.x + nx * Math.max(0.9, hw - 0.7) - tx * 0.55
+    const doorY = p.y + ny * Math.max(0.9, hw - 0.7) - ty * 0.55
+    let score = Math.abs(k) * 0.6 + (inJunction ? 600 : 0)
+    // The whole car off the zebra (4.3 m long, stripes ~4 m wide).
+    if (w.zebras.some((z) => Math.abs(z - s) < 5)) score += 1000
+    // A rail or hedge between the door and the pavement.
+    for (let t = 0; t <= 2.4; t += 0.3) if (obstacleHit(doorX + nx * t, doorY + ny * t, 0.27)) { score += 200; break }
+    // A trunk or pole right by the door; a tree canopy over the roof.
+    if (obstacleHit(doorX + nx * 1.2, doorY + ny * 1.2, 0.8, false)) score += 120
+    else if (obstacleHit(p.x + nx * (hw + 1), p.y + ny * (hw + 1), 2.6, false)) score += 25
+    if (score < bestScore) {
+      bestScore = score
+      best = s
+    }
+  }
+  return best
+}
+
+/** Where to step out to: the pavement beside a car's rear door, clear of
+ *  the guard rail (or as far out as it goes). */
+export function curbSpot(car: Car) {
+  const side = car.curbSide ?? 1
+  for (const out of [2.6, 3.2, 3.8, 2.0]) {
+    const p = carToMap(car, side * out, -0.55)
+    if (!obstacleHit(p.x, p.y, 0.3)) return p
+  }
+  return doorSpot(car)
+}
+
 /** A point along a way, `s` meters from its start. */
 function pointOn(w: Way, s: number) {
   let i = 1
@@ -293,8 +353,10 @@ export function getIn() {
   const car = taxiLive.car
   if (!car || useTaxi.getState().phase !== 'waiting') return
   const s = doorSpot(car)
+  const c = curbSpot(car)
   useTaxi.setState({ phase: 'boarding' })
-  autopilot.path = [[s.x, s.y]]
+  // Along the pavement to beside the door, then in (not through the rail).
+  autopilot.path = [[c.x, c.y], [s.x, s.y]]
   autopilot.done = seatedInCab
 }
 
@@ -317,8 +379,9 @@ export async function goTo(dest: Dest, prefer: Prefer = 'usual') {
   const net = await routeNetwork(map, car.x, car.y, dest.at[0], dest.at[1])
   if (taxiLive.car !== car || car.plan !== original || useTaxi.getState().arrived) return false
   const from = nearestRoad(net, car.x, car.y, 12)
-  const to = nearestRoad(net, dest.at[0], dest.at[1], 160)
-  if (!from || !to) return false
+  const near = nearestRoad(net, dest.at[0], dest.at[1], 160)
+  if (!from || !near) return false
+  const to = { ...near, d: pullInAt(near.way, Math.max(6, Math.min(near.way.total - 6, near.d)), near.way.oneway || near.side > 0 ? 1 : -1, dest.at[0], dest.at[1], 25) }
   // Its own road at its spot, facing the way it faces.
   const fdir: 1 | -1 = from.way.sig === car.way.sig ? car.dir : 1
   // Pull up on the destination's side of the road.
@@ -376,7 +439,7 @@ export function getOut(focus: { current: { x: number; y: number; z?: number; und
   taxiLive.doorTo = 1
   useTaxi.setState({ meterOn: false })
   window.setTimeout(() => {
-    const s = doorSpot(car)
+    const s = curbSpot(car)
     focus.current = { x: s.x, y: s.y }
     rideView.on = false
     // The view from above, looking the way the taxi was going.
@@ -478,7 +541,7 @@ export async function resumeRide(map: GameMap, carry: TaxiCarry): Promise<boolea
   const left = to.side > 0
   const dir: 1 | -1 = to.way.oneway ? 1 : left ? 1 : -1
   const curbSide: 1 | -1 = to.way.oneway ? (left ? 1 : -1) : 1
-  const d = Math.max(6, Math.min(to.way.total - 6, to.d))
+  const d = pullInAt(to.way, Math.max(6, Math.min(to.way.total - 6, to.d)), dir, x, y)
   const best = pickStart(net, sim, to.way, d, dir, x, y, 170, 340, 200, 480, false) ?? pickStart(net, sim, to.way, d, dir, x, y, 80, 420, 90, 700, false)
   if (!best) return false
   const car = sim.addRouted('taxi', TAXI_PAINT, best.plan, curbSide, map)
@@ -509,5 +572,5 @@ export async function resumeRide(map: GameMap, carry: TaxiCarry): Promise<boolea
 // For test scripts and the console while developing.
 if (import.meta.env.DEV)
   Object.assign(((window as unknown as { japango: object }).japango ??= {}), {
-    taxi: { live: taxiLive, state: useTaxi, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS, driveAway, resumeRide, seatedInCab },
+    taxi: { live: taxiLive, state: useTaxi, pullInAt, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS, driveAway, resumeRide, seatedInCab },
   })
