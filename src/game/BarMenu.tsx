@@ -5,6 +5,7 @@ import { JaText, jaSegments, type WordPick } from './JaText'
 import type { Dict } from './dict'
 import { payAtShop } from './card'
 import { addOrder, clearTab, tabTotal, useBarTab } from '../state/barTab'
+import { readingLine } from './kana'
 
 // Ordering at the bar: the day's tap list, sizes and prices, and the
 // phrases you'd use, as a little back-and-forth with the bartender. Every
@@ -181,7 +182,7 @@ export function BarMenu({
                 <span className="w-10 shrink-0 pt-1 font-sans text-xs text-accent">{l.who === 'you' ? 'あなた' : '店員'}</span>
                 <div className="min-w-0">
                   <div className="text-base font-bold">{ja(l.ja)}</div>
-                  <div className="text-xs text-paper-dim">{l.kana}</div>
+                  <div className="text-xs text-paper-dim">{readingLine(l.ja, l.kana)}</div>
                   <div className="text-xs text-paper-dim/80 italic">{l.en}</div>
                 </div>
               </div>
