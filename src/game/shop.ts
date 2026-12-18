@@ -9,8 +9,10 @@
 import { ANTNBEE } from './interiors/antnbee'
 import { fareOf, MAX_RIDE_M } from './taxi/fare'
 
-/** Yen a new card starts with, so everyone can try it before paying. */
-export const STARTER_YEN = 1000
+/** Yen a new card starts with, so everyone can try it before paying:
+ *  enough for a first evening (a couple of beers at Ant 'n Bee, a bowl
+ *  of ramen, a train ride), not just one large beer. */
+export const STARTER_YEN = 3000
 
 /** Real money in, game yen out. `cents`: US cents through Stripe. Stripe
  *  keeps about 30¢ + 2.9% of each, so packs under $2 don't pay. */
