@@ -110,7 +110,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ['name', 'about', 'voice'],
         properties: {
-          name: { type: 'string', description: 'How they are called, in Japanese' },
+          name: { type: 'string', description: 'How they are called, in Japanese: a name (ユウスケ, 佐藤さん) or what others would call them, never a pronoun like 僕 or 私 and no notes in brackets' },
           about: { type: 'string', description: 'A few English words: age, job, manner' },
           voice: { type: 'string', enum: Object.keys(VOICES) },
         },
@@ -207,6 +207,7 @@ Rewrite the scene so every line sounds like real speech. Fix each flagged line (
 function check(c, scene) {
   if (c.speakers?.length !== 2) return 'needs exactly two speakers'
   if (c.speakers[0].voice === c.speakers[1].voice) return 'both speakers have the same voice'
+  for (const s of c.speakers) if (/[（(]/.test(s.name) || /^(僕|私|わたし|あたし|俺|おれ|うち|自分|彼|彼女)$/.test(s.name)) return `speaker called by a pronoun or with a note (${s.name}): give a name or what people would call them`
   for (const s of c.speakers) if (Object.keys(VOICES).some((v) => v.includes(s.name.replace(/さん$/, '')))) return `speaker named after a voice (${s.name})`
   if (!(c.lines?.length >= 6 && c.lines.length <= 18)) return `${c.lines?.length} lines`
   for (const l of c.lines) {

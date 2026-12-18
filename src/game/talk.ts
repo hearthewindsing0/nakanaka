@@ -67,6 +67,26 @@ export interface Talk {
   conversations: Conversation[]
 }
 
+/** What to call an overheard speaker. The conversation writer sometimes
+ *  names one by the pronoun they use for themselves with a note, like
+ *  「僕（彼）」: drop the note, and call a bare pronoun by who they are. */
+export function speakerName(name: string, about: string) {
+  const bare = name.replace(/[（(][^）)]*[）)]/g, '').trim()
+  if (bare && !/^(僕|私|わたし|あたし|俺|おれ|うち|自分|彼|彼女)$/.test(bare)) return bare
+  const a = about.toLowerCase()
+  const age = Number(a.match(/\d+/)?.[0] ?? 30)
+  const woman = /\b(woman|female|girl|mother|grandmother|wife|lady)\b/.test(a) || /(彼女)/.test(name)
+  if (age < 13) return woman ? '女の子' : '男の子'
+  if (age >= 60) return woman ? 'おばあさん' : 'おじいさん'
+  return woman ? '女の人' : '男の人'
+}
+
+/** Every speaker with a name a person can be called by. */
+export function tidyTalk(t: Talk): Talk {
+  for (const c of t.conversations) for (const sp of c.speakers) sp.name = speakerName(sp.name, sp.about ?? '')
+  return t
+}
+
 export type Band = 'morning' | 'lunch' | 'afternoon' | 'evening' | 'night'
 
 export function timeBand(hour: number): Band {
