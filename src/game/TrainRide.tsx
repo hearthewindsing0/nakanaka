@@ -19,7 +19,7 @@ import { arrival, arrived } from './travel'
 import { sitDown } from './ride-seat'
 import { lifeLive, streetLive, type LifePerson } from './life'
 import { hashId, passerby, roomPerson } from './passersby'
-import { trackFor, changeTrains, rideActions, useCarFolk, boardTrain, passengersAt, rideAt, rideLive, rushOf, seatsOf, SEAT_ACROSS, standingOf, useRide, fullness, type Passenger, type RideTrain } from './ride'
+import { trackFor, changeTrains, rideActions, useCarFolk, boardTrain, passengersAt, rideAt, rideLive, rideTalk, rushOf, seatsOf, SEAT_ACROSS, standingOf, useRide, fullness, type Passenger, type RideTrain } from './ride'
 import { AISLE, carLocal, carPoint, inCar, platformFrames, type CarSpace, type Underground } from './station'
 import { nameBoardTexture, FONT, type TrainClock } from './Stations'
 import { Person, lookFor, FEMALE } from './Talkers'
@@ -220,9 +220,18 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
     }
   }, [hib, clock, focus])
 
+  // The underground is rebuilt whenever streamed-in tiles change the list
+  // of walk-in doors, which happens as the train carries you out of the
+  // station. That must not end the ride: only the old copy's cars go.
   useEffect(
     () => () => {
       ug.cars = []
+    },
+    [ug],
+  )
+  // Leaving the city (another area, the title screen): off the train.
+  useEffect(
+    () => () => {
       rideLive.train = null
       rideLive.on = false
       rideLive.away = false
@@ -230,7 +239,7 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
       rideLive.seat = null
       useRide.setState({ on: false })
     },
-    [ug],
+    [],
   )
 
   useFrame((_, dt) => {
@@ -965,11 +974,6 @@ function stateOf(id: string, p: Passenger) {
   if (rideTalk.moment === p.key) return 'speak' as const
   return null
 }
-
-/** Who's talking in the car (the overheard pair, or someone speaking to
- *  you in a moment), for their gestures. Set by the ride's director
- *  (RideHud.tsx). */
-export const rideTalk = { speaking: null as { pair: string; who: number } | null, moment: '' }
 
 /** The pink maternity badge, on her bag. */
 function MaternityTag() {

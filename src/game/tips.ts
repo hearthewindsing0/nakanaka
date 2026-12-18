@@ -53,7 +53,8 @@ export const TIPS: PlaceTip[] = [
     en: 'SoftBank shop (phones)',
     needs: ['phone'],
     pitch: 'a mobile carrier shop on the corner by the crossing; they sell a cheap prepaid phone/SIM, and staff walk you through it. Every newcomer needs a phone to swap numbers with people',
-    open: ['10:00-21:00'],
+    open: ['10:00-20:00'],
+    door: 'softbank',
     at: [1111.8, 930.2],
     line: {
       polite: L('携帯なら、交差点の角にソフトバンクがありますよ。プリペイドも買えます。', 'For a phone, there’s a SoftBank on the corner of the crossing. You can get a prepaid one.'),

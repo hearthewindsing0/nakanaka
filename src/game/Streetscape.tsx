@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { drape, ribbonsGeometry, type HeightFn } from './geometry'
@@ -6,6 +7,8 @@ import { tileGroundAt, type Flat, type MapTile } from './map'
 import { crossingWidth } from './crossings'
 import { offsetLine } from './traffic'
 import { removeObstacles, setObstacles } from './bodies'
+import { packInReach, reachSet } from './lod'
+import { QUALITY } from './quality'
 
 // The things that make a Tokyo street read as Tokyo, built from the road
 // network alone so every area gets them:
@@ -333,25 +336,31 @@ function Hedges({ tile, hedges, clip }: { tile: MapTile; hedges: Flat[]; clip: T
     }
     return { boxes, bushes }
   }, [tile, hedges])
-  const boxRef = useRef<THREE.InstancedMesh>(null)
-  const bushRef = useRef<THREE.InstancedMesh>(null)
-  useStretched(boxRef, boxes)
-  useLayoutEffect(() => {
-    const m = bushRef.current
-    if (!m) return
+  // Thousands of bushes per tile: only those within reach of the player
+  // (lod.ts) are drawn, like the facade parts.
+  const sets = useMemo(() => {
     const mat = new THREE.Matrix4()
     const q = new THREE.Quaternion()
+    const up = new THREE.Vector3(0, 1, 0)
     const c = new THREE.Color()
-    bushes.forEach((b, i) => {
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.yaw)
-      mat.compose(new THREE.Vector3(b.x, b.z, b.y), q, new THREE.Vector3(b.s * 1.25, b.s * 0.85, b.s))
-      m.setMatrixAt(i, mat)
-      m.setColorAt(i, c.set(HEDGE_GREENS[b.c]))
+    const bm = new Float32Array(boxes.length * 16)
+    const half = new Float32Array(boxes.length)
+    boxes.forEach((it, i) => {
+      q.setFromAxisAngle(up, it.yaw)
+      mat.compose(new THREE.Vector3(it.x, it.z, it.y), q, new THREE.Vector3(it.len, it.h, it.w))
+      mat.toArray(bm, i * 16)
+      half[i] = it.len / 2
     })
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
-    m.computeBoundingSphere()
-  }, [bushes])
+    const um = new Float32Array(bushes.length * 16)
+    const uc = new Float32Array(bushes.length * 3)
+    bushes.forEach((b, i) => {
+      q.setFromAxisAngle(up, b.yaw)
+      mat.compose(new THREE.Vector3(b.x, b.z, b.y), q, new THREE.Vector3(b.s * 1.25, b.s * 0.85, b.s))
+      mat.toArray(um, i * 16)
+      c.set(HEDGE_GREENS[b.c]).toArray(uc, i * 3)
+    })
+    return { boxes: reachSet(bm, null, half), bushes: reachSet(um, uc) }
+  }, [boxes, bushes])
   const boxGeo = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 1, 0.08), [])
   const bushGeo = useMemo(() => new THREE.IcosahedronGeometry(0.62, 1), [])
   const boxMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#999c9b' }), [])
@@ -361,11 +370,27 @@ function Hedges({ tile, hedges, clip }: { tile: MapTile; hedges: Flat[]; clip: T
     bushMat.clippingPlanes = clip
   }, [boxMat, bushMat, clip])
   useEffect(() => () => (boxGeo.dispose(), bushGeo.dispose(), boxMat.dispose(), bushMat.dispose()), [boxGeo, bushGeo, boxMat, bushMat])
+  const boxMesh = useMemo(() => {
+    const m = new THREE.InstancedMesh(boxGeo, boxMat, Math.max(1, boxes.length))
+    m.count = 0
+    return m
+  }, [boxGeo, boxMat, boxes])
+  const bushMesh = useMemo(() => {
+    const m = new THREE.InstancedMesh(bushGeo, bushMat, Math.max(1, bushes.length))
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, bushes.length) * 3), 3)
+    m.count = 0
+    return m
+  }, [bushGeo, bushMat, bushes])
+  useEffect(() => () => (boxMesh.dispose(), bushMesh.dispose()), [boxMesh, bushMesh])
+  useFrame(() => {
+    packInReach(boxMesh, sets.boxes)
+    packInReach(bushMesh, sets.bushes)
+  })
   if (!boxes.length) return null
   return (
     <>
-      <instancedMesh ref={boxRef} args={[boxGeo, boxMat, boxes.length]} receiveShadow castShadow />
-      <instancedMesh ref={bushRef} args={[bushGeo, bushMat, bushes.length]} receiveShadow castShadow />
+      <primitive object={boxMesh} receiveShadow castShadow={QUALITY.detailShadows} />
+      <primitive object={bushMesh} receiveShadow castShadow={QUALITY.detailShadows} />
     </>
   )
 }

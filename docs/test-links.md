@@ -51,7 +51,7 @@ browser. To start a storyline over, open the link in a **private window**.
 | R2 Supperclub | Bartenders at the square bar, host, waiter; pianist, DJ Fri/Sat | 16:00–4:00 | [weeknight](https://staging.nakanaka.app/?at=992.2,833.7,15.12&day=wed&time=21:30&life=21:30) · [Fri DJ](https://staging.nakanaka.app/?at=992.2,833.7,15.12&day=fri&time=23:30&life=23:30) | Big square bar in one dim room. |
 | ColoR. (restored building) | Host, waiter, bartender; doorman, reception, DJ at night | café 12:00–22:00, club 22:00–5:00 | [café](https://staging.nakanaka.app/?at=880.4,1329.2&time=15:00&life=15:00) · [club, Sat midnight](https://staging.nakanaka.app/?at=880.4,1329.2&day=sat&time=00:30&life=00:30) | Café by day, club by night. |
 | Kamasutra (4F, by elevator) | Hostesses **Maria** (bar), **Elena**, **Miki**, **Camila** (by the elevator), the man in the black suit at the register, a dancer | 20:00–5:00 | [street door](https://staging.nakanaka.app/?at=1354.2,1271.5&time=22:00&life=22:00) | Ride the elevator to 4F. Flirty hostesses, padded bill. Mihail's storyline. |
-| Pet Super WAN | Shop staff, puppies in the window cases | 12:00–20:00 | [go](https://staging.nakanaka.app/?at=1068.5,808&time=14:00&life=14:00) | Puppies come to the glass as you walk up. |
+| Pet Super WAN | Shop staff, puppies in the window cases | 12:00–20:00 | [go](https://staging.nakanaka.app/?at=1070.6,809&time=14:00&life=14:00) | Puppies come to the glass as you walk up. |
 | Don Quijote † | Clerks, shoppers | 24 hours | [go](https://staging.nakanaka.app/?at=1218.4,1149.2&time=23:00&life=23:00) | Packed shelves, fish tanks by the door. |
 | 7-Eleven (crossing, south) | Clerk at the register, shoppers | 24 hours | [inside](https://staging.nakanaka.app/?at=1143.7,1084.9,14.2&time=22:00&life=22:00) | Standard konbini: onigiri, hot snacks, ATM. |
 | Ichiran (2F, mid-2010s) | Staff behind the blinds, solo-booth diners | 24 hours | [inside](https://staging.nakanaka.app/?at=1084.0,822.0,18.74&time=02:00&life=02:00) | Ticket machine, order sheet, solo booths. |
@@ -61,7 +61,7 @@ browser. To start a storyline over, open the link in a **private window**.
 | National Art Center † | Ticket staff, info desk, guard, visitors | 10:00–18:00, closed Tue | [go](https://staging.nakanaka.app/?at=733.3,534.3&day=wed&time=13:00&life=13:00) | Atrium with the two concrete cones. |
 | UJS Language Institute | Office staff; teachers and classmates on 2F–5F | classes Mon–Fri 9:00–12:30, 13:20–16:50 | [class time](https://staging.nakanaka.app/?at=1400.0,1167.2&yaw=270&day=mon&time=10:00&life=10:00) | Walk upstairs to a class (2F N5, 3F N4, 4F N3, 5F N2–N1), sit with J, raise your hand to ask the teacher. |
 | Residia Roppongi Hinokichokoen (apartment) | **Mori-san** (森 美咲, Hinoki Real Estate) in the windbreak; **Yamada-san**, the manager (weekdays 9–17, Sat 9–12); residents | viewings 10:00–19:00, closed Wed | [viewing](https://staging.nakanaka.app/?at=1436.9,550.5,6.23&yaw=270&day=tue&time=10:30&life=10:30) · [your flat, night](https://staging.nakanaka.app/?at=1436.65,546.87,9.23&time=21:00&life=21:00) | Ask for a viewing (J), ride the elevator to unit 212, apply, see the real move-in costs (free in game), get the keys. え？Huh? (or ?) under her lines: once = said again slowly, twice = English. The autolock only opens while viewing or once you rent; the "your flat" link only works after renting (otherwise you land inside anyway). To rent again, open in a private window. |
-| SoftBank Shop † | Shop clerk | 10:00–21:00 | [go](https://staging.nakanaka.app/?at=1111.8,930.2&time=14:00&life=14:00) | Buy a ¥500 prepaid phone (KAERU card), then you can swap numbers. |
+| SoftBank Roppongi (walk-in) | Reception clerk, counter clerks, customers waiting with numbers, Pepper by the door | 10:00–20:00 | [front](https://staging.nakanaka.app/?at=1111.8,936&time=14:00&life=14:00) · [inside, at reception](https://staging.nakanaka.app/?at=1114.18,929.34,15.04&time=14:00&life=14:00) | Walk in, go to the reception (受付) or a counter: take a number, get called to counter 3, buy a ¥500 prepaid phone or a ¥300 SIM for your own phone (KAERU card). Then you can swap numbers. Closed hours: nobody's in and you can't buy. |
 
 ### Ebisu map (Ebisu, Daikanyama, Naka-Meguro)
 
@@ -152,6 +152,7 @@ Add these to any link (`&name=value`).
 | `play` | Skips the title screen (any `at=` does too). Uses your saved character, or the default one. | `?play` |
 | `at=x,y` | Starts at that spot (map meters). A third number is the floor height, to start inside or underground. | `at=1118.6,1035.1,14.33` |
 | `area=ebisu` | Which map: `roppongi` (default) or `ebisu`. | `area=ebisu&play` |
+| `resume` | With `play`: starts where you last were on this map (what つづける Continue does; it loads the right map with `area=` first). `at=` wins over it. Plain `?play` still starts at the spawn. | `area=ebisu&play&resume` |
 | `yaw=deg` | Turns the camera (0 = north up). | `yaw=90` |
 | `dist=m` | Camera distance. | `dist=12` |
 | `labels=1` | Shows the floating place-name tags over the city (off by default). | `labels=1` |
@@ -163,6 +164,7 @@ Add these to any link (`&name=value`).
 | `month=1`…`12` | Season for the trees (cherry blossom in 4, autumn leaves in 11). | `month=4` |
 | `crowd=` | Crowd density multiplier. | `crowd=1.5` |
 | `quality=low` / `high` | Forces the phone or desktop render budget. | `quality=low` |
+| `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
 | `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
@@ -172,13 +174,26 @@ Only on `bun run dev`: `devtools=0` hides the data devtools button,
 the KAERU card checkout and OpenRouter sign-in when they send you back; don't
 use them by hand.
 
+**Continue puts you back where you left off.** While you play, your spot
+(map, place, floor, camera turn) is kept in your browser every few seconds
+and when the tab is hidden or closed (`nakanaka.spot` in localStorage), but
+never in a taxi, on a train, in an elevator, in a class seat or mid-chat, so
+Continue lands on the last calm spot. Every `?at=` link you open also counts
+as playing there. To test: open any walk-in link, wait a few seconds, then
+open the [title](https://staging.nakanaka.app/play/) and press Continue. A new
+character starts at the usual spawn.
+
 ## Other pages
+
+/playground/ and /looks/ are dev pages: `bun run dev` serves them, and
+staging and PR previews build them (`NAKANAKA_DEV_PAGES=1`), but the live
+site doesn't have them.
 
 | Page | What it's for | Parameters |
 |---|---|---|
 | [/characters/](https://staging.nakanaka.app/characters/) | Character playground (also the creator) | `seed=` random person, `expr=` neutral/happy/laughing/annoyed/embarrassed/surprised/sad/angry/thinking/confused, `shot=` face/torso/styles/bodies/looks, `style=`, `material=`, `talk=1`, `walk=1`, `turn=deg`, `pose=Bow&t=0.5`, `ui=0` |
-| [/playground/](https://staging.nakanaka.app/playground/) | UI kit stories | `#<story id>` |
-| [/looks/](https://staging.nakanaka.app/looks/) | Art direction samples | `look=` cel/diorama/watercolor/miniature/neon, `focus=lineup` or `people`, `ui=0` |
+| [/playground/](https://staging.nakanaka.app/playground/) | UI kit stories (dev, staging, previews) | `#<story id>` |
+| [/looks/](https://staging.nakanaka.app/looks/) | Art direction samples (dev, staging, previews) | `look=` cel/diorama/watercolor/miniature/neon, `focus=lineup` or `people`, `ui=0` |
 
 ## How to add a row
 

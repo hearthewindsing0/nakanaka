@@ -11,13 +11,13 @@ import { freysLayout, FREYS } from './interiors/freys'
 import { donkiLayout, DONKI } from './interiors/donki'
 import { nactLayout, NACT } from './interiors/nact'
 import { starbucksLayout, STARBUCKS } from './interiors/starbucks'
-import { ujsLayout, UJS } from './interiors/ujs'
+import { FLOOR_H as UJS_FLOOR_H, ujsLayout, UJS } from './interiors/ujs'
 import { kamasutraLayout, KAMASUTRA } from './interiors/kamasutra'
 import { colorLayout, COLOR } from './interiors/color'
 import { feriaLayout, FERIA } from './interiors/feria'
 import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
 import { r2Layout, R2 } from './interiors/r2'
-import { tsiteLayout, TSITE } from './interiors/tsite'
+import { tsiteLayout, TSITE, UP as TSITE_UP } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { hardrockLayout, HARDROCK } from './interiors/hardrock'
 import { wanLayout, WAN } from './interiors/wan'
@@ -111,6 +111,9 @@ export interface InteriorInfo {
   /** The sign by the door, and how to go in. */
   door: { t: string; en: string; n: string }
   enter: string
+  /** Places on several floors: the height of one, so the HUD can say
+   *  which floor you're on (floorEn stays for the ground floor). */
+  storey?: number
 }
 
 export interface Interior extends InteriorLayout, InteriorInfo {
@@ -129,13 +132,13 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   donki: { layout: donkiLayout, info: DONKI },
   nact: { layout: nactLayout, info: NACT },
   starbucks: { layout: starbucksLayout, info: STARBUCKS },
-  ujs: { layout: ujsLayout, info: UJS },
+  ujs: { layout: ujsLayout, info: { ...UJS, storey: UJS_FLOOR_H } },
   kamasutra: { layout: kamasutraLayout, info: KAMASUTRA },
   color: { layout: colorLayout, info: COLOR },
   feria: { layout: feriaLayout, info: FERIA },
   shamrock: { layout: shamrockLayout, info: SHAMROCK },
   r2: { layout: r2Layout, info: R2 },
-  tsite: { layout: tsiteLayout, info: TSITE },
+  tsite: { layout: tsiteLayout, info: { ...TSITE, storey: TSITE_UP } },
   afuri: { layout: afuriLayout, info: AFURI },
   hardrock: { layout: hardrockLayout, info: HARDROCK },
   wan: { layout: wanLayout, info: WAN },
@@ -148,8 +151,20 @@ export function buildInteriors(places: InteriorPlace[] | undefined): Interior[] 
   for (const place of places ?? []) {
     const k = KNOWN[place.id]
     if (!k) continue
-    const { name, nameEn, kind, kindEn, floor, chip, floorEn, door, enter } = k.info
-    out.push({ id: place.id, name, nameEn, kind, kindEn, floor, chip, floorEn, door, enter, place, ...k.layout(place) })
+    const { name, nameEn, kind, kindEn, floor, chip, floorEn, door, enter, storey } = k.info
+    out.push({ id: place.id, name, nameEn, kind, kindEn, floor, chip, floorEn, door, enter, storey, place, ...k.layout(place) })
   }
   return out
+}
+
+const ORDINAL = ['ground', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th']
+
+/** The floor you're on in a place, in English: its own words on the
+ *  ground floor, else counted up (or down) from the street by its storey. */
+export function floorHere(it: Pick<Interior, 'floorEn' | 'storey' | 'place'>, z: number): string {
+  if (!it.storey) return it.floorEn
+  const n = Math.round((z - it.place.z) / it.storey)
+  if (n === 0) return / to | and |floors/.test(it.floorEn) ? 'ground floor' : it.floorEn
+  if (n < 0) return `basement ${-n}`
+  return `${ORDINAL[n] ?? `${n + 1}th`} floor`
 }

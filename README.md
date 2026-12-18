@@ -366,7 +366,7 @@ Spend Management (Billing) and budget alerts.
 Everyone plays as a **guest** first: an anonymous player id in the browser,
 and a KAERU card in a cookie. The game asks after walking up out of the
 station, then after every conversation (once the player has said something)
-until they save or tick **Don't ask me again**, to **save to an account** (the 💾 Save slot on the hotbar does
+until they save or tick **Don't ask me again**, to **save to an account** (**Save game** in the phone menu does
 it any time; the title has "I have an account" for a new device). Charging
 the card with real money **needs an account**: a guest who picks a pack is
 sent to sign in first, and `/api/card/charge` refuses guests while accounts
@@ -538,8 +538,8 @@ accent bars. Use the full outline, text or background to show selection.
 - Furigana in hand-written text: `六本木[ろっぽんぎ]`; `<Furigana>` turns
   each `word[reading]` into ruby text that can be tapped for a word card.
 
-**Playground**: `bun run dev` and open `/playground/`, or the deployed
-site at `/playground/`. Each component has a story in
+**Playground**: `bun run dev` and open `/playground/`, or staging (or a
+PR preview) at `/playground/`; the live site doesn't build it. Each component has a story in
 `src/playground/stories.tsx`: pick it on the left, tweak its props on the
 right, see the JSX for those props, and watch its callbacks in the
 Actions log. The stage can show a game screenshot behind the component
@@ -559,6 +559,6 @@ that file with its controls (`text`, `boolean`, `select`, `number`,
 - `src/game/trains.ts`, `scripts/trains/build-timetables.mjs`: train timetables.
 - `src/game/interior.ts`, `src/game/Interiors.tsx`, `src/game/BarMenu.tsx`: walk-in places (Ant 'n Bee) and ordering at the bar.
 - `src/game/Labels.tsx`: Japanese/English name tags for nearby places.
-- `src/game/Minimap.tsx`, `src/game/DPad.tsx`: overview map and touch controls.
+- `src/game/Minimap.tsx`, `src/game/Thumbstick.tsx`: overview map and touch controls.
 - `src/query/`: data loading (TanStack Query client, queries, fetch helpers).
 - `src/game/map.ts`, `src/game/tiles.ts`: map loading, ground types, colors and lookups.

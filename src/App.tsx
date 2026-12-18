@@ -4,7 +4,7 @@ import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
 import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
 import { tokyoWeekMinute } from './game/hours'
 import { autopilot, chatView, view } from './game/input'
@@ -12,17 +12,17 @@ import { LabelLayerSync, Labels } from './game/Labels'
 import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
-import { ControlsHelp, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
+import { ControlsHelp, ErrorScreen, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
-import { Minimap } from './game/Minimap'
+import { MapChip, Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
-import { TaxiCab } from './game/taxi/TaxiCab'
-import { TaxiPanel } from './game/taxi/TaxiPanel'
 import { DESTS_BY_AREA } from './game/taxi/lines'
 import { hail, resumeRide, taxiLive } from './game/taxi/ride'
-import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
+import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE, resumeIn } from './game/travel'
+import { useKeepSpot } from './game/keepSpot'
+import { forgetSpot, spotAt, useSpot, type Spot } from './state/spot'
 import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
 import { SetPalette } from './game/SetPalette'
@@ -37,7 +37,7 @@ import { Underground, type Station } from './game/station'
 import { Stations, boardRows, liveNote } from './game/Stations'
 import { useLiveTrains, useTimetable, type Timetable } from './game/trains'
 import { useRiders } from './game/riders'
-import { buildInteriors, type Interior, type InteriorPlace } from './game/interior'
+import { buildInteriors, floorHere, type Interior, type InteriorPlace } from './game/interior'
 import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
@@ -57,10 +57,8 @@ import { hardrockDoor } from './game/landmarks/HardRock'
 import { RoomBackdrop } from './game/RoomBackdrop'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
-import { passLock } from './state/home'
-import { BarMenu } from './game/BarMenu'
-import { ClassPanel } from './game/ClassPanel'
-import { RentPanel } from './game/walkins/RentPanel'
+import { passLock, useHome } from './state/home'
+import { BarMenu, BarTabWatch } from './game/BarMenu'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -87,25 +85,35 @@ import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
 import { StoryPeople } from './game/story/StoryPeople'
 import { PHONE_SHOP, PhoneShopPanel } from './game/PhoneShop'
+import { SOFTBANK, atDesk, softbankOpen } from './game/walkins/softbank'
 import { unreadTotal, usePhone } from './state/phone'
 import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
 import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
-import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
-import { Prologue } from './onboarding/prologue/Prologue'
 import { GOALS } from './onboarding/prologue/script'
 import { doneGoal, goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
-import { TrainRide } from './game/TrainRide'
 import { RideFade, RideHud, useRideDirector } from './game/RideHud'
 import { useRide } from './game/ride'
 import { useShallow } from 'zustand/react/shallow'
 import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
+import { lazyPart } from './game/lazy'
+
+// Loaded when first needed (each its own chunk, out of the first download):
+// rides, the school and flat panels, the intro and the character creator.
+const TaxiCab = lazyPart(() => import('./game/taxi/TaxiCab'), 'TaxiCab')
+const TaxiPanel = lazyPart(() => import('./game/taxi/TaxiPanel'), 'TaxiPanel')
+const ClassPanel = lazyPart(() => import('./game/ClassPanel'), 'ClassPanel')
+const RentPanel = lazyPart(() => import('./game/walkins/RentPanel'), 'RentPanel')
+const SoftbankChat = lazyPart(() => import('./game/walkins/SoftbankChat'), 'SoftbankChat')
+const Creator = lazyPart(() => import('./onboarding/Creator'), 'Creator')
+const Prologue = lazyPart(() => import('./onboarding/prologue/Prologue'), 'Prologue')
+const TrainRide = lazyPart(() => import('./game/TrainRide'), 'TrainRide')
 
 const MIN_DIST = 10
 /** Floating place-name tags over the city: off (Henry, 2026-12-16: they
@@ -146,6 +154,27 @@ function arrivalAt(): string | null {
   }
   if (AREA_ID !== 'roppongi') return `${NAKAMEGURO_EXIT.x},${NAKAMEGURO_EXIT.y}`
   return null
+}
+
+/** Continue sent you here (?resume, from another area's title): where you
+ *  left off on this map, unless ?at= says somewhere else. */
+function resumeSpot(): Spot | null {
+  const q = new URLSearchParams(location.search)
+  const s = useSpot.getState().spot
+  return q.has('resume') && !q.has('at') && s?.area === AREA_ID ? s : null
+}
+
+/** A spot inside a building or a vending machine: out to the nearest open
+ *  ground, so you aren't stuck. */
+function openGround(m: GameMap, p: { x: number; y: number }): { x: number; y: number } {
+  if (!circleBlocked(m, p.x, p.y, 0.35)) return { x: p.x, y: p.y }
+  for (let r = 0.5; r <= 12; r += 0.5)
+    for (let k = 0; k < 16; k++) {
+      const x = p.x + Math.cos((k / 16) * Math.PI * 2) * r
+      const y = p.y + Math.sin((k / 16) * Math.PI * 2) * r
+      if (!circleBlocked(m, x, y, 0.35)) return { x, y }
+    }
+  return { x: p.x, y: p.y }
 }
 
 export default function App() {
@@ -199,26 +228,30 @@ function NewGame({ phase, setPhase }: { phase: 'prologue' | 'create'; setPhase: 
   const size = { scale: hud.scale, width: hud.width, height: hud.height }
   return (
     <div className="game" onContextMenu={(e) => e.preventDefault()}>
-      {phase === 'prologue' ? (
-        <Prologue
-          kind={kind}
-          {...size}
-          onDone={(a) => {
-            setStart({ prologue: kind, ...a })
-            setPhase('create')
-          }}
-        />
-      ) : (
-        <Creator
-          initial={avatar ?? DEFAULT_AVATAR}
-          {...size}
-          onDone={(a) => {
-            saveAvatarEverywhere(a)
-            setPhase('enter')
-          }}
-          onBack={() => setPhase('title')}
-        />
-      )}
+      <Suspense fallback={null}>
+        {phase === 'prologue' ? (
+          <Prologue
+            kind={kind}
+            {...size}
+            onDone={(a) => {
+              setStart({ prologue: kind, ...a })
+              setPhase('create')
+            }}
+          />
+        ) : (
+          <Creator
+            initial={avatar ?? DEFAULT_AVATAR}
+            {...size}
+            onDone={(a) => {
+              saveAvatarEverywhere(a)
+              // A new character starts at the start, not where the last left off.
+              forgetSpot()
+              setPhase('enter')
+            }}
+            onBack={() => setPhase('title')}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }
@@ -234,6 +267,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // the frame rate drops).
   const [dpr, setDpr] = useState<number | [number, number]>([1, QUALITY.maxDpr])
   const [tileError, setError] = useState<string | null>(null)
+  // Bumped by the error screen's Try again, to load the start tiles anew.
+  const [attempt, setAttempt] = useState(0)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   // Down in a station (off the street).
   const [under, setUnder] = useState(false)
@@ -247,6 +282,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const phaseRef = useRef(phase)
   phaseRef.current = phase
   const onTitle = phase === 'title'
+  // Fetch the parts loaded on demand ahead of time: the intro and creator
+  // while the title shows, the rides and panels once you're in the city.
+  useEffect(() => {
+    const parts = onTitle ? [Prologue, Creator] : [TrainRide, TaxiCab, TaxiPanel, ClassPanel, RentPanel, SoftbankChat]
+    for (const p of parts) p.preload().catch(() => {})
+  }, [onTitle])
   // Closer in for the walk up out of the station.
   const distance = phase === 'title' ? TITLE_DIST : phase === 'arrive' ? Math.min(playDistance, 22) : playDistance
   const focus = useRef<Focus>({ x: 0, y: 0 })
@@ -255,6 +296,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // For poking at the player from the console while developing.
   if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view, overlaps, obstacleHit, obstacleSets })
   const [bigMap, setBigMap] = useState(false)
+  // Small touch screens keep the street clear: the minimap waits folded
+  // into a compass button until you tap it.
+  const [mapShown, setMapShown] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
   // Places found (progress.ts).
@@ -306,6 +350,10 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // The phone shop's counter (buying a Japanese phone).
   const [shopOpen, setShopOpen] = useState(false)
   const shopRef = useRef(false)
+  // Where the shop you open is: SoftBank's counter (a conversation) or a
+  // carrier shop on the street (the window).
+  const shopAtRef = useRef<'softbank' | 'street'>('street')
+  const [shopAt, setShopAt] = useState<'softbank' | 'street'>('street')
   const unread = usePhone(unreadTotal)
   // The menu (pulled down from the top edge, or P), and the sign or
   // discovery you've chosen to read.
@@ -317,6 +365,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const [credits, setCredits] = useState(false)
   // Controls list, opened with the Controls button or H; remembered.
   const help = usePrefs((s) => s.help)
+  // In a scripted conversation (the apartment viewing): no sign cards.
+  const homeTalk = useHome((s) => s.talking)
   // Beers you've ordered at the bar, until you pay.
   const [glasses, setGlasses] = useState<Glass[]>([])
   // The bar's menu is open (it takes the bottom of the screen).
@@ -346,6 +396,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
   const hud = useHudScale()
+  // Phones (and narrow windows) fold the minimap into a compass button; at
+  // their size it would cover a third of the street.
+  const foldMap = (coarse && Math.min(hud.width, hud.height) * hud.scale < 600) || hud.width * hud.scale < 480
   const hudStep = useRef(hud.step)
   hudStep.current = hud.step
 
@@ -389,9 +442,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       .then((m) => {
         // ?at=x,y starts somewhere else (map meters), handy for testing.
         // (Or wherever the player was before charging their IC card.)
-        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn())?.split(',').map(Number)
+        // (Or, after Continue sent you to another area, where you left off.)
+        const resume = resumeSpot()
+        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
+        if (resume) view.yaw = view.target = resume.yaw
         // Roppongi starts on the pavement in front of ALMOND; turn the camera
         // round to the Roppongi-dori side so its storefront is the first
         // thing you see (Q/E or R turn it back to north-up).
@@ -406,17 +462,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           if (!alive) return
           // A spot inside a building or a vending machine: out to the
           // nearest open ground, so you aren't stuck.
-          if (at && !focus.current.under && circleBlocked(m, start.x, start.y, 0.35)) {
-            free: for (let r = 0.5; r <= 12; r += 0.5)
-              for (let k = 0; k < 16; k++) {
-                const x = start.x + Math.cos((k / 16) * Math.PI * 2) * r
-                const y = start.y + Math.sin((k / 16) * Math.PI * 2) * r
-                if (!circleBlocked(m, x, y, 0.35)) {
-                  start.x = focus.current.x = x
-                  start.y = focus.current.y = y
-                  break free
-                }
-              }
+          if (at && !focus.current.under) {
+            Object.assign(start, openGround(m, start))
+            Object.assign(focus.current, start)
           }
           setMap(m)
           setPos({ ...start })
@@ -424,7 +472,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       })
       .catch((e: Error) => alive && setError(e.message))
     return () => void (alive = false)
-  }, [manifest.data])
+  }, [manifest.data, attempt])
 
   useEffect(() => {
     const zoomBy = (f: number) => setDistance((d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d * f)))
@@ -440,11 +488,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if (e.key === '-' || e.key === '_') zoomBy(1.25)
       if (e.ctrlKey || e.metaKey) return
       if (!e.repeat && (e.key === 'm' || e.key === 'M')) { setPhoneOpen(false); setBigMap((b) => !b) }
-      if (e.key === 'f' || e.key === 'F') nextReading()
-      if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
-      if (!e.repeat && (e.key === 'g' || e.key === 'G')) nextCamera()
-      if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
-      if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
+      // One-letter switches are easy to hit by accident: each says what it did.
+      const told = (title: string, key: string) => !e.repeat && toast({ title, body: `${key} to switch back`, duration: 1800 })
+      const p = () => usePrefs.getState()
+      if (e.key === 'f' || e.key === 'F') { nextReading(); told({ off: 'Reading help off', kana: 'ふりがな on', romaji: 'Romaji on' }[p().reading], 'F') }
+      if (e.key === 'n' || e.key === 'N') { setMuted((m) => !m); told(p().muted ? 'Sound off' : 'Sound on', 'N') }
+      if (!e.repeat && (e.key === 'g' || e.key === 'G')) { nextCamera(); told(p().camera === 'behind' ? 'Camera: behind you' : 'Camera: from above', 'G') }
+      if (e.key === 't' || e.key === 'T') { setEnglish((v) => !v); told(p().english ? 'English mode on' : 'English mode off', 'T') }
+      if (e.key === 'l' || e.key === 'L') { setSlow((v) => !v); told(p().slow ? 'Slow mode on' : 'Slow mode off', 'L') }
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
       // (C swaps shoulders while talking: see input.ts.)
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
@@ -461,6 +512,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         setReading((cur) => (cur === k ? null : k))
       } else if (shopRef.current && !r.key && !chatView.on && !e.repeat && (e.key === 'Enter' || (e.code === 'Space' && !r.near))) {
         e.preventDefault()
+        setShopAt(shopAtRef.current)
         setShopOpen(true)
       }
     }
@@ -664,8 +716,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const ride = useRideDirector({ focus, talk, muted: muted || onTitle, chatting, offset: clockOffset })
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
-  const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  // People nearby talk (you hear them), but their words only show once you
+  // stop close enough to listen in (talk.ts LISTEN): standing on a busy
+  // corner doesn't put a box over the street.
+  const overheard = spotCaption ?? lifeCaption
+  const caption = chatting || riding ? null : (ride.caption ?? (still && overheard?.close ? overheard : null))
   busyRef.current = chatting || riding || !!caption || phoneOpen || cardOpen
+  // Where you are, for Continue next time (state/spot.ts).
+  useKeepSpot(focus, phase === 'play' && !!map)
+  /** Continue was pressed (the tiles round the spot are on their way). */
+  const resumingRef = useRef(false)
   // Keep street ambience on the title. In a conversation, or while
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
@@ -731,28 +791,56 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   }, [phase, map])
 
   const error = manifest.error?.message ?? tileError
-  if (error)
+  if (error) {
+    // The map or its first tiles didn't load (offline, or the server's
+    // down): a friendly retry screen, the technical bit small underneath.
+    const retry = () => {
+      setError(null)
+      if (manifest.isError) void manifest.refetch()
+      else setAttempt((n) => n + 1)
+    }
     return (
-      <div className="center-msg">
-        <h1>Map not found</h1>
-        <p>{error}</p>
-        <p>
-          Generate it with <code>npm run map:fetch &amp;&amp; npm run map:build</code>.
-        </p>
-      </div>
+      <UiRoot className="fixed inset-0">
+        <ErrorScreen onRetry={retry} retrying={manifest.isFetching} detail={error}>
+          {import.meta.env.DEV && (
+            <p className="mt-4 text-sm text-paper-dim">
+              Dev: no map yet? Build it with <code>bun run map:fetch &amp;&amp; bun run map:build</code>.
+            </p>
+          )}
+        </ErrorScreen>
+      </UiRoot>
     )
+  }
   if (!map || !pos || phase === 'enter') return <div className="center-msg">読み込み中… Loading</div>
 
   const words = WEATHER_WORDS[weather.kind]
   const player = avatar ?? DEFAULT_AVATAR
 
-  /** Into the game at the start, for a returning player. */
+  /** Into the game for a returning player: back where they left off
+   *  (state/spot.ts), on another area's map if that's where (the page
+   *  loads it), else at the start. */
   const play = () => {
-    focus.current = { ...map.spawn }
-    if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
-    setPos({ ...map.spawn })
-    setUnder(false)
-    setPhase('play')
+    const s = useSpot.getState().spot
+    if (s && s.area !== AREA_ID) return resumeIn(s.area)
+    if (!s) {
+      focus.current = { ...map.spawn }
+      if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
+      setPos({ ...map.spawn })
+      setUnder(false)
+      setPhase('play')
+      return
+    }
+    if (resumingRef.current) return
+    resumingRef.current = true
+    // The tiles (and the walk-in places in them) around the spot first.
+    void loadAround(map, s.x, s.y, 32).then(() => {
+      const at = s.under ? { x: s.x, y: s.y } : openGround(map, s)
+      focus.current = s.under ? { ...at, z: s.z, under: true } : { ...at }
+      view.yaw = view.target = s.yaw
+      setPos({ ...at })
+      setUnder(!!s.under)
+      setPhase('play')
+    })
   }
   const skipArrival = () => {
     const end = autopilot.path[autopilot.path.length - 1]
@@ -775,8 +863,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const atCounter = !!barAt && barAt[0] < ORDER_SPOT.a && barAt[1] > ORDER_SPOT.b0 && barAt[1] < ORDER_SPOT.b1
   // On the street, right by a walk-in place's door.
   const door = !under && ug && !riding ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
-  const sign = under && ug ? ug.signNear(pos.x, pos.y, z) : null
-  shopRef.current = !!phoneShop && !door && !sign && !here && !riding
+  // At SoftBank's reception or counters: buying wins over reading a sign.
+  const inShop = inside?.id === 'softbank' && softbankOpen(new Date(Date.now() + clockOffset)) && atDesk(inside, pos.x, pos.y)
+  const sign = under && ug && !inShop ? ug.signNear(pos.x, pos.y, z) : null
+  // SoftBank Roppongi is a walk-in: you buy there at the reception or a
+  // counter, not from the street.
+  const sbDoor = landmarkDoors.includes('"softbank"') ? (JSON.parse(landmarkDoors) as InteriorPlace[]).find((d) => d.id === 'softbank') : undefined
+  const streetShop = phoneShop && !(sbDoor && Math.hypot(sbDoor.x - phoneShop.x, sbDoor.y - phoneShop.y) < 25) ? phoneShop : null
+  const shopHere = inShop ? { name: SOFTBANK.name, nameEn: SOFTBANK.nameEn, desk: true } : streetShop ? { name: streetShop.name, nameEn: streetShop.nameEn, desk: false } : null
+  shopRef.current = !!shopHere && (inShop || (!door && !sign && !here && !riding))
+  shopAtRef.current = inShop ? 'softbank' : 'street'
   // A departure board's card reads out its next trains.
   const board = sign?.s.k === 'board' ? boardRows(sign.st as Station, sign.s.p ?? 0, trainClock, Date.now() + clockOffset) : null
   const boardNote = sign?.s.k === 'board' ? liveNote(sign.st as Station, sign.s.p ?? 0, trainClock) : null
@@ -786,12 +882,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const bg = under && !aloft ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = riding || onTrain || seated
+  const readable = riding || onTrain || seated || homeTalk
       ? null
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
       : sign
-        ? { key: `s:${sign.s.t}`, icon: '🚉', ja: sign.s.t, en: sign.s.en }
+        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside || !('platforms' in sign.st)), ja: sign.s.t, en: sign.s.en }
         : door
           ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
           : slope
@@ -829,7 +925,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
       : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
     : inside
-      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${inside.floorEn}` }
+      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${floorHere(inside, z)}` }
       : station
         ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
         : street
@@ -911,19 +1007,28 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               affect the whole scene, even when the rooms are off camera. */}
           <group visible={!inside}>
             {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
-            {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under && !inside} />}
+            {ug && (
+              <Suspense fallback={null}>
+                <TrainRide ug={ug} focus={focus} clock={trainClock} under={under && !inside} />
+              </Suspense>
+            )}
           </group>
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && (!under || inside) && <Interiors interiors={inside ? [inside] : ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
         </SetPalette>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
-        {!onTitle && !chatting && (
+        {/* Not over the big map (it floated on top of it). */}
+        {!onTitle && !chatting && !bigMap && (
           <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
         )}
         {onTitle && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
         {/* The taxi you hail and ride in. */}
-        {!onTitle && <TaxiCab focus={focus} />}
+        {!onTitle && (
+          <Suspense fallback={null}>
+            <TaxiCab focus={focus} />
+          </Suspense>
+        )}
         {!onTitle && (
           <Player
             avatar={player}
@@ -991,25 +1096,30 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         >
           {/* The full map, opened from the menu (M). */}
           <div className={cn('absolute right-3 max-w-[calc(100%-24px)]', bigMap ? 'top-3 z-[5]' : 'top-12', (chatClear || phoneOpen) && 'hidden')} onClick={(e) => e.stopPropagation()}>
-            <Minimap
-              map={map}
-              tiles={tiles}
-              x={pos.x}
-              y={pos.y}
-              big={bigMap}
-              label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
-              actions={
-                <>
-                  <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
-                    A−
-                  </SizeButton>
-                  <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
-                    A+
-                  </SizeButton>
-                </>
-              }
-              onToggleBig={() => setBigMap((b) => !b)}
-            />
+            {foldMap && !bigMap && !mapShown ? (
+              <MapChip map={map} x={pos.x} y={pos.y} onOpen={() => setMapShown(true)} />
+            ) : (
+              <Minimap
+                map={map}
+                tiles={tiles}
+                x={pos.x}
+                y={pos.y}
+                big={bigMap}
+                label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
+                actions={
+                  <>
+                    <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
+                      A−
+                    </SizeButton>
+                    <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
+                      A+
+                    </SizeButton>
+                  </>
+                }
+                onToggleBig={() => setBigMap((b) => !b)}
+                onCollapse={foldMap ? () => setMapShown(false) : undefined}
+              />
+            )}
           </div>
   
           {/* Bottom middle: overheard talk, a discovery, a sign. Stacked so
@@ -1043,24 +1153,26 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               </button>
             )}
             {!inside && !station && DESTS_BY_AREA[map.id] && (
-              <TaxiPanel
-                map={map}
-                focus={focus}
-                x={pos.x}
-                y={pos.y}
-                under={under}
-                compact={!!(phoneOpen || bigMap || caption || readable || approachable)}
-                hour={hour}
-                month={month}
-                rain={sky.rain > 0.2}
-                dict={dict}
-                furigana={furigana}
-                english={english}
-                muted={muted}
-                coarse={coarse}
-                onWord={showWord}
-                onCharge={() => setCardOpen(true)}
-              />
+              <Suspense fallback={null}>
+                <TaxiPanel
+                  map={map}
+                  focus={focus}
+                  x={pos.x}
+                  y={pos.y}
+                  under={under}
+                  compact={!!(phoneOpen || bigMap || caption || readable || approachable)}
+                  hour={hour}
+                  month={month}
+                  rain={sky.rain > 0.2}
+                  dict={dict}
+                  furigana={furigana}
+                  english={english}
+                  muted={muted}
+                  coarse={coarse}
+                  onWord={showWord}
+                  onCharge={() => setCardOpen(true)}
+                />
+              </Suspense>
             )}
             {!(barOpen && inside) && (approachable || chatting) && (
               <Approach
@@ -1069,7 +1181,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${floorHere(inside, z)}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
@@ -1084,10 +1196,19 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
             <RideHud focus={focus} moment={ride.moment} onChoose={ride.choose} dict={dict} furigana={furigana} english={english} onWord={showWord} coarse={coarse} chatting={chatting} />
             {inside?.id === 'ujs' && (seated || !chatting) && (
-              <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              <Suspense fallback={null}>
+                <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              </Suspense>
+            )}
+            {shopOpen && shopAt === 'softbank' && inside?.id === 'softbank' && (
+              <Suspense fallback={null}>
+                <SoftbankChat it={inside} x={pos.x} y={pos.y} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />
+              </Suspense>
             )}
             {inside?.id === 'residia' && (
-              <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              <Suspense fallback={null}>
+                <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              </Suspense>
             )}
             {caption && !(barOpen && inside) && (
               <>
@@ -1117,10 +1238,10 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to read' : approachable ? 'Enter · read' : 'Space · read'}</span>
               </button>
             )}
-            {phoneShop && shopRef.current && !shopOpen && !chatting && (
+            {shopHere && shopRef.current && !(shopOpen && (shopAt === 'street' || inside?.id === 'softbank')) && !chatting && (
               <button
                 type="button"
-                onClick={() => setShopOpen(true)}
+                onClick={() => (setShopAt(shopAtRef.current), setShopOpen(true))}
                 className="corner pointer-events-auto flex max-w-full items-center gap-2.5 self-center bg-ink/85 px-3.5 py-2 text-left text-paper elevation-sm hover:bg-ink/90"
               >
                 <span className="text-[1.3em] leading-none" aria-hidden>
@@ -1128,11 +1249,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span className="truncate text-[1.05em]" lang="ja">
-                    {phoneShop.name}
+                    {shopHere.desk ? '受付 · 携帯・SIMを買う' : shopHere.name}
                   </span>
-                  <span className="truncate text-[0.8em] text-paper-dim">{phoneShop.nameEn && phoneShop.nameEn !== phoneShop.name ? `${phoneShop.nameEn} · ` : ''}phone shop</span>
+                  <span className="truncate text-[0.8em] text-paper-dim">{shopHere.desk ? 'Buy a phone or SIM card' : `${shopHere.nameEn && shopHere.nameEn !== shopHere.name ? `${shopHere.nameEn} · ` : ''}phone shop`}</span>
                 </span>
-                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
+                <span className="ml-1 shrink-0 corner-sm border border-paper/40 px-1.5 py-0.5 text-[0.75em] text-paper-dim">{shopHere.desk ? (coarse ? 'Tap' : approachable ? 'Enter' : 'Space') : coarse ? 'Tap to go in' : approachable ? 'Enter · go in' : 'Space · go in'}</span>
               </button>
             )}
             {here && !(barOpen && inside) && shows(`d:${here.id}`) && (
@@ -1176,8 +1297,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
-                title={[...seg(door.name), [' '], ...seg(door.door.t)]}
-                english={`${door.nameEn}: ${door.door.en}. ${door.enter}`}
+                title={door.door.t === door.name ? seg(door.name) : [...seg(door.name), [' '], ...seg(door.door.t)]}
+                english={`${door.door.en === door.nameEn ? door.nameEn : `${door.nameEn}: ${door.door.en}`}. ${door.enter}`}
                 note={door.door.n}
                 furigana={furigana}
                 onWord={tap}
@@ -1197,6 +1318,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
           </div>
   
+          <BarTabWatch inside={inside?.id} onBack={() => setBarOpen(true)} />
           {inside?.id === 'antnbee' && (atCounter || barOpen) && (
             <BarMenu
               open={barOpen}
@@ -1219,8 +1341,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   
           {word && dict && <WordPopup key={word.key} pick={word} dict={dict} furigana={furigana} onWord={showWord} onClose={() => setWord(null)} />}
   
-          <Window open={shopOpen} onOpenChange={setShopOpen} width={480} title="携帯ショップ" subtitle="Phone shop">
-            {shopOpen && <PhoneShopPanel shop={phoneShop?.name ?? '携帯ショップ'} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />}
+          <Window open={shopOpen && shopAt === 'street'} onOpenChange={setShopOpen} width={480} title="携帯ショップ" subtitle="Phone shop">
+            {shopOpen && shopAt === 'street' && <PhoneShopPanel shop={phoneShop?.name ?? '携帯ショップ'} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />}
           </Window>
           <Window open={peopleOpen} onOpenChange={setPeopleOpen} width={480} title="トーク" subtitle="People you know · texts">
             <PeoplePanel dict={dict} furigana={furigana} english={english} onWord={showWord} />
@@ -1576,3 +1698,9 @@ function tokyoMonth(date: Date) {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', month: 'numeric' }).format(date))
 }
 
+/** The read card's icon for a sign: the station's own are 🚉; in a
+ *  walk-in place, a way out is a door and the rest are notices. */
+function signIcon(s: { k: string; t: string; en: string }, inPlace: boolean) {
+  if (!inPlace) return '🚉'
+  return s.k === 'exit' || s.t === '出口' || /^exit\b/i.test(s.en) ? '🚪' : '🪧'
+}

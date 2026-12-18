@@ -33,7 +33,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { AREA } from './area.mjs'
 import { latLonToFrame } from './geo.mjs'
 import { MODEL, ask, qaOf, refine, summary, weakest } from './realism.mjs'
-import { SCENES, SPOT_DEFS } from './scenes.mjs'
+// Each map has its own talking spots and scenes.
+const { SCENES, SPOT_DEFS } = AREA.id === 'ebisu' ? await import('./scenes-ebisu.mjs') : await import('./scenes.mjs')
 import { VOICES } from './voices.mjs'
 import { REGISTER_GUIDE, REGISTERS, registerFor, styleBrief } from '../src/game/speech-style.ts'
 import { EXEMPLARS, SPOKEN_RULES } from '../src/game/spoken-japanese.ts'
@@ -66,7 +67,7 @@ const SPOTS = SPOT_DEFS.map(({ find, at, ...s }) => {
   return { ...s, x: r1(x), y: r1(y) }
 })
 
-const SYSTEM = `You write short conversations that players overhear in a game set in real-life Roppongi, Tokyo. The player walks up to people talking on the street and listens. The game is about immersion: the conversations must sound exactly like real people in Tokyo today, so that a Japanese listener would never guess they were written. Don't simplify the language for learners (the game shows furigana, translations and word cards), but stay in everyday words: no rare kanji or jargon.
+const SYSTEM = `You write short conversations that players overhear in a game set in real-life ${AREA.id === 'ebisu' ? 'Ebisu, Daikanyama and Naka-Meguro' : 'Roppongi'}, Tokyo. The player walks up to people talking on the street and listens. The game is about immersion: the conversations must sound exactly like real people in Tokyo today, so that a Japanese listener would never guess they were written. Don't simplify the language for learners (the game shows furigana, translations and word cards), but stay in everyday words: no rare kanji or jargon.
 
 Let each speaker sound like themself: the register they use with this listener, their dialect, slang, sentence endings, fillers, backchannels and what they call themselves, as described for each speaker. Hearing how the same language shifts between a boss and a junior, friends, a clerk and a customer, or someone from Osaka is part of the point. Use real places around the spot by name only when people would name them.
 
@@ -110,7 +111,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ['name', 'about', 'voice'],
         properties: {
-          name: { type: 'string', description: 'How they are called, in Japanese' },
+          name: { type: 'string', description: 'How they are called, in Japanese: a name (ユウスケ, 佐藤さん) or what others would call them, never a pronoun like 僕 or 私 and no notes in brackets' },
           about: { type: 'string', description: 'A few English words: age, job, manner' },
           voice: { type: 'string', enum: Object.keys(VOICES) },
         },
@@ -207,6 +208,7 @@ Rewrite the scene so every line sounds like real speech. Fix each flagged line (
 function check(c, scene) {
   if (c.speakers?.length !== 2) return 'needs exactly two speakers'
   if (c.speakers[0].voice === c.speakers[1].voice) return 'both speakers have the same voice'
+  for (const s of c.speakers) if (/[（(]/.test(s.name) || /^(僕|私|わたし|あたし|俺|おれ|うち|自分|彼|彼女)$/.test(s.name)) return `speaker called by a pronoun or with a note (${s.name}): give a name or what people would call them`
   for (const s of c.speakers) if (Object.keys(VOICES).some((v) => v.includes(s.name.replace(/さん$/, '')))) return `speaker named after a voice (${s.name})`
   if (!(c.lines?.length >= 6 && c.lines.length <= 18)) return `${c.lines?.length} lines`
   for (const l of c.lines) {

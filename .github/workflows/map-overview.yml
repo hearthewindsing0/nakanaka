@@ -1,0 +1,45 @@
+# The big map's overview of each area (scripts/build-overview.mjs): the
+# whole ground grid shrunk to 4 m a pixel, so the big map isn't black where
+# you haven't walked yet. Map data builds it with every map; this runs it on
+# its own (when the script changes, or by hand) without rebuilding the map.
+# Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
+name: Map overview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-overview.mjs'
+      - '.github/workflows/map-overview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [roppongi, ebisu]
+    env:
+      AREA: ${{ matrix.area }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - run: bun install --frozen-lockfile
+      - name: The built map from the server
+        run: |
+          mkdir -p data
+          curl -fsSL --retry 3 "https://nakanaka.app/data/$AREA.map.json" -o "data/$AREA.map.json"
+      - run: bun scripts/build-overview.mjs
+      - name: Upload next to the tiles
+        # --merge: add the overview to the area's tiles, keep the rest.
+        run: bun scripts/data.mjs push tiles --merge

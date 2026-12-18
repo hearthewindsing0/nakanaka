@@ -112,7 +112,9 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
     const t = tape.current
     tape.current = null
     if (!t) {
+      // Nothing heard: say so, rather than nothing happening at all.
       if (text) heardRef.current(text)
+      else setError((e) => e ?? ERRORS['no-speech'])
       return
     }
     t.stop()
