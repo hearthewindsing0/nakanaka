@@ -71,13 +71,15 @@ export default defineConfig({
     rollupOptions: {
       // The landing page at /, the game at /play/, the UI kit playground at
       // /playground/, art-direction samples at /looks/, and the modeled
-      // people at /characters/.
+      // people at /characters/, and the privacy policy and terms.
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         play: resolve(import.meta.dirname, 'play/index.html'),
         playground: resolve(import.meta.dirname, 'playground/index.html'),
         looks: resolve(import.meta.dirname, 'looks/index.html'),
         characters: resolve(import.meta.dirname, 'characters/index.html'),
+        privacy: resolve(import.meta.dirname, 'privacy/index.html'),
+        terms: resolve(import.meta.dirname, 'terms/index.html'),
       },
     },
   },

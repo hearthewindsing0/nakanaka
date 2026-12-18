@@ -843,6 +843,15 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 Credits
               </PanelTitle>
               <Credits map={map} dict={dict} talk={talk} soundCredits={soundCredits} liveWeather={!params.get('weather')} timetable={timetable} />
+              <div className="mt-2 border-t border-paper/15 pt-2">
+                <a href="/privacy/" target="_blank" rel="noreferrer">
+                  Privacy
+                </a>
+                {' · '}
+                <a href="/terms/" target="_blank" rel="noreferrer">
+                  Terms
+                </a>
+              </div>
             </Panel>
           ) : (
             <div className="corner-sm pointer-events-auto bg-ink/80 px-2 py-0.5 text-[11px] text-paper-dim">

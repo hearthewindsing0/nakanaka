@@ -179,6 +179,8 @@ use them by hand.
 | [/characters/](https://staging.nakanaka.app/characters/) | Character playground (also the creator) | `seed=` random person, `expr=` neutral/happy/laughing/annoyed/embarrassed/surprised/sad/angry/thinking/confused, `shot=` face/torso/styles/bodies/looks, `style=`, `material=`, `talk=1`, `walk=1`, `turn=deg`, `pose=Bow&t=0.5`, `ui=0` |
 | [/playground/](https://staging.nakanaka.app/playground/) | UI kit stories | `#<story id>` |
 | [/looks/](https://staging.nakanaka.app/looks/) | Art direction samples | `look=` cel/diorama/watercolor/miniature/neon, `focus=lineup` or `people`, `ui=0` |
+| [/privacy/](https://staging.nakanaka.app/privacy/) | Privacy policy (draft; also linked from the landing footer and the in-game Credits) | none |
+| [/terms/](https://staging.nakanaka.app/terms/) | Terms of use (draft) | none |
 
 ## How to add a row
 
