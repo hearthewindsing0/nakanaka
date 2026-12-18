@@ -1528,6 +1528,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   : []),
                 { id: 'ai', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
                 ...(coarse ? [] : [{ id: 'keys', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
+                // Back to the title: Continue picks up again, New game starts over.
+                { id: 'title', label: 'Title screen', onClick: () => { setPhoneOpen(false); setPhase('title') } },
               ]}
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },
