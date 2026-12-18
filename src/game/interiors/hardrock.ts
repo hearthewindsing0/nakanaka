@@ -96,7 +96,9 @@ export function hardrockPlan(p: InteriorPlace): HardRockPlan {
   /** d meters from the near wall toward the far wall. */
   const fromNear = (d: number) => near + side * d
   const fromFar = (d: number) => far - side * d
-  const door = { a0: -0.8, a1: 0.8 }
+  // Double doors: wide enough to walk straight in past the guitar
+  // without catching a shoulder on the frame.
+  const door = { a0: -1.2, a1: 1.2 }
   // The stairs face the door, just past the host stand, beside the Rock
   // Shop's back partition, climbing toward the back of the building.
   const stair = { a: -side * 0.35, b0: Math.min(5.2, D - 5.6), b1: Math.min(10.0, D - 1.0), w: 1.2 }

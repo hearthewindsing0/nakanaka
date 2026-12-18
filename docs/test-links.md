@@ -39,7 +39,7 @@ browser. To start a storyline over, open the link in a **private window**.
 |---|---|---|---|---|
 | ALMOND corner (start) | The crossing crowd, everyone talkable | always | [go](https://staging.nakanaka.app/?play) | Where new players arrive. Hibiya exit 3 and the station are right there. |
 | Roppongi Kōban † | Police officers | always | [go](https://staging.nakanaka.app/?at=1095.6,918.8&time=22:00&life=22:00) | Classic meeting spot on the crossing. |
-| Roppongi Station, Hibiya platform † | Riders, station staff | first to last train | [go](https://staging.nakanaka.app/?at=973.6,943.2,9.78&time=18:00&life=18:00) | Board a Hibiya Line train and ride inside the car (see [Rides](#rides)). |
+| Roppongi Station, Hibiya platform (Naka-meguro side) | Riders, station staff | first to last train | [go](https://staging.nakanaka.app/?at=958.4,956.9,9.78&time=18:00&life=18:00) | Board a Hibiya Line train and ride inside the car (see [Rides](#rides)). |
 | Ant 'n Bee (B1 bar) | **Tako-san** (bartender), four regulars | 17:00–6:00 | [go](https://staging.nakanaka.app/?at=1112.2,1039.1,11.73&time=21:00&life=21:00) | Craft beer bar, 20 taps; smoking OK anywhere (ashtrays out, a couple of regulars smoking). Tako-san's storyline starts here. |
 | BrewDog (mid-2010s) | Two bartenders, after-work groups in booths | 17:00–24:00 (weekends from 15:00) | [go](https://staging.nakanaka.app/?at=1118.3,1106.6&yaw=90&time=20:00&life=20:00) | Brick bar, 2014 tap board, back room under the LOVE HOPS neon. |
 | AFURI ramen | Crew in black at the open kitchen, counter diners | 11:00–5:00 | [lunch](https://staging.nakanaka.app/?at=1137.37,929.1,15.94&time=12:30&life=12:30) · [late night](https://staging.nakanaka.app/?at=1137.37,929.1,15.94&time=01:30&life=01:30) | Ticket machine, long counter, yuzu ramen. |
@@ -74,6 +74,11 @@ browser. To start a storyline over, open the link in a **private window**.
 | Anjin (upstairs at T-Site) | Bar staff; pianist at night | 11:00–22:00, bar from 18:00 | [evening](https://staging.nakanaka.app/?area=ebisu&at=815.2,771.9,21.00&time=20:00&life=20:00) | Long bar of stacked books, red sofas, grand piano. |
 | Starbucks Reserve Roastery | Partners in black aprons, the line | 7:00–23:00 | [inside](https://staging.nakanaka.app/?area=ebisu&at=341.7,334.5,5.88&time=10:00&life=10:00) | Copper cask, main bar, Princi bakery. |
 | Ebisu Yokocho | A master behind each of eight counters, diners | 17:00–5:00 | [inside](https://staging.nakanaka.app/?area=ebisu&at=1511.6,1510.1,6.2&time=21:00&life=21:00) | Lantern-lit alley of tiny counters. |
+| Good Honest Grub | Servers, the Canadian chef, diners | Mon–Fri 11:30–15:00 and 18:00–22:30; Sat–Sun brunch 10:30–16:30 and dinner 18:00–22:30 | [lunch](https://staging.nakanaka.app/?area=ebisu&at=1787,992,7.52&day=wed&time=12:30&life=12:30) · [brunch](https://staging.nakanaka.app/?area=ebisu&at=1787,992,7.52&day=sat&time=11:00&life=11:00) | Red walls, booths, chalkboard specials; order brunch. |
+| UNIT Daikanyama | Door staff, crew, a band (live 18:00–22:00), a DJ at Fri/Sat club nights | crew from 14:00; live 18:00–22:00; club Fri–Sat 23:00–5:00 | [live](https://staging.nakanaka.app/?area=ebisu&at=861.7,1115.4,13.85&time=19:30&life=19:30) · [club night](https://staging.nakanaka.app/?area=ebisu&at=861.7,1115.4,13.85&day=fri&time=23:30&life=23:30) | Live house on the B2 floor: watch the band, drink ticket at the counter. |
+| YEBISU BREWERY TOKYO | Brewer, bartenders, a tour group on the hour | 12:00–20:00 (Sat–Sun 11:00–19:00); closed Tuesdays | [go](https://staging.nakanaka.app/?area=ebisu&at=1385.9,2171.4,14.99&day=thu&time=15:00&life=15:00) | Copper kettle, taproom bar, museum wall, gift shop. |
+| Kyu Asakura House | Attendant, volunteer guide, visitors | 10:00–18:00 (Nov–Feb to 16:30); closed Mondays and Dec 29–Jan 3 | [go](https://staging.nakanaka.app/?area=ebisu&at=751.5,804.3,16.75&day=sat&time=11:00&life=11:00) | Shoes off at the genkan, tatami rooms, the engawa over the garden. |
+| ONIBUS COFFEE Nakameguro | Baristas, the roaster, café guests | 9:00–18:00 | [go](https://staging.nakanaka.app/?area=ebisu&at=278.1,1170.5,5.94&time=10:00&life=10:00) | Order at the window, steep stairs to the room over the Toyoko Line tracks. |
 
 ## Locals point you to places
 
@@ -141,8 +146,9 @@ perfect tourist English, owes the club's owner money.
 
 | Ride | Where to start | Link | What you do |
 |---|---|---|---|
-| Hibiya Line, inside the car | Roppongi Station platform † (or walk down from ALMOND) | [go](https://staging.nakanaka.app/?at=973.6,943.2,9.78&time=18:00&life=18:00) | Board, ride through the tunnel and other stations with announcements, overheard chats and little moments. J sits or stands; "ride back" returns you to Roppongi. Roppongi map only. |
-| Taxi, back-seat view | Any curb on the Roppongi map | [go](https://staging.nakanaka.app/?play&time=23:00&life=23:00) | Stand still at a curb, press X to hail; the cab arrives in 5–10 s. Pick one of 9 destinations, chat with the driver (four drivers), pay by KAERU card. Night fares from 22:00. |
+| Hibiya Line, inside the car | Roppongi Station, the Naka-meguro-bound platform (or walk down from ALMOND) | [go](https://staging.nakanaka.app/?at=958.4,956.9,9.78&time=18:00&life=18:00) | Board, ride through the tunnel and other stations with announcements, overheard chats and little moments. J sits or stands; "ride back" returns you to Roppongi. Get off at Naka-meguro (the only other open station) to arrive on the Ebisu map; the gate chip there takes the train back. |
+| Taxi, back-seat view | Any curb, either map | [Roppongi](https://staging.nakanaka.app/?play&time=23:00&life=23:00) · [Ebisu](https://staging.nakanaka.app/?area=ebisu&play&time=23:00&life=23:00) | Stand still at a curb, press X to hail; the cab pulls in clear of crosswalks and guard rails. Pick a destination (11 on Roppongi, 10 on Ebisu, keys 1–9, 0, -, =; each shows its rough fare and your KAERU balance), chat with the driver (four drivers), pay by KAERU card. If paying fails, 払えません · I can't pay lets the driver waive it once. Night fares from 22:00. |
+| Between the maps | Roppongi ↔ Naka-meguro / Ebisu | [by taxi](https://staging.nakanaka.app/?play&time=20:00&life=20:00) | Taxi: pick Naka-meguro / Ebisu (or Roppongi from Ebisu); the ride carries on onto the other map with the meter running. Train: Hibiya Line from Roppongi to Naka-meguro. `time`, `day`, `quality` and the other test settings carry over, with the clock moved on by the trip. |
 
 ## Test settings
 
