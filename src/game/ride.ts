@@ -400,3 +400,8 @@ export function spotPoint(space: CarSpace, s: Spot) {
 /** Who's in your car (the one drawn up close): the train and car the list
  *  is for and the stop it was last changed at, and the people. */
 export const useCarFolk = create<{ key: string; list: Passenger[] }>(() => ({ key: '', list: [] }))
+
+/** Who's talking in the car (the overheard pair, or someone speaking to
+ *  you in a moment), for their gestures. Set by the ride's director
+ *  (RideHud.tsx). */
+export const rideTalk = { speaking: null as { pair: string; who: number } | null, moment: '' }

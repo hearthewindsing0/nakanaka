@@ -4,7 +4,7 @@ import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
 import { PostFx } from './game/PostFx'
 import * as THREE from 'three'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
 import { tokyoWeekMinute } from './game/hours'
 import { autopilot, chatView, view } from './game/input'
@@ -18,8 +18,6 @@ import { MapChip, Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
-import { TaxiCab } from './game/taxi/TaxiCab'
-import { TaxiPanel } from './game/taxi/TaxiPanel'
 import { DESTS_BY_AREA } from './game/taxi/lines'
 import { hail, resumeRide, taxiLive } from './game/taxi/ride'
 import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE, resumeIn } from './game/travel'
@@ -61,8 +59,6 @@ import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock } from './state/home'
 import { BarMenu } from './game/BarMenu'
-import { ClassPanel } from './game/ClassPanel'
-import { RentPanel } from './game/walkins/RentPanel'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -95,19 +91,27 @@ import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
 import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
-import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
-import { Prologue } from './onboarding/prologue/Prologue'
 import { GOALS } from './onboarding/prologue/script'
 import { goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
-import { TrainRide } from './game/TrainRide'
 import { RideFade, RideHud, useRideDirector } from './game/RideHud'
 import { useRide } from './game/ride'
 import { useShallow } from 'zustand/react/shallow'
 import { HIBIYA, HIBIYA_COLOUR, NAKAMEGURO, terminus } from './game/hibiya'
 import { WEATHER_WORDS, japaneseTime, skyState, tokyoClock, tokyoTimeToday, weatherKind, type Weather, type WeatherKind } from './game/sky'
+import { lazyPart } from './game/lazy'
+
+// Loaded when first needed (each its own chunk, out of the first download):
+// rides, the school and flat panels, the intro and the character creator.
+const TaxiCab = lazyPart(() => import('./game/taxi/TaxiCab'), 'TaxiCab')
+const TaxiPanel = lazyPart(() => import('./game/taxi/TaxiPanel'), 'TaxiPanel')
+const ClassPanel = lazyPart(() => import('./game/ClassPanel'), 'ClassPanel')
+const RentPanel = lazyPart(() => import('./game/walkins/RentPanel'), 'RentPanel')
+const Creator = lazyPart(() => import('./onboarding/Creator'), 'Creator')
+const Prologue = lazyPart(() => import('./onboarding/prologue/Prologue'), 'Prologue')
+const TrainRide = lazyPart(() => import('./game/TrainRide'), 'TrainRide')
 
 const MIN_DIST = 10
 /** Floating place-name tags over the city: off (Henry, 2026-12-16: they
@@ -219,28 +223,30 @@ function NewGame({ phase, setPhase }: { phase: 'prologue' | 'create'; setPhase: 
   const size = { scale: hud.scale, width: hud.width, height: hud.height }
   return (
     <div className="game" onContextMenu={(e) => e.preventDefault()}>
-      {phase === 'prologue' ? (
-        <Prologue
-          kind={kind}
-          {...size}
-          onDone={(a) => {
-            setStart({ prologue: kind, ...a })
-            setPhase('create')
-          }}
-        />
-      ) : (
-        <Creator
-          initial={avatar ?? DEFAULT_AVATAR}
-          {...size}
-          onDone={(a) => {
-            saveAvatarEverywhere(a)
-            // A new character starts at the start, not where the last left off.
-            forgetSpot()
-            setPhase('enter')
-          }}
-          onBack={() => setPhase('title')}
-        />
-      )}
+      <Suspense fallback={null}>
+        {phase === 'prologue' ? (
+          <Prologue
+            kind={kind}
+            {...size}
+            onDone={(a) => {
+              setStart({ prologue: kind, ...a })
+              setPhase('create')
+            }}
+          />
+        ) : (
+          <Creator
+            initial={avatar ?? DEFAULT_AVATAR}
+            {...size}
+            onDone={(a) => {
+              saveAvatarEverywhere(a)
+              // A new character starts at the start, not where the last left off.
+              forgetSpot()
+              setPhase('enter')
+            }}
+            onBack={() => setPhase('title')}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }
@@ -271,6 +277,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const phaseRef = useRef(phase)
   phaseRef.current = phase
   const onTitle = phase === 'title'
+  // Fetch the parts loaded on demand ahead of time: the intro and creator
+  // while the title shows, the rides and panels once you're in the city.
+  useEffect(() => {
+    const parts = onTitle ? [Prologue, Creator] : [TrainRide, TaxiCab, TaxiPanel, ClassPanel, RentPanel]
+    for (const p of parts) p.preload().catch(() => {})
+  }, [onTitle])
   // Closer in for the walk up out of the station.
   const distance = phase === 'title' ? TITLE_DIST : phase === 'arrive' ? Math.min(playDistance, 22) : playDistance
   const focus = useRef<Focus>({ x: 0, y: 0 })
@@ -958,7 +970,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               affect the whole scene, even when the rooms are off camera. */}
           <group visible={!inside}>
             {ug && <Stations ug={ug} focus={focus} under={under} clock={trainClock} riders={riders} />}
-            {ug && <TrainRide ug={ug} focus={focus} clock={trainClock} under={under && !inside} />}
+            {ug && (
+              <Suspense fallback={null}>
+                <TrainRide ug={ug} focus={focus} clock={trainClock} under={under && !inside} />
+              </Suspense>
+            )}
           </group>
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && (!under || inside) && <Interiors interiors={inside ? [inside] : ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
@@ -970,7 +986,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         )}
         {onTitle && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
         {/* The taxi you hail and ride in. */}
-        {!onTitle && <TaxiCab focus={focus} />}
+        {!onTitle && (
+          <Suspense fallback={null}>
+            <TaxiCab focus={focus} />
+          </Suspense>
+        )}
         {!onTitle && (
           <Player
             avatar={player}
@@ -1095,24 +1115,26 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               </button>
             )}
             {!inside && !station && DESTS_BY_AREA[map.id] && (
-              <TaxiPanel
-                map={map}
-                focus={focus}
-                x={pos.x}
-                y={pos.y}
-                under={under}
-                compact={!!(phoneOpen || bigMap || caption || readable || approachable)}
-                hour={hour}
-                month={month}
-                rain={sky.rain > 0.2}
-                dict={dict}
-                furigana={furigana}
-                english={english}
-                muted={muted}
-                coarse={coarse}
-                onWord={showWord}
-                onCharge={() => setCardOpen(true)}
-              />
+              <Suspense fallback={null}>
+                <TaxiPanel
+                  map={map}
+                  focus={focus}
+                  x={pos.x}
+                  y={pos.y}
+                  under={under}
+                  compact={!!(phoneOpen || bigMap || caption || readable || approachable)}
+                  hour={hour}
+                  month={month}
+                  rain={sky.rain > 0.2}
+                  dict={dict}
+                  furigana={furigana}
+                  english={english}
+                  muted={muted}
+                  coarse={coarse}
+                  onWord={showWord}
+                  onCharge={() => setCardOpen(true)}
+                />
+              </Suspense>
             )}
             {!(barOpen && inside) && (approachable || chatting) && (
               <Approach
@@ -1136,10 +1158,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
             <RideHud focus={focus} moment={ride.moment} onChoose={ride.choose} dict={dict} furigana={furigana} english={english} onWord={showWord} coarse={coarse} chatting={chatting} />
             {inside?.id === 'ujs' && (seated || !chatting) && (
-              <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              <Suspense fallback={null}>
+                <ClassPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              </Suspense>
             )}
             {inside?.id === 'residia' && (
-              <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              <Suspense fallback={null}>
+                <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
+              </Suspense>
             )}
             {caption && !(barOpen && inside) && (
               <>
