@@ -39,9 +39,14 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
     last.current = key
   }, [key])
 
+  // Hold still, facing you, until the person has loaded: the model can take
+  // a few seconds on a phone, and the empty disc used to turn meanwhile, so
+  // you often met your character from behind.
+  const loaded = useRef(false)
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
     const sp = spin.current
+    if (!loaded.current && !sp.dragging) sp.vel = 0
     // Turns slowly on its own; a drag flings it, then it eases back.
     if ((wave || shot === 'face') && !sp.dragging && Math.abs(sp.vel) < 1) {
       // Saying hello, or a close look at the face: turn to the camera
@@ -49,7 +54,7 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
       const front = Math.round(sp.angle / (Math.PI * 2)) * Math.PI * 2
       sp.angle = damp(sp.angle, front, 3, dt)
       sp.vel = 0
-    } else if (!sp.dragging) {
+    } else if (!sp.dragging && loaded.current) {
       sp.vel = damp(sp.vel, 0.35, 1.5, dt)
       sp.angle += sp.vel * dt
     }
@@ -111,6 +116,7 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
         <group ref={hop}>
           <Suspense fallback={null}>
             <Person3D key={avatar.gender /* another model file: start its clips afresh */} avatar={avatar} expression={wave ? 'happy' : pose.expression} face={wave ? undefined : pose.face ?? undefined} talking={pose.talking} say={pose.say} gesture={gesture} gestureKey={gestureKey} />
+            <Loaded done={loaded} />
           </Suspense>
         </group>
       </group>
@@ -119,9 +125,17 @@ function Stage({ avatar, shot, wave, spin, look: pose }: { avatar: Avatar; shot:
   )
 }
 
+/** Marks the person as loaded: rendered after them in the same Suspense. */
+function Loaded({ done }: { done: React.RefObject<boolean> }) {
+  useEffect(() => {
+    done.current = true
+  }, [done])
+  return null
+}
+
 /** The turntable in its own canvas; fills its parent. */
 export function Turntable({ avatar, shot, wave, look }: { avatar: Avatar; shot: Shot; wave: boolean; look: StageLook }) {
-  const spin = useRef({ angle: 0.5, vel: 0.35, dragging: false })
+  const spin = useRef({ angle: 0.5, vel: 0, dragging: false })
   const drag = useRef<{ x: number; t: number } | null>(null)
   return (
     <div
