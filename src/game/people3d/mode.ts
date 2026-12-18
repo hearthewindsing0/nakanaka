@@ -7,14 +7,6 @@ import type { Expression } from './expressions'
 // Nearby people use the Pocket Cinema rigs. The far crowd uses the
 // lightweight instanced figures in character.ts.
 
-export type PeopleMode = 'modeled'
-
-export const people = { mode: 'modeled' as PeopleMode }
-
-export function usePeopleMode(): PeopleMode {
-  return 'modeled'
-}
-
 /** Modeled people are drawn only this close to the player (meters);
  *  farther out the simple chibi build stands in, which is far cheaper.
  *  Phones get a smaller ring. */
