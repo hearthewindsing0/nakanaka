@@ -16,6 +16,8 @@ export interface Start {
   level: Level | null
   /** The first goal has been shown on the street. */
   goalShown?: boolean
+  /** The player ticked the first goal off in the menu. */
+  goalDone?: boolean
 }
 
 interface StartState {
@@ -27,7 +29,7 @@ const LEVELS = ['none', 'little', 'getby', 'fluent']
 const check = (v: unknown): Start | undefined => {
   const s = v as Start
   if (!s || (s.prologue !== 'plane' && s.prologue !== 'taxi')) return undefined
-  return { prologue: s.prologue, why: WHYS.includes(s.why as string) ? s.why : null, level: LEVELS.includes(s.level as string) ? s.level : null, goalShown: !!s.goalShown }
+  return { prologue: s.prologue, why: WHYS.includes(s.why as string) ? s.why : null, level: LEVELS.includes(s.level as string) ? s.level : null, goalShown: !!s.goalShown, goalDone: !!s.goalDone }
 }
 
 export const useStart = create<StartState>()(persist(() => ({ start: null }), keptIn<StartState>({ start: json('nakanaka.start', check) })))
@@ -55,4 +57,10 @@ export const goalShown = () => {
 export function prologueToPlay(): PrologueId {
   const q = new URLSearchParams(location.search).get('prologue')
   return q === 'taxi' ? 'taxi' : 'plane'
+}
+
+/** Tick the first goal off (it leaves the menu). */
+export const doneGoal = () => {
+  const s = useStart.getState().start
+  if (s) useStart.setState({ start: { ...s, goalDone: true } })
 }

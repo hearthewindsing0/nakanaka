@@ -32,11 +32,13 @@ export const WHY_OPTIONS: { v: Why; label: string }[] = [
   { v: 'adventure', label: 'No plan. Just an adventure.' },
 ]
 
-export const LEVEL_OPTIONS: { v: Level; label: string; lang?: 'ja' }[] = [
+export const LEVEL_OPTIONS: { v: Level; label: string; lang?: 'ja'; hint?: string }[] = [
   { v: 'none', label: 'Not a word, honestly.' },
   { v: 'little', label: 'A little. Konnichiwa, arigatō…' },
   { v: 'getby', label: 'I can get by.' },
-  { v: 'fluent', label: 'はい、少し話せます。', lang: 'ja' },
+  // Answering in Japanese is the tell. (少し話せます read as humbler than
+  // "I can get by", though it's the most fluent choice.)
+  { v: 'fluent', label: 'はい、日本語で大丈夫ですよ。', lang: 'ja', hint: 'Yes, Japanese is fine.' },
 ]
 
 export interface Script {
@@ -64,7 +66,7 @@ export const PLANE: Script = {
   speaker: { name: 'Nodoka', kana: 'のどか', id: 'c005-nodoka', gender: 'female', age: 33, voice: '九州そら' },
   intro: [
     { en: 'Sorry, I have to ask. Is this your first time? You’ve been glued to that window.', expression: 'happy' },
-    { en: 'That’s Tokyo Bay down there. We land in about ten minutes.', look: 'out' },
+    { en: 'Look, that’s Tokyo down there. We land at Haneda in about ten minutes.', look: 'out' },
   ],
   askWhy: { en: 'So you’re headed to Tokyo! What for?', expression: 'happy' },
   whyReply: {

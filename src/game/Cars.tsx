@@ -1,7 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { toyLift } from './Toy'
 import { buildNetwork, Traffic as Sim, type Network } from './traffic'
 import { KINDS, vehicleGeometries, type VehicleKind } from './vehicles'
 import { groundAt, type GameMap, type MapTile } from './map'
@@ -23,6 +22,80 @@ interface KindMeshes {
 }
 
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0)
+
+// A single translucent pass for the contact shadow, twin headlight pools
+// and red tail spill of nearby cars. Premultiplied blending lets bright
+// and dark areas share a quad without washing a rectangle over the road.
+function roadLightMesh() {
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const lengths = new THREE.InstancedBufferAttribute(new Float32Array(128), 1).setUsage(THREE.DynamicDrawUsage)
+  geo.setAttribute('aHalfLength', lengths)
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    premultipliedAlpha: true,
+    depthWrite: false,
+    uniforms: { night: { value: 0 } },
+    vertexShader: `
+      attribute float aHalfLength;
+      varying vec2 local;
+      varying float halfLength;
+      void main() {
+        halfLength = aHalfLength;
+        local = vec2(position.x * 5.4, position.z * (2. * halfLength + 8.) + 2.);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(local.x, 0., local.y, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 local;
+      varying float halfLength;
+      uniform float night;
+      void main() {
+        float x = abs(local.x);
+        float z = local.y;
+        float shadow = (1. - smoothstep(0.62, 1.22, x)) * (1. - smoothstep(halfLength - 0.5, halfLength + 0.4, abs(z)));
+        float d = max(0., z - halfLength);
+        float beam = 1. - smoothstep(0.0, 0.52 + d * 0.32, abs(x - 0.61));
+        beam *= smoothstep(-0.18, 0.47, z - halfLength) * (1. - smoothstep(0.3, 5.9, d));
+        float tail = 1. - smoothstep(0.0, 0.8, abs(x - 0.62));
+        tail *= 1. - smoothstep(0.0, 1.65, abs(z + halfLength + 0.22));
+        vec3 spill = beam * vec3(0.23, 0.186, 0.122) + tail * vec3(0.27, 0.024, 0.009);
+        gl_FragColor = vec4(night * spill, 0.58 * shadow);
+      }`,
+  })
+  const mesh = new THREE.InstancedMesh(geo, mat, lengths.count)
+  mesh.count = 0
+  mesh.frustumCulled = false
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  return {
+    mesh,
+    add(m: THREE.Matrix4, length: number) {
+      if (mesh.count === lengths.count) return
+      mesh.setMatrixAt(mesh.count, m)
+      lengths.setX(mesh.count++, length / 2)
+    },
+    begin(night: number) {
+      mat.uniforms.night.value = night
+      mesh.count = 0
+    },
+    finish() {
+      mesh.instanceMatrix.needsUpdate = true
+      lengths.needsUpdate = true
+    },
+    dispose() {
+      geo.dispose()
+      mat.dispose()
+      mesh.dispose()
+    },
+  }
+}
+
+/** Incline the local forward and lateral axes with the draped asphalt. */
+function followSlope(matrix: THREE.Matrix4, map: GameMap, x: number, y: number) {
+  const dx = (groundAt(map, x + 1, y) - groundAt(map, x - 1, y)) / 2
+  const dz = (groundAt(map, x, y + 1) - groundAt(map, x, y - 1)) / 2
+  const a = matrix.elements
+  a[1] = dx * a[0] + dz * a[2]
+  a[9] = dx * a[8] + dz * a[10]
+}
 
 export function Cars({
   map,
@@ -55,12 +128,13 @@ export function Cars({
     sim.setNetwork(buildNetwork(tiles, sim.net as Network | null))
   }, [sim, tiles])
 
-  const bodyMat = useMemo(() => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 18, specular: '#34313a' }), [])
-  const trimMat = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), [])
+  const pools = useMemo(() => roadLightMesh(), [])
+  const bodyMat = useMemo(() => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 24, specular: '#727d8a' }), [])
+  const trimMat = useMemo(() => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 38, specular: '#526278' }), [])
   const lampMat = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), [])
   // Lamps glow at night and are just colored glass by day.
   useEffect(() => {
-    lampMat.color.setScalar(0.55 + 1.05 * night)
+    lampMat.color.setScalar(0.54 + 1.84 * night)
   }, [lampMat, night])
 
   const meshes = useMemo(() => {
@@ -98,11 +172,12 @@ export function Cars({
         m.lamps.geometry.dispose()
         m.body.dispose()
       }
+      pools.dispose()
       bodyMat.dispose()
       trimMat.dispose()
       lampMat.dispose()
     },
-    [meshes, bodyMat, trimMat, lampMat],
+    [meshes, bodyMat, trimMat, lampMat, pools],
   )
 
   const camera = useThree((s) => s.camera)
@@ -129,6 +204,7 @@ export function Cars({
     const ground = groundAt(map, f.x, f.y)
     const vx = camera.position.x - f.x
     const vz = camera.position.z - f.y
+    pools.begin(night)
     for (const c of sim.cars) {
       const m = meshes[c.kind]
       // The player's taxi is drawn by TaxiCab, inside and out.
@@ -142,18 +218,22 @@ export function Cars({
         seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
         continue
       }
-      tmp.p.set(c.x, c.z + 0.02, c.y)
+      // Tilt nearby vehicles and their light footprints with the road.
+      const near = (c.x - f.x) ** 2 + (c.y - f.y) ** 2 < 64 ** 2 && !c.way.z
+      tmp.p.set(c.x, c.z + 0.065, c.y)
       tmp.q.setFromAxisAngle(tmp.up, c.heading)
       tmp.m.compose(tmp.p, tmp.q, tmp.s)
+      if (near) followSlope(tmp.m, map, c.x, c.y)
       m.body.setMatrixAt(c.slot, tmp.m)
+      if (near) pools.add(tmp.m.setPosition(c.x, c.z + 0.115, c.y), c.len)
       if (m.painted[c.slot] !== c.color) {
         m.painted[c.slot] = c.color
-        // Diorama paint: lifted toward warm white.
-        m.body.setColorAt(c.slot, toyLift(tmp.c.set(c.color), 0.15))
+        m.body.setColorAt(c.slot, tmp.c.set(c.color))
         m.body.instanceColor!.needsUpdate = true
       }
       seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
     }
+    pools.finish()
     for (const k of KINDS) {
       const m = meshes[k]
       const used = Math.max(seen.get(k)!, 0)
@@ -168,6 +248,7 @@ export function Cars({
 
   return (
     <>
+      <primitive object={pools.mesh} />
       {KINDS.map((k) => (
         <group key={k}>
           <primitive object={meshes[k].body} />

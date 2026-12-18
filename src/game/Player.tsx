@@ -1,7 +1,6 @@
 import { FootShadow } from './FootShadow'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
-import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
@@ -81,12 +80,27 @@ interface Props {
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 
+const toHead = new THREE.Vector3()
+const toFace = new THREE.Vector3()
+/** Whether your head, seen from the chat camera at `cam`, covers the face
+ *  of whoever's talking. Chibi heads are big, so "covers" is generous; once
+ *  hidden it takes a clearer view to come back, so it doesn't flicker. */
+function blocksSpeaker(cam: THREE.Vector3, px: number, py: number, ground: number, was: boolean) {
+  const sp = chatView.people[chatView.speaker] ?? chatView.people[0]
+  if (!sp) return false
+  toHead.set(px, ground + CHAT_FACE - 0.05, py).sub(cam)
+  toFace.set(sp.x, ground + CHAT_FACE, sp.y).sub(cam)
+  const dh = toHead.length()
+  if (dh > toFace.length() + 0.1) return false
+  const reach = Math.atan(0.42 / Math.max(0.3, dh)) * (was ? 1.25 : 1)
+  return toHead.angleTo(toFace) < reach
+}
+
 /** Free movement with sliding collisions, a small 3D walker, and a camera
  *  that follows from behind and above. */
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
-  const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -96,6 +110,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const lookAt = useRef(new THREE.Vector3()).current
   /** The chat shot's aim and lens, eased. */
   const held = useRef({ on: false, look: new THREE.Vector3(), fov: FOV, yaw: 0, across: 1 })
+  /** Your own figure is out of the chat shot (it hid whoever's talking). */
+  const selfHidden = useRef(false)
 
   /** The over-the-shoulder shot while talking: where the camera sits
    *  (as a turn, distance and height from the player), which way it
@@ -449,17 +465,6 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       st.heading += diff * (1 - Math.exp(-10 * dt))
     }
 
-    // Walk cycle.
-    const moving = st.speed > 0.3
-    st.phase += dt * st.speed * 2.4 * (backing ? -1 : 1)
-    const swing = moving ? Math.sin(st.phase) * Math.min(1, st.speed / WALK_SPEED) * 0.7 : 0
-    const r = rig.current
-    if (r.legL) r.legL.rotation.x = swing
-    if (r.legR) r.legR.rotation.x = -swing
-    if (r.armL) r.armL.rotation.x = -swing * 0.8
-    if (r.armR) r.armR.rotation.x = swing * 0.8
-    if (r.body) r.body.position.y = moving ? Math.abs(Math.cos(st.phase)) * 0.05 : 0
-
     // Follow the ground smoothly up and down slopes.
     const gh = f.under ? (f.z ?? 0) : groundAt(map, f.x, f.y)
     st.ground = placed.current ? damp(st.ground, gh, 20, dt) : gh
@@ -468,7 +473,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       root.current.rotation.y = st.heading
       // Sitting on the train, the camera's where your eyes are; in the taxi
       // you're the camera.
-      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3)
+      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3) && !selfHidden.current
     }
     // Getting into a taxi: the camera swoops down into the back seat.
     const cab = taxiLive.car
@@ -549,7 +554,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    if (e < 0.01) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
     chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 
@@ -606,9 +611,12 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
           break
         }
       }
-      // About 30° down on the street ahead.
+      // About 40° down on the street ahead: you stand in the lower middle
+      // of the screen, above the captions, with the street beyond you (it
+      // used to look further up the street and leave you at the very
+      // bottom, under the caption box).
       const cr = 2.6 + 0.85 * cb
-      const ca = cb + 6
+      const ca = cb + 2.5
       const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0 : 0.6) - cr, -Math.cos(view.yaw) * ca).normalize()
       back += (cb - back) * ch
       rise += (cr - rise) * ch
@@ -679,6 +687,10 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
     lookAt.copy(camera.position).add(look)
     camera.lookAt(lookAt)
+    // In a crowd the shot can end up right behind you, your head over
+    // theirs: then step out of the picture (like strangers in front of a
+    // low camera), and back in once they're clear.
+    selfHidden.current = shot && e > 0.6 ? blocksSpeaker(camera.position, f.x, f.y, st.ground, selfHidden.current) : false
 
     // (Also after an elevator ride: the floor you're on changed.)
     if (Math.hypot(f.x - st.lastX, f.y - st.lastY) > 1 || st.lastUnder !== !!f.under || Math.abs((f.z ?? 0) - st.lastZ) > 2) {

@@ -17,21 +17,21 @@ function windowTexture(seed: number) {
   c.width = 128
   c.height = 256
   const g = c.getContext('2d')!
-  g.fillStyle = '#0b0d18'
+  g.fillStyle = '#0a0d12'
   g.fillRect(0, 0, 128, 256)
   for (let y = 4; y < 256; y += 12)
     for (let x = 4; x < 128; x += 10) {
       const lit = r()
       if (lit < 0.42) {
         g.globalAlpha = 1
-        g.fillStyle = lit < 0.28 ? '#181d30' : '#1f2a41'
+        g.fillStyle = lit < 0.28 ? '#181e28' : '#223044'
         g.fillRect(x, y, 6, 7)
         continue
       }
-      g.fillStyle = lit > 0.93 ? '#cfe6ff' : lit > 0.7 ? '#ffd890' : '#a8875a'
+      g.fillStyle = lit > 0.98 ? '#ff755c' : lit > 0.93 ? '#aed9f3' : lit > 0.7 ? '#ffdda6' : '#c48156'
       g.globalAlpha = 0.45 + r() * 0.55
       g.fillRect(x, y, 6, 7)
-      g.fillStyle = '#13172c'
+      g.fillStyle = '#1b2331'
       g.globalAlpha = 0.56
       if (lit < 0.65) g.fillRect(x, y, 6, 1 + Math.floor(lit * 13) % 4)
       if (x % 30 === 4) g.fillRect(x + 3, y, 1, 7)
@@ -55,7 +55,14 @@ export interface Block {
 /** Office blocks with lit windows. */
 export function Blocks({ blocks, seed = 1, base = 0 }: { blocks: Block[]; seed?: number; base?: number }) {
   const tex = useMemo(() => windowTexture(seed), [seed])
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a2f45', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.25, roughness: 0.9 }), [tex])
+  const mat = useMemo(() => {
+    const walls = new THREE.MeshStandardMaterial({ color: '#2a2f45', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.25, roughness: 0.9 })
+    // Roofs are dark: with the window texture on top too, blocks seen from
+    // the plane read as flat grey boxes floating over the lights.
+    const roof = new THREE.MeshStandardMaterial({ color: '#141724', roughness: 1 })
+    // BoxGeometry faces: +x, -x, +y (roof), -y, +z, -z.
+    return [walls, walls, roof, roof, walls, walls]
+  }, [tex])
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), [])
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(geo, mat, blocks.length)
@@ -73,7 +80,7 @@ export function Blocks({ blocks, seed = 1, base = 0 }: { blocks: Block[]; seed?:
   useEffect(
     () => () => {
       tex.dispose()
-      mat.dispose()
+      new Set(mat).forEach((m) => m.dispose())
       geo.dispose()
     },
     [tex, mat, geo],

@@ -19,23 +19,22 @@ export const T = {
 export const BLOCKED = new Set<number>([T.VOID, T.BUILDING, T.WATER, T.TREE])
 
 /** Shared palette for the 3D world and the minimap. */
-// The diorama palette (see /looks/, option 2): warm, soft, a little pastel,
-// like painted clay on a model board.
+// Cool paving separates warm facades, gold tactile lines and ivory markings.
 export const COLORS = {
-  ground: '#e2d9cb',
-  road: '#767883',
-  sidewalk: '#e6d9cf',
-  footway: '#ead8bb',
-  crossing: '#f7efe2',
-  laneLine: '#f7efe2',
-  grass: '#93c871',
-  woods: '#7ab862',
-  pitch: '#88c46c',
-  water: '#7fc0e6',
-  parking: '#a9a9b4',
-  shrine: '#e3d3ae',
-  trunk: '#a0704a',
-  leaves: ['#6cb257', '#7cc062', '#5ea64f', '#8bc96a'],
+  ground: '#b4b3af',
+  road: '#4c5665',
+  sidewalk: '#c4bdb5',
+  footway: '#d6c5ad',
+  crossing: '#f7f3ec',
+  laneLine: '#f7f3ec',
+  grass: '#87a573',
+  woods: '#537c62',
+  pitch: '#72a483',
+  water: '#49869b',
+  parking: '#808996',
+  shrine: '#ceba99',
+  trunk: '#624b42',
+  leaves: ['#547e5b', '#679a69', '#417769', '#95ae6b'],
 }
 
 const rgb = (hex: string): [number, number, number] => [
@@ -51,8 +50,8 @@ export const MINIMAP_COLORS: Record<number, [number, number, number]> = {
   [T.FOOTWAY]: rgb(COLORS.footway),
   [T.GRASS]: rgb(COLORS.grass),
   [T.WATER]: rgb(COLORS.water),
-  [T.BUILDING]: [160, 146, 172],
-  [T.TREE]: [62, 128, 64],
+  [T.BUILDING]: [108, 119, 137],
+  [T.TREE]: [44, 99, 80],
   [T.CROSSING]: rgb(COLORS.crossing),
   [T.PARKING]: rgb(COLORS.parking),
   [T.WOODS]: rgb(COLORS.woods),

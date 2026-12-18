@@ -86,7 +86,7 @@ export function seeThroughGlsl({ cone = 3.2, overhead = 0 } = {}) {
 export const SEE_THROUGH_UNIFORMS = 'uniform vec3 uPlayer; uniform vec3 uCam; uniform float uCone; uniform vec3 uAim; uniform float uChat; uniform vec3 uChatCam;'
 
 /** Adds the chat cut to a material (needs no attributes of its own). */
-export function withChatCut<M extends THREE.Material>(m: M) {
+export function withChatCut<M extends THREE.Material>(m: M, foliage = false) {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, chatCut)
     shader.vertexShader = shader.vertexShader
@@ -105,19 +105,26 @@ export function withChatCut<M extends THREE.Material>(m: M) {
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
-        if (uCut > 0.01) {
+        // Trees can hide the player even in the overhead view.
+        float amount = ${foliage ? 'max(uCut, 1.1)' : 'uCut'};
+        if (amount > 0.01) {
           vec3 pa = vCutWorld - uCam;
           vec3 ba = uAim - uCam;
           float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
           float d = length(pa - ba * t);
           // A tube to just short of their face, wider near the camera.
-          float r = uCut * mix(1.6, 0.7, t) * step(t, 0.97);
+          float r = amount * mix(1.6, 0.7, t);
+          if (t >= ${foliage ? '0.997' : '0.97'}) r = 0.0;
           float dither = fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25)) + 0.125);
-          if (smoothstep(r * 0.6, r, d) < dither) discard;
+          if (r > 0.0 && smoothstep(r * 0.6, r, d) < dither) discard;
+          // Right by the camera (a crown or a pole beside your shoulder
+          // that would fill half the shot), fade it out too.
+          float near = length(pa);
+          if (near < 4.5 && smoothstep(2.5, 4.5, near) < dither) discard;
         }`,
       )
   }
-  m.customProgramCacheKey = () => 'chat-cut'
+  m.customProgramCacheKey = () => foliage ? 'foliage-cut' : 'chat-cut'
   return m
 }
 

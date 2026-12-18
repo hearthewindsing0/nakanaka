@@ -5,6 +5,7 @@ import type { Interior } from '../interior'
 import { HungSign, type SignLook } from '../signage'
 import { COLOR, colorMode, colorPlan, type Box } from './color'
 import { useClubBeat } from './clubBeat'
+import { MirrorBall } from './MirrorBall'
 
 const SIGN_LOOK: SignLook = { bg: '#101014', fg: '#ffffff', accent: '#f2c230' }
 
@@ -333,7 +334,6 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       underglow: new THREE.MeshBasicMaterial({ color: '#ff2a8a', toneMapped: false }),
       screen: new THREE.MeshBasicMaterial({ color: '#7fd4ff', toneMapped: false }),
       beam: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-      ball: new THREE.MeshBasicMaterial({ map: tex.dots, toneMapped: false }),
       strip: new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
       disc: new THREE.MeshLambertMaterial({ color: '#d8d8dc' }),
       laser: new THREE.MeshBasicMaterial({ color: '#33ff88', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -365,7 +365,6 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
   // sweep from the booth; two colored spots wander the floor.
   const lasers = useRef<THREE.Group>(null)
   const heads = useRef<THREE.Group>(null)
-  const ball = useRef<THREE.Mesh>(null)
   useClubBeat(mode === 'club', it.place)
   const spotA = useRef<THREE.PointLight>(null)
   const spotB = useRef<THREE.PointLight>(null)
@@ -409,7 +408,6 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
       mats.beam.color.copy(hue)
       mats.underglow.color.copy(mats.wallDots.color)
     }
-    if (ball.current) ball.current.rotation.y = t * 0.6
     if (spotA.current) spotA.current.position.set((plan.dance.a0 + plan.dance.a1) / 2 + Math.sin(t * 0.8) * 6, 2.6, (plan.dance.b0 + plan.dance.b1) / 2 + Math.cos(t * 0.6) * 2.5)
     if (spotB.current) spotB.current.position.set((plan.dance.a0 + plan.dance.a1) / 2 + Math.cos(t * 0.7) * 6, 2.6, (plan.dance.b0 + plan.dance.b1) / 2 + Math.sin(t * 0.9) * 2.5)
   })
@@ -671,9 +669,7 @@ export function ColorRoom({ it, now }: { it: Interior; now: Date }) {
           </group>
         ))}
       </group>
-      <mesh ref={ball} position={[(plan.dance.a0 + plan.dance.a1) / 2, CEIL - 0.75, (plan.dance.b0 + plan.dance.b1) / 2]} material={mats.ball}>
-        <sphereGeometry args={[0.32, 16, 12]} />
-      </mesh>
+      <MirrorBall position={[(plan.dance.a0 + plan.dance.a1) / 2, CEIL - 0.75, (plan.dance.b0 + plan.dance.b1) / 2]} r={0.32} drop={0.75} spin={0.6} />
       {/* The restrooms: tiled floor, door plates, a light of their own. */}
       <mesh rotation-x={-Math.PI / 2} position={[(plan.wc.a0 + plan.wc.a1) / 2, 0.02, (plan.wc.b0 + D) / 2]} material={mats.floorTiles}>
         <planeGeometry args={[plan.wc.a1 - plan.wc.a0, D - plan.wc.b0]} />

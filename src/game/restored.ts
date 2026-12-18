@@ -57,6 +57,13 @@ const BUILDINGS: Record<string, RestoredBuilding[]> = {
 
 export const restoredBuildings = (mapId: string | undefined) => (mapId && BUILDINGS[mapId]) || []
 
+/** Buildings OpenStreetMap has too low for what's inside: the one at the
+ *  point gets at least this height. UJS (3-3-29) has classrooms up to 5F
+ *  (interiors/ujs.ts, 2.8 m storeys), but OSM has no levels for it. */
+const TALLER: Record<string, { x: number; y: number; h: number }[]> = {
+  roppongi: [{ x: 1405, y: 1163, h: 14.5 }],
+}
+
 function inRing(p: Flat, x: number, y: number) {
   let hit = false
   const n = p.length / 2
@@ -74,6 +81,11 @@ function inRing(p: Flat, x: number, y: number) {
  *  buildings (marked `lm`, so no generic balconies or signs get hung on
  *  them) and their ground cells made solid. */
 export function restoreInto(mapId: string | undefined, tile: MapTile) {
+  for (const t of (mapId && TALLER[mapId]) || []) {
+    if (t.x < tile.x0 || t.y < tile.y0 || t.x > tile.x1 || t.y > tile.y1) continue
+    const b = tile.buildings.find((o) => inRing(o.p, t.x, t.y))
+    if (b && b.h < t.h) b.h = t.h
+  }
   for (const r of restoredBuildings(mapId)) {
     const xs = r.p.filter((_, i) => i % 2 === 0)
     const ys = r.p.filter((_, i) => i % 2 === 1)

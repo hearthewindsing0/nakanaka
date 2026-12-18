@@ -7,7 +7,7 @@ import { setChat, useChat } from '../state/chat'
 import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
 import { toast } from '../ui/components/Toast'
 import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
-import type { AiAllowance } from './free-ai'
+import { FREE_ACCOUNT, type AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
 import { firstGreeting } from './passersby'
@@ -33,6 +33,7 @@ import { styleOf } from './speech-style'
 import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
 import { tokyoWeekMinute } from './hours'
 import type { Newcomer, TipBrief } from './npc-prompt'
+import { fitting } from './lineFit'
 import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 import { answersTo, askFor } from './asks'
 
@@ -69,10 +70,24 @@ function stockReplies(c: Chat): Fit[] {
   const known = (bondOf(p.id)?.met ?? 0) > 0
   const at = p.approach?.at ?? 'street'
   const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
-  const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
-  const asks: Fit[] = REPLIES.map((r) => (r.step === 'recommend' || r.step === 'directions' || r.step === 'topic' ? { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step } : r))
-  return [...answers, ...asks]
+  // A scene's own openers (class pair work: the invitations to practise)
+  // come first until you've said something, live AI or not.
+  const scene: Fit[] = greeting && c.replies?.length ? c.replies : []
+  const answers: Fit[] = [...scene, ...answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))]
+  const used = new Set(c.asked ?? [])
+  const asks: Fit[] = REPLIES.map((r) => {
+    if (r.step !== 'recommend' && r.step !== 'directions' && r.step !== 'topic') return r
+    // Asked already: "any others?", not the same question again.
+    if (r.step === 'recommend' && used.has('recommend')) return { ...OTHER_RECOMMEND, step: r.step }
+    return { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step }
+  })
+  // What you haven't asked yet comes first; goodbye stays last.
+  const order = (f: Fit) => (f.step === 'bye' ? 2 : used.has(f.step!) ? 1 : 0)
+  return [...answers, ...asks.map((f, i) => ({ f, i })).sort((a, b) => order(a.f) - order(b.f) || a.i - b.i).map(({ f }) => f)]
 }
+
+/** "Any other places you'd recommend?", once they've recommended one. */
+const OTHER_RECOMMEND = { ja: 'ほかにもおすすめはありますか？', en: 'Anywhere else you’d recommend?', romaji: 'Hoka ni mo osusume wa arimasu ka?' }
 
 /** Which kind of line they just said, to answer it with the next of the
  *  same kind (the konbini clerk's next question). */
@@ -199,6 +214,9 @@ export interface Chat {
    *  line (`of`) is; asked at most once each chat. */
   offer?: { mode: 'slow' | 'english'; of: string }
   offered?: ('slow' | 'english')[]
+  /** What the player has asked them in a scripted chat (recommend,
+   *  directions...), so the replies move on instead of asking it again. */
+  asked?: Step[]
   /** Things the player could say next, from the latest live reply. */
   replies?: { ja: string; en: string; romaji?: string }[]
   /** A story beat being played (story/engine.ts): which, and where in its
@@ -212,9 +230,13 @@ export interface Chat {
   /** Places nearby they could point you to (tips.ts), worked out once
    *  when the chat starts so the prompt stays the same (and cached). */
   tips?: TipHere[]
+  /** The walk-in they're in, if they're inside one (tips.ts id). */
+  venue?: string
   newcomer?: Newcomer
   /** The place their latest line pointed you to. */
   pointed?: string
+  /** You're talking inside a walk-in place (a shop, a bar). */
+  indoors?: boolean
 }
 
 /** The game's clock (App.tsx sets the offset for ?time and ?day). */
@@ -227,14 +249,22 @@ function newcomerNow(): Newcomer {
 }
 
 /** The places worth bringing up from where they stand (not in a story). */
-function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer; indoors: boolean; venue?: string } {
   const at = near.spots()[0] ?? near.where()
   const newcomer = newcomerNow()
-  if (!at) return { tips: [], newcomer }
+  // People in walk-ins stand on a floor (z); people on the street don't.
+  const indoors = near.z !== undefined
+  // Someone inside a walk-in (room:<place>:...) is at that place: they
+  // don't send you to it.
+  const venue = /^room:([^:]+):/.exec(near.person.id)?.[1]
+  if (!at) return { tips: [], newcomer, indoors, venue }
   const { day, minute } = gameWeek()
   const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
-  return { tips: tipsNear(at, day, minute, { keep }), newcomer }
+  return { tips: tipsNear(at, day, minute, { keep }).filter((t) => t.id !== venue), newcomer, indoors, venue }
 }
+
+/** "What's good here?": about this place, not somewhere else. */
+const HERE = /ここ|この店|このお店|このみせ|here/i
 
 /** The places as the prompt has them. */
 const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
@@ -253,6 +283,11 @@ function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line:
   if (!c.tips?.length) return null
   const named = namedIn(said, c.tips)
   let need = needOf(said)
+  // Asked about this place, or just "any recommendations?" inside a shop
+  // or bar: their own answer (the stock line), not a place down the road.
+  if (!named && !need && (c.indoors || HERE.test(said))) return null
+  // Something this place does itself (a beer in a bar): answered here.
+  if (!named && need && c.venue && tipById(c.venue)?.needs.includes(need)) return null
   if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
     // "Anything you'd recommend?": what fits the hour.
     const { minute } = gameWeek()
@@ -284,7 +319,8 @@ const lineFor = (p: LifePerson, step: Step, turn: number): ApproachLine => {
     const bank = ENGLISH_LINES[englishAnswer(english, foreigners)]
     return bank[turn % bank.length]
   }
-  const bank = p.approach?.lines[step] ?? []
+  // Skips lines that don't fit the season, the hour or the place (lineFit.ts).
+  const bank = fitting(p.approach?.lines[step] ?? [], p.id.startsWith('room:'))
   return bank[turn % Math.max(1, bank.length)] ?? { ja: 'こんにちは。', en: 'Hello.' }
 }
 
@@ -377,14 +413,15 @@ export const huhCount = (c: Chat) => (c.huh?.of === c.line.ja ? c.huh.n : 0)
 
 /** What they're saying now, after any "Huh?": the line, or, said again,
  *  "I'll say it slowly" and the line (or an easier way to say it). */
-export function shownLine(c: Chat, dict: Dict | null): { ja: string; en: string; romaji: string | null; again: boolean } {
+export function shownLine(c: Chat, dict: Dict | null, short = false): { ja: string; en: string; romaji: string | null; again: boolean } {
   const romaji = (l: { ja: string; romaji?: string }) => l.romaji || toRomaji(l.ja, dict)
   if (!huhCount(c)) return { ...c.line, romaji: romaji(c.line), again: false }
   const easy = c.easy?.of === c.line.ja ? c.easy : null
   const r = romaji(easy ?? c.line)
   const line = { ja: easy?.ja ?? c.line.ja, en: easy?.en || c.line.en, romaji: r, again: true }
-  // "I'll say it slowly" only the first time in a chat; after that they just do.
-  if (!c.huh?.pre) return line
+  // "I'll say it slowly" only the first time in a chat; after that they just
+  // do. On a small screen it's heard, not shown, so the line itself fits.
+  if (!c.huh?.pre || short) return line
   const pre = prefaceFor(c.person)
   return { ja: `${pre.ja}\n${line.ja}`, en: `${pre.en} ${line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
 }
@@ -630,11 +667,11 @@ export function Approach({
     const scripted = (now: Chat, out: Out | null = now.out): Chat => {
       // Something you're after, or a place you named: they point the way.
       const tipped = scriptedTip(now, ja, stock)
-      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'asking where to go' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id) }
+      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'telling them what you’re after' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id), asked: [...(now.asked ?? []), 'recommend'] }
       const intent = stock ?? matchIntent(ja)
       const step: Step = intent ?? 'again'
       const line = lineFor(now.person, step, turn)
-      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out }
+      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, asked: [...(now.asked ?? []), step] }
     }
     if (ai || gameLive) {
       setChat({ ...c, log, heard: { ja }, thinking: true, error: null })
@@ -924,13 +961,20 @@ export function Approach({
   const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
   // Compact: answers to what they asked, then a recommendation, small talk
   // and goodbye; "more" for the rest.
+  // Two questions you haven't asked yet (the list puts those first), and
+  // goodbye only once you've said something: not as a choice before the
+  // chat has started.
   const lead = stock.length - REPLIES.length
-  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), lead, lead + 2, lead + 4, ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
+  const talked = chat.log.some((t) => t.who === 'player')
+  const askIdx = stock.map((f, i) => ({ f, i })).filter(({ f, i }) => i >= lead && f.step !== 'bye' && f.step !== 'english').map(({ i }) => i)
+  const byeIdx = stock.findIndex((f, i) => i >= lead && f.step === 'bye')
+  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), ...askIdx.slice(0, talked ? 2 : 3), ...(talked && byeIdx >= 0 ? [byeIdx] : []), ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
+  const freeLeft = !ai && gameLive && !payCard && allowance && allowance.left > 0 && allowance.left <= 10 && !out ? allowance.left : null
   // "Huh?": said again (with furigana), then its English.
   const asked = huhCount(chat)
-  const now = shownLine(chat, dict)
+  const now = shownLine(chat, dict, compact)
   // Romaji under what they say, and on the replies, for players who can't
   // read kana yet (the reading switch, F).
   const helped = romajiOn || !!chat.slow
@@ -947,23 +991,19 @@ export function Approach({
   // take priority, then a mode choice, or a suggested phrase.
   const micError = !busy && !ear && !bye && !chat.error && !out ? mic.error : null
   const canHint = !busy && !ear && !bye && !chat.error && !out && !micError
+  // The next "Huh?" (英語で？) stays up beside the mode offer: a player
+  // who's lost wants the English, not a question first.
   const huhButton = canHint && (offer || (!chat.suggest && (askSlow || askEnglish))) && (
-    <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
-      {!offer && (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
+    <div className={cn('flex flex-wrap items-center gap-1.5', compact ? 'justify-center' : 'justify-start')}>
+      {(askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
   const dialogue = (
     <div className="flex min-w-0 flex-col gap-2">
-      {/* Leave any time (Escape on a keyboard; phones had no way out but
-          saying goodbye). */}
-      {!bye && (
-        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end corner-sm min-h-9 bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper hover:bg-ink-3 hover:text-white">
-          ✕ Leave
-        </button>
-      )}
-      {/* What you said, as the game heard it. */}
-      {(h || ear) && (
+      {/* What you said, as the game heard it. On a phone, not the "say it
+          again" a Huh? sends for you: the screen is small and you know. */}
+      {(ear || (h && !(compact && h.ja === HUH_ASK.ja))) && (
         <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink elevation-sm [&_rt]:text-ink/60">
           <div className="flex items-baseline gap-2">
             <span className="shrink-0 font-sans text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
@@ -1158,6 +1198,18 @@ export function Approach({
                 />
               </>
             )}
+            {/* Leave any time (Escape on a keyboard; phones had no way out
+                but saying goodbye). Kept with the controls, not floating
+                over the scene. */}
+            <button
+              type="button"
+              onClick={end}
+              aria-label="Leave the conversation"
+              title="Leave (Esc)"
+              className={cn('h-10 shrink-0 px-3 text-[0.8em]', compact ? 'corner-sm bg-white/8 text-white/80 hover:text-white' : 'corner-sm bg-ink-3 text-paper-dim hover:text-paper')}
+            >
+              ✕<span className={cn(compact ? 'sr-only' : 'ml-1')}>Leave</span>
+            </button>
             {(!compact || ai) && <button
               type="button"
               onClick={onAiSettings}
@@ -1173,6 +1225,12 @@ export function Approach({
             </p>
           )}
           {story && live && <p className="px-1 text-[0.75em] text-paper-dim">Ideas: pick one, or say anything.</p>}
+          {/* Running low on free replies: say so before they run out, not after. */}
+          {freeLeft !== null && (
+            <p className="px-1 text-[0.75em] text-paper-dim" aria-live="polite">
+              無料 あと{freeLeft}回 · {freeLeft} free {freeLeft === 1 ? 'reply' : 'replies'} left
+            </p>
+          )}
           {story ? (
             <ChoiceList
               key={`story:${chat.story!.node}:${chat.turn}`}
@@ -1356,11 +1414,11 @@ export function ModeOffer({ mode, compact, onAnswer = answerOffer }: { mode: 'sl
         compact ? 'corner-sm bg-ink/90 text-paper' : 'corner-sm bg-ink/90 text-paper elevation-sm',
       )}
     >
-      <span className="flex flex-col leading-tight">
+      <span className="flex flex-col leading-tight" title={o.why}>
         <span>
           <span lang="ja">{o.ja}</span> <span className="opacity-80">{o.en}</span>
         </span>
-        <span className="text-[0.85em] opacity-60">{o.why}</span>
+        {!compact && <span className="text-[0.85em] opacity-60">{o.why}</span>}
       </span>
       <span className="flex gap-1.5">
         <button type="button" onClick={() => onAnswer(true)} className="corner-sm bg-coral px-3 py-0.5 text-sumi hover:brightness-110">
@@ -1412,6 +1470,27 @@ function OutOfFree({
   onDismiss: () => void
 }) {
   const low = out === 'low' || (balance ?? 0) < price
+  if (out === 'human')
+    return (
+      <div className="corner-sm flex flex-col gap-2 bg-paper px-3 py-2 text-ink elevation-sm">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[1.05em]">確認できませんでした</p>
+            <p className="text-[0.85em] text-ink/70">
+              The quick human check didn’t load (an ad blocker or your network may block challenges.cloudflare.com), so they answered from the script. Say something and it tries again.
+            </p>
+          </div>
+          <button type="button" onClick={onDismiss} className="shrink-0 px-1 text-ink/50 hover:text-ink" aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={onOwnAi}>
+            🔑 Use your own key
+          </Button>
+        </div>
+      </div>
+    )
   const title =
     out === 'low'
       ? { ja: 'カードの残高が足りません', en: `Your card is low. A reply costs ${yen(price)}.` }
@@ -1437,7 +1516,7 @@ function OutOfFree({
         {!signedIn ? (
           canSignIn && (
             <Button size="sm" variant="primary" onClick={onSignIn}>
-              Create an account to keep talking
+              Create an account: {FREE_ACCOUNT} more free
             </Button>
           )
         ) : low ? (

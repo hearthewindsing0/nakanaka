@@ -1,7 +1,8 @@
-import { Instance, Instances, RoundedBox } from '@react-three/drei'
+import { Instance, Instances } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { vehicleGeometries } from '../../game/vehicles'
 import { Blocks, seeded, type Block } from './city'
 import { GlowPoints, beacons, type LightPoint } from './lights'
 
@@ -38,7 +39,7 @@ function asphalt() {
   const ppm = W / (ROAD_HALF * 2)
   const X = (x: number) => (x + ROAD_HALF) * ppm
   const t = canvas(W, H, (g) => {
-    g.fillStyle = '#2a2a2f'
+    g.fillStyle = '#27303c'
     g.fillRect(0, 0, W, H)
     const r = seeded(12)
     for (let i = 0; i < 26000; i++) {
@@ -272,7 +273,7 @@ export function Expressway({ z0, z1, bridge }: { z0: number; z1: number; bridge:
     }
     return out
   }, [z0, z1])
-  const heads = useMemo<LightPoint[]>(() => lamps.map((l) => ({ p: [l.x - l.s * 2.6, 9.1, l.z], color: '#ffb35c' })), [lamps])
+  const heads = useMemo<LightPoint[]>(() => lamps.map((l) => ({ p: [l.x - l.s * 2.6, 9.1, l.z], color: '#ffbc77' })), [lamps])
   const piers = useMemo(() => {
     const out: number[] = []
     for (let z = z0; z > z1; z -= 36) if (!onBridge(z)) out.push(z)
@@ -348,7 +349,7 @@ export function Expressway({ z0, z1, bridge }: { z0: number; z1: number; bridge:
       {/* The pools of light on the road. */}
       <Instances limit={lamps.length}>
         <planeGeometry args={[14, 18]} />
-        <meshBasicMaterial map={tex.pool} color={new THREE.Color('#ff9c45').multiplyScalar(0.28)} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <meshBasicMaterial map={tex.pool} color={new THREE.Color('#ff9b67').multiplyScalar(0.28)} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
         {lamps.map((l, i) => (
           <Instance key={i} position={[l.x - l.s * 4.5, 0.02, l.z]} rotation={[-Math.PI / 2, 0, 0]} />
         ))}
@@ -505,7 +506,7 @@ export function BayReflections({ z, half, y, seed = 5 }: { z: number; half: numb
   useEffect(() => () => tex.dispose(), [tex])
   const streaks = useMemo(() => {
     const r = seeded(seed + 3)
-    const cols = ['#ffb35c', '#ffd88a', '#ffffff', '#9fd0ff', '#ff6a3a']
+    const cols = ['#ffbc77', '#ffd88a', '#ffffff', '#9fd0ff', '#ff6a3a']
     return Array.from({ length: 70 }, () => ({ x: (r() - 0.5) * 1800, z: z - half * 1.4 - r() * 120, len: 120 + r() * 260, c: cols[Math.floor(r() * cols.length)] }))
   }, [z, half, seed])
   const ref = useRef<THREE.Group>(null)
@@ -554,61 +555,25 @@ export function FujiTvLike({ position }: { position: [number, number, number] })
 type CarKind = 'sedan' | 'van' | 'truck' | 'taxi'
 const CAR_COLORS = ['#e8e8ea', '#22242a', '#9aa0aa', '#3a3f6a', '#7a1a22', '#f2f0e8']
 
-/** One car, modeled enough to read at night: body, glasshouse, wheels,
- *  head and tail lights that bloom, a roof lamp on taxis. */
+/** Share silhouettes and trim with the street. Expressway traffic faces -Z. */
 export function Car({ kind, color }: { kind: CarKind; color: string }) {
-  const L = kind === 'truck' ? 7.5 : kind === 'van' ? 4.7 : 4.6
-  const H = kind === 'truck' ? 3.1 : kind === 'van' ? 1.8 : 1.4
-  const tail = useMemo(() => new THREE.Color('#ff2a1a').multiplyScalar(3.2), [])
-  const head = useMemo(() => new THREE.Color('#fff4dc').multiplyScalar(4), [])
+  const geo = useMemo(() => vehicleGeometries(kind), [kind])
+  useEffect(() => () => {
+    geo.body.dispose()
+    geo.trim.dispose()
+    geo.lamps.dispose()
+  }, [geo])
   return (
-    <group>
-      {kind === 'truck' ? (
-        <>
-          <mesh position={[0, 1.9, 0.9]}>
-            <boxGeometry args={[2.3, 2.8, 5.6]} />
-            <meshStandardMaterial color="#d8dadf" roughness={0.6} />
-          </mesh>
-          <RoundedBox args={[2.2, 2.3, 1.9]} radius={0.15} position={[0, 1.6, -2.7]}>
-            <meshStandardMaterial color={color} roughness={0.4} metalness={0.3} />
-          </RoundedBox>
-        </>
-      ) : (
-        <>
-          <RoundedBox args={[1.75, 0.75, L]} radius={0.2} smoothness={3} position={[0, 0.65, 0]}>
-            <meshStandardMaterial color={kind === 'taxi' ? '#ffcf3a' : color} roughness={0.25} metalness={0.5} />
-          </RoundedBox>
-          <RoundedBox args={[1.55, H - 0.8, kind === 'van' ? L * 0.8 : L * 0.5]} radius={0.15} smoothness={3} position={[0, 0.7 + (H - 0.8) / 2 + 0.2, kind === 'van' ? 0.2 : 0.2]}>
-            <meshStandardMaterial color="#0c0e14" roughness={0.1} metalness={0.8} />
-          </RoundedBox>
-        </>
-      )}
-      {[-0.8, 0.8].flatMap((x) =>
-        [-L * 0.32, L * 0.32].map((z) => (
-          <mesh key={x + ':' + z} position={[x, 0.33, z]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.33, 0.33, 0.22, 12]} />
-            <meshStandardMaterial color="#111" roughness={0.9} />
-          </mesh>
-        )),
-      )}
-      {[-0.62, 0.62].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 0.75, L / 2 + 0.01]}>
-            <planeGeometry args={[0.34, 0.14]} />
-            <meshBasicMaterial color={tail} toneMapped={false} />
-          </mesh>
-          <mesh position={[x, 0.7, -L / 2 - 0.01]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[0.34, 0.13]} />
-            <meshBasicMaterial color={head} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-      {kind === 'taxi' && (
-        <mesh position={[0, H + 0.38, 0.2]}>
-          <boxGeometry args={[0.5, 0.18, 0.18]} />
-          <meshBasicMaterial color={new THREE.Color('#ffe7a0').multiplyScalar(2)} toneMapped={false} />
-        </mesh>
-      )}
+    <group rotation-y={Math.PI}>
+      <mesh geometry={geo.body}>
+        <meshStandardMaterial vertexColors color={kind === 'taxi' ? '#edb451' : color} roughness={0.38} metalness={0.26} />
+      </mesh>
+      <mesh geometry={geo.trim}>
+        <meshStandardMaterial vertexColors roughness={0.42} metalness={0.24} />
+      </mesh>
+      <mesh geometry={geo.lamps}>
+        <meshBasicMaterial vertexColors color={[3.4, 3.4, 3.4]} toneMapped={false} />
+      </mesh>
     </group>
   )
 }

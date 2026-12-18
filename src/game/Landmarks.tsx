@@ -20,15 +20,16 @@ import { TSite } from './landmarks/TSite'
 import { HardRock } from './landmarks/HardRock'
 import { WalkInFronts } from './walkins/Scenes'
 import type { GameMap, MapTile } from './map'
+import type { StreetLights } from './streetLights'
 import type { Focus } from './World'
 
 // Hand-made landmarks, each modelled on the real place and placed from the
 // map (its point of interest and building outline). Their places for
 // people's day plans are listed in data/places/<area>.landmarks.json.
-export function Landmarks(props: { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
+export function Landmarks({ lights, ...props }: { lights: StreetLights; map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
   return (
     <>
-      <Almond {...props} />
+      <Almond lights={lights} {...props} />
       <Maman {...props} />
       <MoriTower {...props} />
       <DonQuijote {...props} />
