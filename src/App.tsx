@@ -14,7 +14,7 @@ import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
 import { ControlsHelp, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
-import { Minimap } from './game/Minimap'
+import { MapChip, Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
 import { useHudScale } from './game/hud'
 import { LENS, Player } from './game/Player'
@@ -252,6 +252,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // For poking at the player from the console while developing.
   if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { focus, chatView, streetLive, view, overlaps, obstacleHit, obstacleSets })
   const [bigMap, setBigMap] = useState(false)
+  // Small touch screens keep the street clear: the minimap waits folded
+  // into a compass button until you tap it.
+  const [mapShown, setMapShown] = useState(false)
   const labelLayer = useRef<HTMLDivElement>(null)
 
   // Places found (progress.ts).
@@ -334,6 +337,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // Touch screens get the thumbstick instead of the keyboard list.
   const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
   const hud = useHudScale()
+  // Phones (and narrow windows) fold the minimap into a compass button; at
+  // their size it would cover a third of the street.
+  const foldMap = (coarse && Math.min(hud.width, hud.height) * hud.scale < 600) || hud.width * hud.scale < 480
   const hudStep = useRef(hud.step)
   hudStep.current = hud.step
 
@@ -978,25 +984,30 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         >
           {/* The full map, opened from the menu (M). */}
           <div className={cn('absolute right-3 max-w-[calc(100%-24px)]', bigMap ? 'top-3 z-[5]' : 'top-12', (chatClear || phoneOpen) && 'hidden')} onClick={(e) => e.stopPropagation()}>
-            <Minimap
-              map={map}
-              tiles={tiles}
-              x={pos.x}
-              y={pos.y}
-              big={bigMap}
-              label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
-              actions={
-                <>
-                  <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
-                    A−
-                  </SizeButton>
-                  <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
-                    A+
-                  </SizeButton>
-                </>
-              }
-              onToggleBig={() => setBigMap((b) => !b)}
-            />
+            {foldMap && !bigMap && !mapShown ? (
+              <MapChip map={map} x={pos.x} y={pos.y} onOpen={() => setMapShown(true)} />
+            ) : (
+              <Minimap
+                map={map}
+                tiles={tiles}
+                x={pos.x}
+                y={pos.y}
+                big={bigMap}
+                label={bigMap ? (under ? '地下 · underground' : (street?.nameEn ?? map.nameEn)) : null}
+                actions={
+                  <>
+                    <SizeButton onClick={() => hud.step(-1)} disabled={hud.size <= 1} label="Smaller map and boxes ([)">
+                      A−
+                    </SizeButton>
+                    <SizeButton onClick={() => hud.step(1)} disabled={hud.size >= 4} label="Bigger map and boxes (])">
+                      A+
+                    </SizeButton>
+                  </>
+                }
+                onToggleBig={() => setBigMap((b) => !b)}
+                onCollapse={foldMap ? () => setMapShown(false) : undefined}
+              />
+            )}
           </div>
   
           {/* Bottom middle: overheard talk, a discovery, a sign. Stacked so
