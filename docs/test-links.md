@@ -152,6 +152,7 @@ Add these to any link (`&name=value`).
 | `play` | Skips the title screen (any `at=` does too). Uses your saved character, or the default one. | `?play` |
 | `at=x,y` | Starts at that spot (map meters). A third number is the floor height, to start inside or underground. | `at=1118.6,1035.1,14.33` |
 | `area=ebisu` | Which map: `roppongi` (default) or `ebisu`. | `area=ebisu&play` |
+| `resume` | With `play`: starts where you last were on this map (what つづける Continue does; it loads the right map with `area=` first). `at=` wins over it. Plain `?play` still starts at the spawn. | `area=ebisu&play&resume` |
 | `yaw=deg` | Turns the camera (0 = north up). | `yaw=90` |
 | `dist=m` | Camera distance. | `dist=12` |
 | `labels=1` | Shows the floating place-name tags over the city (off by default). | `labels=1` |
@@ -172,6 +173,15 @@ Only on `bun run dev`: `devtools=0` hides the data devtools button,
 `hide=a,b` hides parts of the prologue scene. `card=` and `code=` are set by
 the KAERU card checkout and OpenRouter sign-in when they send you back; don't
 use them by hand.
+
+**Continue puts you back where you left off.** While you play, your spot
+(map, place, floor, camera turn) is kept in your browser every few seconds
+and when the tab is hidden or closed (`nakanaka.spot` in localStorage), but
+never in a taxi, on a train, in an elevator, in a class seat or mid-chat, so
+Continue lands on the last calm spot. Every `?at=` link you open also counts
+as playing there. To test: open any walk-in link, wait a few seconds, then
+open the [title](https://staging.nakanaka.app/play/) and press Continue. A new
+character starts at the usual spawn.
 
 ## Other pages
 
