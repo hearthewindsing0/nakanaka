@@ -117,6 +117,10 @@ export function withChatCut<M extends THREE.Material>(m: M, foliage = false) {
           if (t >= ${foliage ? '0.997' : '0.97'}) r = 0.0;
           float dither = fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25)) + 0.125);
           if (r > 0.0 && smoothstep(r * 0.6, r, d) < dither) discard;
+          // Right by the camera (a crown or a pole beside your shoulder
+          // that would fill half the shot), fade it out too.
+          float near = length(pa);
+          if (near < 4.5 && smoothstep(2.5, 4.5, near) < dither) discard;
         }`,
       )
   }

@@ -593,9 +593,12 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
           break
         }
       }
-      // About 30° down on the street ahead.
+      // About 40° down on the street ahead: you stand in the lower middle
+      // of the screen, above the captions, with the street beyond you (it
+      // used to look further up the street and leave you at the very
+      // bottom, under the caption box).
       const cr = 2.6 + 0.85 * cb
-      const ca = cb + 6
+      const ca = cb + 2.5
       const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0 : 0.6) - cr, -Math.cos(view.yaw) * ca).normalize()
       back += (cb - back) * ch
       rise += (cr - rise) * ch
