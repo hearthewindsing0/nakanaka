@@ -1284,8 +1284,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
-                title={[...seg(door.name), [' '], ...seg(door.door.t)]}
-                english={`${door.nameEn}: ${door.door.en}. ${door.enter}`}
+                title={door.door.t === door.name ? seg(door.name) : [...seg(door.name), [' '], ...seg(door.door.t)]}
+                english={`${door.door.en === door.nameEn ? door.nameEn : `${door.nameEn}: ${door.door.en}`}. ${door.enter}`}
                 note={door.door.n}
                 furigana={furigana}
                 onWord={tap}
