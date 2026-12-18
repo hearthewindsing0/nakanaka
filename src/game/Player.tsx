@@ -80,6 +80,22 @@ interface Props {
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
 
+const toHead = new THREE.Vector3()
+const toFace = new THREE.Vector3()
+/** Whether your head, seen from the chat camera at `cam`, covers the face
+ *  of whoever's talking. Chibi heads are big, so "covers" is generous; once
+ *  hidden it takes a clearer view to come back, so it doesn't flicker. */
+function blocksSpeaker(cam: THREE.Vector3, px: number, py: number, ground: number, was: boolean) {
+  const sp = chatView.people[chatView.speaker] ?? chatView.people[0]
+  if (!sp) return false
+  toHead.set(px, ground + CHAT_FACE - 0.05, py).sub(cam)
+  toFace.set(sp.x, ground + CHAT_FACE, sp.y).sub(cam)
+  const dh = toHead.length()
+  if (dh > toFace.length() + 0.1) return false
+  const reach = Math.atan(0.42 / Math.max(0.3, dh)) * (was ? 1.25 : 1)
+  return toHead.angleTo(toFace) < reach
+}
+
 /** Free movement with sliding collisions, a small 3D walker, and a camera
  *  that follows from behind and above. */
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
@@ -94,6 +110,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const lookAt = useRef(new THREE.Vector3()).current
   /** The chat shot's aim and lens, eased. */
   const held = useRef({ on: false, look: new THREE.Vector3(), fov: FOV, yaw: 0, across: 1 })
+  /** Your own figure is out of the chat shot (it hid whoever's talking). */
+  const selfHidden = useRef(false)
 
   /** The over-the-shoulder shot while talking: where the camera sits
    *  (as a turn, distance and height from the player), which way it
@@ -455,7 +473,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       root.current.rotation.y = st.heading
       // Sitting on the train, the camera's where your eyes are; in the taxi
       // you're the camera.
-      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3)
+      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3) && !selfHidden.current
     }
     // Getting into a taxi: the camera swoops down into the back seat.
     const cab = taxiLive.car
@@ -669,6 +687,10 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
     lookAt.copy(camera.position).add(look)
     camera.lookAt(lookAt)
+    // In a crowd the shot can end up right behind you, your head over
+    // theirs: then step out of the picture (like strangers in front of a
+    // low camera), and back in once they're clear.
+    selfHidden.current = shot && e > 0.6 ? blocksSpeaker(camera.position, f.x, f.y, st.ground, selfHidden.current) : false
 
     // (Also after an elevator ride: the floor you're on changed.)
     if (Math.hypot(f.x - st.lastX, f.y - st.lastY) > 1 || st.lastUnder !== !!f.under || Math.abs((f.z ?? 0) - st.lastZ) > 2) {
