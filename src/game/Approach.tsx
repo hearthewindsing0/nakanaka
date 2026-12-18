@@ -33,6 +33,7 @@ import { styleOf } from './speech-style'
 import { ARCS, arcFor, finishBeat, storyBrief, storyCtx } from './story/engine'
 import { tokyoWeekMinute } from './hours'
 import type { Newcomer, TipBrief } from './npc-prompt'
+import { fitting } from './lineFit'
 import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 import { answersTo, askFor } from './asks'
 
@@ -318,7 +319,8 @@ const lineFor = (p: LifePerson, step: Step, turn: number): ApproachLine => {
     const bank = ENGLISH_LINES[englishAnswer(english, foreigners)]
     return bank[turn % bank.length]
   }
-  const bank = p.approach?.lines[step] ?? []
+  // Skips lines that don't fit the season, the hour or the place (lineFit.ts).
+  const bank = fitting(p.approach?.lines[step] ?? [], p.id.startsWith('room:'))
   return bank[turn % Math.max(1, bank.length)] ?? { ja: 'こんにちは。', en: 'Hello.' }
 }
 

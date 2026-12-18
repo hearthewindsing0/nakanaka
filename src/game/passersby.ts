@@ -12,6 +12,7 @@ import { ageOf, dayPart, KINDS, type CrowdKind, type DayPart } from './crowd-mix
 import { FAMILY, GIVEN_F, GIVEN_M, JOBS } from './everyday'
 import type { Approach, ApproachLine, LifePerson } from './life'
 import type { Spanish } from './npc-prompt'
+import { fitsNow, fitting } from './lineFit'
 import { styleOf, type SpeechStyle } from './speech-style'
 import type { Voice } from './voices'
 import { WALKIN_BANKS, WALKIN_GUEST, WALKIN_RECOMMEND, WALKIN_STAFF, type WalkinRole, type WalkinTopic } from './walkins/lines'
@@ -21,16 +22,20 @@ const L = (ja: string, en: string): ApproachLine => ({ ja, en })
 
 // Downloaded cast files can predate the greeting rules. Only the opening
 // turn needs this check. Later dialogue can react to what the player said.
-export function firstGreeting(p: Pick<LifePerson, 'approach' | 'mood'>, turn: number): ApproachLine {
+export function firstGreeting(p: Pick<LifePerson, 'approach' | 'mood' | 'id'>, turn: number): ApproachLine {
   const a = p.approach
-  const lines = a?.lines.greet ?? []
+  // People inside walk-ins (room:...) aren't in a hurry; and no
+  // 「こんにちは」 at midnight (lineFit.ts).
+  const indoors = p.id.startsWith('room:')
+  const lines = fitting(a?.lines.greet ?? [], indoors)
   const line = lines[turn % Math.max(1, lines.length)]
-  if (line && !/日本語|日本人じゃない|英語[？?]/.test(line.ja)) return line
-  if (a?.openness === 'busy') return BUSY.greet[turn % BUSY.greet.length]
-  if (a?.register === 'keigo') return KEIGO.greet[0]
+  if (line && !/日本語|日本人じゃない|英語[？?]/.test(line.ja) && fitsNow(line, indoors)) return line
+  if (a?.openness === 'busy' && !indoors) return BUSY.greet[turn % BUSY.greet.length]
+  const pick = (l: ApproachLine, bank: ApproachLine[]) => (fitsNow(l, indoors) ? l : fitting(bank, indoors)[0])
+  if (a?.register === 'keigo') return pick(KEIGO.greet[0], KEIGO.greet)
   if (a?.openness === 'shy' || /quiet|nervous|hesitant/i.test(p.mood)) return L('あの…私ですか？', 'Um… did you mean me?')
-  if (a?.register === 'casual') return CASUAL.greet[turn % 2]
-  if (a?.openness === 'chatty' || /cheerful|friendly|excited/i.test(p.mood)) return POLITE.greet[1]
+  if (a?.register === 'casual') return pick(CASUAL.greet[turn % 2], CASUAL.greet)
+  if (a?.openness === 'chatty' || /cheerful|friendly|excited/i.test(p.mood)) return pick(POLITE.greet[1], POLITE.greet)
   return POLITE.greet[2]
 }
 
