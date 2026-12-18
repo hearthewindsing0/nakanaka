@@ -13,7 +13,7 @@ import type { Dict, Kanji } from '../game/dict'
 import { LIFE_FILES, buildLife, type LifeFiles } from '../game/life'
 import { checkManifest, mapBase, parseTile, tileKey, tileUrl, type GameMap, type Manifest, type TileFile } from '../game/map'
 import { fetchWeather } from '../game/sky'
-import type { Talk } from '../game/talk'
+import { tidyTalk, type Talk } from '../game/talk'
 import type { Live, Timetable } from '../game/trains'
 import { ELEVEN_CAST } from '../game/voices'
 import { queryClient } from './client'
@@ -38,6 +38,31 @@ export const tileQuery = (map: GameMap, col: number, row: number) =>
     gcTime: 60_000,
   })
 
+/** The whole area shrunk for the big map (scripts/build-overview.mjs), or
+ *  null if this area doesn't have one yet. */
+export interface Overview {
+  cell: number
+  width: number
+  height: number
+  grid: Uint8Array
+}
+export const overviewQuery = (map: GameMap) =>
+  queryOptions({
+    queryKey: ['overview', map.id, map.builtAt ?? ''],
+    queryFn: async ({ signal }): Promise<Overview | null> => {
+      const f = await getJson<{ cell: number; width: number; height: number; rle: string }>(`${map.base}overview.json${map.builtAt ? `?v=${encodeURIComponent(map.builtAt)}` : ''}`, { signal }).catch(() => null)
+      if (!f) return null
+      const b = Uint8Array.from(atob(f.rle), (c) => c.charCodeAt(0))
+      const grid = new Uint8Array(f.width * f.height)
+      for (let i = 0, o = 0; i < b.length; i += 2) {
+        grid.fill(b[i], o, o + b[i + 1])
+        o += b[i + 1]
+      }
+      return { cell: f.cell, width: f.width, height: f.height, grid }
+    },
+    staleTime: Infinity,
+  })
+
 // ---- Words and talk ----
 
 export const dictQuery = (area: string) =>
@@ -56,7 +81,7 @@ export const kanjiQuery = (area: string) =>
 export const talkQuery = (area: string) =>
   queryOptions({
     queryKey: ['talk', area],
-    queryFn: ({ signal }) => getJson<Talk>(site(`talk/${area}.json`), { signal }),
+    queryFn: async ({ signal }) => tidyTalk(await getJson<Talk>(site(`talk/${area}.json`), { signal })),
   })
 
 /** A voiced line, as bytes (decoded per AudioContext by whoever plays it). */

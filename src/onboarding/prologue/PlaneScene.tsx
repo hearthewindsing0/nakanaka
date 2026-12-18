@@ -247,12 +247,19 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     const bump = Math.sin(c.t * 7.3) * 0.0012 + Math.sin(c.t * 2.1) * 0.0025
     // Move closer to the pane during the establishing shot, then ease
     // back to give Nodoka some space. Keep headroom above the captions.
-    camera.position.set(EYE.x - leanIn * (camera.aspect < 1 ? 0.067 : 0.085), EYE.y + bump + 0.064 - leanIn * 0.018, EYE.z)
+    camera.position.set(EYE.x - leanIn * (camera.aspect < 1 ? 0.03 : 0.045), EYE.y + bump + 0.064 - leanIn * 0.018, EYE.z)
     if (out) target.set(-1, c.ending ? -0.39 : -0.248, c.ending ? -0.49 : -0.32 + Math.sin(c.t * 0.24) * 0.05).add(camera.position)
     else if (camera.aspect < 1.15) target.set(0.3, .99, -.012)
     else target.set(0.3, 1.078, -.188)
     turnToward(look.current, camera.position, target, 1 - Math.exp(-2.65 * dt))
     camera.lookAt(target.copy(camera.position).add(look.current))
+    // A phone held upright sees a narrow slice of a 58° (vertical) view:
+    // Nodoka's face filled the screen. Open it up so she sits in her seat.
+    const fov = camera.aspect < 1 ? 74 : 58
+    if (camera.fov !== fov) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
     applyLook(camera, c, dt, LOOK.plane)
     camera.rotateZ(s.bank * 0.17)
   })

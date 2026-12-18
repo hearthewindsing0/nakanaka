@@ -5,12 +5,14 @@
 // hundreds of bottles glowing on the shelves behind, the agave plant on
 // the counter, equipal chairs round tiled tables, a carved settee, a Frida
 // portrait and the red neon ring (see agave.ts).
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Interior } from '../interior'
 import type { GameMap, MapTile } from '../map'
 import type { Focus } from '../World'
-import { AGAVE, DEPTH, agaveFront, agavePlan } from './agave'
+import { AGAVE, DEPTH, agaveCounter, agaveFront, agavePlan, agaveTime } from './agave'
+import { makeHeld } from '../people3d/hold'
+import { PERSON_SCALE } from '../people3d/Person3D'
 import type { Front } from './kit'
 import { Blk, Floor, GOTHIC, Plaques, Wall, noise, paint, planks, useFront, useMats, useTextures, type FrontKit } from './Kit3D'
 
@@ -243,8 +245,37 @@ function portraitTex() {
   })
 }
 
-export function AgaveRoom({ it }: { it: Interior }) {
+export function AgaveRoom({ it, now }: { it: Interior; now?: Date }) {
   const plan = useMemo(() => agavePlan(it.place), [it.place])
+  const when = now ? agaveTime(now) : 'evening'
+  const glasses = useMemo(() => {
+    const top = -DEPTH + 1.05 + 0.06
+    return agaveCounter(plan, when).flatMap((c) => {
+      if (!c.glass) return []
+      const held = makeHeld(c.glass)
+      // Same size as in a hand (Person3D's prop scale), base on the bar top.
+      const k = 1.7 * PERSON_SCALE
+      held.group.scale.setScalar(k)
+      const base = c.glass === 'beer' ? 0.065 : c.glass === 'rocks' ? 0.041 : 0.032
+      held.group.position.set(plan.bar.front + 0.2, top + base * k, c.seat.at[1] + (c.i % 2 ? 0.12 : -0.1))
+      return [held]
+    })
+  }, [plan, when])
+  // Free the GPU copies on the way out, but leave the groups where React
+  // put them (Held.dispose would unhook them, and dev mode runs this
+  // cleanup once straight after mounting).
+  useEffect(
+    () => () =>
+      glasses.forEach((g) =>
+        g.group.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.geometry.dispose()
+            ;(o.material as THREE.Material).dispose()
+          }
+        }),
+      ),
+    [glasses],
+  )
   const { room, stair, bar } = plan
   const D = room.b1
   const y = -DEPTH
@@ -286,6 +317,10 @@ export function AgaveRoom({ it }: { it: Interior }) {
   const seatsByTable = plan.seats.filter((s) => s.where === 'lounge')
   return (
     <group>
+      {/* Drinks standing on the bar in front of the counter guests. */}
+      {glasses.map((g, i) => (
+        <primitive key={i} object={g.group} />
+      ))}
       {/* The landing and the red stairs down. */}
       <Floor r={plan.floors[0]} color="#3a2420" />
       {Array.from({ length: 18 }, (_, k) => {

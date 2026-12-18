@@ -9,7 +9,7 @@ import type { English, Foreigners } from './english'
 import type { Spanish } from './npc-prompt'
 import type { SpeechStyle } from './speech-style'
 import { walkPhase, walkSignal } from './signals'
-import type { Caption, Conversation } from './talk'
+import { LISTEN, type Caption, type Conversation } from './talk'
 
 export interface LifePerson {
   id: string
@@ -400,6 +400,8 @@ export const streetLive = new Map<string, () => StreetFigure[]>()
 
 const NEAR = 3.2 // meters: close enough to talk to someone walking past
 const NEAR_GROUP = 5 // and to join a group standing and talking
+const HOLD_MS = 4000 // how long someone walking past waits for you
+const AGAIN_MS = 60_000 // before the same person stops for you again
 
 /** Who the player could talk to: the nearest person within reach, and the
  *  rest of their group if they're standing with one. */
@@ -425,10 +427,36 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
   }, [frozen])
   useEffect(() => {
     let shown = ''
+    // Someone walking past stops for a moment once you're close enough to
+    // talk, so the bubble (and a tap on it) doesn't walk away from you.
+    let held: { ids: string[]; since: number } | null = null
+    let cur: Approachable | null = null
+    const lately = new Map<string, number>() // id -> when they were last held
+    const release = () => {
+      if (!held) return
+      const secs = (Date.now() - held.since) / 1000
+      for (const id of held.ids) {
+        lifeLive.paused.delete(id)
+        holdUp(id, secs)
+        lately.set(id, Date.now())
+      }
+      held = null
+    }
     const timer = window.setInterval(() => {
       const f = focus.current
       lifeLive.player = { x: f.x, y: f.y }
-      if (stop.current) return
+      // Talking now: the chat holds them (Approach.tsx) and lets them go.
+      if (stop.current) {
+        if (held) for (const id of held.ids) lately.set(id, Date.now())
+        held = null
+        return
+      }
+      // Whoever stopped for you stays the one you'd talk to while they wait,
+      // even if someone else walks closer.
+      if (held && cur && Date.now() - held.since < HOLD_MS) {
+        const w = cur.where()
+        if (w && Math.hypot(w.x - f.x, w.y - f.y) < NEAR + 1) return
+      }
       let best: Whereabouts | null = null
       let bd = Infinity
       const all = f.under || !life ? [] : whereabouts(life, tokyoMinute(new Date()))
@@ -466,6 +494,9 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
           outing: b.outing,
           walking: b.walking,
           where: () => {
+            // Where they're drawn (standing still while they wait for you).
+            const d = lifeLive.drawn.get(b.person.id)
+            if (d) return { x: d.x, y: d.y }
             const w = life && whereabouts(life, tokyoMinute(new Date())).find((w) => w.person.id === b.person.id)
             return w ? { x: w.x, y: w.y } : null
           },
@@ -491,12 +522,23 @@ export function useApproachable(life: Life | null, focus: { current: { x: number
         }
       }
       const key = next ? `${next.person.id}:${next.group.length}` : ''
+      const now = Date.now()
+      if (held && (key !== shown || now - held.since > HOLD_MS)) release()
       if (key !== shown) {
         shown = key
+        cur = next
         setNear(next)
+        const ids = next?.walking ? next.group.map((p) => p.id) : []
+        if (ids.length && ids.every((id) => !lifeLive.paused.has(id) && now - (lately.get(id) ?? -Infinity) > AGAIN_MS)) {
+          for (const id of ids) lifeLive.paused.add(id)
+          held = { ids, since: now }
+        }
       }
     }, 250)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearInterval(timer)
+      release()
+    }
   }, [life, focus])
   return near
 }
@@ -567,9 +609,9 @@ export function useLifeTalk(life: Life | null, focus: { current: { x: number; y:
       if (cur) {
         const d = Math.hypot(cur.spot.x - f.x, cur.spot.y - f.y)
         const clear = d <= HEAR ? 1 : d >= FADE ? 0 : 1 - (d - HEAR) / (FADE - HEAR)
-        next = { spot: cur.spot, conv: cur.conv, line: cur.line, clear: Math.round(clear * 10) / 10 }
+        next = { spot: cur.spot, conv: cur.conv, line: cur.line, clear: Math.round(clear * 10) / 10, close: d <= LISTEN }
       }
-      const key = next ? `${next.conv.id}:${next.line}:${next.clear}` : ''
+      const key = next ? `${next.conv.id}:${next.line}:${next.clear}:${next.close}` : ''
       if (key !== shown) {
         shown = key
         setCaption(next)

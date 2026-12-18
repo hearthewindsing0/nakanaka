@@ -27,6 +27,8 @@ import { Skytree, TokyoTowerLit } from './lights'
 
 export const SHOT_S = 2.5
 const DIP_MS = 320
+/** How long a shot may take to draw its first frame before it's skipped. */
+const SHOT_WAIT_MS = 3000
 
 /** The shots, in order (no titles: just the scenes). */
 export const MONTAGE = ['bar', 'club', 'class', 'friends', 'thrown', 'ramen', 'view']
@@ -1295,24 +1297,30 @@ export function Montage({ onEnd, muted }: { onEnd: () => void; muted: boolean })
     onEndRef.current = onEnd
   }, [onEnd])
   useMusic(started && !muted)
+  // Each shot gets its full time on screen from its first drawn frame (a
+  // slow phone compiling a shot's shaders used to lose the shot to black,
+  // since the cuts ran on a fixed clock). A shot that hasn't drawn within
+  // SHOT_WAIT_MS is skipped, so the montage can never hang on black.
   useEffect(() => {
-    if (!started || HOLD) return
-    const ms = SHOT_S * 1000
-    const ts: number[] = []
-    for (let k = 1; k <= MONTAGE.length; k++) {
-      ts.push(window.setTimeout(() => setBlack(true), k * ms - DIP_MS))
-      if (k < MONTAGE.length)
-        ts.push(
-          window.setTimeout(() => {
-            setAt(k)
-            setBlack(false)
-          }, k * ms),
-        )
+    if (HOLD) return
+    const last = at === MONTAGE.length - 1
+    const next = () => {
+      if (last) {
+        setOut(true)
+        window.setTimeout(() => onEndRef.current(), MONTAGE_MS - MONTAGE.length * SHOT_S * 1000)
+      } else {
+        setAt(at + 1)
+        setBlack(false)
+      }
     }
-    ts.push(window.setTimeout(() => setOut(true), MONTAGE.length * ms))
-    ts.push(window.setTimeout(() => onEndRef.current(), MONTAGE_MS))
+    if (rendered !== at) {
+      const t = window.setTimeout(next, at === 0 ? SHOT_WAIT_MS * 2 : SHOT_WAIT_MS)
+      return () => window.clearTimeout(t)
+    }
+    const ms = SHOT_S * 1000
+    const ts = [window.setTimeout(() => setBlack(true), ms - DIP_MS), window.setTimeout(next, ms)]
     return () => ts.forEach((t) => window.clearTimeout(t))
-  }, [started])
+  }, [at, rendered])
   const Shot = SHOTS[at]
   return (
     <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-700" style={{ opacity: out ? 0 : 1 }}>

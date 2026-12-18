@@ -24,6 +24,7 @@ const symbols: Record<string, string> = {
   camera: 'M2 6H15V18H2ZM15 10L22 6V18L15 14Z',
   sound: 'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18',
   slow: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 6V12L16 14',
+  title: 'M3 11L12 3L21 11M5 9V21H19V9M10 21V15H14V21',
 }
 
 export function PhoneMenu({

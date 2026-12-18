@@ -220,9 +220,18 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
     }
   }, [hib, clock, focus])
 
+  // The underground is rebuilt whenever streamed-in tiles change the list
+  // of walk-in doors, which happens as the train carries you out of the
+  // station. That must not end the ride: only the old copy's cars go.
   useEffect(
     () => () => {
       ug.cars = []
+    },
+    [ug],
+  )
+  // Leaving the city (another area, the title screen): off the train.
+  useEffect(
+    () => () => {
       rideLive.train = null
       rideLive.on = false
       rideLive.away = false
@@ -230,7 +239,7 @@ export function TrainRide({ ug, focus, clock, under }: Props) {
       rideLive.seat = null
       useRide.setState({ on: false })
     },
-    [ug],
+    [],
   )
 
   useFrame((_, dt) => {

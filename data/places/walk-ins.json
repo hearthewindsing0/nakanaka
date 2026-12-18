@@ -249,7 +249,7 @@
       "floors": "1F (glass front on Gaien-Higashi-dōri; the clinic and cat room upstairs aren't built)",
       "inside": "As in the mid-2010s: puppies in glass cases two high along the window (you see them from the street, and they come to the glass when you walk up), more cases round the walls, kittens at the back, an island of cases, a table where a customer holds a puppy, the register, pet supplies; staff in orange and people looking, busier at the weekend and after work. Shut (animals asleep) outside noon to 8 pm.",
       "code": "src/game/landmarks/Wan.tsx + src/game/interiors/wan.ts",
-      "start": "1068.5,808",
+      "start": "1070.6,809",
       "status": "pr",
       "pr": 136
     },
@@ -348,6 +348,7 @@
       "floors": "1F (mid-2010s; closed around 2020)",
       "inside": "Henry's breakfast spot: red walls and a striped wall, green bay window full of plants, black leather booths, red bentwood chairs, chalkboard specials, farm vegetable crates by the register; servers and the Canadian chef, weekday lunch and dinner, weekend brunch.",
       "code": "src/game/walkins/grub.ts + src/game/walkins/Grub3D.tsx",
+      "start": "1787,992,7.52",
       "status": "pr"
     },
     {
@@ -360,6 +361,7 @@
       "floors": "B2 hall (entered straight from the street; B1 UNICE and B3 SALOON closed)",
       "inside": "Black live house with a light oak floor, wide low stage, line arrays and light trusses, drink counter, lockers, door desk; a band in the evening, a DJ at weekend club nights, crew by day.",
       "code": "src/game/walkins/unit.ts + src/game/walkins/Unit3D.tsx",
+      "start": "861.7,1115.4,13.85",
       "status": "pr"
     },
     {
@@ -372,6 +374,7 @@
       "floors": "B1 hall (entered straight from Garden Place)",
       "inside": "The copper brew kettle, the brewery behind glass, the gold-lit taproom bar and tables, the museum wall and cases, the gift shop and the tiled Ebisu; brewer, bartenders, a tour group on the hour; closed Tuesdays.",
       "code": "src/game/walkins/yebisu.ts + src/game/walkins/Yebisu3D.tsx",
+      "start": "1385.9,2171.4,14.99",
       "status": "pr"
     },
     {
@@ -384,6 +387,7 @@
       "floors": "1F (upstairs closed)",
       "inside": "Shoes off in the stone genkan, step up onto polished wood, tatami rooms behind shoji and fusuma, tokonoma with a scroll, the glass-doored engawa over the garden with moss, a stone lantern and maples; attendant and volunteer guide; closed Mondays.",
       "code": "src/game/walkins/asakura.ts + src/game/walkins/Asakura3D.tsx",
+      "start": "751.5,804.3,16.75",
       "status": "pr"
     },
     {
@@ -397,6 +401,7 @@
       "floors": "1F stairs past the bar, 2F seating (late 2010s, roaster still downstairs)",
       "inside": "Order at the window outside; inside the espresso bar, brick wall and Diedrich roaster, steep stairs to a white room with a window bar over the Toyoko Line tracks and small tables; 9:00-18:00.",
       "code": "src/game/walkins/onibus.ts + src/game/walkins/Onibus3D.tsx",
+      "start": "278.1,1170.5,5.94",
       "status": "pr"
     },
     {

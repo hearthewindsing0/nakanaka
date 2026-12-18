@@ -1,0 +1,66 @@
+# Rebuilds the Japanese dictionary (furigana, romaji, word cards) for every
+# area whenever the game's own lines change: what passers-by say, tips,
+# suggested replies and the rest written in src/game/ (scripts/game-lines.mjs),
+# and after the Life workflow writes new people. Uploads public/dict/ to the
+# server (R2), shared by staging and the live site. Can also be run by hand.
+# Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
+name: Dictionary
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/game/**'
+      - 'scripts/build-dict.*'
+      - 'scripts/game-lines.mjs'
+      - '.github/workflows/dictionary.yml'
+  workflow_run:
+    workflows: [Life]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dictionary
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [roppongi, ebisu]
+    env:
+      AREA: ${{ matrix.area }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - run: bun install --frozen-lockfile
+      - name: The map, talk and people text from the server
+        # Only the JSON the dictionary reads (not tiles or audio). A file
+        # the area doesn't have yet is skipped.
+        run: |
+          get() { mkdir -p "$(dirname "$2")"; curl -fsSL --retry 3 "https://nakanaka.app/$1" -o "$2" || { echo "No $1"; rm -f "$2"; }; }
+          get "data/$AREA.map.json" "data/$AREA.map.json"
+          get "talk/$AREA.json" "public/talk/$AREA.json"
+          get "life/$AREA/people.json" "public/life/$AREA/people.json"
+          get "life/$AREA/conversations.json" "public/life/$AREA/conversations.json"
+          # Last build's kanji, so stroke order isn't downloaded again.
+          get "dict/$AREA.kanji.json" "public/dict/$AREA.kanji.json"
+          test -f "data/$AREA.map.json"
+      - name: Japanese dictionary (JMdict, Tatoeba, KANJIDIC2, KanjiVG)
+        run: bash scripts/build-dict.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Upload to the server
+        run: bun scripts/data.mjs push dict

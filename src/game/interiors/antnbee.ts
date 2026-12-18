@@ -39,8 +39,10 @@ export const SOLID: Box[] = [
   // Counter, long leg and the short leg at the back.
   { a: COUNTER.front - COUNTER.depth / 2, b: (COUNTER.b0 + COUNTER.b1) / 2, ha: COUNTER.depth / 2, hb: (COUNTER.b1 - COUNTER.b0) / 2, h: 1.05 },
   { a: (ROOM.a0 + COUNTER.front) / 2, b: COUNTER.b1 + COUNTER.depth / 2, ha: (COUNTER.front - ROOM.a0) / 2, hb: COUNTER.depth / 2, h: 1.05 },
-  // Register and fridge at the front end of the bar.
+  // Register and fridge at the front end of the bar, out to the counter's
+  // front edge, so you can't slip round the end of the bar behind it.
   { a: (ROOM.a0 + COUNTER.front - COUNTER.depth) / 2, b: (ROOM.b0 + COUNTER.b0) / 2, ha: (COUNTER.front - COUNTER.depth - ROOM.a0) / 2, hb: (COUNTER.b0 - ROOM.b0) / 2, h: 1.6 },
+  { a: COUNTER.front - COUNTER.depth / 2, b: (ROOM.b0 + COUNTER.b0) / 2, ha: COUNTER.depth / 2, hb: (COUNTER.b0 - ROOM.b0) / 2, h: 1.05 },
   // Drink ledge along the right wall.
   { a: ROOM.a1 - 0.18, b: 7.4, ha: 0.18, hb: 2.4, h: 1.1 },
   // Standing tables.
@@ -75,7 +77,10 @@ const SIGN_SPOTS: [keyof typeof data.signs, number, number][] = [
 
 /** Where the bartender stands, and the spot you order from. */
 export const BARTENDER: [number, number] = [-3.1, 7.4]
-export const ORDER_SPOT = { a: COUNTER.front + 0.6, b0: COUNTER.b0, b1: COUNTER.b1 + 0.8 }
+// Where the menu button shows: up to ~1.8 m off the bar. The game only
+// hears where you are after each metre you walk (Player onMove), so a
+// narrow strip by the stools was often missed as you walked up.
+export const ORDER_SPOT = { a: COUNTER.front + 1.8, b0: COUNTER.b0, b1: COUNTER.b1 + 0.8 }
 
 /** Turn local (a, b) into map meters. */
 export function toMap(p: InteriorPlace, a: number, b: number): [number, number] {

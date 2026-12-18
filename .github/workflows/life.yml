@@ -9,6 +9,11 @@ name: Life
 on:
   workflow_dispatch:
     inputs:
+      area:
+        description: Which map
+        type: choice
+        options: [roppongi, ebisu]
+        default: roppongi
       circles:
         description: New circles of people to write
         type: number
@@ -27,13 +32,15 @@ permissions:
   id-token: write # for the identity token
 
 concurrency:
-  group: life-${{ github.ref }}
+  group: life-${{ inputs.area || 'roppongi' }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   write:
     runs-on: ubuntu-latest
     env:
+      # The map: scripts/area.mjs and scripts/data.mjs read AREA (push runs: roppongi).
+      AREA: ${{ inputs.area || 'roppongi' }}
       FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01UNAhap6SQSABUkBS6NXfp9' }}
       ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '5112f997-eab8-4aa8-9d04-ddb9e55cb41f' }}
       SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_01X9HgVA9E6mptY3XyYUz6Bp' }}

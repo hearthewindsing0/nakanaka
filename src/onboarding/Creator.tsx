@@ -233,7 +233,7 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
         <input
           autoFocus
           value={a.name}
-          maxLength={20}
+          maxLength={40}
           placeholder="Your name"
           onChange={(e) => {
             const name = e.target.value
@@ -244,8 +244,9 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
       </Section>
       <div className="corner flex flex-col items-center gap-3 bg-ink-2 px-3 py-4 frame">
         <div className="eyebrow">In Japanese</div>
-        <div lang="ja" className="min-h-12 text-center font-sans text-5xl leading-none text-paper">
-          {a.kana || '…'}
+        {/* Smaller for long names, broken only between words (・ and ＝). */}
+        <div lang="ja" className={cn('min-h-12 text-center font-sans leading-tight text-paper', a.kana.length > 14 ? 'text-2xl' : a.kana.length > 6 ? 'text-4xl' : 'text-5xl leading-none')}>
+          {a.kana ? a.kana.split(/(?<=[・＝])/).map((w, i) => <span key={i} className="inline-block">{w}</span>) : '…'}
         </div>
         {reading.length > 0 && (
           <>
@@ -307,7 +308,8 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
   // Side by side on wide screens; the figure on top on tall ones.
   const wide = width >= 720 && width > height * 0.9
   const panelW = wide ? Math.min(440, width * 0.48) : width
-  const stageH = wide ? height : Math.max(200, height * 0.4)
+  // On a phone the options get the room: the figure takes under a third.
+  const stageH = wide ? height : Math.max(170, height * 0.3)
   const tabInfo = TABS.find((t) => t.v === tab)!
   const shot: Shot = step === 'name' ? 'full' : shotOver ?? tabInfo.shot
   const done = () => onDone({ ...a, name: a.name.trim(), kana: a.kana || nameToKatakana(a.name) })
@@ -392,6 +394,11 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
         <Turntable avatar={a} shot={shot} wave={step === 'name'} look={pose} />
       </div>
       <UiRoot scale={scale} className="pointer-events-none absolute top-0 left-0" style={{ width, height }}>
+        {step === 'look' && !wide && (
+          <button type="button" onClick={onBack} className="pointer-events-auto absolute top-4 right-4 py-1 text-sm text-paper-dim underline underline-offset-4 hover:text-accent">
+            Back to title
+          </button>
+        )}
         <div className="absolute top-5 left-5">
           <div className="eyebrow">{step === 'look' ? '01 / 02' : '02 / 02'}</div>
           <h1 className={cn('font-serif font-normal tracking-tight', wide ? 'text-4xl' : 'text-xl')} lang="en">
@@ -413,33 +420,34 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
                         setShotOver(null)
                       }}
                       className={cn(
-                        'flex flex-col items-center justify-center gap-1 border-b-2 px-1 py-3 leading-tight',
+                        'flex flex-col items-center justify-center border-b-2 px-1 leading-tight',
+                        wide ? 'gap-1 py-3' : 'gap-0.5 py-1.5',
                         t.v === tab ? 'border-accent text-accent' : 'border-transparent text-paper-dim hover:bg-white/10 hover:text-paper',
                       )}
                     >
-                      <Ja ja={t.ja} yomi={t.yomi} className="text-lg font-bold" />
+                      <Ja ja={t.ja} yomi={t.yomi} className={cn('font-bold', wide ? 'text-lg' : 'text-base')} />
                       <span className="font-mono text-xs">{t.en}</span>
                     </button>
                   ))}
                 </div>
               )}
-              <div key={step === 'look' ? tab : step} className="hud-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0">{step === 'look' ? <LookTab tab={tab} a={a} set={set} face={{ expression: pose.expression, pick: tryFace }} /> : <NameStep a={a} set={set} />}</div>
-              <div className="grid grid-cols-2 gap-2 border-t border-paper/15 p-3">
+              <div key={step === 'look' ? tab : step} className={cn('hud-scroll flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0', wide ? 'gap-5 p-4' : 'gap-4 p-3')}>{step === 'look' ? <LookTab tab={tab} a={a} set={set} face={{ expression: pose.expression, pick: tryFace }} /> : <NameStep a={a} set={set} />}</div>
+              <div className={cn('grid grid-cols-2 gap-2 border-t border-paper/15', wide ? 'p-3' : 'p-2')}>
                 {step === 'look' ? (
                   <>
-                    <Button size="lg" variant="secondary" onClick={() => setA((old) => randomAvatar(old))}>
+                    <Button size={wide ? 'lg' : 'md'} variant="secondary" onClick={() => setA((old) => randomAvatar(old))}>
                       Random
                     </Button>
-                    <Button size="lg" variant="primary" onClick={() => setStep('name')}>
+                    <Button size={wide ? 'lg' : 'md'} variant="primary" onClick={() => setStep('name')}>
                       Next →
                     </Button>
                   </>
                 ) : (
                   <>
-                    <Button size="lg" variant="secondary" onClick={() => setStep('look')}>
+                    <Button size={wide ? 'lg' : 'md'} variant="secondary" onClick={() => setStep('look')}>
                       ← Back
                     </Button>
-                    <Button size="lg" variant="primary" disabled={!a.name.trim()} onClick={done}>
+                    <Button size={wide ? 'lg' : 'md'} variant="primary" disabled={!a.name.trim()} onClick={done}>
                       Start →
                     </Button>
                   </>
@@ -447,7 +455,7 @@ export function Creator({ initial, scale, width, height, onDone, onBack }: { ini
               </div>
             </Panel>
           </div>
-          {step === 'look' && (
+          {step === 'look' && wide && (
             <button type="button" onClick={onBack} className="mt-2 self-center py-1 text-sm text-paper-dim underline underline-offset-4 hover:text-accent">
               Back to title
             </button>

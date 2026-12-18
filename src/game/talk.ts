@@ -2,6 +2,7 @@
 // scripts/fetch-conversations.mjs). Walk up and you hear them: each line
 // plays from the speaker's head, panned and fading with distance, and the
 // words show as subtitles once you're close enough to follow.
+import { fitsSeason } from './season'
 import { useEffect, useRef, useState } from 'react'
 import { queryClient } from '../query/client'
 import { clipQuery } from '../query/queries'
@@ -65,6 +66,26 @@ export interface Talk {
   voices?: string[]
   spots: Spot[]
   conversations: Conversation[]
+}
+
+/** What to call an overheard speaker. The conversation writer sometimes
+ *  names one by the pronoun they use for themselves with a note, like
+ *  「僕（彼）」: drop the note, and call a bare pronoun by who they are. */
+export function speakerName(name: string, about: string) {
+  const bare = name.replace(/[（(][^）)]*[）)]/g, '').trim()
+  if (bare && !/^(僕|私|わたし|あたし|俺|おれ|うち|自分|彼|彼女)$/.test(bare)) return bare
+  const a = about.toLowerCase()
+  const age = Number(a.match(/\d+/)?.[0] ?? 30)
+  const woman = /\b(woman|female|girl|mother|grandmother|wife|lady)\b/.test(a) || /(彼女)/.test(name)
+  if (age < 13) return woman ? '女の子' : '男の子'
+  if (age >= 60) return woman ? 'おばあさん' : 'おじいさん'
+  return woman ? '女の人' : '男の人'
+}
+
+/** Every speaker with a name a person can be called by. */
+export function tidyTalk(t: Talk): Talk {
+  for (const c of t.conversations) for (const sp of c.speakers) sp.name = speakerName(sp.name, sp.about ?? '')
+  return t
 }
 
 export type Band = 'morning' | 'lunch' | 'afternoon' | 'evening' | 'night'
@@ -173,16 +194,25 @@ export interface Caption {
   line: number
   /** 1 close enough to follow, 0 too far for subtitles. */
   clear: number
+  /** Close enough to be listening in (LISTEN): their words show. Further
+   *  off you still hear them, but no subtitles cover the street. */
+  close?: boolean
 }
+
+/** How near you stop to people talking before their words show (meters). */
+export const LISTEN = 7
 
 interface Inputs {
   map: GameMap | null
   talk: Talk | null
   focus: { current: { x: number; y: number; under?: boolean } }
   hour: number
+  /** Month in Tokyo, 1–12: no 暑いね in December. */
+  month: number
   rain: number
   muted: boolean
 }
+
 
 /** Plays the nearest spot's conversations and returns what to show. */
 export function useTalk(inputs: Inputs): Caption | null {
@@ -254,10 +284,10 @@ export function useTalk(inputs: Inputs): Caption | null {
     let shown = ''
 
     const pick = (spot: Spot) => {
-      const { hour, rain } = live.current
+      const { hour, month, rain } = live.current
       const band = timeBand(hour)
       const wet = rain > 0.2
-      const here = talk.conversations.filter((c) => c.spot === spot.id)
+      const here = talk.conversations.filter((c) => c.spot === spot.id && fitsSeason(c, month))
       const fits = here.filter((c) => c.when.includes(band) && (c.weather === 'any' || wet))
       // Rain talk first when it's raining, and ones not heard yet first.
       const pool = (fits.length ? fits : here).slice().sort((a, b) => score(b) - score(a))
@@ -425,11 +455,11 @@ export function useTalk(inputs: Inputs): Caption | null {
         }
       }
       const clear = Math.max(0, Math.min(1, (FADE - d) / (FADE - HEAR)))
-      publish({ spot: cur.spot, conv: cur.conv, line: cur.phase === 'note' ? -1 : cur.line, clear }, clear)
+      publish({ spot: cur.spot, conv: cur.conv, line: cur.phase === 'note' ? -1 : cur.line, clear, close: d <= LISTEN }, clear)
     }
 
     function publish(c: Caption | null, clear: number) {
-      const key = c ? `${c.conv.id}:${c.line}:${Math.round(clear * 10)}` : ''
+      const key = c ? `${c.conv.id}:${c.line}:${Math.round(clear * 10)}:${c.close}` : ''
       if (key === shown) return
       shown = key
       setCaption(c)

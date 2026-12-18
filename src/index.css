@@ -119,3 +119,18 @@ textarea,
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* The time card over the start of the arrival walk (App.tsx): holds, then
+   fades to the street. */
+@keyframes jg-arrival-card {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.jg-arrival-card {
+  animation: jg-arrival-card 4.5s ease-in forwards;
+}
