@@ -64,7 +64,7 @@ export const PLANE: Script = {
   speaker: { name: 'Nodoka', kana: 'のどか', id: 'c005-nodoka', gender: 'female', age: 33, voice: '九州そら' },
   intro: [
     { en: 'Sorry, I have to ask. Is this your first time? You’ve been glued to that window.', expression: 'happy' },
-    { en: 'That’s Tokyo Bay down there. We land in about ten minutes.', look: 'out' },
+    { en: 'Look, that’s Tokyo down there. We land at Haneda in about ten minutes.', look: 'out' },
   ],
   askWhy: { en: 'So you’re headed to Tokyo! What for?', expression: 'happy' },
   whyReply: {
