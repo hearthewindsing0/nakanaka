@@ -80,7 +80,7 @@ import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
 import { useStill } from './game/clean'
 import { GuideWatch } from './game/Compass'
-import { tipsWorld } from './game/tips'
+import { openAt, tipById, tipsWorld } from './game/tips'
 import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
 import { StoryPeople } from './game/story/StoryPeople'
@@ -867,6 +867,20 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // (drawn below), under the real sky.
   const aloft = !!inside && isAloft(inside, z)
   const bg = under && !aloft ? UNDERGROUND_BG : sky.background
+  // Shut right now (its hours in tips.ts): the door says so, and so does
+  // the place's title if you walk in anyway.
+  const shutNow = (id: string | undefined) => {
+    // (Your own flat at Residia is never "closed".)
+    const t = id && id !== 'residia' ? tipById(id) : undefined
+    if (!t) return null
+    const { day, minute } = tokyoWeekMinute(new Date(Date.now() + clockOffset))
+    const o = openAt(t, day, minute)
+    if (o.open) return null
+    const today = t.shut?.includes(day)
+    return { ja: today ? '本日定休日' : '準備中', en: today ? 'Closed today' : 'Closed now', opens: o.opens }
+  }
+  const doorShut = door ? shutNow(door.id) : null
+  const insideShut = inside ? shutNow(inside.id) : null
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
   const readable = riding || onTrain || seated || homeTalk
@@ -876,7 +890,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       : sign
         ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside), ja: sign.s.t, en: sign.s.en }
         : door
-          ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
+          ? { key: `door:${door.name}`, icon: '🚪', ja: doorShut ? `${door.name}（${doorShut.ja}）` : door.name, en: doorShut ? `${door.nameEn} · ${doorShut.en.toLowerCase()}, opens ${doorShut.opens}` : door.nameEn }
           : slope
             ? { key: `sl:${slope.slope.name}`, icon: '⛰', ja: slope.slope.name, en: slope.slope.en ?? 'slope' }
             : null
@@ -912,7 +926,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
       : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
     : inside
-      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${floorHere(inside, z)}` }
+      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: insideShut ? `${inside.name}（${insideShut.ja}）` : inside.name, subtitle: insideShut ? `${inside.nameEn} · ${insideShut.en.toLowerCase()}, opens ${insideShut.opens}` : `${inside.nameEn} · ${floorHere(inside, z)}` }
       : station
         ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
         : street
@@ -1284,8 +1298,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
-                title={[...seg(door.name), [' '], ...seg(door.door.t)]}
-                english={`${door.nameEn}: ${door.door.en}. ${door.enter}`}
+                title={doorShut ? [...seg(door.name), [' '], ...seg(doorShut.ja)] : [...seg(door.name), [' '], ...seg(door.door.t)]}
+                english={doorShut ? `${door.nameEn}: ${doorShut.ja} (${doorShut.en.toLowerCase()}). It opens ${doorShut.opens}.` : `${door.nameEn}: ${door.door.en}. ${door.enter}`}
                 note={door.door.n}
                 furigana={furigana}
                 onWord={tap}
