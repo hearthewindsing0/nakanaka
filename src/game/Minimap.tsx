@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MinimapFrame } from '../ui'
 import { useGuide } from './tips'
 import { view } from './input'
-import type { GameMap, MapTile } from './map'
+import { tileKey, type GameMap, type MapTile } from './map'
 import { MINIMAP_COLORS } from './tiles'
+import { queryClient } from '../query/client'
+import { tileQuery } from '../query/queries'
 
 /** Whole-map overview on a canvas, one pixel per grid cell. Each tile is
- *  painted in as it loads, and stays once seen. */
+ *  painted in as it loads, and stays once seen. Opening the big map fetches
+ *  the tiles not seen yet, so the whole area shows (not just around you). */
 export function Minimap({
   map,
   tiles,
@@ -45,20 +48,39 @@ export function Minimap({
   useEffect(() => {
     painted.current.clear()
   }, [map])
-  useEffect(() => {
+  const paint = (t: MapTile) => {
     const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    for (const t of tiles) {
-      if (painted.current.has(t.key) || !t.gridW || !t.gridH) continue
-      painted.current.add(t.key)
-      const img = ctx.createImageData(t.gridW, t.gridH)
-      for (let i = 0; i < t.grid.length; i++) {
-        const [r, g, b] = MINIMAP_COLORS[t.grid[i]] ?? [255, 0, 255]
-        img.data.set([r, g, b, 255], i * 4)
-      }
-      ctx.putImageData(img, t.gx, t.gy)
+    if (!ctx || painted.current.has(t.key) || !t.gridW || !t.gridH) return
+    painted.current.add(t.key)
+    const img = ctx.createImageData(t.gridW, t.gridH)
+    for (let i = 0; i < t.grid.length; i++) {
+      const [r, g, b] = MINIMAP_COLORS[t.grid[i]] ?? [255, 0, 255]
+      img.data.set([r, g, b, 255], i * 4)
     }
+    ctx.putImageData(img, t.gx, t.gy)
+  }
+  useEffect(() => {
+    for (const t of tiles) paint(t)
+    // paint only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, tiles])
+  // The big map: fetch every tile not painted yet, a few at a time.
+  useEffect(() => {
+    if (!big) return
+    let alive = true
+    const todo = map.index.filter(([c, r]) => !painted.current.has(tileKey(c, r)))
+    const worker = async () => {
+      for (let next = todo.shift(); next && alive; next = todo.shift()) {
+        const t = await queryClient.fetchQuery(tileQuery(map, next[0], next[1])).catch(() => null)
+        if (t && alive) paint(t)
+      }
+    }
+    void Promise.all([worker(), worker(), worker(), worker()])
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [big, map])
   const gw = Math.round(map.width / map.cell)
   const gh = Math.round(map.height / map.cell)
 
