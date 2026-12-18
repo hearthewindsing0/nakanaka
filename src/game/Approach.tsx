@@ -229,6 +229,8 @@ export interface Chat {
   newcomer?: Newcomer
   /** The place their latest line pointed you to. */
   pointed?: string
+  /** You're talking inside a walk-in place (a shop, a bar). */
+  indoors?: boolean
 }
 
 /** The game's clock (App.tsx sets the offset for ?time and ?day). */
@@ -241,14 +243,19 @@ function newcomerNow(): Newcomer {
 }
 
 /** The places worth bringing up from where they stand (not in a story). */
-function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer; indoors: boolean } {
   const at = near.spots()[0] ?? near.where()
   const newcomer = newcomerNow()
-  if (!at) return { tips: [], newcomer }
+  // People in walk-ins stand on a floor (z); people on the street don't.
+  const indoors = near.z !== undefined
+  if (!at) return { tips: [], newcomer, indoors }
   const { day, minute } = gameWeek()
   const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
-  return { tips: tipsNear(at, day, minute, { keep }), newcomer }
+  return { tips: tipsNear(at, day, minute, { keep }), newcomer, indoors }
 }
+
+/** "What's good here?": about this place, not somewhere else. */
+const HERE = /ここ|この店|このお店|このみせ|here/i
 
 /** The places as the prompt has them. */
 const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
@@ -267,6 +274,9 @@ function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line:
   if (!c.tips?.length) return null
   const named = namedIn(said, c.tips)
   let need = needOf(said)
+  // Asked about this place, or just "any recommendations?" inside a shop
+  // or bar: their own answer (the stock line), not a place down the road.
+  if (!named && !need && (c.indoors || HERE.test(said))) return null
   if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
     // "Anything you'd recommend?": what fits the hour.
     const { minute } = gameWeek()
