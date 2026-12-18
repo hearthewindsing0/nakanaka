@@ -13,18 +13,14 @@ import {
   DEFAULT_CONTROLS,
   DialogueBox,
   DiscoveryCard,
-  DPad,
   Furigana,
-  Hotbar,
   JlptBadge,
   Kbd,
   LineBadge,
   LoadingScreen,
-  LocationPanel,
   Menu,
   Meter,
   MinimapFrame,
-  MinimapPlaceholder,
   NoteBox,
   Panel,
   PanelTitle,
@@ -500,31 +496,6 @@ export const STORIES: Story[] = [
 
   /* ---------------------------------------------------------------- */
   story({
-    id: 'location',
-    group: 'HUD',
-    name: 'LocationPanel',
-    component: 'LocationPanel',
-    description: 'Top-left box: where you are, Tokyo time and weather, street and station.',
-    controls: {
-      area: { type: 'text', default: '六本木[ろっぽんぎ]' },
-      areaEn: { type: 'text', default: 'Roppongi' },
-      time: { type: 'text', default: '21:47' },
-      weather: { type: 'select', default: 'rain', options: ['clear', 'cloudy', 'rain', 'snow', 'night'] },
-      temp: { type: 'number', default: 14, min: -5, max: 38 },
-      street: { type: 'text', default: '外苑東通[がいえんひがしどお]り' },
-      streetEn: { type: 'text', default: 'Gaien-Higashi-dori' },
-      station: { type: 'boolean', default: true },
-      furigana: { type: 'boolean', default: true },
-    },
-    render: (p) => (
-      <LocationPanel
-        {...p}
-        weather={p.weather as 'rain'}
-        station={p.station ? { name: '六本木駅[ろっぽんぎえき]', nameEn: 'Roppongi', line: 'Hibiya Line', letter: 'H', color: '#9ca3a9' } : undefined}
-      />
-    ),
-  }),
-  story({
     id: 'minimap',
     group: 'HUD',
     name: 'MinimapFrame',
@@ -539,7 +510,7 @@ export const STORIES: Story[] = [
     },
     render: (p, log) => (
       <MinimapFrame {...p} onToggleBig={() => log('onToggleBig')}>
-        <MinimapPlaceholder />
+        <div className="size-full bg-[#22302a]" aria-hidden />
       </MinimapFrame>
     ),
   }),
@@ -636,43 +607,6 @@ export const STORIES: Story[] = [
     render: (_, log) => <SoundDemo log={log} />,
   }),
   story({
-    id: 'dpad',
-    group: 'HUD',
-    name: 'DPad',
-    component: 'DPad',
-    description: 'Touch D-pad with turn buttons. Presentational: wire onPress / onRelease to the game input.',
-    controls: {
-      size: { type: 'number', default: 150, min: 100, max: 240, step: 10 },
-      turn: { type: 'boolean', default: true },
-    },
-    render: (p, log) => (
-      <DPad size={p.size} onPress={(d) => log('onPress', d)} onRelease={(d) => log('onRelease', d)} onTurn={p.turn ? (d) => log('onTurn', d) : undefined} />
-    ),
-  }),
-  story({
-    id: 'hotbar',
-    group: 'HUD',
-    name: 'Hotbar',
-    component: 'Hotbar',
-    description: 'The bottom bar of actions. Pressed slots light up coral; badges count new things.',
-    controls: {
-      phrases: { type: 'number', default: 3, min: 0, max: 99 },
-      activeMap: { type: 'boolean', default: false },
-    },
-    render: (p, log) => (
-      <Hotbar
-        slots={[
-          { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M', active: p.activeMap, onClick: () => log('map') },
-          { id: 'phrase', icon: '📖', label: 'Phrases', shortcut: 'P', badge: p.phrases || undefined, onClick: () => log('phrases') },
-          { id: 'talk', icon: '💬', label: 'Talk', shortcut: 'E', onClick: () => log('talk') },
-          { id: 'settings', icon: '⚙', label: 'Settings', shortcut: 'Esc', onClick: () => log('settings') },
-        ]}
-      />
-    ),
-  }),
-
-  /* ---------------------------------------------------------------- */
-  story({
     id: 'loading',
     group: 'Screens',
     name: 'LoadingScreen',
@@ -711,49 +645,6 @@ export const STORIES: Story[] = [
           </>
         )}
       </TitleScreen>
-    ),
-  }),
-  story({
-    id: 'hud',
-    group: 'Screens',
-    name: 'Full HUD',
-    component: 'UiRoot',
-    description: 'Everything together over the game, laid out like the real HUD. Use A−/A+ in the top bar to see it all scale.',
-    layout: 'fill',
-    controls: {
-      overhear: { type: 'boolean', default: true },
-      place: { type: 'boolean', default: false },
-      dpad: { type: 'boolean', default: false },
-    },
-    render: (p, log) => (
-      <div className="relative size-full overflow-hidden">
-        <div className="absolute top-3 left-3">
-          <LocationPanel area="六本木[ろっぽんぎ]" areaEn="Roppongi" time="21:47" weather="rain" temp={14} street="外苑東通[がいえんひがしどお]り" streetEn="Gaien-Higashi-dori" />
-        </div>
-        <div className="absolute top-3 right-3">
-          <MinimapFrame size={150} heading={30} label="六本木 6丁目">
-            <MinimapPlaceholder />
-          </MinimapFrame>
-        </div>
-        <div className="absolute bottom-28 left-1/2 flex w-[min(36rem,calc(100%-24px))] -translate-x-1/2 flex-col gap-3">
-          {p.place && <PlaceCard name="アマンド" nameEn="Almond café" status="open" cuisine="喫茶店" cuisineEn="café" hours="7:00–23:00" />}
-          {p.overhear && DialogueDemo({ mode: 'overhear', furigana: true, english: true, typeSpeed: 24, clarity: 0.9 }, log)}
-        </div>
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
-          <Hotbar
-            slots={[
-              { id: 'map', icon: '🗺', label: 'Map', shortcut: 'M' },
-              { id: 'phrase', icon: '📖', label: 'Phrases', shortcut: 'P' },
-              { id: 'settings', icon: '⚙', label: 'Settings', shortcut: 'Esc' },
-            ]}
-          />
-        </div>
-        {p.dpad && (
-          <div className="absolute right-3 bottom-3">
-            <DPad size={120} />
-          </div>
-        )}
-      </div>
     ),
   }),
   /* ---------------------------------------------------------------- */
@@ -843,7 +734,7 @@ export const STORIES: Story[] = [
     group: 'Immersive',
     name: 'CompassStrip',
     component: 'CompassStrip',
-    description: 'The map, blended in: a thin strip along the top that shows while you walk. North and the stamps you are after slide across it as you turn.',
+    description: 'The map, blended in: a thin strip along the top that shows while you walk. North and the places you are after slide across it as you turn.',
     layout: 'fill',
     controls: {
       heading: { type: 'number', default: 20, min: -180, max: 180 },

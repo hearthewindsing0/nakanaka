@@ -38,7 +38,7 @@ export function PhoneMenu({
   onOpenChange: (open: boolean) => void
   /** The lock screen: time, weather, where you are. */
   lock: ReactNode
-  /** Things that open a window (map, stamps, card...). */
+  /** Things that open a window (map, talk, IC card...). */
   apps: MenuItem[]
   /** On/off settings (furigana, English, sound...). */
   switches: MenuItem[]
