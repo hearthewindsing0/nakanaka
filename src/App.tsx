@@ -874,7 +874,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
       : sign
-        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside), ja: sign.s.t, en: sign.s.en }
+        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside || !('platforms' in sign.st)), ja: sign.s.t, en: sign.s.en }
         : door
           ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
           : slope
