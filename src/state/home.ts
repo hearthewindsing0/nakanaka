@@ -25,6 +25,9 @@ interface HomeState {
   /** Where in the flat Mori-san is showing you round (walkins/residia.ts
    *  TourStop), while viewing. */
   stop: string | null
+  /** Mori-san is talking you through a viewing (from hello to goodbye):
+   *  the building's sign cards stay out of the way meanwhile. */
+  talking: boolean
 }
 
 const check = (v: unknown): Lease | undefined => {
@@ -32,9 +35,10 @@ const check = (v: unknown): Lease | undefined => {
   return l && typeof l.unit === 'string' && typeof l.since === 'string' ? { unit: l.unit, since: l.since, job: typeof l.job === 'string' ? l.job : '' } : undefined
 }
 
-export const useHome = create<HomeState>()(persist(() => ({ rented: null, viewing: false, locked: 0, stop: null }), keptIn<HomeState>({ rented: json('nakanaka.home', check) })))
+export const useHome = create<HomeState>()(persist(() => ({ rented: null, viewing: false, locked: 0, stop: null, talking: false }), keptIn<HomeState>({ rented: json('nakanaka.home', check) })))
 
 export const setViewing = (viewing: boolean) => useHome.setState(viewing ? { viewing } : { viewing, stop: null })
+export const setTalking = (talking: boolean) => useHome.setState({ talking })
 export const setStop = (stop: string | null) => useHome.setState({ stop })
 export const signLease = (lease: Lease) => useHome.setState({ rented: lease, viewing: false, stop: null })
 export const moveOut = () => useHome.setState({ rented: null, viewing: false, stop: null })

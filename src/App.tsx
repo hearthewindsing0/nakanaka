@@ -57,7 +57,7 @@ import { hardrockDoor } from './game/landmarks/HardRock'
 import { RoomBackdrop } from './game/RoomBackdrop'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
-import { passLock } from './state/home'
+import { passLock, useHome } from './state/home'
 import { BarMenu } from './game/BarMenu'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
@@ -353,6 +353,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const [credits, setCredits] = useState(false)
   // Controls list, opened with the Controls button or H; remembered.
   const help = usePrefs((s) => s.help)
+  // In a scripted conversation (the apartment viewing): no sign cards.
+  const homeTalk = useHome((s) => s.talking)
   // Beers you've ordered at the bar, until you pay.
   const [glasses, setGlasses] = useState<Glass[]>([])
   // The bar's menu is open (it takes the bottom of the screen).
@@ -860,7 +862,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const bg = under && !aloft ? UNDERGROUND_BG : sky.background
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
-  const readable = riding || onTrain || seated
+  const readable = riding || onTrain || seated || homeTalk
       ? null
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
