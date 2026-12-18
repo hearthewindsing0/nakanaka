@@ -151,9 +151,9 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
           </form>
         ))}
       {m.includes('passkey') && (
-        <button type="button" className="self-start text-[0.85em] text-paper-dim underline hover:text-paper" disabled={!!busy} onClick={() => void run('passkey', signInPasskey)}>
+        <Button size="lg" variant={m.some((x) => x !== 'passkey') ? 'secondary' : 'primary'} disabled={!!busy} onClick={() => void run('passkey', signInPasskey)}>
           🔑 Sign in with a passkey
-        </button>
+        </Button>
       )}
       {err && <p className="text-[0.85em] text-accent">{err}</p>}
       {onGuest && (
@@ -175,7 +175,11 @@ export function AccountPanel({ reason, onGuest }: { reason: SaveReason; onGuest?
           Don’t ask me again
         </label>
       )}
-      <p className="text-[0.75em] text-paper-dim">We only keep your email to sign you in and find your card. No passwords, no newsletters.</p>
+      <p className="text-[0.75em] text-paper-dim">
+        {m.some((x) => x !== 'passkey')
+          ? 'We keep only what signs you in and finds your card: your email, or with a passkey not even that. No passwords, no newsletters.'
+          : 'A passkey stays on your device: we keep no email and no password. No newsletters.'}
+      </p>
     </div>
   )
 }

@@ -45,6 +45,8 @@ export function Title({
   onResume?: (email: string) => Promise<string | null>
 }) {
   const [account, setAccount] = useState(false)
+  // Starting over replaces the saved character: say so first.
+  const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const resume = async (email: string) => {
@@ -66,8 +68,8 @@ export function Title({
                 as <span lang="ja">{saved.kana}</span> ({saved.name})
               </span>
             </Button>
-            <Button size="lg" variant="outline" className="w-full" onClick={onStart}>
-              New character
+            <Button size="lg" variant="outline" className="w-full" onClick={() => setConfirm(true)}>
+              New game
             </Button>
           </>
         ) : last ? (
@@ -110,6 +112,24 @@ export function Title({
           </>
         )}
       </TitleScreen>
+      {saved && (
+        <Window open={confirm} onOpenChange={setConfirm} width={460} title="新しいゲーム" subtitle="Start a new game?">
+          <div className="flex flex-col gap-4">
+            <p>
+              You'll play the opening again and make a new character, who replaces <span lang="ja">{saved.kana}</span> ({saved.name}).
+            </p>
+            <p className="text-paper-dim">Your KAERU card, the places you've found and the people you've met stay with you.</p>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="secondary" className="flex-1" onClick={() => setConfirm(false)} autoFocus>
+                Keep {saved.name}
+              </Button>
+              <Button variant="primary" className="flex-1" onClick={onStart}>
+                Start a new game
+              </Button>
+            </div>
+          </div>
+        </Window>
+      )}
       {signIn && (
         <Window open={account && !saved} onOpenChange={setAccount} width={460} title="ログイン" subtitle="Sign in to pick up your game">
           {signIn}

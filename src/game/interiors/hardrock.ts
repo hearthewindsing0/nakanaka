@@ -96,7 +96,9 @@ export function hardrockPlan(p: InteriorPlace): HardRockPlan {
   /** d meters from the near wall toward the far wall. */
   const fromNear = (d: number) => near + side * d
   const fromFar = (d: number) => far - side * d
-  const door = { a0: -0.8, a1: 0.8 }
+  // Double doors: wide enough to walk straight in past the guitar
+  // without catching a shoulder on the frame.
+  const door = { a0: -1.2, a1: 1.2 }
   // The stairs face the door, just past the host stand, beside the Rock
   // Shop's back partition, climbing toward the back of the building.
   const stair = { a: -side * 0.35, b0: Math.min(5.2, D - 5.6), b1: Math.min(10.0, D - 1.0), w: 1.2 }
@@ -206,7 +208,8 @@ function groundFloor(room: Room, side: number, near: number, fromNear: (d: numbe
   signs.push(['toilet', mid(near, stair.a - side * 0.7), mid(stair.b0, stair.b1)])
   signs.push(['menu', side * 3.2, 2.6])
   signs.push(['memorabilia', mid(qa0, qa1), D - 2.8])
-  signs.push(['service', side * 1.5, 0.6])
+  // Beside the host's sign, not on top of it.
+  signs.push(['service', side * 2.9, 0.9])
   // Wall cases on the near wall past the stairs and on the far wall past
   // the bar.
   wall.push({ kind: 'case', a: fromFar(0.06), b: mid(bb1, D - 0.8), y: 1.7, w: 1.1, h: 1.0, n: [-side, 0], pic: 4 })

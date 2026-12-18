@@ -266,6 +266,19 @@ export function toKatakana(s: string) {
   return s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 }
 
+/** A sentence's reading line, with the words the sentence writes in
+ *  katakana (loanwords: ピルスナー, レギュラー) kept in katakana instead of
+ *  spelled out in hiragana (ぴるすなー looks wrong to a learner). */
+export function readingLine(ja: string, kana: string) {
+  let out = kana
+  for (const run of ja.match(/[ァ-ヺー]{2,}/g) ?? []) {
+    const hira = run.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    const at = out.indexOf(hira)
+    if (at >= 0) out = out.slice(0, at) + run + out.slice(at + hira.length)
+  }
+  return out
+}
+
 // Common given names whose spelling doesn't say how they sound.
 const NAMES: Record<string, string> = {
   aaron: 'アーロン',
@@ -487,12 +500,64 @@ const NAMES: Record<string, string> = {
   will: 'ウィル',
   zach: 'ザック',
   zoe: 'ゾーイ',
+  // Names from beyond English (the playtest found these going wrong).
+  ahmed: 'アフマド',
+  ali: 'アリ',
+  ana: 'アナ',
+  anh: 'アイン',
+  aoife: 'イーファ',
+  chen: 'チェン',
+  dmitri: 'ドミトリー',
+  fatima: 'ファティマ',
+  francesca: 'フランチェスカ',
+  francois: 'フランソワ',
+  giulia: 'ジュリア',
+  hans: 'ハンス',
+  ivan: 'イワン',
+  jean: 'ジャン',
+  lee: 'リー',
+  li: 'リー',
+  linh: 'リン',
+  luc: 'リュック',
+  luca: 'ルカ',
+  lucia: 'ルシア',
+  lukas: 'ルーカス',
+  marco: 'マルコ',
+  marie: 'マリー',
+  mateo: 'マテオ',
+  minh: 'ミン',
+  mohammed: 'ムハンマド',
+  muhammad: 'ムハンマド',
+  nguyen: 'グエン',
+  niamh: 'ニーヴ',
+  nikolai: 'ニコライ',
+  olga: 'オリガ',
+  park: 'パク',
+  pierre: 'ピエール',
+  priya: 'プリヤ',
+  raj: 'ラジ',
+  siobhan: 'シボーン',
+  sofia: 'ソフィア',
+  thi: 'ティ',
+  tran: 'チャン',
+  wei: 'ウェイ',
 }
 
 /** A rough guess at how an English spelling sounds, as romaji for
  *  romajiToKatakana. Good for most short names; players can fix the rest. */
+/** Letters without their accents (Zoë → zoe, José → jose), lower case. */
+const plain = (word: string) =>
+  word
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/ß/g, 'ss')
+    .replace(/[æÆ]/g, 'ae')
+    .replace(/[øØ]/g, 'o')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+
 function englishToRomaji(word: string) {
-  let w = word.toLowerCase().replace(/[^a-z]/g, '')
+  let w = plain(word)
   // Silent e after one consonant makes the vowel before it long (Mike, Kate, Rose).
   w = w
     .replace(/a([^aeiou])e$/, 'ei$1')
@@ -537,9 +602,13 @@ export function nameToKatakana(name: string) {
   const t = name.trim()
   if (!t) return ''
   if (isJapanese(t)) return isKana(t) ? toKatakana(t) : t
+  // Words apart with ・; a hyphenated name keeps its join as ＝, the way
+  // Japanese writes them (ジャン＝リュック).
+  const word = (w: string) => NAMES[plain(w)] ?? romajiToKatakana(englishToRomaji(w))
   return t
     .split(/\s+/)
-    .map((word) => NAMES[word.toLowerCase().replace(/[^a-z]/g, '')] ?? romajiToKatakana(englishToRomaji(word)))
+    .map((w) => w.split('-').filter(Boolean).map(word).join('＝'))
+    .filter(Boolean)
     .join('・')
 }
 
@@ -564,7 +633,7 @@ export function kanaReading(kana: string): { kana: string; romaji: string }[] {
   while (i < k.length) {
     const two = k.slice(i, i + 2)
     let piece = BACK[two] ? two : k[i]
-    let romaji = BACK[piece] ?? (piece === '・' ? '·' : piece)
+    let romaji = BACK[piece] ?? (piece === '・' ? '·' : piece === '＝' ? '-' : piece)
     i += piece.length
     // Small tsu doubles the next sound; it reads with the kana after it.
     if (piece === 'ッ') {

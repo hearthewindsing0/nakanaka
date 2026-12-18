@@ -59,6 +59,8 @@ import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock, useHome } from './state/home'
 import { BarMenu, BarTabWatch } from './game/BarMenu'
+import { ShopMenu } from './game/ShopMenu'
+import { MENUS } from './game/menus'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -75,13 +77,13 @@ import { SpeakerMarker } from './game/SpeakerMarker'
 import { VOICES, credit } from './game/voices'
 import { AiSettingsPanel } from './game/AiSettings'
 import { AccountPanel, type SaveReason } from './game/AccountWindow'
-import { accountState, knownAccounts, markAsked, refresh as refreshAccount, resumeAccount, saveAvatarEverywhere, shouldAsk, shouldAskAfterTalk, useAccount } from './game/account'
+import { accountState, knownAccounts, markAsked, refresh as refreshAccount, resumeAccount, saveAvatarEverywhere, shouldAsk, markAskedAfterTalk, shouldAskAfterTalk, useAccount } from './game/account'
 import { finishSignIn } from './game/ai'
 import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
 import { useStill } from './game/clean'
 import { GuideWatch } from './game/Compass'
-import { tipsWorld } from './game/tips'
+import { openAt, tipById, tipsWorld } from './game/tips'
 import { PhoneMenu } from './game/PhoneMenu'
 import { PeoplePanel } from './game/PeopleWindow'
 import { StoryPeople } from './game/story/StoryPeople'
@@ -95,7 +97,7 @@ import { useChat } from './state/chat'
 import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
 import { Title } from './onboarding/Title'
 import { GOALS } from './onboarding/prologue/script'
-import { goalShown, prologueToPlay, setStart, useStart } from './state/start'
+import { doneGoal, goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
 import { RideFade, RideHud, useRideDirector } from './game/RideHud'
@@ -124,6 +126,9 @@ const SHOW_LABELS = typeof location !== 'undefined' && new URLSearchParams(locat
 const MAX_DIST = 160
 /** Camera distance (for tiles and fog) while the title circles the city. */
 const TITLE_DIST = 90
+/** A new player is asked to save once the welcome (6 s) and the first goal
+ *  (from 6.5 s, 9 s long) have been read. */
+const ARRIVAL_ASK_MS = 20000
 
 /** How an account on this device signs in, for the title. */
 const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'passkey' } as const
@@ -305,17 +310,26 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // guest saved into it. Then the account's player and character come in
   // (state/player.ts, avatar.ts), and what's kept per player follows.
   const account = useAccount()
+  // The first goal stays in the menu until the player says it's done.
+  const goal = useStart((s) => (s.start?.why && !s.start.goalDone ? GOALS[s.start.why] : null))
   const [accountOpen, setAccountOpen] = useState(false)
   const [saveReason, setSaveReason] = useState<SaveReason>(null)
   /** A new player who's just walked up into the city is asked, once, to
    *  save to an account (after the welcome has sunk in). */
-  const askAfterArriving = () =>
-    setTimeout(() => {
+  // Not over the welcome and the first goal (they'd play unseen behind the
+  // window), and not while someone is talking: wait until the goal has had
+  // its time on screen, then for a quiet moment.
+  const busyRef = useRef(false)
+  const askAfterArriving = () => {
+    const tryAsk = () => {
       if (!shouldAsk('arrived')) return
+      if (busyRef.current) return void setTimeout(tryAsk, 5000)
       markAsked('arrived')
       setSaveReason('arrived')
       setAccountOpen(true)
-    }, 4000)
+    }
+    setTimeout(tryAsk, ARRIVAL_ASK_MS)
+  }
   /** And after every conversation, until they have an account (a moment
    *  after it ends, once the camera has swung back). */
   const askTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -323,6 +337,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     clearTimeout(askTimer.current)
     askTimer.current = setTimeout(() => {
       if (!shouldAskAfterTalk()) return
+      markAskedAfterTalk()
       setSaveReason('talked')
       setAccountOpen(true)
     }, 1200)
@@ -347,6 +362,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // The menu (pulled down from the top edge, or P), and the sign or
   // discovery you've chosen to read.
   const [phoneOpen, setPhoneOpen] = useState(false)
+  // "The next day": the time card after the opening (night) as the city starts.
+  const [timeCard, setTimeCard] = useState(false)
   const [reading, setReading] = useState<string | null>(null)
   // What's readable where you stand, and whether anyone's near to talk to
   // (Space talks first), for the key handler below.
@@ -685,7 +702,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const cardSt = useCard()
   const aiOn = useTalkSettings((s) => !!s.ownKey)
   // The title can show the crowd without starting conversations.
-  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, month, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
@@ -694,7 +711,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const riding = taxiPhase === 'aboard'
   // In a seat in class: nobody to walk up to (raise your hand instead).
   const nearby = useApproachable(life, focus, chatting || seated)
-  const approachable = seated || riding ? null : nearby
+  // (Not while the arrival walk has the controls: you can't act on it yet.)
+  const approachable = seated || riding || phase !== 'play' ? null : nearby
   useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
@@ -710,6 +728,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // corner doesn't put a box over the street.
   const overheard = spotCaption ?? lifeCaption
   const caption = chatting || riding ? null : (ride.caption ?? (still && overheard?.close ? overheard : null))
+  busyRef.current = chatting || riding || !!caption || phoneOpen || cardOpen
   // Where you are, for Continue next time (state/spot.ts).
   useKeepSpot(focus, phase === 'play' && !!map)
   /** Continue was pressed (the tiles round the spot are on their way). */
@@ -750,6 +769,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // The city mounts afresh after creation. Set up the arrival before the
   // first player frame so the flight never flashes the street spawn.
   const enter = useEffectEvent((map: GameMap) => {
+    setTimeCard(true)
+    window.setTimeout(() => setTimeCard(false), 4600)
     const a = avatar ?? DEFAULT_AVATAR
     const scene = arrivalPath(map, ug)
     // The taxi prologue drops you at the crossing: no walk up the stairs.
@@ -868,6 +889,20 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // (drawn below), under the real sky.
   const aloft = !!inside && isAloft(inside, z)
   const bg = under && !aloft ? UNDERGROUND_BG : sky.background
+  // Shut right now (its hours in tips.ts): the door says so, and so does
+  // the place's title if you walk in anyway.
+  const shutNow = (id: string | undefined) => {
+    // (Your own flat at Residia is never "closed".)
+    const t = id && id !== 'residia' ? tipById(id) : undefined
+    if (!t) return null
+    const { day, minute } = tokyoWeekMinute(new Date(Date.now() + clockOffset))
+    const o = openAt(t, day, minute)
+    if (o.open) return null
+    const today = t.shut?.includes(day)
+    return { ja: today ? '本日定休日' : '準備中', en: today ? 'Closed today' : 'Closed now', opens: o.opens }
+  }
+  const doorShut = door ? shutNow(door.id) : null
+  const insideShut = inside ? shutNow(inside.id) : null
   // Clean screen: signs and discoveries wait to be read (Enter, Space or a
   // tap), and only the one you're at can be.
   const readable = riding || onTrain || seated || homeTalk
@@ -877,7 +912,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       : sign
         ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside || !('platforms' in sign.st)), ja: sign.s.t, en: sign.s.en }
         : door
-          ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
+          ? { key: `door:${door.name}`, icon: '🚪', ja: doorShut ? `${door.name}（${doorShut.ja}）` : door.name, en: doorShut ? `${door.nameEn} · ${doorShut.en.toLowerCase()}, opens ${doorShut.opens}` : door.nameEn }
           : slope
             ? { key: `sl:${slope.slope.name}`, icon: '⛰', ja: slope.slope.name, en: slope.slope.en ?? 'slope' }
             : null
@@ -913,7 +948,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
       : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
     : inside
-      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${floorHere(inside, z)}` }
+      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: insideShut ? `${inside.name}（${insideShut.ja}）` : inside.name, subtitle: insideShut ? `${inside.nameEn} · ${insideShut.en.toLowerCase()}, opens ${insideShut.opens}` : `${inside.nameEn} · ${floorHere(inside, z)}` }
       : station
         ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
         : street
@@ -1063,6 +1098,19 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           }}
         />
       )}
+      {timeCard && (
+        <UiRoot scale={hud.scale} className="pointer-events-none absolute top-0 left-0 z-10" style={{ width: hud.width, height: hud.height }}>
+            {/* The openings happen at night (a landing, a late cab); the city
+                runs on the real Tokyo clock. Say how much time has passed. */}
+            <div className="jg-arrival-card absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black text-center text-paper">
+              <div className="font-mono text-5xl tracking-tight text-accent">{japaneseTime(now)}</div>
+              <div className="text-2xl" lang="ja">
+                {clock.h >= 5 && clock.h < 20 ? '次の日' : 'その夜'}
+              </div>
+              <div className="text-lg text-paper-dim">{clock.h >= 5 && clock.h < 20 ? 'The next day' : 'Later that night'} · 六本木 Roppongi</div>
+            </div>
+        </UiRoot>
+      )}
       {phase === 'arrive' && (
         <UiRoot scale={hud.scale} className="pointer-events-none absolute top-0 left-0" style={{ width: hud.width, height: hud.height }}>
           <div className="absolute inset-x-0 bottom-6 flex justify-center px-3">
@@ -1073,7 +1121,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </div>
                 <div className="text-sm text-paper-dim">Roppongi Station · heading up to the street</div>
               </div>
-              <button className="corner-sm bg-ink-3 px-3 py-1.5 text-sm hover:bg-ink-4" onClick={skipArrival}>
+              <button className="shrink-0 whitespace-nowrap corner-sm bg-ink-3 px-3 py-1.5 text-sm hover:bg-ink-4" onClick={skipArrival}>
                 Skip ▸
               </button>
             </Panel>
@@ -1289,8 +1337,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
-                title={door.door.t === door.name ? seg(door.name) : [...seg(door.name), [' '], ...seg(door.door.t)]}
-                english={`${door.door.en === door.nameEn ? door.nameEn : `${door.nameEn}: ${door.door.en}`}. ${door.enter}`}
+                title={doorShut ? [...seg(door.name), [' '], ...seg(doorShut.ja)] : door.door.t === door.name ? seg(door.name) : [...seg(door.name), [' '], ...seg(door.door.t)]}
+                english={doorShut ? `${door.nameEn}: ${doorShut.ja} (${doorShut.en.toLowerCase()}). It opens ${doorShut.opens}.` : `${door.door.en === door.nameEn ? door.nameEn : `${door.nameEn}: ${door.door.en}`}. ${door.enter}`}
                 note={door.door.n}
                 furigana={furigana}
                 onWord={tap}
@@ -1325,6 +1373,17 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             />
           )}
   
+          {inside && MENUS[inside.id] && !chatting && (
+            <ShopMenu
+              key={inside.id}
+              place={inside.id}
+              dict={dict}
+              furigana={furigana}
+              onWord={showWord}
+              onCharge={() => setCardOpen(true)}
+            />
+          )}
+
           {wide && credits && (
             <div className="absolute bottom-3 left-3 flex flex-col items-start" onClick={(e) => e.stopPropagation()}>
               {creditsBox}
@@ -1448,6 +1507,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                       </>
                     )}
                   </div>
+                  {goal && (
+                    <div className="mt-1 flex items-start gap-2 border-t border-paper/15 pt-1 text-[0.9em]">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-accent">目標 · goal:</span> {ja(goal.title)} <span className="text-paper-dim">{goal.body}</span>
+                      </div>
+                      <button type="button" className="corner-sm shrink-0 border border-paper/30 px-2 py-0.5 text-[0.85em] text-paper-dim hover:bg-ink-4 hover:text-paper" onClick={doneGoal}>
+                        Done ✓
+                      </button>
+                    </div>
+                  )}
                   {place && (
                     <div className="text-[0.9em]">
                       <span className="text-paper-dim">近く · nearby:</span> {ja(place.name)} {place.nameEn && <span className="text-[0.85em] text-paper-dim">{place.nameEn}</span>}
@@ -1465,6 +1534,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                   : []),
                 { id: 'ai', label: 'Own key', note: aiOn ? 'on' : 'off', onClick: () => { setPhoneOpen(false); setAiOpen(true) } },
                 ...(coarse ? [] : [{ id: 'keys', label: 'Keys', shortcut: 'H', onClick: () => { setPhoneOpen(false); setHelp(true) } }]),
+                // Back to the title: Continue picks up again, New game starts over.
+                { id: 'title', label: 'Title screen', onClick: () => { setPhoneOpen(false); setPhase('title') } },
               ]}
               switches={[
                 { id: 'furigana', icon: readMode === 'romaji' ? 'Ro' : 'あ', label: readMode === 'romaji' ? 'Romaji' : 'ふりがな', shortcut: 'F', on: readMode !== 'off', onClick: nextReading },

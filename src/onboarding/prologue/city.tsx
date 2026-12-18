@@ -55,7 +55,14 @@ export interface Block {
 /** Office blocks with lit windows. */
 export function Blocks({ blocks, seed = 1, base = 0 }: { blocks: Block[]; seed?: number; base?: number }) {
   const tex = useMemo(() => windowTexture(seed), [seed])
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a2f45', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.25, roughness: 0.9 }), [tex])
+  const mat = useMemo(() => {
+    const walls = new THREE.MeshStandardMaterial({ color: '#2a2f45', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.25, roughness: 0.9 })
+    // Roofs are dark: with the window texture on top too, blocks seen from
+    // the plane read as flat grey boxes floating over the lights.
+    const roof = new THREE.MeshStandardMaterial({ color: '#141724', roughness: 1 })
+    // BoxGeometry faces: +x, -x, +y (roof), -y, +z, -z.
+    return [walls, walls, roof, roof, walls, walls]
+  }, [tex])
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), [])
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(geo, mat, blocks.length)
@@ -73,7 +80,7 @@ export function Blocks({ blocks, seed = 1, base = 0 }: { blocks: Block[]; seed?:
   useEffect(
     () => () => {
       tex.dispose()
-      mat.dispose()
+      new Set(mat).forEach((m) => m.dispose())
       geo.dispose()
     },
     [tex, mat, geo],

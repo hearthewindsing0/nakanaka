@@ -7,6 +7,7 @@
 // reading them is practice too. Only the charge packs are made up.
 
 import { ANTNBEE } from './interiors/antnbee'
+import { menuItem } from './menus'
 import { fareOf, MAX_RIDE_M } from './taxi/fare'
 
 /** Yen a new card starts with, so everyone can try it before paying:
@@ -52,6 +53,7 @@ export const KAMASUTRA_BILL_YEN = 8000
  *    fare:H04           a subway ride from that station number
  *    ai:reply           one live AI reply (AI_REPLY_YEN)
  *    antnbee:<size>     a beer at Ant 'n Bee, by glass size
+ *    menu:<place>:<n>   item n on a walk-in's menu (menus.ts)
  *    phone:prepaid      a prepaid Japanese phone (PHONE_YEN)
  *    phone:sim          a prepaid SIM card only (SIM_YEN)
  *    kamasutra:bill     the club's padded bill, capped (KAMASUTRA_BILL_YEN)
@@ -77,6 +79,8 @@ export function priceOf(item: string): { yen: number; ja: string; en: string } |
   if (item === 'ai:reply') return { yen: AI_REPLY_YEN, ja: '会話', en: 'Conversation reply' }
   const fare = /^fare:([A-Z]{1,2}\d{2})$/.exec(item)
   if (fare) return { yen: FARE_YEN, ja: `乗車 ${fare[1]}`, en: `Subway ride from ${fare[1]}` }
+  const dish = menuItem(item)
+  if (dish) return { yen: dish.item.yen, ja: dish.item.ja, en: dish.item.en }
   const beer = /^antnbee:([a-z])$/.exec(item)
   if (beer) {
     const size = ANTNBEE.sizes.find((s) => s.id === beer[1])

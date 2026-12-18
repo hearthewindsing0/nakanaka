@@ -7,6 +7,7 @@ import type { Focus } from '../World'
 import { useClubBeat } from './clubBeat'
 import { FERIA, FLOOR_H, HIGH, LOW, WALL_H, feriaPlan, feriaTime, levelY, type Box, type FeriaPlan } from './feria'
 import { Bx, Flight, GOTHIC, Panel, SERIF, Wall, canvasTexture, disposeAll, noise } from './kit'
+import { MirrorBall } from './MirrorBall'
 
 // Inside FERIA TOKYO, as cutaways with low walls so the camera sees in,
 // one floor at a time (the one you're on; between floors on the stairs,
@@ -505,7 +506,6 @@ export function FeriaRoom({ it, now, focus }: { it: Interior; now: Date; focus: 
   const mode = feriaTime(now)
   const levels = useRef<(THREE.Group | null)[]>([])
   const heads = useRef<(THREE.Group | null)[]>([])
-  const ball = useRef<THREE.Mesh>(null)
   useFrame(({ clock }) => {
     const rel = (focus.current.z ?? it.z) - it.z
     for (let L = LOW; L <= HIGH; L++) {
@@ -518,7 +518,6 @@ export function FeriaRoom({ it, now, focus }: { it: Interior; now: Date; focus: 
       h.rotation.x = -0.6 + Math.sin(t * 1.3 + i) * 0.5
       h.rotation.z = Math.sin(t * 0.9 + i * 2) * 0.7
     })
-    if (ball.current) ball.current.rotation.y = t * 0.6
   })
   useClubBeat(mode === 'club', it.place)
   const byLevel = (L: number) => plan.boxes.filter((b) => b.level === L)
@@ -643,9 +642,7 @@ export function FeriaRoom({ it, now, focus }: { it: Interior; now: Date; focus: 
             </mesh>
           </group>
         ))}
-        <mesh ref={ball} position={[(plan.dance.a0 + plan.dance.a1) / 2, WALL_H - 0.1, (plan.dance.b0 + plan.dance.b1) / 2]} material={mats.steel}>
-          <icosahedronGeometry args={[0.2, 1]} />
-        </mesh>
+        <MirrorBall position={[(plan.dance.a0 + plan.dance.a1) / 2, WALL_H - 0.35, (plan.dance.b0 + plan.dance.b1) / 2]} r={0.2} drop={0.35} spin={0.6} />
         {signs(1)}
         <pointLight position={[mid, 2.8, D * 0.35]} intensity={club ? 9 : 5} distance={12} decay={1.3} color="#c46bff" />
         <pointLight position={[A1 - 1.2, 2.4, D * 0.5]} intensity={6} distance={8} decay={1.3} color="#ff6ad5" />

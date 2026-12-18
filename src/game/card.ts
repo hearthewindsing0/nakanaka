@@ -136,7 +136,7 @@ function beep(ok: boolean) {
       o.start(ctx.currentTime + t)
       o.stop(ctx.currentTime + t + d + 0.02)
     }
-    setTimeout(() => void ctx.close(), 800)
+    setTimeout(() => void ctx.close().catch(() => {}), 800)
   } catch {
     // no audio
   }

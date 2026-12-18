@@ -295,7 +295,15 @@ export function asked(when: 'arrived') {
   }
 }
 
+/** When this visit last showed a save prompt by itself (ms), or 0. */
+let lastAskAt = 0
+/** A conversation ended and the guest was asked to save, this visit. */
+let askedAfterTalk = false
+/** Leave at least this long between two save prompts. */
+const ASK_GAP_MS = 5 * 60_000
+
 export function markAsked(when: 'arrived') {
+  lastAskAt = Date.now()
   try {
     const now = (localStorage.getItem(ASKED) ?? '').split(',').filter(Boolean)
     if (!now.includes(when)) localStorage.setItem(ASKED, [...now, when].join(','))
@@ -328,5 +336,13 @@ export function setNeverAsk(never: boolean) {
 /** Should a guest be asked to save now? Only when accounts are on. */
 export const shouldAsk = (when: 'arrived') => accountState().status === 'guest' && !asked(when) && !neverAsk()
 
-/** After a conversation: every time, until they save or say never. */
-export const shouldAskAfterTalk = () => accountState().status === 'guest' && !neverAsk()
+/** After a conversation: once a visit, and not within five minutes of
+ *  another save prompt (it used to come after every single chat). */
+export const shouldAskAfterTalk = () =>
+  accountState().status === 'guest' && !neverAsk() && !askedAfterTalk && Date.now() - lastAskAt > ASK_GAP_MS
+
+/** The after-a-conversation prompt was shown. */
+export function markAskedAfterTalk() {
+  askedAfterTalk = true
+  lastAskAt = Date.now()
+}

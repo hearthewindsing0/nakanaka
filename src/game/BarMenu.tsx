@@ -5,6 +5,7 @@ import { JaText, jaSegments, type WordPick } from './JaText'
 import type { Dict } from './dict'
 import { payAtShop } from './card'
 import { addOrder, clearTab, tabTotal, useBarTab } from '../state/barTab'
+import { readingLine } from './kana'
 
 // Ordering at the bar: the day's tap list, sizes and prices, and the
 // phrases you'd use, as a little back-and-forth with the bartender. Every
@@ -178,10 +179,10 @@ export function BarMenu({
           <div className="flex flex-col gap-1.5">
             {lines.map((l, i) => (
               <div key={i} className={cn('corner-sm flex gap-2.5 px-2.5 py-1.5', l.who === 'you' ? 'bg-coral/15' : 'bg-white/5')}>
-                <span className="w-10 shrink-0 pt-1 font-sans text-xs text-accent">{l.who === 'you' ? 'あなた' : '店員'}</span>
+                <span className="w-10 shrink-0 pt-1 font-sans text-xs text-accent">{l.who === 'you' ? 'あなた' : 'たこさん'}</span>
                 <div className="min-w-0">
                   <div className="text-base font-bold">{ja(l.ja)}</div>
-                  <div className="text-xs text-paper-dim">{l.kana}</div>
+                  <div className="text-xs text-paper-dim">{readingLine(l.ja, l.kana)}</div>
                   <div className="text-xs text-paper-dim/80 italic">{l.en}</div>
                 </div>
               </div>
@@ -289,7 +290,7 @@ export function BarTabWatch({ inside, onBack }: { inside: string | undefined; on
     was.current = inside
     const orders = useBarTab.getState().orders
     if (!orders.length || before === inside) return
-    if (before === 'antnbee') toast({ title: `タコさん「${UNPAID.ja}」`, body: `${UNPAID.en} Your ¥${tabTotal(orders).toLocaleString('en-US')} tab is still open at Ant 'n Bee.`, duration: 7000 })
+    if (before === 'antnbee') toast({ title: `たこさん「${UNPAID.ja}」`, body: `${UNPAID.en} Your ¥${tabTotal(orders).toLocaleString('en-US')} tab is still open at Ant 'n Bee.`, duration: 7000 })
     else if (inside === 'antnbee') onBack()
   }, [inside, onBack])
   return null
