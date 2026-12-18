@@ -1,6 +1,6 @@
 # Naka Naka (なかなか)
 
-A soft toy-diorama walk through real Tokyo, starting in Roppongi, where you
+A cinematic 3D walk through real Tokyo, starting in Roppongi, where you
 overhear and join the conversations of everyone on the street while you learn
 Japanese. なかなか means "quite" or "not bad at all". Play it at
 https://nakanaka.app (the old japango.hearthewindsing0.workers.dev address
@@ -34,7 +34,15 @@ The streets, buildings, parks and place names come from
 [OpenStreetMap](https://www.openstreetmap.org). The map is turned so that
 Roppongi-dori runs straight across the screen (the minimap's compass points
 north), and drawn as smooth 3D shapes: roads with sidewalks and lane lines,
-crossings, paths, parks, low buildings with windows, and trees.
+crossings, paths, parks, storefronts, towers, and seasonal trees.
+
+The Last Train city palette pairs blue-grey shadows with warm windows and
+coral accents. `src/game/sky.ts` follows Tokyo time and weather. Street lamps,
+open shop signs and festival lanterns share a moving light map in
+`src/game/streetLights.ts`. Pavement and water sample it for reflections, so
+the lighting also works on phones with post-processing disabled. To compare
+the same block, try `/play/?play&time=12:15&weather=clear` and
+`/play/?play&time=22:15&weather=rain`.
 
 - Each map area is a file in `areas/<id>.json`: the playable rectangle's
   center, size in meters and rotation, and the spawn point. The download box

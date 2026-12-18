@@ -5,7 +5,6 @@ import { drape, ribbonsGeometry, type HeightFn } from './geometry'
 import { tileGroundAt, type Flat, type MapTile } from './map'
 import { crossingWidth } from './crossings'
 import { offsetLine } from './traffic'
-import { toyLift } from './Toy'
 import { removeObstacles, setObstacles } from './bodies'
 
 // The things that make a Tokyo street read as Tokyo, built from the road
@@ -246,7 +245,7 @@ export function streetBits(tile: MapTile): StreetBits {
 }
 
 const RAIL_WHITE = '#f1f0ea'
-const HEDGE_GREENS = ['#4f8f45', '#5a9a4c', '#468541', '#619f50']
+const HEDGE_GREENS = ['#366658', '#567f5d', '#315c50', '#75945e']
 
 /** Instanced boxes, each stretched between two points. */
 function useStretched(mesh: React.RefObject<THREE.InstancedMesh | null>, items: { x: number; y: number; z: number; len: number; yaw: number; h: number; w: number }[]) {
@@ -295,7 +294,7 @@ function Rails({ tile, rails, clip }: { tile: MapTile; rails: Flat[]; clip: THRE
   useStretched(postRef, posts)
   useStretched(barRef, bars)
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
-  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color(RAIL_WHITE), 0.05) }), [])
+  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: RAIL_WHITE }), [])
   useLayoutEffect(() => {
     mat.clippingPlanes = clip
   }, [mat, clip])
@@ -355,7 +354,7 @@ function Hedges({ tile, hedges, clip }: { tile: MapTile; hedges: Flat[]; clip: T
   }, [bushes])
   const boxGeo = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 1, 0.08), [])
   const bushGeo = useMemo(() => new THREE.IcosahedronGeometry(0.62, 1), [])
-  const boxMat = useMemo(() => new THREE.MeshLambertMaterial({ color: toyLift(new THREE.Color('#c9c4b8'), 0.1) }), [])
+  const boxMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#999c9b' }), [])
   const bushMat = useMemo(() => new THREE.MeshLambertMaterial({ flatShading: true }), [])
   useLayoutEffect(() => {
     boxMat.clippingPlanes = clip
@@ -458,7 +457,7 @@ function Markings({ tile, bits, clip, height, cell }: { tile: MapTile; bits: Str
 
 /** Curb stones: 1 m blocks with thin joints, light on top. */
 function curbMaterial() {
-  const m = new THREE.MeshLambertMaterial({ color: '#dcd8cf' })
+  const m = new THREE.MeshLambertMaterial({ color: '#adb4b6' })
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCurbUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvCurbUv = uv;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCurbUv;').replace(
@@ -466,7 +465,7 @@ function curbMaterial() {
       `#include <color_fragment>
       {
         float joint = step(0.96, abs(fract(vCurbUv.x) - 0.5) * 2.0);
-        diffuseColor.rgb *= 1.0 - joint * 0.12;
+        diffuseColor.rgb *= 1.0 - joint * 0.32;
       }`,
     )
   }
@@ -476,7 +475,7 @@ function curbMaterial() {
 
 /** Tactile paving: 30 cm yellow tiles with raised lines (guiding blocks). */
 function tactileMaterial() {
-  const m = new THREE.MeshLambertMaterial({ color: '#efc63c' })
+  const m = new THREE.MeshLambertMaterial({ color: '#efb552' })
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTacUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvTacUv = uv;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vTacUv;').replace(
@@ -485,7 +484,7 @@ function tactileMaterial() {
       {
         float tile = step(0.92, fract(vTacUv.x / 0.3));
         float ridge = step(0.5, fract(vTacUv.y * 4.0));
-        diffuseColor.rgb *= 1.0 - tile * 0.18 + ridge * 0.05;
+        diffuseColor.rgb *= 1.0 - tile * 0.25 + ridge * 0.15;
       }`,
     )
   }
