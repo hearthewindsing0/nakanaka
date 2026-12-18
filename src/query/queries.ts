@@ -38,6 +38,31 @@ export const tileQuery = (map: GameMap, col: number, row: number) =>
     gcTime: 60_000,
   })
 
+/** The whole area shrunk for the big map (scripts/build-overview.mjs), or
+ *  null if this area doesn't have one yet. */
+export interface Overview {
+  cell: number
+  width: number
+  height: number
+  grid: Uint8Array
+}
+export const overviewQuery = (map: GameMap) =>
+  queryOptions({
+    queryKey: ['overview', map.id, map.builtAt ?? ''],
+    queryFn: async ({ signal }): Promise<Overview | null> => {
+      const f = await getJson<{ cell: number; width: number; height: number; rle: string }>(`${map.base}overview.json${map.builtAt ? `?v=${encodeURIComponent(map.builtAt)}` : ''}`, { signal }).catch(() => null)
+      if (!f) return null
+      const b = Uint8Array.from(atob(f.rle), (c) => c.charCodeAt(0))
+      const grid = new Uint8Array(f.width * f.height)
+      for (let i = 0, o = 0; i < b.length; i += 2) {
+        grid.fill(b[i], o, o + b[i + 1])
+        o += b[i + 1]
+      }
+      return { cell: f.cell, width: f.width, height: f.height, grid }
+    },
+    staleTime: Infinity,
+  })
+
 // ---- Words and talk ----
 
 export const dictQuery = (area: string) =>
