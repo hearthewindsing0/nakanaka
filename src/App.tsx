@@ -672,7 +672,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const cardSt = useCard()
   const aiOn = useTalkSettings((s) => !!s.ownKey)
   // The title can show the crowd without starting conversations.
-  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, month, rain: sky.rain, muted: muted || chatting })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the

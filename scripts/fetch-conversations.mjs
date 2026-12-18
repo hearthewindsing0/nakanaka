@@ -143,7 +143,7 @@ function brief(scene) {
   // On a train, the places around the station above don't matter.
   const around = spot.ride ? '' : `Places within about 120 m: ${near(spot.x, spot.y, 120).slice(0, 40).join('; ')}.\n`
   return `Spot: ${spot.about}
-${around}Time of day: ${scene.when.join(' or ')}. Weather: ${scene.weather === 'rain' ? 'raining' : 'whatever is usual for the season, mention it only lightly'}.
+${around}Time of day: ${scene.when.join(' or ')}. Weather: ${scene.weather === 'rain' ? 'raining' : 'nothing special'}. The scene plays on any day of the year, so don't say it's hot or cold and don't name the season.
 
 Voices:
 ${Object.entries(VOICES)
