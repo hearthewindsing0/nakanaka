@@ -44,7 +44,9 @@ export function useSalsaBeat(on: boolean, place: InteriorPlace, focus?: React.Re
   useEffect(() => {
     if (!on || muted || typeof AudioContext === 'undefined') return
     const ac = new AudioContext()
-    void ac.resume()
+    // Before a tap or key the page may not play yet; closing it while that
+    // waits rejects the resume, which is fine.
+    void ac.resume().catch(() => {})
     const noise = noiseBuffer(ac)
     const master = ac.createGain()
     master.gain.value = 0
@@ -228,7 +230,7 @@ export function useSalsaBeat(on: boolean, place: InteriorPlace, focus?: React.Re
       window.clearInterval(timer)
       window.clearInterval(level)
       master.gain.setTargetAtTime(0, ac.currentTime, 0.1)
-      window.setTimeout(() => void ac.close(), 400)
+      window.setTimeout(() => void ac.close().catch(() => {}), 400)
     }
   }, [on, muted, place, focus])
 }
