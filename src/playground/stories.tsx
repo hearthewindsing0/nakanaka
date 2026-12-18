@@ -17,6 +17,7 @@ import {
   JlptBadge,
   Kbd,
   LineBadge,
+  ErrorScreen,
   LoadingScreen,
   Menu,
   Meter,
@@ -619,6 +620,19 @@ export const STORIES: Story[] = [
       tip: { type: 'text', default: 'Press F to show or hide furigana.' },
     },
     render: (p) => <LoadingScreen {...p} />,
+  }),
+  story({
+    id: 'error-screen',
+    group: 'Screens',
+    name: 'ErrorScreen',
+    component: 'ErrorScreen',
+    description: 'Full-screen load failure: a friendly line, Try again, and the technical detail small underneath.',
+    layout: 'fill',
+    controls: {
+      detail: { type: 'text', default: 'HTTP 500 for /maps/roppongi/manifest.json' },
+      retrying: { type: 'boolean', default: false },
+    },
+    render: (p, log) => <ErrorScreen detail={p.detail} retrying={p.retrying} onRetry={() => log('retry')} />,
   }),
   story({
     id: 'title',

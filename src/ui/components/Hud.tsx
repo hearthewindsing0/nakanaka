@@ -168,6 +168,47 @@ export function LoadingScreen({ progress, label = 'Loading map', tip }: { progre
   )
 }
 
+/**
+ * Full-screen "couldn't load" screen, the loading screen's twin: a friendly
+ * line for the player, a Try again button, and the technical detail small
+ * underneath (for bug reports).
+ */
+export function ErrorScreen({
+  title = 'The city didn’t load',
+  body = 'We couldn’t reach Tokyo just now. Check your connection, then try again.',
+  detail,
+  onRetry,
+  retrying = false,
+  children,
+}: {
+  title?: string
+  body?: ReactNode
+  detail?: ReactNode
+  onRetry?: () => void
+  retrying?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <div role="alert" className="scanlines grid size-full place-items-center overflow-y-auto bg-ink p-6">
+      <div className="w-full max-w-md text-center">
+        <div className="font-mono font-bold text-xs tracking-widest text-coral">CONNECTION LOST</div>
+        <div className="mt-1 font-sans text-3xl" lang="ja">
+          つながりません
+        </div>
+        <div className="mt-3 text-xl font-semibold">{title}</div>
+        <p className="mt-2 text-paper-dim">{body}</p>
+        {onRetry && (
+          <Button variant="primary" size="lg" className="mt-6" onClick={onRetry} disabled={retrying}>
+            {retrying ? 'Trying…' : 'もう一度 · Try again'}
+          </Button>
+        )}
+        {children}
+        {detail && <div className="mt-8 break-words font-mono text-[10px] text-paper-dim/70">{detail}</div>}
+      </div>
+    </div>
+  )
+}
+
 /** A flexible opening credit over the turning city or the playground backdrop. */
 export function TitleScreen({ title = 'Naka Naka', subtitle = '東京 · Tokyo', time, blink = 'Press start', children }: {
   title?: string
