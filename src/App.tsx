@@ -12,7 +12,7 @@ import { LabelLayerSync, Labels } from './game/Labels'
 import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
 import { useAmbience, useSoundCredits } from './game/ambience'
-import { ControlsHelp, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
+import { ControlsHelp, ErrorScreen, FadeTip, PlaceTitle, DiscoveryCard, Panel, PanelTitle, SignCard, Toaster, UiRoot, Window, cn, toast } from './ui'
 import { JaText, WordPopup, jaSegments, pickWord, type WordPick } from './game/JaText'
 import { Minimap } from './game/Minimap'
 import { isHoliday } from './game/people-flow'
@@ -231,6 +231,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // the frame rate drops).
   const [dpr, setDpr] = useState<number | [number, number]>([1, QUALITY.maxDpr])
   const [tileError, setError] = useState<string | null>(null)
+  // Bumped by the error screen's Try again, to load the start tiles anew.
+  const [attempt, setAttempt] = useState(0)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   // Down in a station (off the street).
   const [under, setUnder] = useState(false)
@@ -412,7 +414,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       })
       .catch((e: Error) => alive && setError(e.message))
     return () => void (alive = false)
-  }, [manifest.data])
+  }, [manifest.data, attempt])
 
   useEffect(() => {
     const zoomBy = (f: number) => setDistance((d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d * f)))
@@ -718,16 +720,26 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   }, [phase, map])
 
   const error = manifest.error?.message ?? tileError
-  if (error)
+  if (error) {
+    // The map or its first tiles didn't load (offline, or the server's
+    // down): a friendly retry screen, the technical bit small underneath.
+    const retry = () => {
+      setError(null)
+      if (manifest.isError) void manifest.refetch()
+      else setAttempt((n) => n + 1)
+    }
     return (
-      <div className="center-msg">
-        <h1>Map not found</h1>
-        <p>{error}</p>
-        <p>
-          Generate it with <code>npm run map:fetch &amp;&amp; npm run map:build</code>.
-        </p>
-      </div>
+      <UiRoot className="fixed inset-0">
+        <ErrorScreen onRetry={retry} retrying={manifest.isFetching} detail={error}>
+          {import.meta.env.DEV && (
+            <p className="mt-4 text-sm text-paper-dim">
+              Dev: no map yet? Build it with <code>bun run map:fetch &amp;&amp; bun run map:build</code>.
+            </p>
+          )}
+        </ErrorScreen>
+      </UiRoot>
     )
+  }
   if (!map || !pos || phase === 'enter') return <div className="center-msg">読み込み中… Loading</div>
 
   const words = WEATHER_WORDS[weather.kind]
