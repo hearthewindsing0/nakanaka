@@ -476,11 +476,14 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       if (e.key === '-' || e.key === '_') zoomBy(1.25)
       if (e.ctrlKey || e.metaKey) return
       if (!e.repeat && (e.key === 'm' || e.key === 'M')) { setPhoneOpen(false); setBigMap((b) => !b) }
-      if (e.key === 'f' || e.key === 'F') nextReading()
-      if (e.key === 'n' || e.key === 'N') setMuted((m) => !m)
-      if (!e.repeat && (e.key === 'g' || e.key === 'G')) nextCamera()
-      if (e.key === 't' || e.key === 'T') setEnglish((v) => !v)
-      if (e.key === 'l' || e.key === 'L') setSlow((v) => !v)
+      // One-letter switches are easy to hit by accident: each says what it did.
+      const told = (title: string, key: string) => !e.repeat && toast({ title, body: `${key} to switch back`, duration: 1800 })
+      const p = () => usePrefs.getState()
+      if (e.key === 'f' || e.key === 'F') { nextReading(); told({ off: 'Reading help off', kana: 'ふりがな on', romaji: 'Romaji on' }[p().reading], 'F') }
+      if (e.key === 'n' || e.key === 'N') { setMuted((m) => !m); told(p().muted ? 'Sound off' : 'Sound on', 'N') }
+      if (!e.repeat && (e.key === 'g' || e.key === 'G')) { nextCamera(); told(p().camera === 'behind' ? 'Camera: behind you' : 'Camera: from above', 'G') }
+      if (e.key === 't' || e.key === 'T') { setEnglish((v) => !v); told(p().english ? 'English mode on' : 'English mode off', 'T') }
+      if (e.key === 'l' || e.key === 'L') { setSlow((v) => !v); told(p().slow ? 'Slow mode on' : 'Slow mode off', 'L') }
       if (e.key === 'h' || e.key === 'H') setHelp((h) => !h)
       // (C swaps shoulders while talking: see input.ts.)
       if ((e.key === 'c' || e.key === 'C') && !chatView.on) setCardOpen((o) => !o)
