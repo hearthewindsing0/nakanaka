@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { overviewQuery } from '../query/queries'
 import { MinimapFrame } from '../ui'
 import { useGuide } from './tips'
 import { view } from './input'
@@ -48,6 +50,31 @@ export function Minimap({
   useEffect(() => {
     painted.current.clear()
   }, [map])
+  // The whole area at a glance, fetched the first time the big map opens,
+  // painted under the tiles (which are sharper) so nothing is a black void.
+  const [wanted, setWanted] = useState(big)
+  if (big && !wanted) setWanted(true)
+  const [repaint, setRepaint] = useState(0)
+  const overview = useQuery({ ...overviewQuery(map), enabled: wanted }).data ?? null
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d')
+    if (!ctx || !overview) return
+    const img = new ImageData(overview.width, overview.height)
+    for (let i = 0; i < overview.grid.length; i++) {
+      const [r, g, b] = MINIMAP_COLORS[overview.grid[i]] ?? [0, 0, 0]
+      img.data.set([r, g, b, 255], i * 4)
+    }
+    const small = document.createElement('canvas')
+    small.width = overview.width
+    small.height = overview.height
+    small.getContext('2d')!.putImageData(img, 0, 0)
+    const k = overview.cell / map.cell
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(small, 0, 0, overview.width * k, overview.height * k)
+    // The loaded tiles go back on top.
+    painted.current.clear()
+    setRepaint((n) => n + 1)
+  }, [overview, map])
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
@@ -61,7 +88,7 @@ export function Minimap({
       }
       ctx.putImageData(img, t.gx, t.gy)
     }
-  }, [map, tiles])
+  }, [map, tiles, repaint])
   const gw = Math.round(map.width / map.cell)
   const gh = Math.round(map.height / map.cell)
 
@@ -93,7 +120,7 @@ export function Minimap({
       aspect={big ? gw / gh : 1}
       marker={false}
       heading={-map.rotationDeg}
-      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {guide.en}</span> : onCollapse && !big ? null : (label ?? 'Map')}
+      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {big ? guide.en : guide.en.replace(/\s*\(.*\)$/, '')}</span> : onCollapse && !big ? null : (label ?? 'Map')}
       actions={
         big
           ? actions

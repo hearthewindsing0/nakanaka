@@ -35,4 +35,4 @@ export const QUALITY = LOW_POWER
       reach: 2.35,
     }
   : // Desktops draw a properly busy street: one walker per 10 m at peak.
-    { maxDpr: 2, shadowMap: 2048, softShadows: true, crowd: crowdParam ?? 2.5, post: true, detailShadows: detailShadowsParam ? detailShadowsParam === '1' : true, reach: 2.6 }
+    { maxDpr: 2, shadowMap: 2048, softShadows: true, crowd: crowdParam ?? 3.5, post: true, detailShadows: detailShadowsParam ? detailShadowsParam === '1' : true, reach: 2.6 }

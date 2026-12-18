@@ -69,7 +69,10 @@ function stockReplies(c: Chat): Fit[] {
   const known = (bondOf(p.id)?.met ?? 0) > 0
   const at = p.approach?.at ?? 'street'
   const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
-  const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
+  // A scene's own openers (class pair work: the invitations to practise)
+  // come first until you've said something, live AI or not.
+  const scene: Fit[] = greeting && c.replies?.length ? c.replies : []
+  const answers: Fit[] = [...scene, ...answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))]
   const used = new Set(c.asked ?? [])
   const asks: Fit[] = REPLIES.map((r) => {
     if (r.step !== 'recommend' && r.step !== 'directions' && r.step !== 'topic') return r
@@ -231,6 +234,8 @@ export interface Chat {
   newcomer?: Newcomer
   /** The place their latest line pointed you to. */
   pointed?: string
+  /** You're talking inside a walk-in place (a shop, a bar). */
+  indoors?: boolean
 }
 
 /** The game's clock (App.tsx sets the offset for ?time and ?day). */
@@ -243,17 +248,22 @@ function newcomerNow(): Newcomer {
 }
 
 /** The places worth bringing up from where they stand (not in a story). */
-function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer; venue?: string } {
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer; indoors: boolean; venue?: string } {
   const at = near.spots()[0] ?? near.where()
   const newcomer = newcomerNow()
+  // People in walk-ins stand on a floor (z); people on the street don't.
+  const indoors = near.z !== undefined
   // Someone inside a walk-in (room:<place>:...) is at that place: they
-  // don't send you to it, and "what's good here?" is about it.
+  // don't send you to it.
   const venue = /^room:([^:]+):/.exec(near.person.id)?.[1]
-  if (!at) return { tips: [], newcomer, venue }
+  if (!at) return { tips: [], newcomer, indoors, venue }
   const { day, minute } = gameWeek()
   const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
-  return { tips: tipsNear(at, day, minute, { keep }).filter((t) => t.id !== venue), newcomer, venue }
+  return { tips: tipsNear(at, day, minute, { keep }).filter((t) => t.id !== venue), newcomer, indoors, venue }
 }
+
+/** "What's good here?": about this place, not somewhere else. */
+const HERE = /ここ|この店|このお店|このみせ|here/i
 
 /** The places as the prompt has them. */
 const tipBriefs = (tips: TipHere[] | undefined): TipBrief[] | undefined =>
@@ -272,11 +282,11 @@ function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line:
   if (!c.tips?.length) return null
   const named = namedIn(said, c.tips)
   let need = needOf(said)
-  if (c.venue && !named) {
-    // Inside a place, a recommendation is about this place (their own
-    // lines), and a need this place covers is answered here too.
-    if (!need || /ここ|この店|このお店|here/i.test(said) || tipById(c.venue)?.needs.includes(need)) return null
-  }
+  // Asked about this place, or just "any recommendations?" inside a shop
+  // or bar: their own answer (the stock line), not a place down the road.
+  if (!named && !need && (c.indoors || HERE.test(said))) return null
+  // Something this place does itself (a beer in a bar): answered here.
+  if (!named && need && c.venue && tipById(c.venue)?.needs.includes(need)) return null
   if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
     // "Anything you'd recommend?": what fits the hour.
     const { minute } = gameWeek()

@@ -121,6 +121,8 @@ jobs:
         run: bun scripts/data.mjs pull sources talk life
       - name: Download every source at once, build the map and tiles
         run: bun scripts/fetch-all.mjs
+      - name: Overview for the big map
+        run: bun scripts/build-overview.mjs
       - name: Japanese dictionary for the map's text (JMdict, Tatoeba, KANJIDIC2, KanjiVG)
         run: bash scripts/build-dict.sh
         env:
