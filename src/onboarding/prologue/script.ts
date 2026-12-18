@@ -32,11 +32,13 @@ export const WHY_OPTIONS: { v: Why; label: string }[] = [
   { v: 'adventure', label: 'No plan. Just an adventure.' },
 ]
 
-export const LEVEL_OPTIONS: { v: Level; label: string; lang?: 'ja' }[] = [
+export const LEVEL_OPTIONS: { v: Level; label: string; lang?: 'ja'; hint?: string }[] = [
   { v: 'none', label: 'Not a word, honestly.' },
   { v: 'little', label: 'A little. Konnichiwa, arigatō…' },
   { v: 'getby', label: 'I can get by.' },
-  { v: 'fluent', label: 'はい、少し話せます。', lang: 'ja' },
+  // Answering in Japanese is the tell. (少し話せます read as humbler than
+  // "I can get by", though it's the most fluent choice.)
+  { v: 'fluent', label: 'はい、日本語で大丈夫ですよ。', lang: 'ja', hint: 'Yes, Japanese is fine.' },
 ]
 
 export interface Script {
