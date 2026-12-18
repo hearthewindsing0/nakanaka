@@ -452,6 +452,8 @@ const ANSWERS: [RegExp, Answer[], When?][] = [
   [/抱っこしてみますか/, [yes('はい、いいですか？', 'Yes, can I?', 'Hai, ii desu ka?'), yes('見るだけで大丈夫です。', 'Just looking, thanks.', 'Miru dake de daijōbu desu.')]],
   [/ご案内いたしましょうか/, [yes('はい、お願いします。', 'Yes, please.', 'Hai, onegai shimasu.')]],
   [/一緒に勉強しませんか/, [yes('いいですね！', 'Sounds good!', 'Ii desu ne!'), yes('すみません、今日はちょっと…。', 'Sorry, not today…', 'Sumimasen, kyō wa chotto….')]],
+  // "Are you lost?": yes leads to directions, no to a recommendation.
+  [/迷/, [yes('はい、ちょっと迷っています。', 'Yes, I’m a little lost.', 'Hai, chotto mayotte imasu.', 'directions'), yes('いいえ、大丈夫です。', 'No, I’m fine.', 'Iie, daijōbu desu.')], 'greet'],
   // Greetings: in a live chat only, where they answer whatever you say
   // (a scripted person would just go on to a recommendation).
   [/上手|じょうず|すごい|話せる|はなせる/, [yes('ありがとうございます！まだ勉強中です。', 'Thank you! I’m still learning.', 'Arigatō gozaimasu! Mada benkyō-chū desu.')], 'greet-live'],

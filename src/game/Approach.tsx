@@ -70,9 +70,20 @@ function stockReplies(c: Chat): Fit[] {
   const at = p.approach?.at ?? 'street'
   const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
   const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
-  const asks: Fit[] = REPLIES.map((r) => (r.step === 'recommend' || r.step === 'directions' || r.step === 'topic' ? { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step } : r))
-  return [...answers, ...asks]
+  const used = new Set(c.asked ?? [])
+  const asks: Fit[] = REPLIES.map((r) => {
+    if (r.step !== 'recommend' && r.step !== 'directions' && r.step !== 'topic') return r
+    // Asked already: "any others?", not the same question again.
+    if (r.step === 'recommend' && used.has('recommend')) return { ...OTHER_RECOMMEND, step: r.step }
+    return { ...askFor(r.step, lineFor(p, r.step, next), at, known), step: r.step }
+  })
+  // What you haven't asked yet comes first; goodbye stays last.
+  const order = (f: Fit) => (f.step === 'bye' ? 2 : used.has(f.step!) ? 1 : 0)
+  return [...answers, ...asks.map((f, i) => ({ f, i })).sort((a, b) => order(a.f) - order(b.f) || a.i - b.i).map(({ f }) => f)]
 }
+
+/** "Any other places you'd recommend?", once they've recommended one. */
+const OTHER_RECOMMEND = { ja: 'ほかにもおすすめはありますか？', en: 'Anywhere else you’d recommend?', romaji: 'Hoka ni mo osusume wa arimasu ka?' }
 
 /** Which kind of line they just said, to answer it with the next of the
  *  same kind (the konbini clerk's next question). */
@@ -199,6 +210,9 @@ export interface Chat {
    *  line (`of`) is; asked at most once each chat. */
   offer?: { mode: 'slow' | 'english'; of: string }
   offered?: ('slow' | 'english')[]
+  /** What the player has asked them in a scripted chat (recommend,
+   *  directions...), so the replies move on instead of asking it again. */
+  asked?: Step[]
   /** Things the player could say next, from the latest live reply. */
   replies?: { ja: string; en: string; romaji?: string }[]
   /** A story beat being played (story/engine.ts): which, and where in its
@@ -631,11 +645,11 @@ export function Approach({
     const scripted = (now: Chat, out: Out | null = now.out): Chat => {
       // Something you're after, or a place you named: they point the way.
       const tipped = scriptedTip(now, ja, stock)
-      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'asking where to go' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id) }
+      if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'telling them what you’re after' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id), asked: [...(now.asked ?? []), 'recommend'] }
       const intent = stock ?? matchIntent(ja)
       const step: Step = intent ?? 'again'
       const line = lineFor(now.person, step, turn)
-      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out }
+      return { ...now, step, line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja, as: stock ? undefined : intent ? AS[intent] : undefined }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, asked: [...(now.asked ?? []), step] }
     }
     if (ai || gameLive) {
       setChat({ ...c, log, heard: { ja }, thinking: true, error: null })
@@ -925,8 +939,14 @@ export function Approach({
   const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
   // Compact: answers to what they asked, then a recommendation, small talk
   // and goodbye; "more" for the rest.
+  // Two questions you haven't asked yet (the list puts those first), and
+  // goodbye only once you've said something: not as a choice before the
+  // chat has started.
   const lead = stock.length - REPLIES.length
-  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), lead, lead + 2, lead + 4, ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
+  const talked = chat.log.some((t) => t.who === 'player')
+  const askIdx = stock.map((f, i) => ({ f, i })).filter(({ f, i }) => i >= lead && f.step !== 'bye' && f.step !== 'english').map(({ i }) => i)
+  const byeIdx = stock.findIndex((f, i) => i >= lead && f.step === 'bye')
+  const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), ...askIdx.slice(0, talked ? 2 : 3), ...(talked && byeIdx >= 0 ? [byeIdx] : []), ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
   // "Huh?": said again (with furigana), then its English.
