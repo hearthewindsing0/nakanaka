@@ -874,7 +874,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
       : sign
-        ? { key: `s:${sign.s.t}`, icon: '🚉', ja: sign.s.t, en: sign.s.en }
+        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside), ja: sign.s.t, en: sign.s.en }
         : door
           ? { key: `door:${door.name}`, icon: '🚪', ja: door.name, en: door.nameEn }
           : slope
@@ -1674,3 +1674,9 @@ function tokyoMonth(date: Date) {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', month: 'numeric' }).format(date))
 }
 
+/** The read card's icon for a sign: the station's own are 🚉; in a
+ *  walk-in place, a way out is a door and the rest are notices. */
+function signIcon(s: { k: string; t: string; en: string }, inPlace: boolean) {
+  if (!inPlace) return '🚉'
+  return s.k === 'exit' || s.t === '出口' || /^exit\b/i.test(s.en) ? '🚪' : '🪧'
+}
