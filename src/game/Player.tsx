@@ -1,7 +1,6 @@
 import { FootShadow } from './FootShadow'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
-import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
@@ -85,8 +84,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
  *  that follows from behind and above. */
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
-  const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -448,17 +446,6 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff))
       st.heading += diff * (1 - Math.exp(-10 * dt))
     }
-
-    // Walk cycle.
-    const moving = st.speed > 0.3
-    st.phase += dt * st.speed * 2.4 * (backing ? -1 : 1)
-    const swing = moving ? Math.sin(st.phase) * Math.min(1, st.speed / WALK_SPEED) * 0.7 : 0
-    const r = rig.current
-    if (r.legL) r.legL.rotation.x = swing
-    if (r.legR) r.legR.rotation.x = -swing
-    if (r.armL) r.armL.rotation.x = -swing * 0.8
-    if (r.armR) r.armR.rotation.x = swing * 0.8
-    if (r.body) r.body.position.y = moving ? Math.abs(Math.cos(st.phase)) * 0.05 : 0
 
     // Follow the ground smoothly up and down slopes.
     const gh = f.under ? (f.z ?? 0) : groundAt(map, f.x, f.y)
