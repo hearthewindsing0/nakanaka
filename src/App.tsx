@@ -37,7 +37,7 @@ import { Underground, type Station } from './game/station'
 import { Stations, boardRows, liveNote } from './game/Stations'
 import { useLiveTrains, useTimetable, type Timetable } from './game/trains'
 import { useRiders } from './game/riders'
-import { buildInteriors, type Interior, type InteriorPlace } from './game/interior'
+import { buildInteriors, floorHere, type Interior, type InteriorPlace } from './game/interior'
 import { donkiDoor } from './game/landmarks/DonQuijote'
 import { nactDoor } from './game/landmarks/Nact'
 import { starbucksDoor } from './game/landmarks/Midtown'
@@ -912,7 +912,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       ? { id: `ride:${rideUi.at}`, kind: 'station' as const, line: HIBIYA_COLOUR, title: `${HIBIYA[rideUi.at].ja}駅`, subtitle: `${HIBIYA[rideUi.at].en} · ${HIBIYA[rideUi.at].ref} · Hibiya Line` }
       : { id: `ride:run:${rideUi.at}`, kind: 'inside' as const, title: `日比谷線 ${rideTo.ja}行`, subtitle: `Hibiya Line for ${rideTo.en} · next ${HIBIYA[rideUi.next].en}` }
     : inside
-      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${inside.floorEn}` }
+      ? { id: `in:${inside.name}`, kind: 'inside' as const, title: inside.name, subtitle: `${inside.nameEn} · ${floorHere(inside, z)}` }
       : station
         ? { id: `st:${station.name}:${station.line.ref}`, kind: 'station' as const, line: station.line.colour, title: `${station.name}駅`, subtitle: `${station.nameEn} Station · ${station.line.en}` }
         : street
@@ -1168,7 +1168,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 furigana={furigana}
                 english={english}
                 muted={muted}
-                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${inside.floorEn}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
+                place={{ where: onTrain ? `a Tokyo Metro Hibiya Line train bound for ${rideTo.en}, ${rideUi.standing ? `stopped at ${HIBIYA[rideUi.at].en} station` : `between ${HIBIYA[rideUi.at].en} and ${HIBIYA[rideUi.next].en}`}` : riding ? `the back seat of a taxi (かえる交通) driving through ${map.nameEn}${useTaxi.getState().dest ? ` to ${useTaxi.getState().dest!.en}` : ''}` : inside ? `${inside.nameEn} (${inside.kindEn}, ${floorHere(inside, z)}) in ${map.nameEn}` : station ? `${station.nameEn} Station (${station.line.en}, underground) in ${map.nameEn}` : map.nameEn, time: `${japaneseTime(now)} (${WEATHER_WORDS[weather.kind].en})` }}
                 onWord={showWord}
                 onTalked={askAfterTalking}
                 onAiSettings={() => setAiOpen(true)}
