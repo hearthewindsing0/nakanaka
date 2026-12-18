@@ -22,7 +22,9 @@ import { TaxiCab } from './game/taxi/TaxiCab'
 import { TaxiPanel } from './game/taxi/TaxiPanel'
 import { DESTS_BY_AREA } from './game/taxi/lines'
 import { hail, resumeRide, taxiLive } from './game/taxi/ride'
-import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
+import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE, resumeIn } from './game/travel'
+import { useKeepSpot } from './game/keepSpot'
+import { forgetSpot, spotAt, useSpot, type Spot } from './state/spot'
 import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
 import { Toy } from './game/Toy'
@@ -145,6 +147,27 @@ function arrivalAt(): string | null {
   return null
 }
 
+/** Continue sent you here (?resume, from another area's title): where you
+ *  left off on this map, unless ?at= says somewhere else. */
+function resumeSpot(): Spot | null {
+  const q = new URLSearchParams(location.search)
+  const s = useSpot.getState().spot
+  return q.has('resume') && !q.has('at') && s?.area === AREA_ID ? s : null
+}
+
+/** A spot inside a building or a vending machine: out to the nearest open
+ *  ground, so you aren't stuck. */
+function openGround(m: GameMap, p: { x: number; y: number }): { x: number; y: number } {
+  if (!circleBlocked(m, p.x, p.y, 0.35)) return { x: p.x, y: p.y }
+  for (let r = 0.5; r <= 12; r += 0.5)
+    for (let k = 0; k < 16; k++) {
+      const x = p.x + Math.cos((k / 16) * Math.PI * 2) * r
+      const y = p.y + Math.sin((k / 16) * Math.PI * 2) * r
+      if (!circleBlocked(m, x, y, 0.35)) return { x, y }
+    }
+  return { x: p.x, y: p.y }
+}
+
 export default function App() {
   // ?play (or ?at=) skips the title, for testing and screenshots; with no
   // saved character the default one plays.
@@ -211,6 +234,8 @@ function NewGame({ phase, setPhase }: { phase: 'prologue' | 'create'; setPhase: 
           {...size}
           onDone={(a) => {
             saveAvatarEverywhere(a)
+            // A new character starts at the start, not where the last left off.
+            forgetSpot()
             setPhase('enter')
           }}
           onBack={() => setPhase('title')}
@@ -377,9 +402,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       .then((m) => {
         // ?at=x,y starts somewhere else (map meters), handy for testing.
         // (Or wherever the player was before charging their IC card.)
-        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn())?.split(',').map(Number)
+        // (Or, after Continue sent you to another area, where you left off.)
+        const resume = resumeSpot()
+        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
+        if (resume) view.yaw = view.target = resume.yaw
         // Roppongi starts on the pavement in front of ALMOND; turn the camera
         // round to the Roppongi-dori side so its storefront is the first
         // thing you see (Q/E or R turn it back to north-up).
@@ -394,17 +422,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           if (!alive) return
           // A spot inside a building or a vending machine: out to the
           // nearest open ground, so you aren't stuck.
-          if (at && !focus.current.under && circleBlocked(m, start.x, start.y, 0.35)) {
-            free: for (let r = 0.5; r <= 12; r += 0.5)
-              for (let k = 0; k < 16; k++) {
-                const x = start.x + Math.cos((k / 16) * Math.PI * 2) * r
-                const y = start.y + Math.sin((k / 16) * Math.PI * 2) * r
-                if (!circleBlocked(m, x, y, 0.35)) {
-                  start.x = focus.current.x = x
-                  start.y = focus.current.y = y
-                  break free
-                }
-              }
+          if (at && !focus.current.under) {
+            Object.assign(start, openGround(m, start))
+            Object.assign(focus.current, start)
           }
           setMap(m)
           setPos({ ...start })
@@ -653,6 +673,10 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
   const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  // Where you are, for Continue next time (state/spot.ts).
+  useKeepSpot(focus, phase === 'play' && !!map)
+  /** Continue was pressed (the tiles round the spot are on their way). */
+  const resumingRef = useRef(false)
   // Keep street ambience on the title. In a conversation, or while
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
@@ -733,13 +757,31 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const words = WEATHER_WORDS[weather.kind]
   const player = avatar ?? DEFAULT_AVATAR
 
-  /** Into the game at the start, for a returning player. */
+  /** Into the game for a returning player: back where they left off
+   *  (state/spot.ts), on another area's map if that's where (the page
+   *  loads it), else at the start. */
   const play = () => {
-    focus.current = { ...map.spawn }
-    if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
-    setPos({ ...map.spawn })
-    setUnder(false)
-    setPhase('play')
+    const s = useSpot.getState().spot
+    if (s && s.area !== AREA_ID) return resumeIn(s.area)
+    if (!s) {
+      focus.current = { ...map.spawn }
+      if (AREA_ID === 'roppongi') view.yaw = view.target = Math.PI
+      setPos({ ...map.spawn })
+      setUnder(false)
+      setPhase('play')
+      return
+    }
+    if (resumingRef.current) return
+    resumingRef.current = true
+    // The tiles (and the walk-in places in them) around the spot first.
+    void loadAround(map, s.x, s.y, 32).then(() => {
+      const at = s.under ? { x: s.x, y: s.y } : openGround(map, s)
+      focus.current = s.under ? { ...at, z: s.z, under: true } : { ...at }
+      view.yaw = view.target = s.yaw
+      setPos({ ...at })
+      setUnder(!!s.under)
+      setPhase('play')
+    })
   }
   const skipArrival = () => {
     const end = autopilot.path[autopilot.path.length - 1]
