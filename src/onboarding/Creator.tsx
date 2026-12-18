@@ -233,7 +233,7 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
         <input
           autoFocus
           value={a.name}
-          maxLength={20}
+          maxLength={40}
           placeholder="Your name"
           onChange={(e) => {
             const name = e.target.value
@@ -244,8 +244,9 @@ function NameStep({ a, set }: { a: Avatar; set: (p: Partial<Avatar>) => void }) 
       </Section>
       <div className="corner flex flex-col items-center gap-3 bg-ink-2 px-3 py-4 frame">
         <div className="eyebrow">In Japanese</div>
-        <div lang="ja" className="min-h-12 text-center font-sans text-5xl leading-none text-paper">
-          {a.kana || '…'}
+        {/* Smaller for long names, broken only between words (・ and ＝). */}
+        <div lang="ja" className={cn('min-h-12 text-center font-sans leading-tight text-paper', a.kana.length > 14 ? 'text-2xl' : a.kana.length > 6 ? 'text-4xl' : 'text-5xl leading-none')}>
+          {a.kana ? a.kana.split(/(?<=[・＝])/).map((w, i) => <span key={i} className="inline-block">{w}</span>) : '…'}
         </div>
         {reading.length > 0 && (
           <>
