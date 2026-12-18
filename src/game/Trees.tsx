@@ -52,28 +52,28 @@ const BARE: Look = { colors: null, size: 0.8 }
 function treeLook(kind: TreeKind, month: number): Look {
   switch (kind) {
     case 'ginkgo':
-      if (month >= 4 && month <= 9) return { colors: ['#86c35a', '#7bbb52', '#91c962'], size: 1 }
+      if (month >= 4 && month <= 9) return { colors: ['#93ad56', '#6c9458', '#b1c369'], size: 1 }
       if (month === 10) return { colors: ['#a9c650', '#b8c94c'], size: 1 }
       if (month === 11) return { colors: ['#f2c531', '#f5cf3d', '#e9bb2a'], size: 1, litter: '#f0c843' }
       if (month === 12) return { colors: ['#f4cd42', '#efc134', '#f7d65a'], size: 0.78, litter: '#f2cb48' }
       return BARE
     case 'zelkova':
-      if (month >= 4 && month <= 10) return { colors: ['#6aaa52', '#5f9f4b', '#74b35a'], size: 1 }
+      if (month >= 4 && month <= 10) return { colors: ['#589267', '#49816a', '#709e62'], size: 1 }
       if (month === 11) return { colors: ['#d38b3d', '#c97b38', '#dc9a47'], size: 0.95, litter: '#c98440' }
-      if (month === 12) return { colors: ['#b9773e', '#a86b3a', '#c3854a'], size: 0.62, litter: '#b77a45' }
+      if (month === 12) return { colors: ['#c55c36', '#aa5138', '#db793e'], size: 0.62, litter: '#b77a45' }
       return BARE
     case 'cherry':
-      if (month === 4) return { colors: ['#f7c9d8', '#f9d5e1', '#f2b8cb'], size: 1, litter: '#f8d3df' }
+      if (month === 4) return { colors: ['#f6b9bf', '#ffdfd4', '#ec9bad'], size: 1, litter: '#f8d3df' }
       if (month === 3) return { colors: ['#e7b3c3', '#d9a3b4'], size: 0.55 }
-      if (month >= 5 && month <= 9) return { colors: ['#5fa64e', '#68ad55', '#579c48'], size: 1 }
+      if (month >= 5 && month <= 9) return { colors: ['#548763', '#72a16b', '#48826b'], size: 1 }
       if (month === 10 || month === 11) return { colors: ['#cf7a4a', '#d98d4e', '#c46a42'], size: 0.8, litter: '#cf8150' }
       return BARE
     default:
-      return { colors: ['#4f9046', '#5a9a4e', '#47863f', '#62a052'], size: 1 }
+      return { colors: ['#397966', '#437d61', '#30675b', '#58895e'], size: 1 }
   }
 }
 
-/** A soft round blob, darker underneath, for building crowns out of. */
+/** Interlocking sprays of leaves with cooler undersides and sunlit tips. */
 function blob(r: number, x: number, y: number, z: number, sy = 1) {
   const g = new THREE.IcosahedronGeometry(r, 1).scale(1, sy, 1).translate(x, y, z)
   const pos = g.getAttribute('position')
@@ -84,13 +84,39 @@ function blob(r: number, x: number, y: number, z: number, sy = 1) {
     const dx = (pos.getX(i) - x) / r
     const dz = (pos.getZ(i) - z) / r
     const lobe = Math.sin(dx * 5 + y) * Math.cos(dz * 5 - t * 4)
-    const k = 1 + lobe * 0.085
+    const k = 1 + lobe * 0.15
     pos.setXYZ(i, x + dx * r * k, y + (pos.getY(i) - y) * k, z + dz * r * k)
-    const v = 0.56 + 0.62 * t + 0.09 * lobe
-    col.push(v * (0.85 + 0.33 * t), v, v * (1.22 - 0.37 * t))
+    const v = 0.34 + t + 0.18 * lobe
+    col.push(v * (0.68 + 0.63 * t), v, v * (1.55 - 0.72 * t))
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  return g
+  // Smaller offset sprays scallop each outline and break up the large
+  // smooth surfaces. Bake all sizes into the same instanced geometry.
+  const sprays = [g]
+  for (let j = 0; j < 6; j++) {
+    const a = j * 2.4 + y
+    const h = 0.06 + j * 0.135
+    const d = r * Math.sqrt(1 - h * h) * 0.91
+    const spray = new THREE.IcosahedronGeometry(r * (0.27 + hash(j, y) * 0.19), 0)
+      .scale(1, sy * 0.84, 1).translate(x + Math.sin(a) * d, y + h * r * sy, z + Math.cos(a) * d)
+    // Keep the facets in the silhouette, with a softer roll of light.
+    const points = spray.attributes.position
+    const normal = spray.attributes.normal
+    const colors = []
+    const n = new THREE.Vector3()
+    const face = new THREE.Vector3()
+    for (let i = 0; i < points.count; i++) {
+      const t = (points.getY(i) - y) / (r * sy)
+      n.set(points.getX(i) - x, t * r, points.getZ(i) - z).normalize()
+      n.lerp(face.fromBufferAttribute(normal, i), 0.36).normalize()
+      normal.setXYZ(i, n.x, n.y, n.z)
+      const v = 0.84 + 0.59 * t
+      colors.push(v * (1 + 0.26 * t), v, v * (1 - 0.14 * t))
+    }
+    spray.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+    sprays.push(spray)
+  }
+  return mergeGeometries(sprays)
 }
 
 /** Crown shapes, at full size, per kind. */
@@ -124,16 +150,33 @@ const CROWNS: Record<TreeKind, () => THREE.BufferGeometry> = {
   evergreen: () => mergeGeometries([blob(1.3, 0, 3.15, 0, 0.9), blob(0.9, 0.85, 2.7, 0.35), blob(0.9, -0.8, 2.75, -0.3), blob(0.85, 0.1, 2.65, -0.9)]),
 }
 
-/** Trunk with a few branches, so bare winter trees still read as trees. */
+/** A flared base, leaning trunk and forked limbs. The fine outer twigs
+ * carry the silhouette when the deciduous trees lose their leaves. */
 function trunkGeometry() {
-  const parts = [new THREE.CylinderGeometry(0.11, 0.17, 2.6, 7).translate(0, 1.3, 0)]
-  const branch = (len: number, tilt: number, turn: number, at: number) =>
-    new THREE.CylinderGeometry(0.035, 0.07, len, 5)
-      .translate(0, len / 2, 0)
-      .rotateZ(tilt)
-      .rotateY(turn)
-      .translate(0, at, 0)
-  parts.push(branch(1.5, 0.6, 0, 2.2), branch(1.4, 0.65, 2.1, 2.4), branch(1.3, 0.55, 4.2, 2.1), branch(1.1, 0.2, 1.0, 2.5))
+  const parts: THREE.BufferGeometry[] = []
+  const up = new THREE.Vector3(0, 1, 0)
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+  function limb(a: THREE.Vector3, b: THREE.Vector3, r: number, end: number) {
+    const dir = b.clone().sub(a)
+    const g = new THREE.CylinderGeometry(end, r, dir.length(), r > 0.1 ? 8 : 5, 1, true)
+    g.translate(0, dir.length() / 2, 0)
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()))
+    parts.push(g.translate(a.x, a.y, a.z))
+  }
+  const knee = v(-0.06, 0.45, 0.04)
+  const fork = v(0.09, 1.98, 0)
+  limb(v(0, -0.1, 0), knee, 0.26, 0.145)
+  limb(knee, fork, 0.15, 0.106)
+  limb(fork, v(0, 3.9, 0), 0.11, 0.018)
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4
+    const tip = (turn: number, d: number, y: number) => v(Math.cos(a + turn) * d, y, Math.sin(a + turn) * d)
+    const joint = tip(0, 0.57, 2.5 + 0.15 * i)
+    const high = 3.05 + 0.15 * i + hash(i, 1) * 0.38
+    limb(fork, joint, 0.083, 0.053)
+    limb(joint, tip(0.29, 1.32 - i * 0.07, high), 0.056, 0.012)
+    limb(joint, tip(-0.32, 1.09, high - 0.26), 0.039, 0.009)
+  }
   return mergeGeometries(parts)
 }
 
@@ -156,6 +199,18 @@ function fallenLeaves() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
   geo.computeVertexNormals()
   return geo
+}
+
+// All streamed tiles instance the same four silhouettes. Keep these
+// templates for the lifetime of the renderer, just like facade parts.
+const crownTemplates = new Map<TreeKind, THREE.BufferGeometry>()
+function crownGeometry(kind: TreeKind) {
+  let template = crownTemplates.get(kind)
+  if (!template) {
+    template = CROWNS[kind]()
+    crownTemplates.set(kind, template)
+  }
+  return template
 }
 
 export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, streets, night }: { banks?: WaterBody[]; onBridge: (x: number, z: number) => boolean; tile: MapTile; clip: THREE.Plane[]; month: number; streets: Street[]; night: number; byRiver?: (x: number, y: number) => boolean }) {
@@ -254,8 +309,8 @@ export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, str
   const count = tile.trees.length / 3
 
   const trunkGeo = useMemo(() => trunkGeometry(), [])
-  const trunkMat = useMemo(() => withChatCut(new THREE.MeshLambertMaterial({ color: COLORS.trunk })), [])
-  const crownMat = useMemo(() => withChatCut(new THREE.MeshLambertMaterial({ vertexColors: true })), [])
+  const trunkMat = useMemo(() => withChatCut(new THREE.MeshLambertMaterial({ color: COLORS.trunk }), true), [])
+  const crownMat = useMemo(() => withChatCut(new THREE.MeshLambertMaterial({ vertexColors: true }), true), [])
   const litterGeo = useMemo(() => fallenLeaves(), [])
   useLayoutEffect(() => {
     for (const m of [trunkMat, crownMat]) m.clippingPlanes = clip
@@ -273,7 +328,7 @@ export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, str
     const heights = new Float32Array(count)
     for (const kind of KINDS) {
       const look = treeLook(kind, month)
-      const scale = (kind === 'cherry' ? 0.82 : 0.97) * (look.colors ? 0.36 + 0.64 * look.size : 1)
+      const scale = (kind === 'cherry' ? 0.8 : 0.95) * (look.colors ? 0.36 + 0.64 * look.size : 1)
       for (const i of groups[kind]) heights[i / 3] = scale
     }
     for (let n = 0; n < count; n++) {
@@ -281,7 +336,8 @@ export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, str
       const z = tile.trees[n * 3 + 1]
       const k = tile.trees[n * 3 + 2]
       q.setFromAxisAngle(up, hash(x, z) * Math.PI * 2)
-      m.compose(new THREE.Vector3(x, tileGroundAt(tile, x, z), z), q, new THREE.Vector3(k, k * heights[n], k))
+      const spread = k * heights[n]
+      m.compose(new THREE.Vector3(x, tileGroundAt(tile, x, z), z), q, new THREE.Vector3(spread, spread, spread))
       mesh.setMatrixAt(n, m)
     }
     mesh.instanceMatrix.needsUpdate = true
@@ -316,20 +372,13 @@ function Crowns({
   litterGeo: THREE.BufferGeometry
   clip: THREE.Plane[]
 }) {
-  const geo = useMemo(() => CROWNS[kind](), [kind])
-  useEffect(() => () => geo.dispose(), [geo])
   const look = useMemo(() => treeLook(kind, month), [kind, month])
+  const geo = look.colors && items.length ? crownGeometry(kind) : null
   const litterMat = useMemo(() => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), [])
   useLayoutEffect(() => {
     litterMat.clippingPlanes = clip
   }, [litterMat, clip])
   useEffect(() => () => litterMat.dispose(), [litterMat])
-  // Bare winter crowns: a see-through haze of twigs over the branches.
-  const bareMat = useMemo(() => withChatCut(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false })), [])
-  useLayoutEffect(() => {
-    bareMat.clippingPlanes = clip
-  }, [bareMat, clip])
-  useEffect(() => () => bareMat.dispose(), [bareMat])
   const crowns = useRef<THREE.InstancedMesh>(null)
   const litter = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
@@ -337,7 +386,6 @@ function Crowns({
     const q = new THREE.Quaternion()
     const up = new THREE.Vector3(0, 1, 0)
     const c = new THREE.Color()
-    const bare = new THREE.Color('#7d6a5c')
     const cm = crowns.current
     const lm = litter.current
     items.forEach((i, n) => {
@@ -347,12 +395,12 @@ function Crowns({
       const h = hash(x, z)
       const g = tileGroundAt(tile, x, z)
       q.setFromAxisAngle(up, h * Math.PI * 2)
-      // Bare crowns shrink toward the branch tips, as a twiggy haze.
+      // Bring thinning crowns down toward the forks.
       const s = k * look.size * (0.9 + h * 0.2)
       const lift = (1 - look.size) * 1.2 * k
       m.compose(new THREE.Vector3(x, g + lift, z), q, new THREE.Vector3(s, k * look.size * (0.9 + h * 0.2), s))
       cm?.setMatrixAt(n, m)
-      cm?.setColorAt(n, look.colors ? c.set(look.colors[Math.floor(h * 97) % look.colors.length]) : bare)
+      if (look.colors) cm?.setColorAt(n, c.set(look.colors[Math.floor(h * 97) % look.colors.length]))
       if (lm && look.litter) {
         const r = k * (kind === 'cherry' ? 2.0 : 1.7) * (0.85 + h * 0.3)
         m.compose(new THREE.Vector3(x, g + 0.095, z), q, new THREE.Vector3(r, 1, r))
@@ -372,10 +420,10 @@ function Crowns({
   useLayoutEffect(() => {
     litterMat.color.set(look.litter ?? '#ffffff')
   }, [litterMat, look.litter])
-  if (!items.length) return null
+  if (!geo) return null
   return (
     <>
-      <instancedMesh key={`c-${look.colors ? 'leaf' : 'bare'}`} ref={crowns} args={[geo, look.colors ? mat : bareMat, items.length]} castShadow={!!look.colors} receiveShadow />
+      <instancedMesh ref={crowns} args={[geo, mat, items.length]} castShadow receiveShadow />
       {look.litter && <instancedMesh ref={litter} args={[litterGeo, litterMat, items.length]} receiveShadow />}
     </>
   )

@@ -1,7 +1,6 @@
 import { FootShadow } from './FootShadow'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
-import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
@@ -52,9 +51,6 @@ const RIDE_FOV = 66
 /** Camera behind you (the "behind" camera): a wider lens, low and a few
  *  steps back, looking ahead up the street. How far back follows the zoom. */
 const CHASE_FOV = 56
-/** From above, how wide the hole through tree crowns over you is (the chat
- *  cut, seeThrough.ts; 1 is about a meter at your shoulders). */
-const OVERHEAD_CUT = 2.6
 const CHASE_MIN = 2.4
 const CHASE_MAX = 12
 /** Turning, radians a second, and walking backwards (share of walk speed). */
@@ -88,8 +84,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
  *  that follows from behind and above. */
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
-  const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -452,17 +447,6 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       st.heading += diff * (1 - Math.exp(-10 * dt))
     }
 
-    // Walk cycle.
-    const moving = st.speed > 0.3
-    st.phase += dt * st.speed * 2.4 * (backing ? -1 : 1)
-    const swing = moving ? Math.sin(st.phase) * Math.min(1, st.speed / WALK_SPEED) * 0.7 : 0
-    const r = rig.current
-    if (r.legL) r.legL.rotation.x = swing
-    if (r.legR) r.legR.rotation.x = -swing
-    if (r.armL) r.armL.rotation.x = -swing * 0.8
-    if (r.armR) r.armR.rotation.x = swing * 0.8
-    if (r.body) r.body.position.y = moving ? Math.abs(Math.cos(st.phase)) * 0.05 : 0
-
     // Follow the ground smoothly up and down slopes.
     const gh = f.under ? (f.z ?? 0) : groundAt(map, f.x, f.y)
     st.ground = placed.current ? damp(st.ground, gh, 20, dt) : gh
@@ -552,10 +536,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    // From above too: a street tree over your head (the crowns are wider
-    // than the pavement) opens a hole so you never vanish under one.
     if (e < 0.01) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
-    chatCut.uCut.value = Math.max(e, ch * 1.1, OVERHEAD_CUT * (1 - k) * (1 - e) * (1 - ch)) * (1 - re)
+    chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 
     // Camera: behind and above the player, turned by the view's yaw.

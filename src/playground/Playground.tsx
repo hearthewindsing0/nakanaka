@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Kbd, Slider, Switch, Toaster, TooltipProvider, UI_SIZES, UiRoot, cn, type UiTheme } from '../ui'
 import { STORIES } from './stories'
 import type { Control, Story } from './types'
+import dayBackdrop from './backdrops/day.webp'
+import nightBackdrop from './backdrops/night.webp'
+import rainBackdrop from './backdrops/rain.webp'
 
 const BACKDROPS = {
   day: 'Game · day',
@@ -15,8 +18,12 @@ type Backdrop = keyof typeof BACKDROPS
 
 const BASE = import.meta.env.BASE_URL
 
+// Imported, not in public/, so they only ship in builds that have the
+// playground (NAKANAKA_DEV_PAGES=1).
+const GAME_SHOTS = { day: dayBackdrop, night: nightBackdrop, rain: rainBackdrop }
+
 function backdropStyle(b: Backdrop): React.CSSProperties {
-  if (b === 'day' || b === 'night' || b === 'rain') return { background: `#111 url(${BASE}playground/${b}.webp) center / cover` }
+  if (b === 'day' || b === 'night' || b === 'rain') return { background: `#111 url(${GAME_SHOTS[b]}) center / cover` }
   if (b === 'grid')
     return {
       backgroundColor: '#181e28',

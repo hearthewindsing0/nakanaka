@@ -9,7 +9,7 @@ import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies,
 import { T } from './tiles'
 import { tileGroundAt, type MapTile } from './map'
 import { passerby } from './passersby'
-import { MODELED_RANGE, people } from './people3d/mode'
+import { MODELED_RANGE } from './people3d/mode'
 import { LOW_POWER, QUALITY } from './quality'
 import { Person, type PersonState } from './Talkers'
 import type { PeopleFlow } from './people-flow'
@@ -327,9 +327,8 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
     tickBodies(state.clock.elapsedTime)
-    // Modeled people preview: the nearest passers-by (and anyone you stop
-    // to talk to) are drawn as modeled people instead of instances.
-    const modeled = people.mode === 'modeled'
+    // The nearest passers-by (and anyone you stop to talk to) are drawn as
+    // modeled people instead of instances.
     const talking: Walker[] = []
     const close: [number, Walker][] = []
     const pl = lifeLive.player
@@ -355,7 +354,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       if (!w.on) continue
       // Stopped to talk to the player: stand still and face them.
       if (lifeLive.paused.has(w.id)) {
-        if (modeled) talking.push(w)
+        talking.push(w)
         const f = lifeLive.player
         let df = Math.atan2(f.x - w.x, f.y - w.y) - w.facing
         df = Math.atan2(Math.sin(df), Math.cos(df))
@@ -364,7 +363,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
         p.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
         q.setFromAxisAngle(up, w.facing)
         // A modeled person stands in for them while you talk (below).
-        scale.setScalar(people.mode === 'modeled' ? 0 : w.look.height)
+        scale.setScalar(0)
         m.compose(p, q, scale)
         draw(i, w, 0)
         continue
@@ -412,12 +411,10 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       w.facing = Math.atan2(dx * w.dir, dy * w.dir)
       // Out of reach: keep walking, but don't draw them.
       if (!inReach(x, y)) continue
-      if (modeled) {
-        const d = Math.hypot(x - pl.x, y - pl.y)
-        // A little slack for those already modeled, so they don't flicker.
-        if (d < MODELED_RANGE + (shown.has(w.id) ? 3 : 0)) close.push([d, w])
-        if (shown.has(w.id)) continue
-      }
+      const d = Math.hypot(x - pl.x, y - pl.y)
+      // A little slack for those already modeled, so they don't flicker.
+      if (d < MODELED_RANGE + (shown.has(w.id) ? 3 : 0)) close.push([d, w])
+      if (shown.has(w.id)) continue
       const swing = Math.sin(w.phase) * 0.45 * Math.min(1, w.dodge.slow * 1.5)
       const bob = Math.abs(Math.cos(w.phase)) * 0.04
       p.set(x, tileGroundAt(tile, x, y) + bob, y)

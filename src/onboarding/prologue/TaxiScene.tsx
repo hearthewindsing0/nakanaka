@@ -32,10 +32,10 @@ function skyTexture() {
   c.height = 256
   const g = c.getContext('2d')!
   const grd = g.createLinearGradient(0, 0, 0, 256)
-  grd.addColorStop(0, '#05071a')
-  grd.addColorStop(0.42, '#141a44')
-  grd.addColorStop(0.5, '#4a2f5e')
-  grd.addColorStop(0.56, '#1a1630')
+  grd.addColorStop(0, '#091326')
+  grd.addColorStop(0.42, '#1a314c')
+  grd.addColorStop(0.5, '#684351')
+  grd.addColorStop(0.56, '#181e28')
   grd.addColorStop(1, '#05060c')
   g.fillStyle = grd
   g.fillRect(0, 0, 4, 256)
