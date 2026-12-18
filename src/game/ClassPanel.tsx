@@ -37,7 +37,10 @@ function me() {
   const a = loadAvatar()
   const woman = a?.gender === 'woman'
   const p = { id: `player:${playerId() ?? ''}`, gender: woman ? 'female' : 'male', age: 27 }
-  return { person: { ...p, voice: voiceFor(p) } as unknown as LifePerson, name: a?.kana || a?.name || '', nameEn: a?.name || '' }
+  // No name yet (a test link, or the default character): the class still
+  // needs one to call on you, or its lines lose their subject.
+  const nameEn = a?.name || 'Alex'
+  return { person: { ...p, voice: voiceFor(p) } as unknown as LifePerson, name: a?.kana || (a?.name ? a.name : 'アレックス'), nameEn }
 }
 
 interface Who {
