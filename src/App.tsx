@@ -681,7 +681,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const riding = taxiPhase === 'aboard'
   // In a seat in class: nobody to walk up to (raise your hand instead).
   const nearby = useApproachable(life, focus, chatting || seated)
-  const approachable = seated || riding ? null : nearby
+  // (Not while the arrival walk has the controls: you can't act on it yet.)
+  const approachable = seated || riding || phase !== 'play' ? null : nearby
   useEffect(() => setClassFocus(focus), [])
   // A tip about talking to people until the player first does.
   const talkHint = usePrefs((s) => s.talkHint)
