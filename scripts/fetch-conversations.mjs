@@ -33,7 +33,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { AREA } from './area.mjs'
 import { latLonToFrame } from './geo.mjs'
 import { MODEL, ask, qaOf, refine, summary, weakest } from './realism.mjs'
-import { SCENES, SPOT_DEFS } from './scenes.mjs'
+// Each map has its own talking spots and scenes.
+const { SCENES, SPOT_DEFS } = AREA.id === 'ebisu' ? await import('./scenes-ebisu.mjs') : await import('./scenes.mjs')
 import { VOICES } from './voices.mjs'
 import { REGISTER_GUIDE, REGISTERS, registerFor, styleBrief } from '../src/game/speech-style.ts'
 import { EXEMPLARS, SPOKEN_RULES } from '../src/game/spoken-japanese.ts'
