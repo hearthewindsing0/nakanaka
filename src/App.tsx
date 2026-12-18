@@ -97,7 +97,7 @@ import { Creator } from './onboarding/Creator'
 import { Title } from './onboarding/Title'
 import { Prologue } from './onboarding/prologue/Prologue'
 import { GOALS } from './onboarding/prologue/script'
-import { goalShown, prologueToPlay, setStart, useStart } from './state/start'
+import { doneGoal, goalShown, prologueToPlay, setStart, useStart } from './state/start'
 import { TitleCamera } from './onboarding/TitleCamera'
 import { arrivalPath } from './onboarding/arrival'
 import { TrainRide } from './game/TrainRide'
@@ -115,6 +115,9 @@ const SHOW_LABELS = typeof location !== 'undefined' && new URLSearchParams(locat
 const MAX_DIST = 160
 /** Camera distance (for tiles and fog) while the title circles the city. */
 const TITLE_DIST = 90
+/** A new player is asked to save once the welcome (6 s) and the first goal
+ *  (from 6.5 s, 9 s long) have been read. */
+const ARRIVAL_ASK_MS = 20000
 
 /** How an account on this device signs in, for the title. */
 const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'passkey' } as const
@@ -260,17 +263,26 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // guest saved into it. Then the account's player and character come in
   // (state/player.ts, avatar.ts), and what's kept per player follows.
   const account = useAccount()
+  // The first goal stays in the menu until the player says it's done.
+  const goal = useStart((s) => (s.start?.why && !s.start.goalDone ? GOALS[s.start.why] : null))
   const [accountOpen, setAccountOpen] = useState(false)
   const [saveReason, setSaveReason] = useState<SaveReason>(null)
   /** A new player who's just walked up into the city is asked, once, to
    *  save to an account (after the welcome has sunk in). */
-  const askAfterArriving = () =>
-    setTimeout(() => {
+  // Not over the welcome and the first goal (they'd play unseen behind the
+  // window), and not while someone is talking: wait until the goal has had
+  // its time on screen, then for a quiet moment.
+  const busyRef = useRef(false)
+  const askAfterArriving = () => {
+    const tryAsk = () => {
       if (!shouldAsk('arrived')) return
+      if (busyRef.current) return void setTimeout(tryAsk, 5000)
       markAsked('arrived')
       setSaveReason('arrived')
       setAccountOpen(true)
-    }, 4000)
+    }
+    setTimeout(tryAsk, ARRIVAL_ASK_MS)
+  }
   /** And after every conversation, until they have an account (a moment
    *  after it ends, once the camera has swung back). */
   const askTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -653,6 +665,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
   const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  busyRef.current = chatting || riding || !!caption || phoneOpen || cardOpen
   // Keep street ambience on the title. In a conversation, or while
   // listening in on one, the street fades to a whisper so the voices carry.
   useAmbience({
@@ -1321,6 +1334,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                       </>
                     )}
                   </div>
+                  {goal && (
+                    <div className="mt-1 flex items-start gap-2 border-t border-paper/15 pt-1 text-[0.9em]">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-accent">目標 · goal:</span> {ja(goal.title)} <span className="text-paper-dim">{goal.body}</span>
+                      </div>
+                      <button type="button" className="corner-sm shrink-0 border border-paper/30 px-2 py-0.5 text-[0.85em] text-paper-dim hover:bg-ink-4 hover:text-paper" onClick={doneGoal}>
+                        Done ✓
+                      </button>
+                    </div>
+                  )}
                   {place && (
                     <div className="text-[0.9em]">
                       <span className="text-paper-dim">近く · nearby:</span> {ja(place.name)} {place.nameEn && <span className="text-[0.85em] text-paper-dim">{place.nameEn}</span>}
