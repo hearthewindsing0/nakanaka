@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { BUILDS, DEFAULT_AVATAR, GENDERS, GLASSES, HATS, HEIGHTS, HEIGHT_SCALE, OUTFITS, SKIN_TONES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice } from '../game/avatar'
 import { EXPRESSIONS, EXPRESSION_NAMES, GESTURES, GESTURE_FOR, type Clip, type Expression } from '../game/people3d/expressions'
-import { AVATAR_SCALE, AvatarFigure } from '../game/AvatarFigure'
 import { Person3D } from '../game/people3d/Person3D'
 import { BODY_TYPES, MODEL_FOR, MATERIAL_LOOKS, MODEL_STYLES, lookOf, type ModelStyle } from '../game/people3d/styles'
 import { Button, UiRoot } from '../ui'
@@ -45,7 +44,7 @@ export interface Settings {
   shot: 'full' | 'face' | 'torso' | 'duo' | 'styles' | 'bodies' | 'looks'
   /** MATERIAL_LOOKS id: how skin, hair and clothes are shaded ('style' = the style's own). */
   material: string
-  /** MODEL_STYLES id: which kind of model, from blocky toy to realistic. */
+  /** MODEL_STYLES id: which kind of model, from chibi to realistic. */
   modelStyle: string
   spin: boolean
 }
@@ -75,6 +74,8 @@ function initial(): Settings {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (kept && typeof kept === 'object') s = { ...DEFAULTS, ...kept, avatar: { ...DEFAULT_AVATAR, ...kept.avatar } }
+    // A style that's gone (the blocky toy, dropped 2026-12-10) falls back to the default.
+    if (!MODEL_STYLES.some((m) => m.id === s.modelStyle)) s = { ...s, modelStyle: DEFAULTS.modelStyle }
   } catch {
     /* fresh start */
   }
@@ -116,20 +117,15 @@ type Info = { clips: string[]; faceKeys: string[]; parts: string[]; bones: strin
 export function faceY(m: ModelStyle, a: Avatar) {
   const hs = HEIGHT_SCALE[a.height]
   const woman = a.gender === 'woman'
-  const y: Record<string, number> = { toy: 1.45, chibi: 1.66, 'chibi-anime': 1.66, pocket: 1.65, anime: 1.63, 'anime-cel': 1.63, 'anime-tall': 1.58 }
+  const y: Record<string, number> = { chibi: 1.66, 'chibi-anime': 1.66, pocket: 1.65, anime: 1.63, 'anime-cel': 1.63, 'anime-tall': 1.58 }
   if (m.id.startsWith('real') || m.id === 'film' || m.id === 'semi') return (woman ? 1.58 : 1.71) * hs + (m.id === 'film' ? 0.02 : 0)
   return (y[m.id] ?? 1.63) * hs
 }
 
 export const styleOf = (id: string) => MODEL_STYLES.find((m) => m.id === id) ?? MODEL_STYLES.find((m) => m.id === DEFAULTS.modelStyle)!
 
-/** One person in a model style: the toy figure or a Person3D. */
-function StyledPerson({ m, s, url, ...rest }: { m: ModelStyle; s: Settings; url: string | null } & Partial<Omit<React.ComponentProps<typeof Person3D>, 'url'>>) {
-  if (!url) return (
-    <group scale={AVATAR_SCALE * 0.8}>
-      <AvatarFigure avatar={s.avatar} />
-    </group>
-  )
+/** One person in a model style. */
+function StyledPerson({ m, s, url, ...rest }: { m: ModelStyle; s: Settings; url: string } & Partial<Omit<React.ComponentProps<typeof Person3D>, 'url'>>) {
   const bones = { ...(rest.bones ?? {}) } as Record<string, number | [number, number, number]>
   for (const [k, v] of Object.entries(m.bones ?? {})) bones[k] = (typeof bones[k] === 'number' ? (bones[k] as number) : 1) * v
   // 'style' = the style's own drawing; any other pick overrides it.
@@ -153,11 +149,10 @@ function Lineup({ s, target }: { s: Settings; target: [number, number, number] }
       <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
       <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
       {MODEL_STYLES.map((m, i) => {
-        const url = m.file ? m.file(s.avatar.gender) : null
         return (
           <group key={m.id} position={spot(i)}>
             <Suspense fallback={null}>
-              <StyledPerson m={m} s={s} url={url} castShadow={false} />
+              <StyledPerson m={m} s={s} url={m.file(s.avatar.gender)} castShadow={false} />
             </Suspense>
           </group>
         )
@@ -265,7 +260,7 @@ function ConversationStudy({ s }: { s: Settings }) {
         return (
           <group key={gender} position={[i ? .298 : -.342, i ? -.086 : -.029, 0]} rotation-y={i ? -.42 : .50}>
             <Suspense fallback={null}>
-              <StyledPerson m={style} s={{ ...s, avatar }} url={style.file?.(gender) ?? null}
+              <StyledPerson m={style} s={{ ...s, avatar }} url={style.file(gender)}
                 portrait={i ? { yaw: -.255, tilt: .18, pitch: -.045, gaze: -.92, lean: .08 } : { yaw: .375, tilt: -.055, pitch: .095, gaze: .95, lean: -.14 }}
                 face={gender === s.avatar.gender ? s.face ?? undefined : undefined}
                 expression={gender === s.avatar.gender ? s.expression : 'happy'}
@@ -279,7 +274,7 @@ function ConversationStudy({ s }: { s: Settings }) {
   )
 }
 
-function Stage({ s, url, gesture, gestureKey, onInfo }: { s: Settings; url: string | null; gesture: Clip | null; gestureKey: number; onInfo: (i: Info) => void }) {
+function Stage({ s, url, gesture, gestureKey, onInfo }: { s: Settings; url: string; gesture: Clip | null; gestureKey: number; onInfo: (i: Info) => void }) {
   const gap = 0
   const m = styleOf(s.modelStyle)
   const hs = HEIGHT_SCALE[s.avatar.height]
@@ -369,8 +364,8 @@ export function Characters() {
     return () => hot.off?.('characters:changed', on)
   }, [])
   const style = styleOf(s.modelStyle)
-  const file = style.file ? style.file(s.avatar.gender) : null
-  const url = dropped?.url ?? (file ? (version ? `${file}?v=${version}` : file) : null)
+  const file = style.file(s.avatar.gender)
+  const url = dropped?.url ?? (version ? `${file}?v=${version}` : file)
   const load = (f: File | undefined) => {
     if (!f || !/\.(glb|gltf)$/i.test(f.name)) return
     if (dropped) URL.revokeObjectURL(dropped.url)
@@ -426,7 +421,7 @@ export function Characters() {
       : s.shot === 'torso'
       ? { position: [gx + 1.2, 1.3, 2.2] as [number, number, number], fov: 30 }
       : s.shot === 'face'
-        ? { position: [gx, faceY(style, s.avatar) + 0.02, style.id === 'toy' ? 2.4 : 1.2] as [number, number, number], fov: 30 }
+        ? { position: [gx, faceY(style, s.avatar) + 0.02, 1.2] as [number, number, number], fov: 30 }
         : s.shot === 'bodies'
           ? { position: [0, 1.15, 7.6] as [number, number, number], fov: 21 }
           : s.shot === 'looks'
@@ -478,7 +473,7 @@ export function Characters() {
 
             <Section title="Model · モデル">
               <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.9, width: '100%' }}>
-                {dropped ? <>Showing <b>{dropped.name}</b> (dropped file).</> : <>Showing <b>{file ? file.split('/').pop() : 'the toy figure (no model file)'}</b>{import.meta.hot ? ', reloads when the file changes' : ''}.</>}
+                {dropped ? <>Showing <b>{dropped.name}</b> (dropped file).</> : <>Showing <b>{file.split('/').pop()}</b>{import.meta.hot ? ', reloads when the file changes' : ''}.</>}
                 {reloadedAt && !dropped && <> Reloaded {reloadedAt}.</>}
                 <br />
                 {info.clips.length} clips · {info.faceKeys.length} face keys · {info.parts.length} parts · {info.bones.length} bones

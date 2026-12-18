@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { drape, polygonsGeometry, ribbonsGeometry, type HeightFn } from './geometry'
 import { tileGroundAt, type Flat, type MapTile } from './map'
 import type { GroundHole } from './patterns'
+import { STREET_GLSL, type StreetLights } from './streetLights'
 import { T } from './tiles'
 
 // Water sits below the street, the way it does in Tokyo: rivers like the
@@ -167,13 +168,13 @@ function wallMaterial() {
 }
 
 /** River water: murky green, with slow ripples and sky glints. */
-function waterMaterial(river: boolean) {
-  const m = new THREE.MeshLambertMaterial({ color: river ? '#4d8a83' : '#79bcd9', emissive: river ? '#0d2524' : '#14303c' })
-  const uniforms = { uTime: { value: 0 } }
+function waterMaterial(river: boolean, lights: StreetLights) {
+  const m = new THREE.MeshLambertMaterial({ color: river ? '#306167' : '#477e91', emissive: river ? '#07131b' : '#0c1e2e' })
+  const uniforms = { ...lights.uniforms, uTime: { value: 0 } }
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWaterPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaterPos = (modelMatrix * vec4(transformed, 1.0)).xz;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWaterPos; uniform float uTime;').replace(
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vWaterPos; uniform float uTime; ${STREET_GLSL}`).replace(
       '#include <color_fragment>',
       `#include <color_fragment>
       {
@@ -183,9 +184,16 @@ function waterMaterial(river: boolean) {
         float current = sin(dot(p, vec2(0.71, 1.4)) + 0.52 * uTime + swell);
         ripples += 0.55 * sin(p.x * 5.7 + p.y * 13.2 + current * 3.0);
         float sparkle = smoothstep(1.58, 2.44, ripples) * (0.55 + current * 0.42) * (1.0 - smoothstep(0.09, 0.35, length(fwidth(p))));
-        float sky = 1.0 - abs(transformDirectionByInverseViewMatrix(normalize(vViewPosition), viewMatrix).y);
+        vec3 eye = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
+        float sky = 1.0 - abs(eye.y);
         diffuseColor.rgb *= 1.0 + swell * 0.1 + current * 0.06;
-        diffuseColor.rgb += vec3(0.46, 0.81, 0.94) * (0.14 * sky + sparkle * 0.44);
+        diffuseColor.rgb += vec3(0.46, 0.81, 0.94) * (0.23 * sky + sparkle * 0.62);
+        // The same lights visible along the bank, broken by the current.
+        if (uStreetNight > 0.) {
+          vec2 offset = eye.xz * (4.5 + 0.55 * swell) + 0.25 * vec2(ripples, current);
+          vec3 glint = streetLight(p - offset).rgb + 0.55 * streetLight(p - 2.0 * offset).rgb;
+          totalEmissiveRadiance += glint * (0.13 + 0.44 * sparkle + 0.085 * abs(ripples));
+        }
       }`,
     )
   }
@@ -193,7 +201,7 @@ function waterMaterial(river: boolean) {
   return { m, update(time: number) { uniforms.uTime.value = time } }
 }
 
-export function Water({ tile, clip, cell, onBridge, lanterns, night }: { lanterns: boolean; night: number; tile: MapTile; clip: THREE.Plane[]; cell: number; onBridge: (x: number, y: number) => boolean }) {
+export function Water({ lights, tile, clip, cell, onBridge, lanterns, night }: { lights: StreetLights; lanterns: boolean; night: number; tile: MapTile; clip: THREE.Plane[]; cell: number; onBridge: (x: number, y: number) => boolean }) {
   const bodies = useMemo(() => waterBodies(tile), [tile])
   const rivers = useMemo(() => bodies.filter((b) => b.river), [bodies])
   const ponds = useMemo(() => bodies.filter((b) => !b.river), [bodies])
@@ -220,7 +228,13 @@ export function Water({ tile, clip, cell, onBridge, lanterns, night }: { lantern
   }, [tile, bodies, rivers, ponds, cell, onBridge])
   useEffect(() => () => (geos.river?.dispose(), geos.pond?.dispose(), geos.walls.dispose(), geos.coping.dispose()), [geos])
 
-  const mats = useMemo(() => ({ wall: wallMaterial(), river: waterMaterial(true), pond: waterMaterial(false), coping: new THREE.MeshLambertMaterial({ color: '#cfcbc1' }) }), [])
+  useLayoutEffect(() => {
+    if (lanterns && geos.rail.length) return lights.registerLanterns(geos.rail)
+  }, [lights, geos.rail, lanterns])
+  const mats = useMemo(() => ({
+    wall: wallMaterial(), river: waterMaterial(true, lights), pond: waterMaterial(false, lights),
+    coping: new THREE.MeshLambertMaterial({ color: '#a9adb0' }),
+  }), [lights])
   useLayoutEffect(() => {
     for (const m of [mats.wall, mats.river.m, mats.pond.m, mats.coping]) m.clippingPlanes = clip
   }, [mats, clip])
@@ -276,7 +290,7 @@ function Railing({ segs, clip }: { segs: number[]; clip: THREE.Plane[] }) {
     m.computeBoundingSphere()
   }, [mats])
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
-  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#56645a' }), [])
+  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#32464b' }), [])
   useLayoutEffect(() => {
     mat.clippingPlanes = clip
   }, [mat, clip])
@@ -322,7 +336,7 @@ function Festival({ segs, clip, night }: { segs: number[]; clip: THREE.Plane[]; 
     <>
       <instancedMesh ref={paper} args={[undefined, undefined, lamps.length]}>
         <cylinderGeometry args={[0.205, 0.105, 0.46, 10]} />
-        <meshLambertMaterial color="#ff7796" emissive="#ff4462" emissiveIntensity={0.15 + 1.45 * night} clippingPlanes={clip} />
+        <meshLambertMaterial color="#ff8b85" emissive="#ff5347" emissiveIntensity={0.15 + 1.45 * night} clippingPlanes={clip} />
       </instancedMesh>
       <instancedMesh ref={frame} args={[undefined, undefined, wire.length]}>
         <boxGeometry />

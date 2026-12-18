@@ -63,9 +63,11 @@ const COL = {
   pipe: ['#d9d3c6', '#b9bcc0', '#cdbfa8'].map(c),
   cloth: ['#f2c14e', '#7ec4cf', '#f28b82', '#ffffff', '#a7d8a0', '#c3a6e0', '#f5f0e6'].map(c),
   pot: c('#b0714b'),
-  leaf: ['#6cb257', '#7cc062', '#5ea64f', '#8bc96a'].map(c),
-  frame: c('#4b4e57'),
-  awnings: ['#d9534f', '#3f7fbf', '#2e8b57', '#e0a030', '#8b4a6b', '#4a5260', '#c0603a'].map(c),
+  leaf: ['#547e5b', '#679a69', '#417769', '#95ae6b'].map(c),
+  frame: c('#273343'),
+  soffit: c('#cd9562'),
+  strip: c('#ffcb88'),
+  awnings: ['#e25843', '#335279', '#347061', '#dc953b', '#9c4652', '#293449', '#c45737'].map(c),
   awningStripe: c('#f6f1e7'),
   vending: ['#f2f2ef', '#d8343c', '#2e6cc7', '#3a9a5b', '#f2f2ef', '#e9842c', '#34363c'].map(c),
   display: c('#eef6ff'),
@@ -373,6 +375,22 @@ export function buildFacades(tile: MapTile, cell: CellFn, height: HeightFn): Fac
       }
     }
 
+    // Projecting metal canopies with timber soffits on office lobbies.
+    // Keep the glass and nearby sign boards clear of posts.
+    if (kind === 'office' || kind === 'tower') {
+      const { box } = tpl()
+      for (const e of streetEdges.slice(0, 2)) {
+        if (e.len < 5) continue
+        const y = base + 3.78
+        w.add(box, at(e.f, e.len / 2, y, 0.65, e.len, 0.22, 1.34), COL.frame)
+        w.add(box, at(e.f, e.len / 2, y - 0.12, 0.63, e.len - 0.2, 0.04, 1.2), COL.soffit)
+        w.add(box, at(e.f, e.len / 2, y - 0.04, 1.33, e.len - 0.24, 0.052, 0.04), COL.strip, 1.18)
+        for (const x of beats(e, 6, 0.25)) {
+          if (!nearSign(e, x, 2.2)) w.add(box, at(e.f, x, base + 1.83, 0.12, 0.32, 3.66, 0.3), COL.frame)
+        }
+      }
+    }
+
     // Shop awnings over the ground floor on the street.
     if (kind !== 'tower' && kind !== 'office') {
       for (const e of streetEdges.slice(0, 2)) {
@@ -530,6 +548,7 @@ function awning(w: Writer, e: Edge, s: number, base: number, color: THREE.Color,
     const sx = s - W / 2 + (W / strips) * (i + 0.5)
     w.add(box, at(f, sx, y, z, W / strips, 0.05, depth, tilt), striped && i % 2 ? COL.awningStripe : color)
   }
+  w.add(box, at(f, s, base + 2.59, 0.15, W - 0.2, 0.065, 0.08), COL.strip, 1.3)
   // Valance along the front edge.
   const fy = base + 2.72 - Math.sin(tilt) * depth
   w.add(box, at(f, s, fy - 0.1, Math.cos(tilt) * depth + 0.03, W, 0.24, 0.04), color)

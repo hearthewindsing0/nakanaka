@@ -12,9 +12,9 @@ export function RoomBackdrop() {
     const h = canvas.height = Math.round(1280 / Math.max(1, aspect))
     const ctx = canvas.getContext('2d')!
     const r = 39
-    ctx.fillStyle = '#222335'
+    ctx.fillStyle = '#181e28'
     ctx.fillRect(0, 0, w, h)
-    ctx.strokeStyle = '#313144'
+    ctx.strokeStyle = '#283545'
     ctx.lineWidth = 1.2
     for (let row = -1; row * r < h + 2 * r; row++) {
       for (let x = (row % 2) * r; x <= w + r; x += 2 * r) {
@@ -27,9 +27,9 @@ export function RoomBackdrop() {
       }
     }
     const fade = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) * 0.5)
-    fade.addColorStop(0, '#805447a8')
-    fade.addColorStop(0.5, '#352d414d')
-    fade.addColorStop(1, '#0a101abf')
+    fade.addColorStop(0, '#ba695280')
+    fade.addColorStop(0.5, '#303b4c4d')
+    fade.addColorStop(1, '#0a0d12bf')
     ctx.fillStyle = fade
     ctx.fillRect(0, 0, w, h)
     const texture = new THREE.CanvasTexture(canvas)

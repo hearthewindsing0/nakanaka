@@ -3,12 +3,17 @@ import { stick, turnView, view } from './input'
 import { behind } from '../state/prefs'
 
 const R = 56 // how far the knob travels, in CSS px
+const SLOP = 10 // a drag this far from a tappable word turns it into the stick
 
 /**
  * Touch controls for the clean screen, with nothing drawn until you touch:
  * put a thumb down anywhere on the left half and a stick appears under it
  * (push to the rim to run); swipe left or right on the right half to turn
  * the view a quarter. Taps on buttons, bubbles and windows pass through.
+ * The overheard subtitles (marked `data-stick`) sit right where the left
+ * thumb rests, so a thumb that lands on one of their words waits: drag it
+ * past a few pixels and it becomes the stick, lift it cleanly and it's a
+ * tap (word card, Huh?).
  */
 export function Thumbstick({ enabled }: { enabled: boolean }) {
   const [knob, setKnob] = useState<{ ox: number; oy: number; x: number; y: number } | null>(null)
@@ -17,7 +22,22 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
     let id: number | null = null
     let origin = { x: 0, y: 0 }
     let swipe: { id: number; x: number; y: number; t: number } | null = null
+    // A thumb on a subtitle word, not yet decided between tap and stick.
+    let maybe: { id: number; x: number; y: number } | null = null
+    // After a word turned into the stick, the click it might still send as
+    // you let go is swallowed so no word card opens.
+    let fromWord = false
+    let eatClick = 0
     const ui = (t: EventTarget | null) => t instanceof Element && !!t.closest('button, a, input, textarea, select, [role=dialog], [data-ui]')
+    const subtitle = (t: EventTarget | null) => t instanceof Element && !!t.closest('[data-stick]')
+    const start = (pid: number, x: number, y: number) => {
+      id = pid
+      fromWord = false
+      origin = { x, y }
+      stick.on = true
+      stick.x = stick.y = 0
+      setKnob({ ox: x, oy: y, x: 0, y: 0 })
+    }
     // Fingers on the screen: a second one means a pinch or twist (App.tsx),
     // so the stick lets go and no swipe counts.
     const fingers = new Set<number>()
@@ -26,6 +46,7 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
       fingers.add(e.pointerId)
       if (fingers.size > 1) {
         swipe = null
+        maybe = null
         if (id !== null) {
           id = null
           stick.on = false
@@ -35,14 +56,12 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
         }
         return
       }
-      if (ui(e.target)) return
-      if (e.clientX < innerWidth / 2 && id === null) {
-        id = e.pointerId
-        origin = { x: e.clientX, y: e.clientY }
-        stick.on = true
-        stick.x = stick.y = 0
-        setKnob({ ox: origin.x, oy: origin.y, x: 0, y: 0 })
-      } else if (e.clientX >= innerWidth / 2) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
+      if (ui(e.target)) {
+        if (subtitle(e.target) && e.clientX < innerWidth / 2 && id === null) maybe = { id: e.pointerId, x: e.clientX, y: e.clientY }
+        return
+      }
+      if (e.clientX < innerWidth / 2 && id === null) start(e.pointerId, e.clientX, e.clientY)
+      else if (e.clientX >= innerWidth / 2) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
     }
     const move = (e: PointerEvent) => {
       // Camera behind you: a finger on the right half looks around as it
@@ -54,6 +73,11 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
         swipe.y = e.clientY
         swipe.t = -1e9
         return
+      }
+      if (maybe && e.pointerId === maybe.id && Math.hypot(e.clientX - maybe.x, e.clientY - maybe.y) > SLOP) {
+        start(maybe.id, maybe.x, maybe.y)
+        maybe = null
+        fromWord = true
       }
       if (e.pointerId !== id) return
       let dx = e.clientX - origin.x
@@ -74,12 +98,15 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
     }
     const up = (e: PointerEvent) => {
       fingers.delete(e.pointerId)
+      if (maybe && e.pointerId === maybe.id) maybe = null
       if (e.pointerId === id) {
         id = null
         stick.on = false
         stick.x = stick.y = 0
         stick.run = false
         setKnob(null)
+        if (fromWord) eatClick = performance.now() + 400
+        fromWord = false
       }
       if (swipe && e.pointerId === swipe.id) {
         const dx = e.clientX - swipe.x
@@ -88,11 +115,19 @@ export function Thumbstick({ enabled }: { enabled: boolean }) {
         swipe = null
       }
     }
+    const click = (e: MouseEvent) => {
+      if (performance.now() > eatClick) return
+      eatClick = 0
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener('click', click, true)
     window.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     return () => {
+      window.removeEventListener('click', click, true)
       window.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)

@@ -118,11 +118,16 @@ export const liveTrainsQuery = (area: string) =>
 // ---- Weather, sounds, voices ----
 
 /** Roppongi's weather (Open-Meteo), every 15 minutes; kept for the next
- *  visit so the sky is right from the first frame. */
+ *  visit so the sky is right from the first frame. Nice to have, never
+ *  needed: one retry at most (offline or ad-blocked players would otherwise
+ *  get four failed requests a load), then the game quietly keeps its
+ *  default clear sky. */
 export const weatherQuery = () =>
   queryOptions({
     queryKey: ['weather'],
     queryFn: fetchWeather,
+    retry: 1,
+    retryDelay: 2000,
     staleTime: 10 * 60_000,
     refetchInterval: 15 * 60_000,
     structuralSharing: true,

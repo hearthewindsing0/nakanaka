@@ -46,6 +46,9 @@ const state = {
   armed: true,
 }
 
+/** Standing in a car or riding one (not a spot to save: state/spot.ts). */
+export const liftBusy = () => state.lift != null
+
 function local(l: Lift, x: number, y: number) {
   const len = Math.hypot(l.ux, l.uy) || 1
   const ux = l.ux / len
