@@ -109,14 +109,23 @@ export const HAIRS = {
     { v: 'buzz', ja: 'ぼうず', en: 'Buzz cut' },
     { v: 'spiky', ja: 'ツンツン', en: 'Spiky' },
     { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
+    { v: 'slick', ja: 'オールバック', en: 'Slick back' },
+    { v: 'wolf', ja: 'ウルフカット', en: 'Wolf cut' },
   ],
   woman: [
     { v: 'bob', ja: 'ボブ', en: 'Bob' },
     { v: 'long', ja: 'ロング', en: 'Long' },
     { v: 'ponytail', ja: 'ポニーテール', en: 'Ponytail' },
     { v: 'bun', ja: 'おだんご', en: 'Bun' },
+    { v: 'pixie', ja: 'ピクシー', en: 'Pixie' },
+    { v: 'waves', ja: 'ウェーブ', en: 'Waves' },
   ],
 } as const satisfies Record<Gender, Choice<string>[]>
+
+/** Closest silhouettes for the toy figure and models predating Pocket Cinema. */
+export const LEGACY_HAIR: Partial<Record<HairStyle, HairStyle>> = {
+  slick: 'side', wolf: 'long', pixie: 'short', waves: 'long',
+}
 
 /** Keep a previously saved cut selected until the player replaces it. */
 export function hairChoices({ gender, hair }: Pick<Avatar, 'gender' | 'hair'>): Choice<HairStyle>[] {

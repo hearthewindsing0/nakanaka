@@ -1,7 +1,7 @@
 import { RoundedBox } from '@react-three/drei'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
-import { BUILD_WIDTH, HEIGHT_SCALE, type Avatar } from './avatar'
+import { BUILD_WIDTH, HEIGHT_SCALE, LEGACY_HAIR, type Avatar } from './avatar'
 
 // The player's toy figure, built from their Avatar: the same soft blocks
 // and proportions as the people on the street (character.ts), with the
@@ -120,7 +120,7 @@ export function AvatarFigure({ avatar: a, rig, shadow = true }: { avatar: Avatar
   const top = (h = 0.2) => !hatted && hair.push(<B key="top" p={[0, 1.6, -0.02]} s={[0.6, h, 0.55]} r={0.09} c={hc} />)
   const back = () => hair.push(<B key="back" p={[0, 1.47, -0.2]} s={[0.6, 0.32, 0.14]} r={0.06} c={hc} />)
   const fringe = () => !hatted && hair.push(<B key="fringe" p={[0.06, 1.53, 0.23]} s={[0.46, 0.1, 0.08]} r={0.035} c={hc} />)
-  switch (a.hair) {
+  switch (LEGACY_HAIR[a.hair] ?? a.hair) {
     case 'short':
       top()
       back()

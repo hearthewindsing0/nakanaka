@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_base as base
 import bpy
+import bmesh
 from build_base import (HEAD_C, WOMAN, Face, Vector, catmull, ellipsoid, join,
                         mat, mesh_object, smoothstep, xs)
 
@@ -337,6 +338,141 @@ def bob_sweep(hair):
     return ob
 
 
+def cropped_hair(hair):
+    """Low tapered sides. The pixie sweeps diagonally across the brow,
+    the slick back lifts at the hairline and runs straight to the nape."""
+    def outline(n):
+        side = smoothstep(.67, .04, n.y)
+        temple = .12 - .28*smoothstep(.13, .44, -n.y)
+        forehead = .53 - .09*(1-abs(n.x)) if not WOMAN else .42
+        return base.hairline_mix(n, forehead, -.66 + (.66+temple)*side, .31, .65)
+
+    def thickness(n):
+        return .006 + .009*max(0,n.z) + .004*max(0,n.y)
+
+    cap = base.hair_shell('crop', hair, outline, thickness, seg=112, rings=72)
+    # Soften the stepped edge of the sampled hairline around the ears.
+    bm = bmesh.new()
+    bm.from_mesh(cap.data)
+    for _ in range(4):
+        bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.6, use_axis_x=True,
+                              use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(cap.data)
+    bm.free()
+    paths = []
+    for i in range(-5, 6):
+        u = i/5
+        c = math.sqrt(1-.73*u*u)
+        if WOMAN:
+            paths.append([(64+35*u,-56,140-34*u,4), (88*u,-60,181*c**.65,19),
+                          (117*u,25,182*c,21),(112*u,122*c,121*c,22),
+                          (101*u,155*c,40,17),(90*u,137*c,-51,10),(77*u,90*c,-89,1)])
+        else:
+            paths.append([(106*u,-123*c,69-24*abs(u),5),(110*u,-134*c,115*c,17),
+                          (123*u,-82*c,177*c,22),(125*u,9,194*c,21),
+                          (119*u,113*c,142*c,24),(104*u,165*c,48,21),
+                          (99*u,137*c,-39,13),(77*u,92*c,-81,1)])
+    if WOMAN:
+        for i in range(6):
+            # Stagger the tips of the fringe and follow the curvature of the temple.
+            paths.append([(63,-74,140,5),(15+i*10,-115,148-i*10,15),
+                          (-56+i*16,-138,111-i*9,19-i),
+                          (-105+i*19,-114-i*9,64-i*6,12-i),
+                          (-133+i*21,-61-i*17,11+6*i,1)])
+        paths += [[(55,-84,144,5),(88,-111,102,19),(115,-97,57,17),(119,-78,-19,1)],
+                  [(56,-82,132,3),(72,-134,87,10),(82,-132,53,6),(104,-112,24,1)],
+                  [(26,-115,117,4),(11,-155,72,9),(-22,-154,38,5),(-61,-138,27,1)]]
+    for sign in (-1,1):
+        for i in range(3):
+            paths.append([(79*sign,-94,113-20*i,4),(123*sign,-67,96-24*i,16),
+                          (143*sign,-7,81-25*i,14),(134*sign,69,51-24*i,12),
+                          (107*sign,104,19-26*i,1)])
+    # Comb the outer strands along the lower skull. Sink the tapered
+    # tips into the hairline before they reach the neck.
+    for path in paths:
+        for i,(x,y,z,r) in enumerate(path):
+            if y < 52:
+                continue
+            n = Vector((x,y,z)).normalized()
+            rim = (base.head_radius(n) + thickness(n))*1000
+            fade = smoothstep(outline(n), outline(n)+.26, n.z)
+            v = n * (rim - 9 + fade*(9+.12*r))
+            path[i] = (*v,r)
+    return join([cap] + [lock(hair,p,.54) for p in paths], 'Hair_pixie' if WOMAN else 'Hair_slick')
+
+
+def flowing_hair(hair):
+    """A centre-parted wolf cut with turned-out layers, or longer
+    S-waves and a fine fringe. Keep the lengths when wearing a hat."""
+    style = 'waves' if WOMAN else 'wolf'
+    def hairline(n):
+        return base.hairline_mix(n, .53 - .22*n.x*n.x + .025*math.sin(n.x*9), -.52)
+
+    scalp = base.hair_shell('scalp', hair, hairline, .012)
+    # A continuous back layer covers the skull and falls behind the shoulders.
+    back = bob_sweep(hair)
+    for v in back.data.vertices:
+        x,y,z = (v.co-HEAD_C)*1000
+        fall = smoothstep(30,-154,z)
+        curl = math.sin(z*.065 + x*.01) if WOMAN else 0
+        x *= 1 + fall*(.16 + .09*curl if WOMAN else .04)
+        y += fall*((86 if WOMAN else 53) + 13*curl) + 17*math.sin(x*.019)*fall
+        # Taper unevenly into the collar, breaking up the edge at the nape.
+        tip = smoothstep(-88,-157,z)
+        z -= fall*(171 if WOMAN else 51)
+        z += tip*(14*math.sin(x*.105) + 23*abs(x/166) - 18)
+        v.co = HEAD_C + Vector((x,y,z))*.001
+    lower = [scalp, back]
+    fringe = []
+    for side in (-1,1):
+        # Part the hair to either side of the forehead.
+        for i in range(4):
+            fringe.append([(3*side,-39+i*24,165,7),(57*side,-93+i*28,164,21),
+                           (114*side,-113+i*34,113,24),(142*side,-69+i*35,46,19),
+                           (144*side,-34+i*35,-21,13),(132*side,8+i*32,-67,1)])
+        if WOMAN:
+            for i in range(3):
+                y = -95+i*38
+                lower.append(lock(hair,[(side*83,-78,116,6),(side*128,y,58,21),
+                    (side*152,y-4,-38,23),(side*133,y-5,-118,20),
+                    (side*157,y-19,-194,22),(side*130,y-22,-270,16),
+                    (side*141,y-14,-321+i*18,8),(side*154,y+7,-341+i*18,1)]))
+            lower.append(lock(hair,[(side*117,-82,67,4),(side*119,-109,10,10),
+                (side*129,-118,-46,7),(side*111,-123,-107,5),(side*123,-103,-150,1)]))
+        else:
+            fringe += [[(side*3,-93,128,4),(side*27,-141,115,23),(side*72,-150,75,21),
+                        (side*113,-121,47,13),(side*126,-93,-28,1)],
+                       [(side*5,-120,114,2),(side*15,-155,86,9),(side*38,-158,50,6),
+                        (side*70,-139,22+side*10,1)]]
+            for i in range(4):
+                y = -46+i*39
+                end = -119-i*32
+                lower.append(lock(hair,[(side*116,y,79,5),(side*145,y,22,21),
+                    (side*147,y+4,-41,25),(side*130,y+11,end+32,20),
+                    (side*144,y+13,end,14),(side*(177-i*5),y+8,end-9,1)]))
+            lower.append(lock(hair,[(side*96,-93,78,4),(side*120,-95,25,12),
+                (side*122,-83,-34,11),(side*108,-63,-85,5),(side*121,-42,-104,1)]))
+    if WOMAN:
+        # A broken fringe with a soft part just left of centre.
+        for x,tip,z,width in [(-88,-110,6,17),(-70,-91,24,14),(-53,-80,37,18),
+                              (-40,-64,32,10),(-25,-38,43,9),(-14,11,31,15),
+                              (7,32,38,18),(24,41,29,10),(41,68,32,17),
+                              (61,85,39,17),(79,99,25,16),(93,117,-3,15)]:
+            c = math.sqrt(1-(x/151)**2)
+            t = math.sqrt(1-(tip/155)**2)
+            fringe.append([(x*.35-14,-67,151,3),(x*.68-10,-117*c,131,width),
+                           (x,-151*c,83,width),(.64*x+.36*tip,-149*c,z+20,width*.77),
+                           (tip,-145*t,z,1)])
+    base_layer = join(lower, 'layers')
+    tucked = base_layer.copy()
+    tucked.data = base_layer.data.copy()
+    tucked.name = 'Hair_tucked_'+style
+    bpy.context.scene.collection.objects.link(tucked)
+    tuck_hair(tucked)
+    full = join([base_layer] + [lock(hair,p) for p in fringe], 'Hair_'+style)
+    return {style: full, 'tucked_'+style: tucked}
+
+
 def make_hair():
     hair = mat('hair','#2b2320')
     styles = base.make_hair()
@@ -522,6 +658,8 @@ def make_hair():
         if style == 'bob':
             pieces.append(bob_sweep(hair))
         styles[style] = join(pieces + [lock(hair,p) for p in paths], 'Hair_'+style)
+    styles['pixie' if WOMAN else 'slick'] = cropped_hair(hair)
+    styles.update(flowing_hair(hair))
     return {**styles,**tucked}
 
 

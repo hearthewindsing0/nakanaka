@@ -18,7 +18,7 @@ import { registerTools } from './webmcp'
 //  - in `bun run dev`, saving the model (e.g. Ctrl+S in Blender with
 //    scripts/characters/blender_autoexport.py) reloads the model here.
 // Settings stay in localStorage. URL: ?ui=0 hides the panel,
-// ?gender=man|woman, ?shot=face|torso|duo|styles|bodies|looks, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
+// ?gender=man|woman, ?hair=<cut>, ?shot=face|torso|duo|styles|bodies|looks, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
 
 const params = new URLSearchParams(location.search)
 const KEY = 'nakanaka.playground'
@@ -83,6 +83,9 @@ function initial(): Settings {
   if (gender === 'man' || gender === 'woman') s = { ...s, avatar: presetFor(gender) }
   const seed = params.get('seed')
   if (seed) s = { ...s, avatar: randomAvatar(gender === 'woman' ? presetFor(gender) : DEFAULT_AVATAR, seeded(Number(seed))) }
+  const hair = params.get('hair')
+  const cut = hairChoices(s.avatar).find((c) => c.v === hair)
+  if (cut) s = { ...s, avatar: { ...s.avatar, hair: cut.v } }
   const expr = params.get('expr') as Expression | null
   if (expr && expr in EXPRESSIONS) s = { ...s, expression: expr, face: null }
   const shot = params.get('shot')

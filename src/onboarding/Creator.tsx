@@ -186,7 +186,7 @@ function LookTab({ tab, a, set, face }: { tab: Tab; a: Avatar; set: (p: Partial<
       return (
         <>
           <Section ja="髪型" yomi="かみがた" en="Hairstyle">
-            <Choices items={hairChoices(a)} value={a.hair} onPick={(hair) => set({ hair })} cols={4} />
+            <Choices items={hairChoices(a)} value={a.hair} onPick={(hair) => set({ hair })} cols={3} />
           </Section>
           <Section ja="髪の色" yomi="かみのいろ" en="Hair color">
             <Swatches items={HAIR_COLORS} value={a.hairColor} onPick={(hairColor) => set({ hairColor })} cols={5} />

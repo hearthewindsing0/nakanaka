@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { HEIGHT_SCALE, tuneBones, type Avatar } from '../avatar'
+import { HEIGHT_SCALE, LEGACY_HAIR, tuneBones, type Avatar } from '../avatar'
 import { MODEL_FOR, STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
 import { pocketMaterial } from './pocket'
 import { makeHeld, stepSmoke, type Hold } from './hold'
@@ -98,8 +98,9 @@ const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(
 const mix = (a: string, b: string, k: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()
 
 function hairPart(a: Avatar, has: (part: string) => boolean) {
-  if (a.hat === 'none') return 'Hair_' + a.hair
-  const style = a.hair === 'bun' ? 'ponytail' : a.hair
+  const hair = has('Hair_' + a.hair) ? a.hair : LEGACY_HAIR[a.hair] ?? a.hair
+  if (a.hat === 'none') return 'Hair_' + hair
+  const style = hair === 'bun' ? 'ponytail' : hair
   if (has('Hair_tucked_bob')) {
     const tucked = 'Hair_tucked_' + style
     return has(tucked) ? tucked : 'Hair_buzz'
