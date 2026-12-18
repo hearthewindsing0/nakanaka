@@ -144,6 +144,31 @@ export function agaveTime(date: Date): AgaveTime {
   return 'evening'
 }
 
+const agaveShare = (when: AgaveTime) => (when === 'early' ? 0.3 : when === 'evening' ? 0.75 : 0.55)
+const hash01 = (x: number) => Math.abs(Math.sin(x) * 43758.5) % 1
+
+/** Who's on the counter stools right now, what each has in hand, and the
+ *  glass in front of them on the bar. Not everyone holds something: some
+ *  have a cigar going, some a drink at their lips, the rest have their
+ *  tequila standing on the bar (so the row doesn't move as one). The room
+ *  draws the glasses on the bar from this too. */
+export function agaveCounter(plan: AgavePlan, when: AgaveTime): { i: number; seat: Seat; hold?: Hold; glass?: Hold }[] {
+  if (when === 'closed') return []
+  const share = agaveShare(when)
+  const out: { i: number; seat: Seat; hold?: Hold; glass?: Hold }[] = []
+  plan.seats
+    .filter((s) => s.where === 'counter')
+    .forEach((seat, i) => {
+      if (hash01(i * 9.17 + 1.3) >= share) return
+      const k = hash01(i * 4.7 + 0.9)
+      const drink: Hold = hash01(i * 2.3 + 5.1) < 0.6 ? 'shot' : hash01(i * 2.3 + 5.1) < 0.9 ? 'rocks' : 'beer'
+      if (k < 0.3) out.push({ i, seat, hold: 'cigar', glass: drink })
+      else if (k < 0.6) out.push({ i, seat, hold: drink })
+      else out.push({ i, seat, glass: drink })
+    })
+  return out
+}
+
 /** What a guest has in hand: a tequila (a tall caballito, or something
  *  older on the rocks), a cigar from the humidor, now and then a beer. */
 function agaveHold(seed: number): Hold {
@@ -180,14 +205,12 @@ export function agaveCast(it: Interior, now: Date): Figure[] {
     who: mx ? { name: 'マリアナ', nameEn: 'Mariana', age: 34, occupation: 'bartender at Agave', spanish: 'native', english: 'conversational' } : { name: 'ハビエル', nameEn: 'Javier', age: 41, occupation: 'bartender at Agave', spanish: 'native', english: 'conversational' },
     job: `${mx ? 'Mariana (マリアナ)' : 'Javier (ハビエル)'}, a bartender at Agave in Roppongi who looks after the humidor and loves talking cigars as much as tequila. You grew up in Guadalajara, Jalisco, where tequila comes from, and came to Tokyo about ten years ago; you speak warm, good Japanese with a little accent, and Spanish is your own language`,
   })
-  const share = when === 'early' ? 0.3 : when === 'evening' ? 0.75 : 0.55
+  const share = agaveShare(when)
   // At the counter: alone or in twos.
-  plan.seats
-    .filter((s) => s.where === 'counter')
-    .forEach((s, i) => {
-      const h = Math.abs(Math.sin(i * 9.17 + 1.3) * 43758.5) % 1
-      if (h < share) spots.push({ key: `counter-${i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: i % 3 === 1, sit: true, lift: 0.3, group: `c${Math.floor(i / 2)}`, hold: agaveHold(i * 3.1 + 0.4) })
-    })
+  for (const c of agaveCounter(plan, when)) {
+    const s = c.seat
+    spots.push({ key: `counter-${c.i}`, at: s.at, to: s.to, y, role: 'agaveGuest', female: c.i % 3 === 1, sit: true, lift: 0.3, group: `c${Math.floor(c.i / 2)}`, ...(c.hold ? { hold: c.hold } : {}) })
+  }
   // The lounge, a table at a time.
   const tables = new Map<string, Seat[]>()
   for (const s of plan.seats) if (s.where !== 'counter') tables.set(s.g!, [...(tables.get(s.g!) ?? []), s])
