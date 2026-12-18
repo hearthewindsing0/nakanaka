@@ -67,7 +67,7 @@ const SPOTS = SPOT_DEFS.map(({ find, at, ...s }) => {
   return { ...s, x: r1(x), y: r1(y) }
 })
 
-const SYSTEM = `You write short conversations that players overhear in a game set in real-life Roppongi, Tokyo. The player walks up to people talking on the street and listens. The game is about immersion: the conversations must sound exactly like real people in Tokyo today, so that a Japanese listener would never guess they were written. Don't simplify the language for learners (the game shows furigana, translations and word cards), but stay in everyday words: no rare kanji or jargon.
+const SYSTEM = `You write short conversations that players overhear in a game set in real-life ${AREA.id === 'ebisu' ? 'Ebisu, Daikanyama and Naka-Meguro' : 'Roppongi'}, Tokyo. The player walks up to people talking on the street and listens. The game is about immersion: the conversations must sound exactly like real people in Tokyo today, so that a Japanese listener would never guess they were written. Don't simplify the language for learners (the game shows furigana, translations and word cards), but stay in everyday words: no rare kanji or jargon.
 
 Let each speaker sound like themself: the register they use with this listener, their dialect, slang, sentence endings, fillers, backchannels and what they call themselves, as described for each speaker. Hearing how the same language shifts between a boss and a junior, friends, a clerk and a customer, or someone from Osaka is part of the point. Use real places around the spot by name only when people would name them.
 
