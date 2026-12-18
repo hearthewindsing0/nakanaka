@@ -226,6 +226,8 @@ export interface Chat {
   /** Places nearby they could point you to (tips.ts), worked out once
    *  when the chat starts so the prompt stays the same (and cached). */
   tips?: TipHere[]
+  /** The walk-in they're in, if they're inside one (tips.ts id). */
+  venue?: string
   newcomer?: Newcomer
   /** The place their latest line pointed you to. */
   pointed?: string
@@ -241,13 +243,16 @@ function newcomerNow(): Newcomer {
 }
 
 /** The places worth bringing up from where they stand (not in a story). */
-function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer } {
+function chatTips(near: Approachable): { tips: TipHere[]; newcomer: Newcomer; venue?: string } {
   const at = near.spots()[0] ?? near.where()
   const newcomer = newcomerNow()
-  if (!at) return { tips: [], newcomer }
+  // Someone inside a walk-in (room:<place>:...) is at that place: they
+  // don't send you to it, and "what's good here?" is about it.
+  const venue = /^room:([^:]+):/.exec(near.person.id)?.[1]
+  if (!at) return { tips: [], newcomer, venue }
   const { day, minute } = gameWeek()
   const keep: Need[] = [...(newcomer.noPhone ? (['phone'] as Need[]) : []), ...(newcomer.fresh ? (['learn'] as Need[]) : [])]
-  return { tips: tipsNear(at, day, minute, { keep }), newcomer }
+  return { tips: tipsNear(at, day, minute, { keep }).filter((t) => t.id !== venue), newcomer, venue }
 }
 
 /** The places as the prompt has them. */
@@ -267,6 +272,11 @@ function scriptedTip(c: Chat, said: string, stock?: Step): { tip: TipHere; line:
   if (!c.tips?.length) return null
   const named = namedIn(said, c.tips)
   let need = needOf(said)
+  if (c.venue && !named) {
+    // Inside a place, a recommendation is about this place (their own
+    // lines), and a need this place covers is answered here too.
+    if (!need || /ここ|この店|このお店|here/i.test(said) || tipById(c.venue)?.needs.includes(need)) return null
+  }
   if (!named && !need && (stock === 'recommend' || (!stock && matchIntent(said) === 'recommend'))) {
     // "Anything you'd recommend?": what fits the hour.
     const { minute } = gameWeek()
