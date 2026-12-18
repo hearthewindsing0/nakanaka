@@ -1606,7 +1606,10 @@ const GUEST: Partial<Record<Role, { where: string; about: keyof typeof GUEST_REC
  *  shop keigo and know the place, or a customer, who keeps their own
  *  manner but talks about where they are. */
 export function roomPerson(id: string, seed: number, look: Look, role: Role, female?: boolean, who?: { name: string; family?: string; nameEn: string; age: number; occupation: string; voice?: string; slow?: boolean; english?: 'none' | 'little' | 'conversational' | 'fluent'; spanish?: Spanish; chatty?: boolean; lines?: Bank }, job?: string): LifePerson {
-  let p = passerby(id, seed, look, female)
+  // Room figures are drawn as a woman when female ?? look.longHair
+  // (RoomPeople), so the name and voice follow the same rule, not a
+  // separate coin toss.
+  let p = passerby(id, seed, look, female ?? look.longHair)
   if (who) p = { ...p, name: who.name, family: who.family ?? '', nameEn: who.nameEn, age: who.age, occupation: who.occupation, ...(who.voice ? { voice: who.voice } : {}) }
   const a = p.approach!
   const staff = STAFF[role]
