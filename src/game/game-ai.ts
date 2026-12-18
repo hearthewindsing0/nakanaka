@@ -33,7 +33,7 @@ export function useAllowance(): AiAllowance | null {
 }
 
 /** Why the game's AI didn't answer. */
-export type Out = 'free-used' | 'low' | 'sign-in'
+export type Out = 'free-used' | 'low' | 'sign-in' | 'human'
 
 export class GameAiError extends Error {
   readonly out: Out | null
@@ -139,7 +139,10 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     try {
       return await humanToken(a.turnstile, 'ai-reply')
     } catch (e) {
-      throw new GameAiError(e instanceof Error ? e.message : 'Couldn’t check you’re a person.', null)
+      // No check, no free reply: they answer from the script this turn
+      // (blocked by an ad blocker or a network, or closed), and the next
+      // turn tries again.
+      throw new GameAiError(e instanceof Error ? e.message : 'Couldn’t check you’re a person.', 'human')
     }
   }
   const began = performance.now()

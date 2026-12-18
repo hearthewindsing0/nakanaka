@@ -7,7 +7,7 @@ import { setChat, useChat } from '../state/chat'
 import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
 import { toast } from '../ui/components/Toast'
 import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
-import type { AiAllowance } from './free-ai'
+import { FREE_ACCOUNT, type AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
 import { firstGreeting } from './passersby'
@@ -949,6 +949,7 @@ export function Approach({
   const shown = compact && !more ? [...stock.slice(0, lead).map((_, i) => i), ...askIdx.slice(0, talked ? 2 : 3), ...(talked && byeIdx >= 0 ? [byeIdx] : []), ...(canAsk ? [stock.length] : [])] : replies.map((_, i) => i)
   // Already used up when the chat starts: say so up front.
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
+  const freeLeft = !ai && gameLive && !payCard && allowance && allowance.left > 0 && allowance.left <= 10 && !out ? allowance.left : null
   // "Huh?": said again (with furigana), then its English.
   const asked = huhCount(chat)
   const now = shownLine(chat, dict, compact)
@@ -1202,6 +1203,12 @@ export function Approach({
             </p>
           )}
           {story && live && <p className="px-1 text-[0.75em] text-paper-dim">Ideas: pick one, or say anything.</p>}
+          {/* Running low on free replies: say so before they run out, not after. */}
+          {freeLeft !== null && (
+            <p className="px-1 text-[0.75em] text-paper-dim" aria-live="polite">
+              無料 あと{freeLeft}回 · {freeLeft} free {freeLeft === 1 ? 'reply' : 'replies'} left
+            </p>
+          )}
           {story ? (
             <ChoiceList
               key={`story:${chat.story!.node}:${chat.turn}`}
@@ -1441,6 +1448,27 @@ function OutOfFree({
   onDismiss: () => void
 }) {
   const low = out === 'low' || (balance ?? 0) < price
+  if (out === 'human')
+    return (
+      <div className="corner-sm flex flex-col gap-2 bg-paper px-3 py-2 text-ink elevation-sm">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[1.05em]">確認できませんでした</p>
+            <p className="text-[0.85em] text-ink/70">
+              The quick human check didn’t load (an ad blocker or your network may block challenges.cloudflare.com), so they answered from the script. Say something and it tries again.
+            </p>
+          </div>
+          <button type="button" onClick={onDismiss} className="shrink-0 px-1 text-ink/50 hover:text-ink" aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={onOwnAi}>
+            🔑 Use your own key
+          </Button>
+        </div>
+      </div>
+    )
   const title =
     out === 'low'
       ? { ja: 'カードの残高が足りません', en: `Your card is low. A reply costs ${yen(price)}.` }
@@ -1466,7 +1494,7 @@ function OutOfFree({
         {!signedIn ? (
           canSignIn && (
             <Button size="sm" variant="primary" onClick={onSignIn}>
-              Create an account to keep talking
+              Create an account: {FREE_ACCOUNT} more free
             </Button>
           )
         ) : low ? (
