@@ -1043,7 +1043,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 </div>
                 <div className="text-sm text-paper-dim">Roppongi Station · heading up to the street</div>
               </div>
-              <button className="corner-sm bg-ink-3 px-3 py-1.5 text-sm hover:bg-ink-4" onClick={skipArrival}>
+              <button className="shrink-0 whitespace-nowrap corner-sm bg-ink-3 px-3 py-1.5 text-sm hover:bg-ink-4" onClick={skipArrival}>
                 Skip ▸
               </button>
             </Panel>
