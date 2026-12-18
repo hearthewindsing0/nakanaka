@@ -176,12 +176,13 @@ function Lesson({ cls, now, dict, furigana, english, muted, onWord }: { cls: Sch
   }, [phase])
 
   /** The teacher's answer to yours (right or wrong), then on. */
-  const answered = (ok: boolean) => {
+  const answered = (ok: boolean, skipped = false) => {
     const line = ok ? step?.right : step?.wrong
     setPhase('reply')
     if (!line) return next()
     say(whoSays(cls, 'teacher'), line, next)
-    setCaption((c) => c && { ...c, mark: { ok, text: ok ? '⭕ 正解 Correct' : '△ おしい Not quite' } })
+    // Skipping isn't getting it wrong.
+    setCaption((c) => c && { ...c, mark: { ok, text: ok ? '⭕ 正解 Correct' : skipped ? '↷ スキップ Skipped' : '△ おしい Not quite' } })
   }
   const answer = (k: number) => {
     const c = step?.ask?.[k]
