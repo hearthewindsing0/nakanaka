@@ -1,7 +1,7 @@
 // Builders that turn the map's flat coordinate lists into Three.js geometry.
 // Map coordinates (x, y) in meters become world (X = x, Z = y), with Y up.
 import * as THREE from 'three'
-import { buildingKind, STYLE } from './buildingKind'
+import { buildingHash, buildingKind, STYLE } from './buildingKind'
 
 type Flat = number[]
 
@@ -258,7 +258,7 @@ export function dashesGeometry(lines: Flat[], y: number, width = 0.15, dash = 3,
 const CAP_OUT = 0.22
 const CAP_UP = 0.3
 const CAP_DOWN = 0.12
-const WHITE = new THREE.Color(0xfff8ee)
+const METAL = new THREE.Color(0x394758)
 
 /** A ring moved outward (grow) or inward by d, corners mitered (capped so
  *  sharp corners don't spike). */
@@ -291,25 +291,10 @@ function offsetRing(ring: [number, number][], d: number, grow: boolean) {
   return bigger === grow ? a : move(-1)
 }
 
-/** Diorama hues (peach, sand, mint, sky, lilac, rose) for walls whose
- *  real color is a plain grey. */
-const PASTEL_HUES = [0.07, 0.11, 0.38, 0.57, 0.72, 0.97]
-const hsl = { h: 0, s: 0, l: 0 }
-
-/** A wall color made into the diorama's soft, light paint: the real hue is
- *  kept when it has one; greys get a pastel tint so streets aren't drab. */
-function pastel(c: THREE.Color, v: number) {
-  c.getHSL(hsl)
-  if (hsl.s < 0.12) {
-    hsl.h = PASTEL_HUES[v % PASTEL_HUES.length]
-    hsl.s = 0.28
-  } else hsl.s = Math.min(0.55, hsl.s * 1.2 + 0.08)
-  hsl.l = 0.6 + hsl.l * 0.26
-  return new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l)
-}
-
-const ROOF = [0x7d7187, 0x9a7b6a, 0x6c7f96, 0xa29c8c, 0x768a7a, 0xa8786a, 0x7c7d86, 0x8c96ab].map((c) => new THREE.Color(c))
-const WALL = [0xe8e2d8, 0xd8cbbd, 0xc9d1dc, 0xf0ece4, 0xd5dccf, 0xe6d3c8, 0xcfcfd4, 0xdcdfe6].map((c) => new THREE.Color(c))
+// Plaster, terracotta, glazed tile and metal. Keep street-photo colors in
+// the mix while giving otherwise identical concrete blocks distinct values.
+const WALL = [0xede1cb, 0xbb9075, 0x748898, 0xd7d4cb, 0x96aaa5, 0xcdab99, 0x646c7a, 0xbfc6c9].map((c) => new THREE.Color(c))
+const ROOF = [0x575e6b, 0x896e61, 0x607184, 0xa29c8c, 0x637e73, 0x976859, 0x777884, 0x818b98].map((c) => new THREE.Color(c))
 
 /** The height a building stands at: the lowest ground under its outline,
  *  a little lower so no gap shows where the ground dips between corners. */
@@ -370,17 +355,15 @@ export function buildingsGeometry(
       ? new THREE.Color().setRGB(b.rc[0] / 255, b.rc[1] / 255, b.rc[2] / 255, THREE.SRGBColorSpace)
       : ROOF[b.v % ROOF.length]
     // Use the color measured from street photos when there is one.
-    const wallC = pastel(
-      b.c ? new THREE.Color().setRGB(b.c[0] / 255, b.c[1] / 255, b.c[2] / 255, THREE.SRGBColorSpace) : WALL[b.v % WALL.length],
-      b.v,
-    )
+    const wallC = WALL[buildingHash(b.p) % WALL.length].clone()
+    if (b.c) wallC.lerp(new THREE.Color().setRGB(b.c[0] / 255, b.c[1] / 255, b.c[2] / 255, THREE.SRGBColorSpace), 0.45)
+    if (style === STYLE.tower) wallC.lerp(METAL, 0.72)
 
-    // Diorama trim: a cornice that sticks out a little round the top, so
-    // each building reads as a solid toy block. The roof sits on top of it.
+    // Folded metal cap over the parapet.
     const capOuter = offsetRing(outer, CAP_OUT, true)
     const capHoles = holes.map((r) => offsetRing(r, CAP_OUT, false))
     const capTop = h + CAP_UP
-    const trim = wallC.clone().lerp(WHITE, 0.45)
+    const trim = wallC.clone().lerp(METAL, 0.62)
 
     // Roof.
     const contour = capOuter.map(([x, z]) => new THREE.Vector2(x, z))

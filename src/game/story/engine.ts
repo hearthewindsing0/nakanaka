@@ -7,6 +7,7 @@ import { bondOf, meet } from '../bonds'
 import { tokyoMinute } from '../life'
 import type { Arc, ArcState, Beat, Outcome, StoryCtx } from './types'
 import type { StoryBrief } from '../npc-prompt'
+import { planOpen, tokyoMidnight } from './plan'
 import { LINH_ARC } from './linh'
 import { TAKO_ARC } from './takosan'
 import { TOUT_ARC } from './tout'
@@ -97,15 +98,7 @@ export function liveBeat(arc: Arc, now = Date.now()): Beat | null {
   return b.when(tokyoNow(now), s) ? b : null
 }
 
-const H = 3600_000
-/** Midnight Tokyo time on the day of `now` (ms). */
-export const tokyoMidnight = (now: number) => Math.floor((now + 9 * H) / (24 * H)) * 24 * H - 9 * H
-
-/** Is the arc's meet-up open now (set, and inside its window)? */
-export function planOpen(s: ArcState, now: number) {
-  const p = s.plan ? usePhone.getState().plans[s.plan] : undefined
-  return !!p && p.status === 'set' && p.from <= now && p.to > now
-}
+export { planOpen, tokyoMidnight }
 
 export const sameTokyoDay = (a: number, b: number) => Math.floor((a + 9 * 3600_000) / 86_400_000) === Math.floor((b + 9 * 3600_000) / 86_400_000)
 

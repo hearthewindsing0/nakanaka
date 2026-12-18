@@ -232,6 +232,10 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
   const atCrossing = steps.slice(0, at + 1).some((s) => s.kind === 'montage')
   const options = step?.kind === 'ask' && !mine ? (step.q === 'why' ? WHY_OPTIONS : LEVEL_OPTIONS) : null
 
+  // Keep the replies beside Nodoka on wide screens. Portrait layouts
+  // reserve the lower part of the frame for the same list.
+  const beside = kind === 'plane' && options && width / height >= 1.15
+
   return (
     <div className="absolute inset-0 bg-black">
       <Canvas shadows="percentage" dpr={[1, 1.75]} frameloop={montage ? 'demand' : 'always'} camera={{ fov: 52, near: 0.05, far: 20000 }} gl={{ antialias: true }}>
@@ -299,7 +303,7 @@ export function Prologue({ kind, scale, width, height, onDone }: { kind: Prologu
         <div className={cn('pointer-events-none absolute top-[9%] left-5 bg-ink/80 px-3 py-1.5 text-sm text-paper transition-opacity duration-1000', looked || !hint ? 'opacity-0' : 'opacity-100')}>
           Drag to look around
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-[9%] flex flex-col items-center gap-4 px-6">
+        <div className={cn('pointer-events-none absolute bottom-[9%] flex flex-col items-center gap-4 px-6', beside ? 'left-0 w-[48%] max-w-[33rem]' : 'inset-x-0')}>
           {line && !mine && (
             <Subtitle
               speaker={script.speaker.name}

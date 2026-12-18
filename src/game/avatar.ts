@@ -1,6 +1,6 @@
 // The player's own character, made in the character creator at the start
 // (src/onboarding/). Kept in this browser so returning players go straight
-// back in. Everything a toy figure can wear is listed here with its
+// back in. Everything a character can wear is listed here with its
 // Japanese name, so the creator doubles as a little vocabulary lesson and a
 // clothes shop later can reuse the same lists.
 
@@ -13,7 +13,7 @@ export type Gender = 'man' | 'woman'
 export type Build = 'slim' | 'average' | 'sturdy'
 export type Height = 'short' | 'average' | 'tall'
 export type Eyes = 'dot' | 'round' | 'smile' | 'sleepy'
-export type HairStyle = 'short' | 'buzz' | 'spiky' | 'side' | 'bob' | 'long' | 'ponytail' | 'bun'
+export type HairStyle<G extends Gender = Gender> = (typeof HAIRS)[G][number]['v']
 export type Outfit = 'tee' | 'hoodie' | 'shirt' | 'jacket' | 'dress' | 'skirt'
 export type Glasses = 'none' | 'round' | 'square'
 export type Hat = 'none' | 'cap' | 'beanie'
@@ -103,16 +103,38 @@ export const EYES: Choice<Eyes>[] = [
   { v: 'smile', ja: 'にこにこ', en: 'Smiling' },
   { v: 'sleepy', ja: 'ねむい', en: 'Sleepy' },
 ]
-export const HAIRS: Choice<HairStyle>[] = [
-  { v: 'short', ja: 'ショート', en: 'Short' },
-  { v: 'buzz', ja: 'ぼうず', en: 'Buzz cut' },
-  { v: 'spiky', ja: 'ツンツン', en: 'Spiky' },
-  { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
-  { v: 'bob', ja: 'ボブ', en: 'Bob' },
-  { v: 'long', ja: 'ロング', en: 'Long' },
-  { v: 'ponytail', ja: 'ポニーテール', en: 'Ponytail' },
-  { v: 'bun', ja: 'おだんご', en: 'Bun' },
-]
+export const HAIRS = {
+  man: [
+    { v: 'short', ja: 'ショート', en: 'Short' },
+    { v: 'buzz', ja: 'ぼうず', en: 'Buzz cut' },
+    { v: 'spiky', ja: 'ツンツン', en: 'Spiky' },
+    { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
+    { v: 'slick', ja: 'オールバック', en: 'Slick back' },
+    { v: 'wolf', ja: 'ウルフカット', en: 'Wolf cut' },
+  ],
+  woman: [
+    { v: 'bob', ja: 'ボブ', en: 'Bob' },
+    { v: 'long', ja: 'ロング', en: 'Long' },
+    { v: 'ponytail', ja: 'ポニーテール', en: 'Ponytail' },
+    { v: 'bun', ja: 'おだんご', en: 'Bun' },
+    { v: 'pixie', ja: 'ピクシー', en: 'Pixie' },
+    { v: 'waves', ja: 'ウェーブ', en: 'Waves' },
+  ],
+} as const satisfies Record<Gender, Choice<string>[]>
+
+/** Closest silhouettes for models predating Pocket Cinema. */
+export const LEGACY_HAIR: Partial<Record<HairStyle, HairStyle>> = {
+  slick: 'side', wolf: 'long', pixie: 'short', waves: 'long',
+}
+
+/** Keep a previously saved cut selected until the player replaces it. */
+export function hairChoices({ gender, hair }: Pick<Avatar, 'gender' | 'hair'>): Choice<HairStyle>[] {
+  const choices: Choice<HairStyle>[] = HAIRS[gender]
+  if (choices.some((c) => c.v === hair)) return choices
+  const saved = HAIRS[gender === 'man' ? 'woman' : 'man'].find((c) => c.v === hair)
+  return saved ? [...choices, { ...saved, en: saved.en + ' (saved)' }] : choices
+}
+
 export const OUTFITS: Choice<Outfit>[] = [
   { v: 'tee', ja: 'Tシャツ', en: 'T-shirt' },
   { v: 'hoodie', ja: 'パーカー', en: 'Hoodie' },
@@ -179,7 +201,7 @@ export const CLOTH_COLORS: Swatch[] = [
   { c: '#1b1b1f', ja: '黒', en: 'Black' },
 ]
 
-/** Picking a gender starts from one of these; every piece stays open to everyone. */
+/** Picking a gender starts from one of these looks. */
 const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 'skin' | TuneKey>> = {
   man: {
     build: 'average',
@@ -188,9 +210,9 @@ const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 's
     blush: false,
     hair: 'short',
     hairColor: '#2b2320',
-    outfit: 'tee',
-    top: '#e5484d',
-    bottom: '#2b3445',
+    outfit: 'jacket',
+    top: '#2b3445',
+    bottom: '#1b1b1f',
     accent: '#f2c94c',
     glasses: 'none',
     hat: 'none',
@@ -202,11 +224,11 @@ const PRESETS: Record<Gender, Omit<Avatar, 'v' | 'gender' | 'name' | 'kana' | 's
     height: 'average',
     eyes: 'dot',
     blush: true,
-    hair: 'long',
-    hairColor: '#3b2a20',
-    outfit: 'skirt',
-    top: '#f4f1e8',
-    bottom: '#273c75',
+    hair: 'bob',
+    hairColor: '#2b2320',
+    outfit: 'dress',
+    top: '#e5484d',
+    bottom: '#1b1b1f',
     accent: '#f39ab8',
     glasses: 'none',
     hat: 'none',
@@ -235,7 +257,7 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
     skin: pick(SKIN_TONES).c,
     eyes: pick(EYES).v,
     blush: rand() < 0.5,
-    hair: pick(HAIRS).v,
+    hair: pick<Choice<HairStyle>>(HAIRS[a.gender]).v,
     // Mostly natural colors, sometimes a bright one.
     hairColor: rand() < 0.75 ? pick(HAIR_COLORS.slice(0, 6)).c : pick(HAIR_COLORS.slice(6)).c,
     outfit: pick(OUTFITS).v,
@@ -271,6 +293,5 @@ export const loadAvatar = () => useAvatar.getState().avatar
 export const saveAvatar = (avatar: Avatar) => useAvatar.setState({ avatar })
 export const forgetAvatar = () => useAvatar.setState({ avatar: null })
 
-/** Overall scale for a height, and how wide the body is for a build. */
+/** Overall scale for a height. */
 export const HEIGHT_SCALE: Record<Height, number> = { short: 0.92, average: 1, tall: 1.08 }
-export const BUILD_WIDTH: Record<Build, number> = { slim: 0.86, average: 1, sturdy: 1.18 }

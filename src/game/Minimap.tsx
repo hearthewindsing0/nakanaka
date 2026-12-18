@@ -16,6 +16,7 @@ export function Minimap({
   label,
   actions,
   onToggleBig,
+  onCollapse,
 }: {
   map: GameMap
   tiles: MapTile[]
@@ -25,6 +26,8 @@ export function Minimap({
   label?: ReactNode
   actions?: ReactNode
   onToggleBig: () => void
+  /** Phones: fold the small map back into its compass button. */
+  onCollapse?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const player = useRef<HTMLSpanElement>(null)
@@ -90,8 +93,16 @@ export function Minimap({
       aspect={big ? gw / gh : 1}
       marker={false}
       heading={-map.rotationDeg}
-      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {guide.en}</span> : label ?? 'Map'}
-      actions={big && actions}
+      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {guide.en}</span> : onCollapse && !big ? null : (label ?? 'Map')}
+      actions={
+        big
+          ? actions
+          : onCollapse && (
+              <button type="button" onClick={onCollapse} aria-label="Hide map" title="Hide map" className="corner-sm grid h-6 min-w-6 pointer-coarse:h-8 pointer-coarse:min-w-8 place-items-center bg-ink-3 px-1 text-paper hover:bg-paper hover:text-ink">
+                ✕
+              </button>
+            )
+      }
       onToggleBig={onToggleBig}
       big={big}
       className="pointer-events-auto"
@@ -123,5 +134,43 @@ export function Minimap({
       </div>
       {!big && <button type="button" aria-label="Expand map" className="absolute inset-0 cursor-zoom-in" onClick={onToggleBig} />}
     </MinimapFrame>
+  )
+}
+
+/** The minimap folded away (phones): a small compass that opens it. The N
+ *  tick shows where north is on the map, the arrow where you're facing,
+ *  and with a destination set, how far it is. */
+export function MapChip({ map, x, y, onOpen }: { map: GameMap; x: number; y: number; onOpen: () => void }) {
+  const arrow = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      if (arrow.current) arrow.current.style.transform = `rotate(${(-view.yaw * 180) / Math.PI}deg)`
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  const guide = useGuide((s) => s.guide)
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Show map"
+      title="Show map"
+      className="pointer-events-auto flex h-11 items-center gap-2 corner-sm bg-ink/90 pr-1.5 pl-1.5 text-sm text-paper frame elevation hover:text-accent"
+    >
+      <span className="relative grid size-8 place-items-center rounded-full bg-[#1d2a22] ring-1 ring-paper/35">
+        <span className="absolute inset-0" style={{ transform: `rotate(${-map.rotationDeg}deg)` }} aria-hidden>
+          <span className="absolute top-[2px] left-1/2 -translate-x-1/2 font-mono text-[9px] leading-none font-bold text-paper">N</span>
+        </span>
+        <span ref={arrow} className="mt-1 size-3.5 bg-coral [clip-path:polygon(50%_0,98%_96%,50%_75%,2%_96%)]" />
+      </span>
+      {guide && (
+        <span className="max-w-[7rem] truncate pr-1" title={guide.en}>
+          📍 {Math.round(Math.hypot(guide.x - x, guide.y - y))} m
+        </span>
+      )}
+    </button>
   )
 }

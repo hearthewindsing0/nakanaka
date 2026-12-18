@@ -62,6 +62,16 @@ export function travel(area: string, how: Arrival) {
   location.assign(`${location.pathname}?${q}`)
 }
 
+/** Continue, when you left off on another area's map: load it, and
+ *  start where you were (?resume, state/spot.ts). */
+export function resumeIn(area: string) {
+  const q = new URLSearchParams()
+  if (area !== 'roppongi') q.set('area', area)
+  q.set('play', '1')
+  q.set('resume', '1')
+  location.assign(`${location.pathname}?${q}`)
+}
+
 /** Where you come out on the Ebisu map after the Hibiya Line: in front of
  *  Naka-meguro Station's main gate (正面改札), on Yamate-dori. */
 export const NAKAMEGURO_EXIT = { x: 420, y: 1160 }

@@ -3,8 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { HEIGHT_SCALE, tuneBones, type Avatar } from '../avatar'
-import { STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
+import { HEIGHT_SCALE, LEGACY_HAIR, tuneBones, type Avatar } from '../avatar'
+import { MODEL_FOR, STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
+import { pocketMaterial } from './pocket'
 import { makeHeld, stepSmoke, type Hold } from './hold'
 import { EXPRESSIONS, MOUTH_KEYS, VISEMES, type Clip, type Expression, type FaceKey } from './expressions'
 
@@ -16,8 +17,7 @@ import { EXPRESSIONS, MOUTH_KEYS, VISEMES, type Clip, type Expression, type Face
 // materials and its animation mixer.
 
 export const MODEL_URL = '/characters/base.glb'
-/** Anime-style man and woman (scripts/characters/build_base.py --gender male|female). */
-export const MODEL_FOR = { man: '/characters/chibi-man.glb', woman: '/characters/chibi-woman.glb' } as const
+export { MODEL_FOR } from './styles'
 
 /** Drawn a little bigger than life, like the toys (character.ts TOY_SCALE). */
 export const PERSON_SCALE = 1.1
@@ -70,6 +70,8 @@ export interface PersonProps {
   /** How far the diner has raised the chopsticks, from bowl to mouth. */
   bite?: React.RefObject<number>
   glance?: number
+  /** Signed turn, tilt and gaze for staging a conversation at close range. */
+  portrait?: { yaw: number; tilt: number; pitch: number; gaze: number; lean: number }
   /** Dancing, laid over the idle clip: `style` picks the moves (0 hands
    *  up, 1 fist pump, 2 groove, 3 the DJ: a hand on the headphones, one on
    *  the decks, 4 and 5 salsa in hold leading and following, 6 salsa
@@ -95,15 +97,24 @@ export interface Dance {
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
 const mix = (a: string, b: string, k: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()
 
+function hairPart(a: Avatar, has: (part: string) => boolean) {
+  const hair = has('Hair_' + a.hair) ? a.hair : LEGACY_HAIR[a.hair] ?? a.hair
+  if (a.hat === 'none') return 'Hair_' + hair
+  const style = hair === 'bun' ? 'ponytail' : hair
+  if (has('Hair_tucked_bob')) {
+    const tucked = 'Hair_tucked_' + style
+    return has(tucked) ? tucked : 'Hair_buzz'
+  }
+  return 'Hair_' + (style === 'spiky' ? 'short' : style)
+}
+
 /** Which meshes in the model to show for an avatar. */
 function partsFor(a: Avatar, has: (part: string) => boolean = () => false): Set<string> {
   const typed = a.body && has('Body_' + a.body) ? a.body : null
   if (typed) return dressedParts(a, typed, has)
   const on = new Set(['Body', 'HeadMesh', 'Face', 'Shoes'])
   const hatted = a.hat !== 'none'
-  // Hats sit over close-cut styles; spikes and buns flatten under them.
-  const hair = hatted ? ({ spiky: 'short', bun: 'ponytail' } as Record<string, string>)[a.hair] ?? a.hair : a.hair
-  on.add('Hair_' + hair)
+  on.add(hairPart(a, has))
   switch (a.outfit) {
     case 'tee':
       on.add('Top_tee').add('Pants')
@@ -135,11 +146,11 @@ function partsFor(a: Avatar, has: (part: string) => boolean = () => false): Set<
 function dressedParts(a: Avatar, id: string, has: (part: string) => boolean): Set<string> {
   const on = new Set(['Body_' + id, 'HeadMesh', 'Face', 'Shoes'])
   const hatted = a.hat !== 'none'
-  const hair = hatted ? ({ spiky: 'short', bun: 'ponytail' } as Record<string, string>)[a.hair] ?? a.hair : a.hair
-  on.add('Hair_' + hair)
+  on.add(hairPart(a, has))
   if (a.outfit === 'hoodie') on.add('Hood').add('Strings')
   if (a.outfit === 'shirt') on.add('Collar')
-  if (a.outfit === 'jacket') on.add('Lapels')
+  if (a.outfit === 'jacket') on.add(has('Coat_' + id) ? 'Coat_' + id : 'Lapels')
+  if (a.outfit === 'dress' || a.outfit === 'skirt' || a.outfit === 'tee') on.add('Cuffs_' + id)
   if (a.outfit === 'skirt') on.add('Skirt_' + id)
   if (a.outfit === 'dress') on.add('Dress_' + id)
   if (a.glasses !== 'none') on.add('Glasses_' + a.glasses)
@@ -162,6 +173,7 @@ const WEAR: Record<Avatar['outfit'], number[]> = {
 }
 
 export interface Wear {
+  outfit: Avatar['outfit']
   top: string
   bottom: string
   zones: number[]
@@ -172,23 +184,30 @@ export interface Wear {
 /** Paint for each material slot in the model. */
 function paintFor(a: Avatar): Record<string, string> {
   const skirted = a.outfit === 'dress' || a.outfit === 'skirt'
+  const accent = a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent
   return {
     skin: a.skin,
     hair: a.hairColor,
-    brow: shade(a.hairColor, 0.8),
+    brow: mix(a.hairColor, '#58342a', 0.32),
     top: a.top,
     bottom: a.bottom,
-    accent: a.outfit === 'jacket' ? (a.top === '#f4f1e8' ? '#2b3445' : '#f4f1e8') : a.accent,
+    accent,
+    visor: shade(accent, 0.68),
     bag: a.accent,
     trim: mix(a.top, '#ffffff', 0.7),
     shoes: a.outfit === 'tee' || a.outfit === 'hoodie' ? '#ece8df' : skirted ? (a.bottom === a.top ? '#3a3330' : shade(a.bottom, 0.6)) : '#3a3330',
+    sole: '#332a29',
+    gold: '#eca530',
+    button: '#daaf75',
     frame: '#2a2320',
     eye: '#120d0b',
     iris: '#6a4330',
     pupil: '#1c120d',
     sclera: '#fbf8f2',
     teeth: '#ece6d8',
-    lips: mix(a.skin, '#b8645c', 0.35),
+    lid: shade(a.skin, 0.46),
+    lips: mix(shade(a.skin, 0.28), '#9d4436', a.gender === 'woman' ? 0.76 : 0.39),
+    lowerLip: mix(shade(a.skin, 0.53), '#ed7863', a.gender === 'woman' ? 0.7 : 0.35),
     eyeShine: '#ffffff',
     mouth: '#6e3434',
     tongue: '#e27b7b',
@@ -228,6 +247,7 @@ function shadowTint(name: string, a: AnimeLook) {
  *  light) with a set edge and softness, hue-shifted shadow tones, a light
  *  rim around the silhouette and a cel shine. */
 function animeMaterial(name: string, color: string, a: AnimeLook, head = false, wear?: Wear, nape?: string): THREE.Material {
+  if (a.id === 'pocket') return pocketMaterial(name, color, head, WEAR_GLSL, wear, nape)
   const m = new THREE.MeshLambertMaterial({ color })
   // Faces stay lit (anime keeps shadow off the face but at its very edge),
   // and soft-edged so the low-poly head shows no blotches.
@@ -352,12 +372,13 @@ function lineTone(name: string, color: string) {
 function makeMaterial(name: string, color: string, shading: Shading = 'lambert', anime?: AnimeLook, head = false, wear?: Wear): THREE.Material {
   // Body types wear painted clothes, which only the anime shading draws.
   if (wear) return animeMaterial(name, color, anime ?? STREET_LOOK, false, wear)
+  if (shading === 'anime' && anime?.id === 'pocket' && name !== 'blush' && name !== 'sweat') return pocketMaterial(name, color, head, WEAR_GLSL)
   if (shading === 'anime' && anime && !DECALS.has(name) && !EYES.has(name)) return animeMaterial(name, color, anime, head)
   const lit = shading === 'standard' || shading === 'physical'
   if (lit && EYES.has(name)) return new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })
   if (DECALS.has(name)) {
     const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-    if (name === 'blush') Object.assign(m, { transparent: true, opacity: 0.75, depthWrite: false })
+    if (name === 'blush') Object.assign(m, { transparent: true, opacity: anime?.id === 'pocket' ? 0.28 : 0.75, depthWrite: false })
     if (name === 'sweat') Object.assign(m, { transparent: true, opacity: 0.9 })
     return m
   }
@@ -417,7 +438,7 @@ function vowelsOf(kana: string): FaceKey[] {
 }
 
 /** Top-level parts in the model (Blender object names). */
-const PART = /^(Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
+const PART = /^(Hoops|Coat_[\w-]+|Cuffs_[\w-]+|Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
 
 /** Props in hand are drawn bigger than life, like the chibi hands. */
 const PROP_SCALE = 1.7
@@ -444,7 +465,7 @@ const SEAT_H = 0.47
 /** 128 beats a minute, in radians a second for sin(): one bounce a beat. */
 const BEAT = Math.PI * (128 / 60)
 
-export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
+export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, portrait, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -477,14 +498,22 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   const typed = avatar.body && meshes.some((m) => m.part === 'Body_' + avatar.body) ? bodyTypeOf(avatar.gender, avatar.body) : undefined
   const legs = typed?.legs ?? 1
   const allBones = useMemo(() => {
-    if (legs === 1) return bones
+    // Scale around the neck in the rig so hair, glasses and facial keys
+    // stay aligned and material details retain their bind-space positions.
+    const pocket = !url || url.split('?')[0] === MODEL_FOR[avatar.gender]
+    if (legs === 1 && !pocket) return bones
     const out = { ...bones }
+    if (pocket) {
+      const scale = avatar.gender === 'woman' ? .81 : .83
+      const head = out.Head ?? 1
+      out.Head = typeof head === 'number' ? head * scale : [head[0] * scale, head[1] * scale, head[2] * scale]
+    }
     for (const n of ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']) {
       const b = out[n] ?? 1
       out[n] = typeof b === 'number' ? [b, b * legs, b] : [b[0], b[1] * legs, b[2]]
     }
     return out
-  }, [legs, bones])
+  }, [legs, bones, url, avatar.gender])
 
   useEffect(() => {
     onInfo?.({
@@ -502,8 +531,9 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   useLayoutEffect(() => {
     const has = (p: string) => meshes.some((m) => m.part === p)
     const on = parts ? new Set(parts) : partsFor(avatar, has)
+    if (!parts && !jewelry && avatar.gender === 'woman' && (avatar.outfit === 'dress' || seatedRole === 'seatmate')) on.add('Hoops')
     const paint = { ...paintFor(avatar), ...paintOver }
-    const wear: Wear = { top: paint.top, bottom: paint.bottom, zones: WEAR[avatar.outfit] ?? WEAR.tee, shoulder: avatar.gender === 'woman' ? 0.142 : 0.152 }
+    const wear: Wear = { outfit: avatar.outfit, top: paint.top, bottom: paint.bottom, zones: WEAR[avatar.outfit] ?? WEAR.tee, shoulder: avatar.gender === 'woman' ? 0.142 : 0.152 }
     const made = new Map<string, THREE.Material>()
     const mat = (name: string, head = false, dressed = false) => {
       const key = (head ? name + '@head' : name) + (dressed ? '@dressed' : '')
@@ -551,7 +581,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [look, meshes, taperBuzz, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
+  }, [look, meshes, jewelry, seatedRole, taperBuzz, castShadow, parts?.join(), JSON.stringify(paintOver), shape?.feminine, shape?.sturdy, shape?.slim, shading, outline, anime?.id])
 
   // Body animation: idle/talk/walk loops, one-shot gestures on top.
   const state = useRef({ base: '' as Clip | '', gesture: null as THREE.AnimationAction | null })
@@ -588,6 +618,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   const held = useMemo(() => (hold ? makeHeld(hold) : null), [hold])
   const sipSeed = useMemo(() => Math.random() * 20, [])
   const sipW = useRef(0)
+  const tilt = useRef(0)
   useLayoutEffect(() => {
     if (!held) return
     root.add(held.group)
@@ -650,7 +681,8 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
     // the clip's pose back first (or the bends pile up).
     const seat = seated.current
     for (const [b, q] of seat.bent) if (b.quaternion.equals(q.out)) b.quaternion.copy(q.base)
-    const bending = sit || flirt || !!dance || !!held
+    const acting = anime?.id === 'pocket' && !sit && !flirt && !dance && !held && !freeze && !gesture && !faceOver && speed < .15
+    const bending = sit || flirt || !!dance || !!held || acting || !!portrait
     if (!bending) seat.bent.clear()
     let inv: THREE.Quaternion | null = null
     // Turn a bone by `angle` about an axis of the model's own (SIDE bends
@@ -670,9 +702,16 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       q.out.copy(b.quaternion)
       b.updateMatrixWorld(true)
     }
-    // Sitting: bend the hips and knees over the clip, and sit down. A clip
-    // that doesn't move the legs leaves last frame's bend on them, so the
-    // clip's pose is put back first (above), or the bends pile up.
+    const attitude = expression === 'thinking' || expression === 'confused' ? .15 : expression === 'happy' ? -.09 : expression === 'annoyed' ? -.13 : 0
+    tilt.current = damp(tilt.current, acting ? attitude : 0, 6, dt)
+    if (portrait) {
+      turn(boneMap.get('Spine1'), portrait.lean, FWD)
+      const head = boneMap.get('Head')
+      turn(head, portrait.yaw, UP)
+      turn(head, portrait.tilt, FWD)
+      turn(head, portrait.pitch)
+    } else if (acting && Math.abs(tilt.current) > .001) turn(boneMap.get('Head'), tilt.current, FWD)
+    // Sitting bends the hips and knees over the clip.
     if (sit) {
       for (const s of ['Left', 'Right']) {
         turn(boneMap.get(`${s}UpLeg`), -Math.PI / 2)
@@ -703,25 +742,28 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       } else if (seatedRole === 'passenger') {
         // Keep forearms over the lap, clear of the shared armrests.
         for (const side of ['Left', 'Right']) {
-          turn(boneMap.get(side + 'Arm'), -0.32)
+          turn(boneMap.get(side + 'Arm'), -0.24)
           turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.24 : 0.24, FWD)
-          turn(boneMap.get(side + 'ForeArm'), -1.02)
+          turn(boneMap.get(side + 'ForeArm'), -.84)
           turn(boneMap.get(side + 'ForeArm'), side === 'Left' ? -0.64 : 0.64, UP)
         }
       } else if (seatedRole === 'seatmate') {
         const glance = d.glance ?? 0
         turn(boneMap.get('Spine'), 0.38 * glance, UP)
         turn(boneMap.get('Spine1'), 0.3 * glance, UP)
-        turn(boneMap.get('Head'), 0.82 * glance, UP)
-        // Pitch around the turned face, keeping the chin up as she
-        // turns from looking forward to looking across the aisle.
-        const pitch = -0.19 + 0.023 * Math.sin(t * 2.1)
-        turn(boneMap.get('Head'), pitch * Math.cos(1.5 * glance), SIDE)
-        turn(boneMap.get('Head'), -pitch * Math.sin(1.5 * glance), FWD)
+        turn(boneMap.get('Head'), 0.735 * glance, UP)
+        // Let the eyes complete the turn. Tilt about her own sightline
+        // as she leans in, with a small nod during speech.
+        const yaw = 1.415 * glance
+        const pitch = -.045 * glance + (talking ? .024 : .01) * Math.sin(t * 2.1)
+        const roll = (.145 + .016 * Math.sin(t * 1.3)) * glance
+        turn(boneMap.get('Head'), pitch * Math.cos(yaw) + roll * Math.sin(yaw), SIDE)
+        turn(boneMap.get('Head'), roll * Math.cos(yaw) - pitch * Math.sin(yaw), FWD)
         for (const side of ['Left', 'Right']) {
-          turn(boneMap.get(side + 'Arm'), -0.46)
-          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.16 : 0.16, FWD)
-          turn(boneMap.get(side + 'ForeArm'), -1.11)
+          turn(boneMap.get(side + 'Arm'), -0.27)
+          turn(boneMap.get(side + 'Arm'), side === 'Left' ? -0.18 : 0.18, FWD)
+          turn(boneMap.get(side + 'ForeArm'), -.89)
+          turn(boneMap.get(side + 'ForeArm'), side === 'Left' ? -.45 : .45, UP)
         }
       }
       // Hips down to the seat (hip to ankle is 0.79 m in the model).
@@ -884,7 +926,21 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       target.happy = 0.2 + bite.current * 0.7
       target.mouthO = Math.max(0, bite.current * 4 - 3) * 0.8
     }
-    if (seatedRole && expression === 'happy') {
+    if (!bite && !faceOver && anime?.id === 'pocket' && expression === 'happy') {
+      target.happy = 0.16
+      target.smile = .8
+      target.laugh = .2
+      if (portrait && avatar.gender === 'man') {
+        target.browUp = .22
+        target.browAngry = .11
+      }
+    }
+    if (seatedRole === 'seatmate' && expression === 'happy') {
+      target.happy = .135
+      target.browUp = .18
+      target.smile = .93
+      target.laugh = .07
+    } else if (seatedRole && expression === 'happy') {
       target.happy = 0.06
       target.browUp = 0.2
     }
@@ -906,12 +962,19 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       f.gazeAt = t + 1.2 + Math.random() * 3
       f.gaze = Math.random() < 0.55 ? [0, 0] : [(Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.4]
     }
-    const gx = f.gaze[0]
-    const gy = f.gaze[1]
+    const contact = seatedRole === 'seatmate' ? d.glance ?? 0 : 0
+    const gx = portrait ? portrait.gaze + f.gaze[0] * .14 : f.gaze[0] * (1 - .78 * contact) + .86 * contact
+    const gy = portrait ? f.gaze[1] * .12 : f.gaze[1] * (1 - .78 * contact) + .085 * contact
     target.lookLeft = (target.lookLeft ?? 0) + Math.max(0, gx)
     target.lookRight = (target.lookRight ?? 0) + Math.max(0, -gx)
     target.lookUp = (target.lookUp ?? 0) + Math.max(0, gy)
     target.lookDown = (target.lookDown ?? 0) + Math.max(0, -gy)
+    // Gaze keys move the iris within the open lids. Fade them out on
+    // closure so a blink or laugh cannot push the iris past the lash.
+    if (anime?.id === 'pocket') {
+      const open = Math.max(0, 1 - (target.blink ?? 0) - (target.happy ?? 0) - 0.6 * (target.halfLid ?? 0))
+      for (const key of ['lookLeft', 'lookRight', 'lookUp', 'lookDown'] as const) target[key] = Math.min(1, target[key] ?? 0) * open
+    }
     // Lips: one vowel per mora, about 8 a second.
     f.open = damp(f.open, talking ? 1 : 0, 12, dt)
     if (talking) {

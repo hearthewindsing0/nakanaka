@@ -1,7 +1,6 @@
 import { FootShadow } from './FootShadow'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useRef } from 'react'
-import { emptyRig, type AvatarRig } from './AvatarFigure'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
@@ -41,9 +40,9 @@ const PLATFORM_FOV = 62
 /** Talking to someone: the camera comes down behind your shoulder, about
  *  where your own eyes would be, a step back (meters). */
 const CHAT_BACK = 2.5
-const CHAT_HEIGHT = 2.05
-/** Their face: a toy person's eyes are about this high. */
-const CHAT_FACE = 1.5
+const CHAT_HEIGHT = 1.86
+/** The street model's eyes sit at 1.486 m before PERSON_SCALE. */
+const CHAT_FACE = 1.63
 /** In a taxi's back seat: where your eyes are (car space: x to the door
  *  side, z forward, meters) and the lens, wide enough for the windscreen,
  *  the driver and the meter. */
@@ -59,10 +58,10 @@ const CHASE_TURN = 2.3
 const CHASE_BACK_SPEED = 0.55
 
 /** The narrowest the chat lens gets (vertical, degrees), and the widest. */
-const CHAT_FOV = 38
+const CHAT_FOV = 26
 const CHAT_FOV_MAX = 72
 /** How much of the view, side to side, a lone person and your shoulder take. */
-const CHAT_HALF_WIDTH = (26 * Math.PI) / 180
+const CHAT_HALF_WIDTH = (18 * Math.PI) / 180
 /** How much further back the long lens sits than the old 38° one, to frame the same view. */
 export const LENS = Math.tan((38 / 2) * (Math.PI / 180)) / Math.tan((FOV / 2) * (Math.PI / 180))
 
@@ -85,8 +84,7 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
  *  that follows from behind and above. */
 export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const root = useRef<THREE.Group>(null)
-  const rig = useRef<AvatarRig>(emptyRig())
-  const s = useRef({ heading: autopilot.heading ?? 0, phase: 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
+  const s = useRef({ heading: autopilot.heading ?? 0, speed: 0, ground: 0, lastX: focus.current.x, lastY: focus.current.y, lastUnder: false, lastZ: focus.current.z ?? 0, stuck: 0, talkStuck: 0, talking: false, turnVel: 0 })
   const camera = useThree((st) => st.camera)
   // Raising a hand for a taxi.
   const wave = useTaxi((t) => t.wave)
@@ -449,17 +447,6 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       st.heading += diff * (1 - Math.exp(-10 * dt))
     }
 
-    // Walk cycle.
-    const moving = st.speed > 0.3
-    st.phase += dt * st.speed * 2.4 * (backing ? -1 : 1)
-    const swing = moving ? Math.sin(st.phase) * Math.min(1, st.speed / WALK_SPEED) * 0.7 : 0
-    const r = rig.current
-    if (r.legL) r.legL.rotation.x = swing
-    if (r.legR) r.legR.rotation.x = -swing
-    if (r.armL) r.armL.rotation.x = -swing * 0.8
-    if (r.armR) r.armR.rotation.x = swing * 0.8
-    if (r.body) r.body.position.y = moving ? Math.abs(Math.cos(st.phase)) * 0.05 : 0
-
     // Follow the ground smoothly up and down slopes.
     const gh = f.under ? (f.z ?? 0) : groundAt(map, f.x, f.y)
     st.ground = placed.current ? damp(st.ground, gh, 20, dt) : gh
@@ -549,7 +536,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    if (e < 0.01) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
     chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 

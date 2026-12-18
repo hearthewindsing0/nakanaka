@@ -4,19 +4,8 @@ import type { Avatar, Build, HairStyle, Height, Outfit } from '../avatar'
 import type { Look } from '../character'
 import type { Expression } from './expressions'
 
-// Everyone is drawn as a chibi anime person (Henry, 2026-12-10: no more
-// blocky toys): modeled people (Person3D) near the player, and the simple
-// chibi build (character.ts) farther off, where thousands are drawn as one
-// instanced mesh. The old toy/modeled switch (?people=, Shift+P) is gone;
-// PeopleMode stays so callers keep working.
-
-export type PeopleMode = 'modeled'
-
-export const people = { mode: 'modeled' as PeopleMode }
-
-export function usePeopleMode(): PeopleMode {
-  return 'modeled'
-}
+// Nearby people use the Pocket Cinema rigs. The far crowd uses the
+// lightweight instanced figures in character.ts.
 
 /** Modeled people are drawn only this close to the player (meters);
  *  farther out the simple chibi build stands in, which is far cheaper.
@@ -37,7 +26,10 @@ export function avatarFromLook(look: Look, female?: boolean, id = ''): Avatar {
     return a[h % a.length]
   }
   const woman = female ?? look.longHair
-  const hair: HairStyle = look.longHair ? pick<HairStyle>(['long', 'long', 'bob', 'ponytail', 'bun']) : woman ? pick<HairStyle>(['bob', 'short', 'bun']) : pick<HairStyle>(['short', 'short', 'side', 'side', 'buzz', 'spiky'])
+  // Keep one seeded draw per person so the clothing choices stay stable.
+  const hair = woman
+    ? pick<HairStyle<'woman'>>(look.longHair ? ['long', 'waves', 'bob', 'ponytail', 'bun'] : ['bob', 'pixie', 'bun'])
+    : pick<HairStyle<'man'>>(look.longHair ? ['wolf'] : ['short', 'short', 'side', 'slick', 'buzz', 'spiky', 'wolf'])
   const outfit: Outfit = woman ? pick<Outfit>(['tee', 'shirt', 'jacket', 'dress', 'skirt', 'hoodie']) : pick<Outfit>(['tee', 'shirt', 'shirt', 'jacket', 'jacket', 'hoodie'])
   const height: Height = look.height < 0.95 ? 'short' : look.height > 1.04 ? 'tall' : 'average'
   const build: Build = pick<Build>(['average', 'average', 'slim', 'sturdy'])

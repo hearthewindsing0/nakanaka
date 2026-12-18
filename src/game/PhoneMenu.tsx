@@ -38,7 +38,7 @@ export function PhoneMenu({
   onOpenChange: (open: boolean) => void
   /** The lock screen: time, weather, where you are. */
   lock: ReactNode
-  /** Things that open a window (map, stamps, card...). */
+  /** Things that open a window (map, talk, IC card...). */
   apps: MenuItem[]
   /** On/off settings (furigana, English, sound...). */
   switches: MenuItem[]
@@ -52,6 +52,8 @@ export function PhoneMenu({
       aria-pressed={it.on}
       className={cn(
         'corner-sm relative flex min-h-[4.5em] flex-col items-center justify-center gap-1.5 border px-1 py-2.5 text-center transition-colors',
+        // Short phones (iPhone SE): lower tiles so the whole menu fits.
+        '[@media(max-height:700px)]:min-h-[3.9em] [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1.5',
         it.on ? 'border-accent bg-coral/10 text-accent' : 'border-paper/25 bg-ink-2/60 text-paper hover:border-paper/80 hover:bg-ink-3',
       )}
     >
@@ -70,7 +72,7 @@ export function PhoneMenu({
   )
   return (
     <Shade open={open} onOpenChange={onOpenChange} title="Menu">
-      <div className="relative flex flex-col gap-4">
+      <div className="relative flex flex-col gap-4 [@media(max-height:700px)]:gap-3">
         <button
           type="button"
           aria-label="Close menu"
@@ -79,7 +81,7 @@ export function PhoneMenu({
         >
           ✕
         </button>
-        <div className="border-b border-paper/20 px-1 pt-1 pb-3">{lock}</div>
+        <div className="border-b border-paper/20 px-1 pt-1 pb-3 [@media(max-height:700px)]:pb-2">{lock}</div>
         <div className="grid grid-cols-3 gap-2">{apps.map(tile)}</div>
         <div>
           <div className="eyebrow mb-2 px-1">設定 · Settings</div>

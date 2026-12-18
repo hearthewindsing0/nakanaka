@@ -41,23 +41,43 @@ export function Subtitle({
   /** Extra line under the subtitle (e.g. a culture note). */
   children?: ReactNode
 }) {
+  // On short screens (a phone on its side) a line of talk keeps to as few
+  // rows as it can: tighter padding, a bit smaller, and the extra (Huh?)
+  // beside the text instead of under it.
+  const short = text != null
   return (
     <div
-      className={cn('flex w-full flex-col items-start corner-sm bg-ink/85 px-4 py-2.5 text-left text-paper transition-opacity duration-500', className)}
+      className={cn(
+        'flex w-full flex-col items-start corner-sm bg-ink/85 px-4 py-2.5 text-left text-paper transition-opacity duration-500',
+        short && '[@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-end [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5',
+        className,
+      )}
       style={{ opacity: 0.25 + 0.75 * clarity }}
     >
-      {speaker && (
-        <div className="eyebrow text-[0.85em]" style={{ color: SPEAKER_COLORS[speakerIndex % SPEAKER_COLORS.length] }}>
-          {speaker}
-        </div>
-      )}
-      {text != null && (
-        <p className={cn('text-[1.35em] font-medium whitespace-pre-line text-pretty', furigana ? 'leading-[1.8]' : 'leading-snug')} lang="ja">
-          <Furigana text={text} furigana={furigana} onWord={onWord} />
-        </p>
-      )}
-      {romaji && <p className="leading-snug tracking-wide text-paper-dim">{romaji}</p>}
-      {showEnglish && english && <p className="translation mt-0.5" lang="en">{english}</p>}
+      <div className="min-w-0 flex-1 self-stretch">
+        {speaker && (
+          <div className="eyebrow text-[0.85em]" style={{ color: SPEAKER_COLORS[speakerIndex % SPEAKER_COLORS.length] }}>
+            {speaker}
+          </div>
+        )}
+        {text != null && (
+          <p
+            className={cn(
+              'text-[1.35em] font-medium whitespace-pre-line text-pretty [@media(max-height:500px)]:text-[1.2em]',
+              furigana ? 'leading-[1.8] [@media(max-height:500px)]:leading-[1.65]' : 'leading-snug',
+            )}
+            lang="ja"
+          >
+            <Furigana text={text} furigana={furigana} onWord={onWord} />
+          </p>
+        )}
+        {romaji && <p className="leading-snug tracking-wide text-paper-dim">{romaji}</p>}
+        {showEnglish && english && (
+          <p className="translation mt-0.5" lang="en">
+            {english}
+          </p>
+        )}
+      </div>
       {children}
     </div>
   )
@@ -195,6 +215,29 @@ export function PullTab({ onOpen, label = 'Menu', hint, className }: { onOpen: (
 export function Shade({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (open: boolean) => void; title: string; children: ReactNode }) {
   const { scale, theme } = useUiScale()
   const start = useRef<number | null>(null)
+  // Whether there's more to scroll to below the fold.
+  const body = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const check = () => {
+    const el = body.current
+    setMore(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 4)
+  }
+  useEffect(() => {
+    if (!open) return
+    let ro: ResizeObserver | null = null
+    const t = requestAnimationFrame(() => {
+      const el = body.current
+      if (!el) return
+      check()
+      ro = new ResizeObserver(check)
+      ro.observe(el)
+      if (el.firstElementChild) ro.observe(el.firstElementChild)
+    })
+    return () => {
+      cancelAnimationFrame(t)
+      ro?.disconnect()
+    }
+  }, [open])
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -207,10 +250,20 @@ export function Shade({ open, onOpenChange, title, children }: { open: boolean; 
         >
           <div className="flex max-h-[inherit] animate-drop flex-col overflow-hidden border-x border-b border-paper/25 bg-ink/95 text-paper elevation">
             <Dialog.Title className="sr-only">{title}</Dialog.Title>
-            <div className="min-h-0 overflow-auto px-4 pt-4 pb-2">{children}</div>
+            <div className="relative flex min-h-0 flex-col">
+              <div ref={body} onScroll={check} className="min-h-0 overflow-auto px-4 pt-4 pb-2">
+                {children}
+              </div>
+              {/* More below: a fade and a nudge, so a cut-off row reads as "scroll". */}
+              {more && (
+                <div data-more aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-[linear-gradient(to_top,var(--color-ink),transparent)] pb-1">
+                  <span className="corner-sm bg-ink-3 px-2 py-0.5 text-[0.75em] text-paper">▾ more</span>
+                </div>
+              )}
+            </div>
             <Dialog.Close
               aria-label="Close"
-              className="flex touch-none justify-center py-4 text-paper-dim hover:text-accent"
+              className="flex touch-none justify-center pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-paper-dim hover:text-accent"
               onPointerDown={(e) => (start.current = e.clientY)}
               onPointerMove={(e) => {
                 if (start.current !== null && start.current - e.clientY > 24) {

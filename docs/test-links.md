@@ -148,9 +148,11 @@ Add these to any link (`&name=value`).
 
 | Parameter | What it does | Example |
 |---|---|---|
+| `hair` | Selects a cut in `/characters/`. Use `gender=man` with short, buzz, spiky, side, slick or wolf. Use `gender=woman` with bob, long, ponytail, bun, pixie or waves. | [Wolf cut](https://staging.nakanaka.app/characters/?style=pocket&gender=man&hair=wolf&shot=face) · [Pixie](https://staging.nakanaka.app/characters/?style=pocket&gender=woman&hair=pixie&shot=face) |
 | `play` | Skips the title screen (any `at=` does too). Uses your saved character, or the default one. | `?play` |
 | `at=x,y` | Starts at that spot (map meters). A third number is the floor height, to start inside or underground. | `at=1118.6,1035.1,14.33` |
 | `area=ebisu` | Which map: `roppongi` (default) or `ebisu`. | `area=ebisu&play` |
+| `resume` | With `play`: starts where you last were on this map (what つづける Continue does; it loads the right map with `area=` first). `at=` wins over it. Plain `?play` still starts at the spawn. | `area=ebisu&play&resume` |
 | `yaw=deg` | Turns the camera (0 = north up). | `yaw=90` |
 | `dist=m` | Camera distance. | `dist=12` |
 | `labels=1` | Shows the floating place-name tags over the city (off by default). | `labels=1` |
@@ -162,6 +164,7 @@ Add these to any link (`&name=value`).
 | `month=1`…`12` | Season for the trees (cherry blossom in 4, autumn leaves in 11). | `month=4` |
 | `crowd=` | Crowd density multiplier. | `crowd=1.5` |
 | `quality=low` / `high` | Forces the phone or desktop render budget. | `quality=low` |
+| `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
 | `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
@@ -171,13 +174,26 @@ Only on `bun run dev`: `devtools=0` hides the data devtools button,
 the KAERU card checkout and OpenRouter sign-in when they send you back; don't
 use them by hand.
 
+**Continue puts you back where you left off.** While you play, your spot
+(map, place, floor, camera turn) is kept in your browser every few seconds
+and when the tab is hidden or closed (`nakanaka.spot` in localStorage), but
+never in a taxi, on a train, in an elevator, in a class seat or mid-chat, so
+Continue lands on the last calm spot. Every `?at=` link you open also counts
+as playing there. To test: open any walk-in link, wait a few seconds, then
+open the [title](https://staging.nakanaka.app/play/) and press Continue. A new
+character starts at the usual spawn.
+
 ## Other pages
+
+/playground/ and /looks/ are dev pages: `bun run dev` serves them, and
+staging and PR previews build them (`NAKANAKA_DEV_PAGES=1`), but the live
+site doesn't have them.
 
 | Page | What it's for | Parameters |
 |---|---|---|
 | [/characters/](https://staging.nakanaka.app/characters/) | Character playground (also the creator) | `seed=` random person, `expr=` neutral/happy/laughing/annoyed/embarrassed/surprised/sad/angry/thinking/confused, `shot=` face/torso/styles/bodies/looks, `style=`, `material=`, `talk=1`, `walk=1`, `turn=deg`, `pose=Bow&t=0.5`, `ui=0` |
-| [/playground/](https://staging.nakanaka.app/playground/) | UI kit stories | `#<story id>` |
-| [/looks/](https://staging.nakanaka.app/looks/) | Art direction samples | `look=` cel/diorama/watercolor/miniature/neon, `focus=lineup` or `people`, `ui=0` |
+| [/playground/](https://staging.nakanaka.app/playground/) | UI kit stories (dev, staging, previews) | `#<story id>` |
+| [/looks/](https://staging.nakanaka.app/looks/) | Art direction samples (dev, staging, previews) | `look=` cel/diorama/watercolor/miniature/neon, `focus=lineup` or `people`, `ui=0` |
 
 ## How to add a row
 
