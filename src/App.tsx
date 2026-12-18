@@ -76,7 +76,7 @@ import { ApproachMarker } from './game/ApproachMarker'
 import { VOICES, credit } from './game/voices'
 import { AiSettingsPanel } from './game/AiSettings'
 import { AccountPanel, type SaveReason } from './game/AccountWindow'
-import { accountState, knownAccounts, markAsked, refresh as refreshAccount, resumeAccount, saveAvatarEverywhere, shouldAsk, shouldAskAfterTalk, useAccount } from './game/account'
+import { accountState, knownAccounts, markAsked, refresh as refreshAccount, resumeAccount, saveAvatarEverywhere, shouldAsk, markAskedAfterTalk, shouldAskAfterTalk, useAccount } from './game/account'
 import { finishSignIn } from './game/ai'
 import { useTalkSettings } from './state/talk'
 import { TalkCaption } from './game/TalkCaption'
@@ -336,6 +336,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     clearTimeout(askTimer.current)
     askTimer.current = setTimeout(() => {
       if (!shouldAskAfterTalk()) return
+      markAskedAfterTalk()
       setSaveReason('talked')
       setAccountOpen(true)
     }, 1200)
