@@ -58,7 +58,7 @@ import { RoomBackdrop } from './game/RoomBackdrop'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock, useHome } from './state/home'
-import { BarMenu } from './game/BarMenu'
+import { BarMenu, BarTabWatch } from './game/BarMenu'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -888,7 +888,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       : here
       ? { key: `d:${here.id}`, icon: '✨', ja: here.ja, en: here.en }
       : sign
-        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside), ja: sign.s.t, en: sign.s.en }
+        ? { key: `s:${sign.s.t}`, icon: signIcon(sign.s, !!inside || !('platforms' in sign.st)), ja: sign.s.t, en: sign.s.en }
         : door
           ? { key: `door:${door.name}`, icon: '🚪', ja: doorShut ? `${door.name}（${doorShut.ja}）` : door.name, en: doorShut ? `${door.nameEn} · ${doorShut.en.toLowerCase()}, opens ${doorShut.opens}` : door.nameEn }
           : slope
@@ -1298,8 +1298,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               <SignCard
                 className="pointer-events-auto w-[min(26rem,100%)]"
                 kind="door"
-                title={doorShut ? [...seg(door.name), [' '], ...seg(doorShut.ja)] : [...seg(door.name), [' '], ...seg(door.door.t)]}
-                english={doorShut ? `${door.nameEn}: ${doorShut.ja} (${doorShut.en.toLowerCase()}). It opens ${doorShut.opens}.` : `${door.nameEn}: ${door.door.en}. ${door.enter}`}
+                title={doorShut ? [...seg(door.name), [' '], ...seg(doorShut.ja)] : door.door.t === door.name ? seg(door.name) : [...seg(door.name), [' '], ...seg(door.door.t)]}
+                english={doorShut ? `${door.nameEn}: ${doorShut.ja} (${doorShut.en.toLowerCase()}). It opens ${doorShut.opens}.` : `${door.door.en === door.nameEn ? door.nameEn : `${door.nameEn}: ${door.door.en}`}. ${door.enter}`}
                 note={door.door.n}
                 furigana={furigana}
                 onWord={tap}
@@ -1319,6 +1319,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
           </div>
   
+          <BarTabWatch inside={inside?.id} onBack={() => setBarOpen(true)} />
           {inside?.id === 'antnbee' && (atCounter || barOpen) && (
             <BarMenu
               open={barOpen}

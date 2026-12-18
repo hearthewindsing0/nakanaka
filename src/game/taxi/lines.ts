@@ -319,6 +319,54 @@ export const EBISU_DESTS: Dest[] = [
     ok: [L('ガーデンプレイスですね。かしこまりました。', 'Garden Place. Certainly.')],
   },
   {
+    id: 'yokocho',
+    ja: '恵比寿横丁',
+    en: 'Ebisu Yokocho',
+    at: [1505, 1510],
+    ask: L('恵比寿横丁までお願いします。', 'To Ebisu Yokocho, please.'),
+    ok: [L('横丁ですね。駅のすぐそばですね。かしこまりました。', 'The yokocho. Right by the station. Certainly.')],
+  },
+  {
+    id: 'grub',
+    ja: 'グッド・オネスト・グラブ',
+    en: 'Good Honest Grub',
+    at: [1787, 991],
+    ask: L('恵比寿東のグッド・オネスト・グラブまでお願いします。', 'To Good Honest Grub in Ebisu-higashi, please.'),
+    ok: [L('住宅街の方ですね。かしこまりました。', 'Over in the residential streets. Certainly.')],
+  },
+  {
+    id: 'unit',
+    ja: '代官山UNIT',
+    en: 'UNIT Daikanyama',
+    at: [854, 1105],
+    ask: L('代官山のUNITまでお願いします。', 'To UNIT in Daikanyama, please.'),
+    ok: [L('ライブハウスのUNITですね。かしこまりました。', 'UNIT, the live house. Certainly.')],
+  },
+  {
+    id: 'asakura',
+    ja: '旧朝倉家住宅',
+    en: 'Kyu Asakura House',
+    at: [742, 808],
+    ask: L('旧朝倉家住宅までお願いします。', 'To the Kyu Asakura House, please.'),
+    ok: [L('旧山手通りの、古いお屋敷ですね。かしこまりました。', 'The old mansion on Kyu-Yamate-dori. Certainly.')],
+  },
+  {
+    id: 'roastery',
+    ja: 'スターバックス リザーブ ロースタリー',
+    en: 'Starbucks Reserve Roastery',
+    at: [347, 351],
+    ask: L('目黒川のスターバックスのロースタリーまでお願いします。', 'To the Starbucks Roastery on the Meguro River, please.'),
+    ok: [L('川沿いの大きいスタバですね。かしこまりました。', 'The big Starbucks by the river. Certainly.')],
+  },
+  {
+    id: 'onibus',
+    ja: 'オニバスコーヒー',
+    en: 'ONIBUS COFFEE Nakameguro',
+    at: [276, 1169],
+    ask: L('中目黒のオニバスコーヒーまでお願いします。', 'To ONIBUS COFFEE in Naka-meguro, please.'),
+    ok: [L('中目黒の駅の裏の方ですね。かしこまりました。', 'Behind Naka-meguro Station. Certainly.')],
+  },
+  {
     id: 'crossing',
     ja: '六本木交差点',
     en: 'Roppongi Crossing',
@@ -593,6 +641,13 @@ export const DRIVER_BANK: Record<'greet' | 'recommend' | 'directions' | 'topic' 
   bye: [L('はい、どうぞごゆっくり。', 'All right, sit back and relax.')],
 }
 
+/** What the driver says when you can't pay (short on the card, or the
+ *  reader's down): they let it go rather than keep you in the cab. */
+export const WAIVE = {
+  low: L('あ、足りないですか…。今回はいいですよ。お気をつけて。', 'Oh, not enough? Never mind this time. Take care.'),
+  offline: L('機械の調子が悪いみたいですね…。今回は結構です。', 'The machine seems to be acting up… No charge this time.'),
+}
+
 /** Everything a driver can say, as [voice, text] pairs, for voicing ahead
  *  of time (scripts/street-lines.mjs): the set lines, the destinations and
  *  the shared scenes in every driver's voice, each driver's own scenes in
@@ -616,6 +671,7 @@ export function taxiLines(): [string, string][] {
     }
     for (const s of SCENES) if (!s.who || s.who === d.id) s.beats.forEach((b) => beat(b, add))
     for (const l of Object.values(DRIVER_BANK).flat()) add(l)
+    for (const l of Object.values(WAIVE)) add(l)
     for (let y = 500; y <= FARE_LINES_UP_TO; y += 100) add(fareLine(y))
   }
   for (const l of Object.values(NAVI)) out.push([NAVI_VOICE, l.ja])

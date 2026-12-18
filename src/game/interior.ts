@@ -17,7 +17,7 @@ import { colorLayout, COLOR } from './interiors/color'
 import { feriaLayout, FERIA } from './interiors/feria'
 import { shamrockLayout, SHAMROCK } from './interiors/shamrock'
 import { r2Layout, R2 } from './interiors/r2'
-import { tsiteLayout, TSITE } from './interiors/tsite'
+import { tsiteLayout, TSITE, UP as TSITE_UP } from './interiors/tsite'
 import { afuriLayout, AFURI } from './interiors/afuri'
 import { hardrockLayout, HARDROCK } from './interiors/hardrock'
 import { wanLayout, WAN } from './interiors/wan'
@@ -138,7 +138,7 @@ const KNOWN: Record<string, { layout: (p: InteriorPlace) => InteriorLayout; info
   feria: { layout: feriaLayout, info: FERIA },
   shamrock: { layout: shamrockLayout, info: SHAMROCK },
   r2: { layout: r2Layout, info: R2 },
-  tsite: { layout: tsiteLayout, info: TSITE },
+  tsite: { layout: tsiteLayout, info: { ...TSITE, storey: TSITE_UP } },
   afuri: { layout: afuriLayout, info: AFURI },
   hardrock: { layout: hardrockLayout, info: HARDROCK },
   wan: { layout: wanLayout, info: WAN },
@@ -164,7 +164,7 @@ const ORDINAL = ['ground', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th
 export function floorHere(it: Pick<Interior, 'floorEn' | 'storey' | 'place'>, z: number): string {
   if (!it.storey) return it.floorEn
   const n = Math.round((z - it.place.z) / it.storey)
-  if (n === 0) return it.floorEn.startsWith('ground floor to') ? 'ground floor' : it.floorEn
+  if (n === 0) return / to | and |floors/.test(it.floorEn) ? 'ground floor' : it.floorEn
   if (n < 0) return `basement ${-n}`
   return `${ORDINAL[n] ?? `${n + 1}th`} floor`
 }

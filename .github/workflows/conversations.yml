@@ -24,6 +24,11 @@ name: Conversations
 on:
   workflow_dispatch:
     inputs:
+      area:
+        description: Which map
+        type: choice
+        options: [roppongi, ebisu]
+        default: roppongi
       redo:
         description: Write every conversation again (otherwise only new scenes)
         type: boolean
@@ -45,13 +50,15 @@ permissions:
   id-token: write # for the identity token
 
 concurrency:
-  group: conversations-${{ github.ref }}
+  group: conversations-${{ inputs.area || 'roppongi' }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   write:
     runs-on: ubuntu-latest
     env:
+      # The map: scripts/area.mjs and scripts/data.mjs read AREA (push runs: roppongi).
+      AREA: ${{ inputs.area || 'roppongi' }}
       VOICEVOX_URL: http://localhost:50021
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

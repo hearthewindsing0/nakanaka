@@ -266,6 +266,19 @@ export function toKatakana(s: string) {
   return s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 }
 
+/** A sentence's reading line, with the words the sentence writes in
+ *  katakana (loanwords: ピルスナー, レギュラー) kept in katakana instead of
+ *  spelled out in hiragana (ぴるすなー looks wrong to a learner). */
+export function readingLine(ja: string, kana: string) {
+  let out = kana
+  for (const run of ja.match(/[ァ-ヺー]{2,}/g) ?? []) {
+    const hira = run.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    const at = out.indexOf(hira)
+    if (at >= 0) out = out.slice(0, at) + run + out.slice(at + hira.length)
+  }
+  return out
+}
+
 // Common given names whose spelling doesn't say how they sound.
 const NAMES: Record<string, string> = {
   aaron: 'アーロン',
