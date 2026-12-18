@@ -672,7 +672,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const cardSt = useCard()
   const aiOn = useTalkSettings((s) => !!s.ownKey)
   // The title can show the crowd without starting conversations.
-  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, rain: sky.rain, muted: muted || chatting })
+  const spotCaption = useTalk({ map: onTitle ? null : map, talk, focus, hour, rain: sky.rain, muted: muted || chatting || phoneOpen })
   // A group meeting nearby, when no talking spot is.
   const seated = useClassroom((s) => !!s.seated)
   // In a taxi's back seat (taxi/): nobody outside to walk up to, and the
@@ -1167,7 +1167,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
               </Suspense>
             )}
-            {caption && !(barOpen && inside) && (
+            {caption && !phoneOpen && !(barOpen && inside) && (
               <>
                 {example && (
                   <FadeTip id="word" hold={4500} onDone={wordHintSeen} className="bg-black/75 text-sm">

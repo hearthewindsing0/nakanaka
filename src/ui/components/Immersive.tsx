@@ -241,14 +241,14 @@ export function Shade({ open, onOpenChange, title, children }: { open: boolean; 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay data-theme={theme} className="jg-ui fixed inset-0 z-40 bg-black/25" />
+        <Dialog.Overlay data-theme={theme} className="jg-ui fixed inset-0 z-40 bg-black/45" />
         <Dialog.Content
           data-theme={theme}
           aria-describedby={undefined}
           className="jg-ui fixed top-0 left-1/2 z-50 max-h-[calc(100dvh/var(--z))] w-[min(30rem,calc(100vw/var(--z)))] -translate-x-1/2"
           style={{ zoom: scale, ['--z' as string]: scale }}
         >
-          <div className="flex max-h-[inherit] animate-drop flex-col overflow-hidden border-x border-b border-paper/25 bg-ink/95 text-paper elevation">
+          <div className="flex max-h-[inherit] animate-drop flex-col overflow-hidden border-x border-b border-paper/25 bg-ink text-paper elevation">
             <Dialog.Title className="sr-only">{title}</Dialog.Title>
             <div className="relative flex min-h-0 flex-col">
               <div ref={body} onScroll={check} className="min-h-0 overflow-auto px-4 pt-4 pb-2">
