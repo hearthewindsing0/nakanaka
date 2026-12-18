@@ -69,7 +69,10 @@ function stockReplies(c: Chat): Fit[] {
   const known = (bondOf(p.id)?.met ?? 0) > 0
   const at = p.approach?.at ?? 'street'
   const greeting = c.step === 'greet' && !c.log.some((t) => t.who === 'player')
-  const answers: Fit[] = answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))
+  // A scene's own openers (class pair work: the invitations to practise)
+  // come first until you've said something, live AI or not.
+  const scene: Fit[] = greeting && c.replies?.length ? c.replies : []
+  const answers: Fit[] = [...scene, ...answersTo(c.line, { greeting }).map((a) => ({ ...a, step: a.step ?? (c.step === 'greet' ? 'recommend' : stepOfLine(c)) }))]
   const used = new Set(c.asked ?? [])
   const asks: Fit[] = REPLIES.map((r) => {
     if (r.step !== 'recommend' && r.step !== 'directions' && r.step !== 'topic') return r
