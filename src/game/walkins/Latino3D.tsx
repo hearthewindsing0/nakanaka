@@ -16,6 +16,7 @@ import { CLUB_H, DEPTH, LATINO, ROOM_H, latinoFront, latinoOpen, latinoPlan } fr
 import type { Front } from './kit'
 import { Blk, Floor, GOTHIC, Plaques, Wall, noise, paint, planks, useFront, useMats, useTextures, type FrontKit } from './Kit3D'
 import { useSalsaBeat } from './salsaBeat'
+import { MirrorBall } from '../interiors/MirrorBall'
 
 const SCRIPT = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive'
 const NEON = ['#ff2e63', '#ffd23f', '#3ef0ff', '#7dff6a', '#ff7a1a', '#c86bff']
@@ -294,7 +295,6 @@ export function LatinoRoom({ it, focus, now }: { it: Interior; focus?: React.Ref
       back1: new THREE.MeshLambertMaterial({ map: tex.back1, emissive: '#ffffff', emissiveMap: tex.back1, emissiveIntensity: 0.6 }),
       back2: new THREE.MeshLambertMaterial({ map: tex.back2, emissive: '#ffffff', emissiveMap: tex.back2, emissiveIntensity: 0.6 }),
       sign: new THREE.MeshBasicMaterial({ map: tex.sign, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-      ball: new THREE.MeshStandardMaterial({ color: '#d8dde4', metalness: 0.9, roughness: 0.25, flatShading: true }),
       djNeon: new THREE.MeshBasicMaterial({ color: '#ff2e63', toneMapped: false }),
       step: new THREE.MeshLambertMaterial({ color: '#2e2a2c' }),
     }),
@@ -305,7 +305,6 @@ export function LatinoRoom({ it, focus, now }: { it: Interior; focus?: React.Ref
   // Only the floor you're on.
   const upper = useRef<THREE.Group>(null)
   const lower = useRef<THREE.Group>(null)
-  const ball = useRef<THREE.Mesh>(null)
   const colorA = useRef<THREE.PointLight>(null)
   const colorB = useRef<THREE.PointLight>(null)
   const [near, setNear] = useState(false)
@@ -317,15 +316,12 @@ export function LatinoRoom({ it, focus, now }: { it: Interior; focus?: React.Ref
     if (upper.current) upper.current.visible = !down
     if (lower.current) lower.current.visible = down
     const t = clock.elapsedTime
-    if (ball.current) ball.current.rotation.y = t * 0.6
     if (colorA.current) colorA.current.color.setHSL((t * 0.07) % 1, 0.9, 0.55)
     if (colorB.current) colorB.current.color.setHSL((t * 0.07 + 0.5) % 1, 0.9, 0.55)
     const close = f ? Math.hypot(f.x - it.place.x, f.y - it.place.y) < 40 : false
     if (close !== near) setNear(close)
   })
   useSalsaBeat(open && near, it.place, focus)
-  const ballGeo = useMemo(() => new THREE.IcosahedronGeometry(0.32, 2), [])
-  useEffect(() => () => ballGeo.dispose(), [ballGeo])
   const mid1 = (wellA + room.a1) / 2
   return (
     <group>
@@ -378,7 +374,7 @@ export function LatinoRoom({ it, focus, now }: { it: Interior; focus?: React.Ref
           <Bulbs key={k} a0={club.a0 + 0.3} b0={club.b0 + 1 + k * ((CD - club.b0 - 2) / 3)} a1={club.a1 - 0.3} b1={club.b0 + 1 + (3 - k) * ((CD - club.b0 - 2) / 3)} y={y + CLUB_H - 0.15} mats={bulbs} />
         ))}
         {/* The disco ball. */}
-        <mesh ref={ball} geometry={ballGeo} position={[(dance.a0 + dance.a1) / 2, y + CLUB_H - 0.7, (dance.b0 + dance.b1) / 2]} material={mats.ball} />
+        <MirrorBall position={[(dance.a0 + dance.a1) / 2, y + CLUB_H - 0.7, (dance.b0 + dance.b1) / 2]} r={0.32} drop={0.7} spin={0.6} />
         <mesh position={[(dance.a0 + dance.a1) / 2, y + CLUB_H - 0.2, (dance.b0 + dance.b1) / 2]} material={mats.black}>
           <cylinderGeometry args={[0.01, 0.01, 0.4, 4]} />
         </mesh>
