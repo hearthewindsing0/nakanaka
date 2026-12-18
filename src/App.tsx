@@ -59,6 +59,8 @@ import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock, useHome } from './state/home'
 import { BarMenu, BarTabWatch } from './game/BarMenu'
+import { ShopMenu } from './game/ShopMenu'
+import { MENUS } from './game/menus'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -1334,6 +1336,17 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             />
           )}
   
+          {inside && MENUS[inside.id] && !chatting && (
+            <ShopMenu
+              key={inside.id}
+              place={inside.id}
+              dict={dict}
+              furigana={furigana}
+              onWord={showWord}
+              onCharge={() => setCardOpen(true)}
+            />
+          )}
+
           {wide && credits && (
             <div className="absolute bottom-3 left-3 flex flex-col items-start" onClick={(e) => e.stopPropagation()}>
               {creditsBox}
