@@ -71,9 +71,13 @@ export function Minimap({
   const left = big ? 0 : x - width / 2
   const top = big ? 0 : y - height / 2
   const at = (px: number, py: number) => ({ left: ((px - left) / width) * 100 + '%', top: ((py - top) / height) * 100 + '%' })
+  for (const p of map.places ?? []) PICKED.add(p)
   const points = [...(map.places ?? []).filter(p => !p.gone), ...(map.discoveries ?? [])]
     .filter(p => p.x >= left && p.x <= left + width && p.y >= top && p.y <= top + height && p.id !== guide?.id)
-    .sort((a,b) => Math.hypot(a.x-x,a.y-y) - Math.hypot(b.x-x,b.y-y))
+    // Names worth a label first: the hand-picked places (most you can walk
+    // into), then big sights, then the rest; nearest first within each. Every
+    // pin still shows its name on hover or focus.
+    .sort((a,b) => rank(a) - rank(b) || Math.hypot(a.x-x,a.y-y) - Math.hypot(b.x-x,b.y-y))
   // Keep nearby names readable in dense blocks. The other pins still
   // expose the full name when hovered or focused on the expanded map.
   const [size, setSize] = useState(150)
@@ -110,6 +114,8 @@ export function Minimap({
       <canvas ref={canvas} width={gw} height={gh} className="absolute max-w-none" style={{...at(0,0), width: map.width/width*100+'%', height: map.height/height*100+'%'}} />
       {points.map(p => {
         const name = p.en || p.ja
+        // "7-Eleven (Roppongi Crossing, north)" → "7-Eleven" on the label.
+        const short = name.replace(/\s*\(.*\)$/, '')
         const maxWidth = Math.min(big ? 112 : 82, size * 0.48)
         const dx = (p.x-left)*size/width
         const dy = (p.y-top)*size/width
@@ -124,7 +130,7 @@ export function Minimap({
           <span key={p.id} title={name} tabIndex={big ? 0 : undefined} aria-label={name}
             className="group absolute size-2 -translate-1/2 rounded-full border border-ink bg-gold hover:z-10 focus:z-10"
             style={at(p.x,p.y)}>
-            <span style={{ maxWidth }} className={`absolute w-max truncate rounded bg-ink/85 px-1 text-[10px] leading-4 text-white group-hover:block group-focus:block group-hover:max-w-none! group-focus:max-w-none! ${show ? '' : 'hidden'} ${right ? 'right-0' : 'left-0'} ${above ? 'bottom-2' : 'top-2'}`}>{name}</span>
+            <span style={{ maxWidth }} className={`absolute w-max truncate rounded bg-ink/85 px-1 text-[10px] leading-4 text-white group-hover:block group-focus:block group-hover:max-w-none! group-focus:max-w-none! ${show ? '' : 'hidden'} ${right ? 'right-0' : 'left-0'} ${above ? 'bottom-2' : 'top-2'}`}>{short}</span>
           </span>
         )
       })}
@@ -173,4 +179,13 @@ export function MapChip({ map, x, y, onOpen }: { map: GameMap; x: number; y: num
       )}
     </button>
   )
+}
+
+/** Small temples, shrines and slopes crowd out the places people look for. */
+const MINOR = /temple|shrine|steep road|geodetic|church/i
+/** Label order: hand-picked places (0), sights (1), minor ones (2). */
+const PICKED = new WeakSet<object>()
+function rank(p: { kind?: string }) {
+  if (PICKED.has(p)) return 0
+  return MINOR.test(p.kind ?? '') ? 2 : 1
 }
