@@ -220,6 +220,9 @@ function segment(text, withExamples) {
       reading = 'いっ'
       fixedBase = '行く'
     }
+    // On its own, 金 in speech is money (かね: 金ねえ, 金がない), not gold
+    // (きん). Compounds like 金曜 come through as their own words.
+    if (surface === '金' && reading === 'きん') reading = 'かね'
     const word = fixedBase ?? base
     const isWord = hasJa(surface) && !['記号', '助詞', '助動詞'].includes(t.pos)
     let key = ''

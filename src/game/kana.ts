@@ -650,7 +650,7 @@ export function kanaReading(kana: string): { kana: string; romaji: string }[] {
     while (k[i] === 'ー') {
       piece += 'ー'
       const v = romaji.match(/[aiueo]$/)?.[0]
-      romaji = v ? romaji.slice(0, -1) + { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' }[v] : romaji + '-'
+      romaji = v ? romaji.slice(0, -1) + { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' }[v] : romaji === 'n' ? 'nn' : romaji + '-'
       i++
     }
     out.push({ kana: piece, romaji })

@@ -62,12 +62,25 @@ export function toRomaji(text: string, dict: Dict | null): string | null {
   const merged: { surface: string; read: string }[] = []
   for (const w of words) {
     const prev = merged[merged.length - 1]
+    // A bare ー (んー, うーん split apart) stretches the word before it.
+    if (prev && /^ー+$/.test(w.read)) {
+      prev.surface += w.surface
+      prev.read += w.read
+      continue
+    }
     if (prev && ((/[っッ]$/.test(prev.read) && /^[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w.read)) || AUX.has(w.surface) || stretches(prev.read, w.surface))) {
       prev.surface += w.surface
       prev.read += w.read
     } else merged.push({ ...w })
   }
-  const parts = merged.map((w) => PARTICLE[w.surface] ?? wordRomaji(toKatakana(w.read.replace(/(こんにち|こんばん)は/g, '$1わ'))))
+  // は, へ and を are particles (wa, e, o) only after a word: not at the
+  // start of a sentence, and not in laughter (はは, ははは).
+  const lone = (i: number) => {
+    const before = merged[i - 1]?.surface
+    const after = merged[i + 1]?.surface
+    return !before || /^[。、？！…「」.,?!\s]+$/.test(before) || before === merged[i].surface || after === merged[i].surface
+  }
+  const parts = merged.map((w, i) => (lone(i) ? undefined : PARTICLE[w.surface]) ?? wordRomaji(toKatakana(w.read.replace(/(こんにち|こんばん)は/g, '$1わ'))))
   return parts
     .join(' ')
     .replace(/\s+([.,?!:)~])/g, '$1')

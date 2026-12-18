@@ -25,3 +25,22 @@ describe('romaji edge cases', () => {
     expect(toRomaji('あっ、すみません。', d)).toBe('a, sumimasen.')
   })
 })
+
+describe('romaji from the onboarding playtest', () => {
+  it('reads laughter はは as ha ha, not wa wa', () => {
+    const d = dict({ 'はは、全然大丈夫ですよ。': [['は'], ['は'], ['、'], ['全然', '', 'ぜんぜん'], ['大丈夫', '', 'だいじょうぶ'], ['です'], ['よ'], ['。']] })
+    expect(toRomaji('はは、全然大丈夫ですよ。', d)).toBe('ha ha, zenzen daijoubu desu yo.')
+  })
+  it('keeps は a particle after a word', () => {
+    const d = dict({ 'それは': [['それ'], ['は']] })
+    expect(toRomaji('それは', d)).toBe('sore wa')
+  })
+  it('stretches ん with a bare ー instead of printing it', () => {
+    const d = dict({ 'んー…どうすっかな。': [['ん'], ['ー'], ['…'], ['どう'], ['すっ'], ['か'], ['な'], ['。']] })
+    expect(toRomaji('んー…どうすっかな。', d)).toBe('nn... dou sukka na.')
+  })
+  it('joins 食っ|て with no (pause)', () => {
+    const d = dict({ '野菜食ってんのか。': [['野菜', '', 'やさい'], ['食っ', '', 'くっ'], ['て'], ['ん'], ['の'], ['か'], ['。']] })
+    expect(toRomaji('野菜食ってんのか。', d)).toBe('yasai kutte n no ka.')
+  })
+})
