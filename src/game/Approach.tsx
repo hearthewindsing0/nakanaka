@@ -377,14 +377,15 @@ export const huhCount = (c: Chat) => (c.huh?.of === c.line.ja ? c.huh.n : 0)
 
 /** What they're saying now, after any "Huh?": the line, or, said again,
  *  "I'll say it slowly" and the line (or an easier way to say it). */
-export function shownLine(c: Chat, dict: Dict | null): { ja: string; en: string; romaji: string | null; again: boolean } {
+export function shownLine(c: Chat, dict: Dict | null, short = false): { ja: string; en: string; romaji: string | null; again: boolean } {
   const romaji = (l: { ja: string; romaji?: string }) => l.romaji || toRomaji(l.ja, dict)
   if (!huhCount(c)) return { ...c.line, romaji: romaji(c.line), again: false }
   const easy = c.easy?.of === c.line.ja ? c.easy : null
   const r = romaji(easy ?? c.line)
   const line = { ja: easy?.ja ?? c.line.ja, en: easy?.en || c.line.en, romaji: r, again: true }
-  // "I'll say it slowly" only the first time in a chat; after that they just do.
-  if (!c.huh?.pre) return line
+  // "I'll say it slowly" only the first time in a chat; after that they just
+  // do. On a small screen it's heard, not shown, so the line itself fits.
+  if (!c.huh?.pre || short) return line
   const pre = prefaceFor(c.person)
   return { ja: `${pre.ja}\n${line.ja}`, en: `${pre.en} ${line.en}`, romaji: r && `${pre.romaji} ${r}`, again: true }
 }
@@ -930,7 +931,7 @@ export function Approach({
   const out = chat.out ?? (gameOn && !gameLive && !chat.quiet ? 'free-used' : null)
   // "Huh?": said again (with furigana), then its English.
   const asked = huhCount(chat)
-  const now = shownLine(chat, dict)
+  const now = shownLine(chat, dict, compact)
   // Romaji under what they say, and on the replies, for players who can't
   // read kana yet (the reading switch, F).
   const helped = romajiOn || !!chat.slow
@@ -947,23 +948,19 @@ export function Approach({
   // take priority, then a mode choice, or a suggested phrase.
   const micError = !busy && !ear && !bye && !chat.error && !out ? mic.error : null
   const canHint = !busy && !ear && !bye && !chat.error && !out && !micError
+  // The next "Huh?" (英語で？) stays up beside the mode offer: a player
+  // who's lost wants the English, not a question first.
   const huhButton = canHint && (offer || (!chat.suggest && (askSlow || askEnglish))) && (
-    <div className={cn('flex flex-col gap-1.5', compact ? 'items-center' : 'items-start')}>
-      {!offer && (askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
+    <div className={cn('flex flex-wrap items-center gap-1.5', compact ? 'justify-center' : 'justify-start')}>
+      {(askSlow || askEnglish) && <HuhButton asked={askSlow ? 0 : 1} compact={compact} onClick={() => huh(muted)} />}
       {offer && <ModeOffer mode={offer} compact={compact} />}
     </div>
   )
   const dialogue = (
     <div className="flex min-w-0 flex-col gap-2">
-      {/* Leave any time (Escape on a keyboard; phones had no way out but
-          saying goodbye). */}
-      {!bye && (
-        <button type="button" onClick={end} aria-label="Leave the conversation" className="self-end corner-sm min-h-9 bg-ink/85 px-3 py-1.5 text-[0.8em] text-paper hover:bg-ink-3 hover:text-white">
-          ✕ Leave
-        </button>
-      )}
-      {/* What you said, as the game heard it. */}
-      {(h || ear) && (
+      {/* What you said, as the game heard it. On a phone, not the "say it
+          again" a Huh? sends for you: the screen is small and you know. */}
+      {(ear || (h && !(compact && h.ja === HUH_ASK.ja))) && (
         <div className="corner-sm self-end max-w-[90%] bg-paper px-3 py-1.5 text-ink elevation-sm [&_rt]:text-ink/60">
           <div className="flex items-baseline gap-2">
             <span className="shrink-0 font-sans text-[0.75em] text-shu">{ear ? '🎤 …' : 'あなた'}</span>
@@ -1158,6 +1155,18 @@ export function Approach({
                 />
               </>
             )}
+            {/* Leave any time (Escape on a keyboard; phones had no way out
+                but saying goodbye). Kept with the controls, not floating
+                over the scene. */}
+            <button
+              type="button"
+              onClick={end}
+              aria-label="Leave the conversation"
+              title="Leave (Esc)"
+              className={cn('h-10 shrink-0 px-3 text-[0.8em]', compact ? 'corner-sm bg-white/8 text-white/80 hover:text-white' : 'corner-sm bg-ink-3 text-paper-dim hover:text-paper')}
+            >
+              ✕<span className={cn(compact ? 'sr-only' : 'ml-1')}>Leave</span>
+            </button>
             {(!compact || ai) && <button
               type="button"
               onClick={onAiSettings}
@@ -1356,11 +1365,11 @@ export function ModeOffer({ mode, compact, onAnswer = answerOffer }: { mode: 'sl
         compact ? 'corner-sm bg-ink/90 text-paper' : 'corner-sm bg-ink/90 text-paper elevation-sm',
       )}
     >
-      <span className="flex flex-col leading-tight">
+      <span className="flex flex-col leading-tight" title={o.why}>
         <span>
           <span lang="ja">{o.ja}</span> <span className="opacity-80">{o.en}</span>
         </span>
-        <span className="text-[0.85em] opacity-60">{o.why}</span>
+        {!compact && <span className="text-[0.85em] opacity-60">{o.why}</span>}
       </span>
       <span className="flex gap-1.5">
         <button type="button" onClick={() => onAnswer(true)} className="corner-sm bg-coral px-3 py-0.5 text-sumi hover:brightness-110">
