@@ -13,7 +13,7 @@ import type { Dict, Kanji } from '../game/dict'
 import { LIFE_FILES, buildLife, type LifeFiles } from '../game/life'
 import { checkManifest, mapBase, parseTile, tileKey, tileUrl, type GameMap, type Manifest, type TileFile } from '../game/map'
 import { fetchWeather } from '../game/sky'
-import type { Talk } from '../game/talk'
+import { tidyTalk, type Talk } from '../game/talk'
 import type { Live, Timetable } from '../game/trains'
 import { ELEVEN_CAST } from '../game/voices'
 import { queryClient } from './client'
@@ -81,7 +81,7 @@ export const kanjiQuery = (area: string) =>
 export const talkQuery = (area: string) =>
   queryOptions({
     queryKey: ['talk', area],
-    queryFn: ({ signal }) => getJson<Talk>(site(`talk/${area}.json`), { signal }),
+    queryFn: async ({ signal }) => tidyTalk(await getJson<Talk>(site(`talk/${area}.json`), { signal })),
   })
 
 /** A voiced line, as bytes (decoded per AudioContext by whoever plays it). */
