@@ -208,7 +208,8 @@ function groundFloor(room: Room, side: number, near: number, fromNear: (d: numbe
   signs.push(['toilet', mid(near, stair.a - side * 0.7), mid(stair.b0, stair.b1)])
   signs.push(['menu', side * 3.2, 2.6])
   signs.push(['memorabilia', mid(qa0, qa1), D - 2.8])
-  signs.push(['service', side * 1.5, 0.6])
+  // Beside the host's sign, not on top of it.
+  signs.push(['service', side * 2.9, 0.9])
   // Wall cases on the near wall past the stairs and on the far wall past
   // the bar.
   wall.push({ kind: 'case', a: fromFar(0.06), b: mid(bb1, D - 0.8), y: 1.7, w: 1.1, h: 1.0, n: [-side, 0], pic: 4 })
