@@ -276,6 +276,9 @@ export function pullInAt(w: Way, d: number, dir: 1 | -1, x: number, y: number, r
     const s = d + k
     if (s < 6 || s > w.total - 6) continue
     const p = pointOn(w, s)
+    // Not in the junction at either end of the street (no stopping within
+    // 5 m of a crossroads): ways start at the middle of the junction.
+    const inJunction = w.total > 60 && (s < 16 || s > w.total - 16)
     const p0 = pointOn(w, Math.max(0, s - 0.5))
     const p1 = pointOn(w, Math.min(w.total, s + 0.5))
     const l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1
@@ -286,7 +289,7 @@ export function pullInAt(w: Way, d: number, dir: 1 | -1, x: number, y: number, r
     const ny = ((p1.x - p0.x) / l) * side
     const doorX = p.x + nx * Math.max(0.9, hw - 0.7) - tx * 0.55
     const doorY = p.y + ny * Math.max(0.9, hw - 0.7) - ty * 0.55
-    let score = Math.abs(k) * 0.6
+    let score = Math.abs(k) * 0.6 + (inJunction ? 600 : 0)
     // The whole car off the zebra (4.3 m long, stripes ~4 m wide).
     if (w.zebras.some((z) => Math.abs(z - s) < 5)) score += 1000
     // A rail or hedge between the door and the pavement.
@@ -569,5 +572,5 @@ export async function resumeRide(map: GameMap, carry: TaxiCarry): Promise<boolea
 // For test scripts and the console while developing.
 if (import.meta.env.DEV)
   Object.assign(((window as unknown as { japango: object }).japango ??= {}), {
-    taxi: { live: taxiLive, state: useTaxi, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS, driveAway, resumeRide, seatedInCab },
+    taxi: { live: taxiLive, state: useTaxi, pullInAt, hail, cancelHail, getIn, goTo, curbNear, nearestRoad, halfWidth, dests: DESTS, driveAway, resumeRide, seatedInCab },
   })
