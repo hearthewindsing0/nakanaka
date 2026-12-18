@@ -195,6 +195,29 @@ export function PullTab({ onOpen, label = 'Menu', hint, className }: { onOpen: (
 export function Shade({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (open: boolean) => void; title: string; children: ReactNode }) {
   const { scale, theme } = useUiScale()
   const start = useRef<number | null>(null)
+  // Whether there's more to scroll to below the fold.
+  const body = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const check = () => {
+    const el = body.current
+    setMore(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 4)
+  }
+  useEffect(() => {
+    if (!open) return
+    let ro: ResizeObserver | null = null
+    const t = requestAnimationFrame(() => {
+      const el = body.current
+      if (!el) return
+      check()
+      ro = new ResizeObserver(check)
+      ro.observe(el)
+      if (el.firstElementChild) ro.observe(el.firstElementChild)
+    })
+    return () => {
+      cancelAnimationFrame(t)
+      ro?.disconnect()
+    }
+  }, [open])
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -207,10 +230,20 @@ export function Shade({ open, onOpenChange, title, children }: { open: boolean; 
         >
           <div className="flex max-h-[inherit] animate-drop flex-col overflow-hidden border-x border-b border-paper/25 bg-ink/95 text-paper elevation">
             <Dialog.Title className="sr-only">{title}</Dialog.Title>
-            <div className="min-h-0 overflow-auto px-4 pt-4 pb-2">{children}</div>
+            <div className="relative flex min-h-0 flex-col">
+              <div ref={body} onScroll={check} className="min-h-0 overflow-auto px-4 pt-4 pb-2">
+                {children}
+              </div>
+              {/* More below: a fade and a nudge, so a cut-off row reads as "scroll". */}
+              {more && (
+                <div data-more aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-[linear-gradient(to_top,var(--color-ink),transparent)] pb-1">
+                  <span className="corner-sm bg-ink-3 px-2 py-0.5 text-[0.75em] text-paper">▾ more</span>
+                </div>
+              )}
+            </div>
             <Dialog.Close
               aria-label="Close"
-              className="flex touch-none justify-center py-4 text-paper-dim hover:text-accent"
+              className="flex touch-none justify-center pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-paper-dim hover:text-accent"
               onPointerDown={(e) => (start.current = e.clientY)}
               onPointerMove={(e) => {
                 if (start.current !== null && start.current - e.clientY > 24) {
