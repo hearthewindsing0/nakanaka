@@ -1,41 +1,25 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { Look } from './character'
 import type { Interior } from './interior'
-import { DonkiRoom } from './interiors/DonkiRoom'
-import { TSiteRoom } from './interiors/TSiteRoom'
 import { tsiteBucket } from './interiors/tsite'
 import { castOf } from './interiors/casts'
-import { NactRoom } from './interiors/NactRoom'
 import { Person, RoomPeople } from './interiors/RoomPeople'
-import { BrewDogRoom } from './interiors/BrewDogRoom'
-import { FreysRoom } from './interiors/FreysRoom'
 import { pizzaTime } from './interiors/freys'
-import { AfuriRoom } from './interiors/AfuriRoom'
 import { ramenTime } from './interiors/afuri'
-import { HardRockRoom } from './interiors/HardRockRoom'
 import { cafeTime } from './interiors/hardrock'
 import { walkIn } from './walkins/places'
 import { WalkInRoom } from './walkins/Scenes'
 import { useHome } from '../state/home'
 import { pubTime } from './interiors/brewdog'
-import { WanRoom } from './interiors/WanRoom'
 import { shopTime as petShopTime } from './interiors/wan'
-import { StarbucksRoom } from './interiors/StarbucksRoom'
 import { schoolTime } from './interiors/ujs'
 import { clubTime } from './interiors/kamasutra'
-import { KamasutraRoom } from './interiors/KamasutraRoom'
-import { UjsRoom } from './interiors/UjsRoom'
-import { FrijolesRoom } from './interiors/FrijolesRoom'
 import { frijolesOpen, frijolesRush } from './interiors/frijoles'
-import { ColorRoom } from './interiors/ColorRoom'
 import { colorCrowdStep, colorMode } from './interiors/color'
-import { FeriaRoom } from './interiors/FeriaRoom'
 import { feriaCrowd, feriaTime } from './interiors/feria'
-import { ShamrockRoom } from './interiors/ShamrockRoom'
 import { shamrockTime } from './interiors/shamrock'
-import { R2Room } from './interiors/R2Room'
 import { r2Dj, r2Time } from './interiors/r2'
 import { ANTNBEE, BARTENDER, CHAIRS, COUNTER, DEPTH, ROOM, SOLID, STAIR_A, STAIR_BOTTOM, STAIR_TOP, STAIR_W, STOOLS, toLocal, toMap } from './interiors/antnbee'
 import { lifeLive, streetLive, type LifePerson } from './life'
@@ -45,6 +29,29 @@ import { takoPerson } from './story/people'
 import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
+import { lazyPart } from './lazy'
+
+// The rooms load when you first go in (each its own chunk), and start
+// loading when you come near their door (preloadNear).
+const DonkiRoom = lazyPart(() => import('./interiors/DonkiRoom'), 'DonkiRoom')
+const TSiteRoom = lazyPart(() => import('./interiors/TSiteRoom'), 'TSiteRoom')
+const NactRoom = lazyPart(() => import('./interiors/NactRoom'), 'NactRoom')
+const BrewDogRoom = lazyPart(() => import('./interiors/BrewDogRoom'), 'BrewDogRoom')
+const FreysRoom = lazyPart(() => import('./interiors/FreysRoom'), 'FreysRoom')
+const AfuriRoom = lazyPart(() => import('./interiors/AfuriRoom'), 'AfuriRoom')
+const HardRockRoom = lazyPart(() => import('./interiors/HardRockRoom'), 'HardRockRoom')
+const WanRoom = lazyPart(() => import('./interiors/WanRoom'), 'WanRoom')
+const StarbucksRoom = lazyPart(() => import('./interiors/StarbucksRoom'), 'StarbucksRoom')
+const KamasutraRoom = lazyPart(() => import('./interiors/KamasutraRoom'), 'KamasutraRoom')
+const UjsRoom = lazyPart(() => import('./interiors/UjsRoom'), 'UjsRoom')
+const FrijolesRoom = lazyPart(() => import('./interiors/FrijolesRoom'), 'FrijolesRoom')
+const ColorRoom = lazyPart(() => import('./interiors/ColorRoom'), 'ColorRoom')
+const FeriaRoom = lazyPart(() => import('./interiors/FeriaRoom'), 'FeriaRoom')
+const ShamrockRoom = lazyPart(() => import('./interiors/ShamrockRoom'), 'ShamrockRoom')
+const R2Room = lazyPart(() => import('./interiors/R2Room'), 'R2Room')
+
+/** Each room's loader, by place id. */
+const ROOM_LOADERS: Record<string, { preload: () => Promise<unknown> }> = { donki: DonkiRoom, tsite: TSiteRoom, nact: NactRoom, brewdog: BrewDogRoom, freys: FreysRoom, afuri: AfuriRoom, hardrock: HardRockRoom, wan: WanRoom, starbucks: StarbucksRoom, kamasutra: KamasutraRoom, ujs: UjsRoom, frijoles: FrijolesRoom, color: ColorRoom, feria: FeriaRoom, shamrock: ShamrockRoom, r2: R2Room }
 
 // The walk-in places, drawn like the stations: a cutaway room with low
 // walls while you're down there, and the front door (a stairwell with a
@@ -706,12 +713,32 @@ function CutWalls({ children }: { children: React.ReactNode }) {
     }
     hideBetween(walls.current)
   })
-  return <group ref={ref}>{children}</group>
+  return (
+    <group ref={ref}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </group>
+  )
+}
+
+/** Starts loading a room once you're within 80 m of its door, so it's
+ *  ready when you walk in. */
+function usePreloadNear(interiors: Interior[], focus: React.RefObject<Focus>) {
+  useEffect(() => {
+    const check = () => {
+      const f = focus.current
+      if (!f) return
+      for (const it of interiors) if (Math.hypot(it.place.x - f.x, it.place.y - f.y) < 80) void ROOM_LOADERS[it.id]?.preload().catch(() => {})
+    }
+    check()
+    const t = setInterval(check, 1000)
+    return () => clearInterval(t)
+  }, [interiors, focus])
 }
 
 /** The walk-in places. `under`: the player is below the street. */
 export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }: { interiors: Interior[]; focus: React.RefObject<Focus>; under: boolean; night: boolean; glasses: Glass[]; clock?: number }) {
   const now = useNow(clock)
+  usePreloadNear(interiors, focus)
   return (
     <>
       {interiors.map((it) => {

@@ -269,25 +269,51 @@ interface Piece {
   mat: THREE.Material
 }
 
+// Platform lamps repeat every six metres. Project their soft pools and
+// a polished reflection onto the tiled floor without a light per fixture.
+function platformFloor() {
+  const m = patternedMaterial('#a4a4a1', 'slabs')
+  const compile = m.onBeforeCompile
+  m.onBeforeCompile = (shader, renderer) => {
+    compile.call(m, shader, renderer)
+    shader.vertexShader = 'attribute vec2 aHall; varying vec2 vHall;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvHall = aHall;',
+    )
+    shader.fragmentShader = 'varying vec2 vHall;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float along = abs(mod(vHall.x + 3., 6.) - 3.);
+      float across = abs(vHall.y);
+      float pool = (1. - smoothstep(.5, 3.8, along)) * (1. - smoothstep(.1, 3.5, across));
+      float gloss = 1. - max(dot(normal, normalize(vViewPosition)), 0.);
+      float strip = (1. - smoothstep(1.35, 2., along)) * (1. - smoothstep(0., .54, across));
+      outgoingLight *= mix(vec3(.59, .66, .78), vec3(1.18, 1.14, 1.06), pool);
+      outgoingLight += vec3(1., .94, .82) * strip * gloss * .21;
+      #include <opaque_fragment>`,
+    )
+  }
+  m.customProgramCacheKey = () => 'platform-floor'
+  return m
+}
+
 function useStationPieces(stations: Station[], ug: Underground) {
   return useMemo(() => {
     const mats = {
-      floor: patternedMaterial('#bfb9ad', 'slabs'),
-      platform: patternedMaterial('#aaa69d', 'slabs'),
-      wall: new THREE.MeshLambertMaterial({ color: '#f3f0e9' }),
+      floor: patternedMaterial('#abb2b6', 'slabs'),
+      platform: platformFloor(),
+      wall: new THREE.MeshLambertMaterial({ color: '#f7f3ec' }),
       stairs: new THREE.MeshLambertMaterial({ color: '#9d978c' }),
-      escalator: new THREE.MeshLambertMaterial({ color: '#7d838c' }),
-      rail: new THREE.MeshLambertMaterial({ color: '#8b8f96' }),
-      trench: new THREE.MeshLambertMaterial({ color: '#2b2d31', side: THREE.DoubleSide }),
+      escalator: new THREE.MeshLambertMaterial({ color: '#526278' }),
+      rail: new THREE.MeshLambertMaterial({ color: '#46566a' }),
+      trench: new THREE.MeshLambertMaterial({ color: '#141c28', side: THREE.DoubleSide }),
       gate: new THREE.MeshLambertMaterial({ color: '#c4c8cf' }),
       gateTop: new THREE.MeshLambertMaterial({ color: '#2f6fd6' }),
-      tactile: new THREE.MeshLambertMaterial({ color: '#f1c40f' }),
+      tactile: new THREE.MeshLambertMaterial({ color: '#efb552' }),
       door: new THREE.MeshLambertMaterial({ color: '#8da5af', transparent: true, opacity: 0.48, depthWrite: false }),
       upper: new THREE.MeshLambertMaterial({ color: '#e9e6df' }),
-      mint: new THREE.MeshPhongMaterial({ color: '#85d6ce', specular: '#627579', shininess: 26 }),
+      mint: new THREE.MeshPhongMaterial({ color: '#519e9c', specular: '#627579', shininess: 26 }),
       band: new THREE.MeshStandardMaterial({ color: '#a2abb1', metalness: 0.18, roughness: 0.32 }),
-      marking: new THREE.MeshLambertMaterial({ color: '#c44744' }),
-      ceiling: new THREE.MeshLambertMaterial({ color: '#d2cfc2', emissive: '#706f69', side: THREE.DoubleSide }),
+      marking: new THREE.MeshLambertMaterial({ color: '#dc5746' }),
+      ceiling: new THREE.MeshLambertMaterial({ color: '#788592', emissive: '#253449', side: THREE.DoubleSide }),
       lights: new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6df').multiplyScalar(1.5) }),
     }
     const lineMaterials: THREE.MeshLambertMaterial[] = []
@@ -297,7 +323,20 @@ function useStationPieces(stations: Station[], ug: Underground) {
       const panels = platformWall(st)
       lineMaterials.push(stripe, panels)
       for (const f of st.floors) {
-        pieces.push({ z: f.z, geo: floorGeo(f.p, f.z), mat: f.kind === 'platform' ? mats.platform : mats.floor })
+        const floor = floorGeo(f.p, f.z)
+        const frame = f.kind === 'platform' && platformFrames(st).find((fr) => st.floors[st.platforms[fr.i].i] === f)
+        if (frame) {
+          const pos = floor.attributes.position
+          const hall = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2)
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i) - frame.mx
+            const y = pos.getZ(i) - frame.my
+            hall.setXY(i, x * frame.ux + y * frame.uy + frame.half - 4,
+              x * frame.nx + y * frame.ny - frame.edge - frame.width * 0.45)
+          }
+          floor.setAttribute('aHall', hall)
+        }
+        pieces.push({ z: f.z, geo: floor, mat: frame ? mats.platform : mats.floor })
         // Along a platform's edge the track side is open (the screen doors
         // stand there), so no wall over the track.
         const nearTrack = (x: number, y: number) =>
@@ -330,6 +369,9 @@ function useStationPieces(stations: Station[], ug: Underground) {
             edgeX + fr.ux * fr.half + fr.nx * offset, edgeY + fr.uy * fr.half + fr.ny * offset,
             fr.z + bottom, fr.z + top, width)
         lights.push(strip(0.26, HALL_H - 0.25, HALL_H - 0.16, 0.24))
+        // A shadow gap and slim cove light over the wall panels.
+        ribs.push(strip(fr.width - 0.12, HALL_H - 0.38, HALL_H, 0.24))
+        lights.push(strip(fr.width - 0.25, HALL_H - 0.39, HALL_H - 0.33, 0.075))
         ribs.push(strip(0.26, HALL_H - 0.16, HALL_H, 0.46))
         const platform = st.platforms[fr.i]
         if (platform && fr.width > 2.6) {
@@ -507,7 +549,7 @@ function Trains({ station, show, focus, clock }: { station: Station; show: boole
   const groups = useRef<(THREE.Group | null)[]>([])
   const bodyMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#d7dbe0' }), [])
   const stripeMat = useMemo(() => new THREE.MeshLambertMaterial({ color: station.line.colour }), [station])
-  const winMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#33414f', transparent: true, opacity: 0.4, depthWrite: false }), [])
+  const winMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#192d43', transparent: true, opacity: 0.4, depthWrite: false }), [])
   // Each track's train only shows between the track's ends.
   const clips = useMemo(
     () =>

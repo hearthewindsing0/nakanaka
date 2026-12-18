@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { STREET_GLSL, type StreetLights } from './streetLights'
 
 export type Pattern = 'slabs' | 'bricks' | 'pavers' | 'asphalt' | 'grass' | 'gravel'
 
@@ -9,24 +10,29 @@ const PATTERNS: Record<Pattern, string> = {
     vec2 q = p / vec2(0.9, 0.9);
     vec2 g = abs(fract(q) - 0.5);
     float line = step(0.47, max(g.x, g.y));
-    shade = (hash2(floor(q)) - 0.5) * 0.06 - line * 0.07;`,
+    shade = (hash2(floor(q)) - 0.5) * 0.11 - line * 0.16;`,
   bricks: `
     vec2 q = p / vec2(0.6, 0.3);
     q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
     vec2 g = abs(fract(q) - 0.5);
     float line = step(0.45, g.x) + step(0.42, g.y);
-    shade = (hash2(floor(q)) - 0.5) * 0.08 - min(line, 1.0) * 0.08;`,
+    shade = (hash2(floor(q)) - 0.5) * 0.14 - min(line, 1.0) * 0.16;`,
   pavers: `
     vec2 q = p / vec2(0.4, 0.2);
     q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
     vec2 g = abs(fract(q) - 0.5);
     float line = step(0.44, g.x) + step(0.4, g.y);
-    shade = (hash2(floor(q)) - 0.5) * 0.12 - min(line, 1.0) * 0.07;`,
+    shade = (hash2(floor(q)) - 0.5) * 0.15 - min(line, 1.0) * 0.14;`,
   asphalt: `
-    shade = (hash2(floor(p * 9.0)) - 0.5) * 0.05 + (hash2(floor(p * 0.5)) - 0.5) * 0.03;`,
+    shade = (hash2(floor(p * 9.0)) - 0.5) * 0.15;
+    vec2 asphaltCell = p / vec2(3.8, 5.2);
+    asphaltCell.x += 0.31 * floor(asphaltCell.y);
+    shade -= 0.09 * step(0.81, hash2(floor(asphaltCell)));
+    shade += sin(dot(p, vec2(1.3, 0.82))) * 0.025;`,
   grass: `
-    float n = hash2(floor(p * 1.3)) * 0.6 + hash2(floor(p * 4.0)) * 0.4;
-    shade = (n - 0.5) * 0.14;`,
+    float tufts = hash2(floor(p * 7.0)) - 0.5;
+    float swath = sin(p.x * 1.4 + sin(p.y * 1.5)) * cos(p.y + p.x * 0.3);
+    shade = tufts * 0.14 + swath * 0.08;`,
   gravel: `
     shade = (hash2(floor(p * 6.0)) - 0.5) * 0.12;`,
 }
@@ -43,15 +49,19 @@ export interface GroundHole {
 }
 
 /** A Lambert material with a procedural world-space ground pattern. */
-export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[], hole?: GroundHole | null, wet?: { value: number }) {
+export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.Plane[], hole?: GroundHole | null, wet?: { value: number }, lights?: StreetLights) {
   const m = new THREE.MeshLambertMaterial({ color, clippingPlanes: clip ?? null })
-  const paved = wet && pattern !== 'grass' && pattern !== 'gravel'
+  const paved = pattern !== 'grass' && pattern !== 'gravel'
   m.onBeforeCompile = (shader) => {
-    if (paved) {
-      shader.uniforms.uWet = wet
+    if (wet && lights) {
+      Object.assign(shader.uniforms, lights.uniforms)
+      shader.uniforms.uWet = paved ? wet : { value: 0 }
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uWet;')
+        .replace('#include <common>', `#include <common>\nuniform float uWet; ${STREET_GLSL}`)
         .replace('#include <opaque_fragment>', `
+          vec4 spill = streetLight(vGroundPos);
+          outgoingLight *= 1.0 - spill.a * 0.8;
+          outgoingLight += spill.rgb * (0.075 + diffuseColor.rgb * 0.44);
           if (uWet > 0.0) {
             // Rain collects in irregular patches. A cool sky sheen builds
             // at grazing angles without a reflection pass.
@@ -60,7 +70,15 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
             float pool = smoothstep(0.25, 1.55, wave);
             float grazing = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
             outgoingLight *= 1.0 - uWet * (0.15 + 0.16 * pool);
-            outgoingLight += uWet * vec3(0.036, 0.059, 0.093) * (0.14 + pool) * (0.24 + grazing);
+            outgoingLight += uWet * vec3(0.028, 0.046, 0.078) * (0.14 + pool) * (0.24 + grazing);
+            // Draw broken strips of reflected shop light toward the viewer.
+            vec2 dir = inverseTransformDirection(normalize(vViewPosition), viewMatrix).xz;
+            float ripple = sin(q.x * 18.0 + 1.7 * wave) * sin(q.y * 33.0 + wave);
+            float fleck = 0.44 + 0.28 * ripple + 0.15 * hash2(floor(vGroundPos * 38.0));
+            vec2 delta = dir * (2.7 + fleck * 1.2);
+            vec3 reflected = streetLight(vGroundPos - delta).rgb * 0.65
+                           + streetLight(vGroundPos - delta * 2.1).rgb * 0.35;
+            outgoingLight += uWet * reflected * (0.1 + grazing) * (0.23 + pool) * (0.22 + fleck);
           }
           #include <opaque_fragment>`)
     }
@@ -99,12 +117,12 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
           vec2 p = vGroundPos;
           float shade = 0.0;
           ${PATTERNS[pattern]}
-          // Diorama: patterns are a soft hint, not a texture.
+          // Fade fine joints before they start aliasing.
           float fade = 1.0 - smoothstep(0.06, 0.32, length(fwidth(p)));
           diffuseColor.rgb *= 1.0 + shade * 0.85 * fade;
         }`,
       )
   }
-  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}${paved ? '-wet' : ''}`
+  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}${wet && lights ? '-street' : ''}`
   return m
 }

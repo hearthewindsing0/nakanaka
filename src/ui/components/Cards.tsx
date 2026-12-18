@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '../lib/cn'
-import { Badge, JlptBadge, LineBadge } from './Badge'
+import { Badge, JlptBadge } from './Badge'
 import { Furigana, type JaSegment } from './Furigana'
 import { Panel, PanelTitle } from './Panel'
 
@@ -246,68 +246,6 @@ export function DiscoveryCard({
               {l.label} ↗
             </a>
           ))}
-        </div>
-      )}
-    </Panel>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Location panel (top-left HUD)                                       */
-/* ------------------------------------------------------------------ */
-
-const WEATHER: Record<string, string> = { clear: '☀', cloudy: '☁', rain: '☂', snow: '❄', night: '☾' }
-
-export function LocationPanel({
-  area,
-  areaEn,
-  time,
-  weather = 'clear',
-  temp,
-  street,
-  streetEn,
-  station,
-  furigana = true,
-  className,
-}: {
-  area: string
-  areaEn?: string
-  time?: string
-  weather?: keyof typeof WEATHER
-  temp?: number
-  street?: string
-  streetEn?: string
-  station?: { name: string; nameEn: string; line: string; letter: string; color: string }
-  furigana?: boolean
-  className?: string
-}) {
-  return (
-    <Panel size="sm" className={cn('w-72 max-w-full px-3', className)}>
-      <div className="flex items-baseline gap-2">
-        <span className="font-sans text-2xl leading-tight">
-          <Furigana text={area} furigana={furigana} />
-        </span>
-        {areaEn && <span className="text-sm text-paper-dim">{areaEn}</span>}
-      </div>
-      {(time || temp !== undefined) && (
-        <div className="mt-1 flex items-center gap-2 font-mono font-bold text-[0.75em] text-accent">
-          {time && <span>{time}</span>}
-          <span className="text-[1.6em] leading-none">{WEATHER[weather]}</span>
-          {temp !== undefined && <span>{temp}°C</span>}
-        </div>
-      )}
-      {street && (
-        <div className="mt-1 text-sm">
-          <Furigana text={street} furigana={furigana} /> {streetEn && <span className="text-paper-dim">{streetEn}</span>}
-        </div>
-      )}
-      {station && (
-        <div className="mt-1 flex items-center gap-1.5 text-sm">
-          <LineBadge letter={station.letter} color={station.color} />
-          <Furigana text={station.name} furigana={furigana} />
-          <span className="text-paper-dim">
-            {station.nameEn}, {station.line}
-          </span>
         </div>
       )}
     </Panel>

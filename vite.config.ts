@@ -61,6 +61,9 @@ function characterReload(): Plugin {
   }
 }
 
+/** Build the dev-only pages (/playground/, /looks/) too: staging and previews. */
+const DEV_PAGES = process.env.NAKANAKA_DEV_PAGES === '1'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), serverData(), characterReload()],
@@ -69,17 +72,24 @@ export default defineConfig({
   server: process.env.JAPANGO_API ? { proxy: { '/api': { target: process.env.JAPANGO_API, changeOrigin: true } } } : undefined,
   build: {
     rollupOptions: {
-      // The landing page at /, the game at /play/, the UI kit playground at
-      // /playground/, art-direction samples at /looks/, and the modeled
-      // people at /characters/, and the privacy policy and terms.
+      // The landing page at /, the game at /play/ and the modeled people at
+      // /characters/ (also the in-game creator), plus the privacy policy and terms. The UI kit playground
+      // (/playground/) and the art-direction samples (/looks/) are dev pages:
+      // `bun run dev` always serves them, but a build only includes them with
+      // NAKANAKA_DEV_PAGES=1, which staging and PR previews set and
+      // production doesn't.
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         play: resolve(import.meta.dirname, 'play/index.html'),
-        playground: resolve(import.meta.dirname, 'playground/index.html'),
-        looks: resolve(import.meta.dirname, 'looks/index.html'),
         characters: resolve(import.meta.dirname, 'characters/index.html'),
         privacy: resolve(import.meta.dirname, 'privacy/index.html'),
         terms: resolve(import.meta.dirname, 'terms/index.html'),
+        ...(DEV_PAGES
+          ? {
+              playground: resolve(import.meta.dirname, 'playground/index.html'),
+              looks: resolve(import.meta.dirname, 'looks/index.html'),
+            }
+          : {}),
       },
     },
   },

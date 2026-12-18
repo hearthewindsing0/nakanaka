@@ -1,10 +1,12 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildingBase } from './geometry'
 import { groundAt, tileGroundAt, type GameMap, type MapTile } from './map'
 import { seeThroughUniforms } from './seeThrough'
 import { inside, ringOf, segDist, seeThrough, texture } from './landmarks/common'
+import type { StreetLights } from './streetLights'
 import type { Focus } from './World'
 
 // ALMOND (アマンド), the pink café on the corner of Roppongi Crossing and the
@@ -23,9 +25,9 @@ const NAME = 'ALMOND'
 const PX = 64 // texture pixels per meter
 const OUT = 0.04 // facade panels sit this far in front of the walls
 
-const PINK = '#e5337c'
-const PINK_LIGHT = '#ff8fbd'
-const PINK_DEEP = '#b81d5c'
+const PINK = '#dc3b68'
+const PINK_LIGHT = '#ff96ab'
+const PINK_DEEP = '#a91748'
 const STONE = '#c2bfb9'
 const MULLION = '#d9dadc'
 const SERIF = 'Didot, "Bodoni 72", Georgia, "Times New Roman", serif'
@@ -155,6 +157,11 @@ function floors(h: number, g: number) {
   }
 }
 
+function glassLength(face: Face) {
+  if (face.role === 'corner') return face.len
+  return Math.max(0, Math.min(face.len - (face.role === 'main' ? 4.2 : 2), Math.max(3, face.len * 0.5)))
+}
+
 /** Paints one wall. Returns the color canvas and a glow canvas for night. */
 function paintFace(face: Face, p: Plan) {
   const w = Math.max(1, Math.round(face.len * PX))
@@ -200,8 +207,8 @@ function paintFace(face: Face, p: Plan) {
     const bot = Y(y0)
     if (kind === 'office') {
       const g = c.createLinearGradient(0, top, 0, bot)
-      g.addColorStop(0, '#7f97ad')
-      g.addColorStop(1, '#4c5f72')
+      g.addColorStop(0, '#617f96')
+      g.addColorStop(1, '#263747')
       c.fillStyle = g
       c.fillRect(gx0, top, gx1 - gx0, bot - top)
       // A few lit office windows at night.
@@ -326,7 +333,7 @@ function paintFace(face: Face, p: Plan) {
     e.fillText(NAME, cx, cy)
   }
 
-  const glassTo = face.role === 'corner' ? face.len : Math.min(face.len - (face.role === 'main' ? 4.2 : 2), Math.max(3, face.len * 0.5))
+  const glassTo = glassLength(face)
   // Glass from the corner end, then stone.
   const [g0, g1] = face.cornerAt === 'l' ? [0, glassTo] : [face.len - glassTo, face.len]
   glassBand(g0, g1, f.shop[0], f.shop[1], 'shop', 1.45)
@@ -454,6 +461,7 @@ function paintFlag() {
 
 interface Built {
   group: THREE.Group
+  bays: [number, number][]
   mats: THREE.MeshLambertMaterial[]
   dispose(): void
 }
@@ -477,6 +485,8 @@ function build(p: Plan, uniforms: ReturnType<typeof seeThroughUniforms>): Built 
   const poleGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6).rotateZ(Math.PI / 2)
   disposables.push(flagGeo, poleGeo)
 
+  const bays: [number, number][] = []
+  const trims: THREE.BufferGeometry[] = []
   for (const face of p.faces) {
     const { color, glow } = paintFace(face, p)
     const m = mat({ map: texture(color), emissiveMap: texture(glow) })
@@ -511,8 +521,34 @@ function build(p: Plan, uniforms: ReturnType<typeof seeThroughUniforms>): Built 
     const dy = (ry - ly) / face.len
     const at = (u: number, up: number, out: number) => new THREE.Vector3(lx + dx * u + nx * out, p.base + face.g + up, ly + dy * u + ny * out)
     const f = floors(p.h, face.g)
-    const glassTo = face.role === 'corner' ? face.len : Math.min(face.len - (face.role === 'main' ? 4.2 : 2), Math.max(3, face.len * 0.5))
+    const glassTo = glassLength(face)
     const fromCorner = (m2: number) => (face.cornerAt === 'l' ? m2 : face.len - m2)
+
+    // Layered ledges, brass reveals and mullions stand proud of the
+    // painted displays. Batch all three faces into one piece of trim.
+    // Pink light spilling out through the glazed bays.
+    for (let u = 1; u < glassTo; u += 2.4) {
+      const point = at(fromCorner(u), 0, 0.8)
+      bays.push([point.x, point.z])
+    }
+    if (glassTo > 0.2) {
+      const bar = (u: number, y: number, width: number, height: number, depth: number, hex: string) => {
+        const pos = at(fromCorner(u), y, depth / 2 + OUT)
+        const g = new THREE.BoxGeometry(width, height, depth)
+        g.rotateY(Math.atan2(nx, ny)).translate(pos.x, pos.y, pos.z)
+        const c = new THREE.Color(hex)
+        const colors = new Float32Array(g.attributes.position.count * 3)
+        for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i)
+        g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+        trims.push(g)
+      }
+      bar(glassTo / 2, f.shop[1] + 0.06, glassTo, 0.19, 0.5, '#6d2941')
+      bar(glassTo / 2, f.shop[1] + 0.14, glassTo, 0.052, 0.52, '#ffd7a8')
+      bar(glassTo / 2, f.upper[1], glassTo, 0.18, 0.32, '#e7d7c8')
+      bar(glassTo / 2, 0.19, glassTo, 0.24, 0.14, '#392737')
+      for (let u = 0.04; u < glassTo; u += 1.45)
+        bar(face.cornerAt === 'l' ? u : glassTo - u, f.shop[1] / 2, 0.065, f.shop[1], 0.095, '#f5ddc7')
+    }
 
     // Banner flags on short poles sticking out over the pavement.
     const flagStep = 2.9
@@ -548,8 +584,17 @@ function build(p: Plan, uniforms: ReturnType<typeof seeThroughUniforms>): Built 
       group.add(sign)
     }
   }
+  if (trims.length) {
+    const geo = mergeGeometries(trims)
+    for (const g of trims) g.dispose()
+    disposables.push(geo)
+    const edge = new THREE.Mesh(geo, mat({ vertexColors: true }))
+    edge.castShadow = edge.receiveShadow = true
+    group.add(edge)
+  }
   return {
     group,
+    bays,
     mats,
     dispose: () => disposables.forEach((d) => d.dispose()),
   }
@@ -597,7 +642,7 @@ export function AlmondCorner() {
   return <primitive object={model.group} />
 }
 
-export function Almond({ map, tiles, focus, night }: { map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
+export function Almond({ map, tiles, focus, night, lights }: { lights: StreetLights; map: GameMap; tiles: MapTile[]; focus: React.RefObject<Focus>; night: number }) {
   const found = useMemo(() => findAlmond(tiles), [tiles])
   // Rebuild only when the building itself changes, not on every tile load.
   const key = found ? found.b.p.join(',') : ''
@@ -609,6 +654,7 @@ export function Almond({ map, tiles, focus, night }: { map: GameMap; tiles: MapT
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, uniforms])
   useEffect(() => () => built?.dispose(), [built])
+  useEffect(() => built ? lights.registerShopFront(built.bays) : undefined, [lights, built])
   const camera = useThree((s) => s.camera)
   useFrame(() => {
     const { x, y } = focus.current

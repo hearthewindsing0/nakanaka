@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { withChatCut } from './seeThrough'
-import { toyLift } from './Toy'
 import { removeObstacles, setObstacles } from './bodies'
 import { tileGroundAt, type MapTile, type PropKind, type Slope } from './map'
 
@@ -20,7 +19,7 @@ interface Part {
   basic?: boolean
 }
 
-// Diorama: chunky, rounded-off toy pieces.
+// Rounded edges catch the light on metalwork.
 const cyl = (r: number, h: number, seg = 12) => () => new THREE.CylinderGeometry(r * 1.3, r * 1.3, h, seg)
 const box = (x: number, y: number, z: number) => () => new RoundedBoxGeometry(x, y, z, 1, Math.min(0.08, Math.min(x, y, z) / 2 - 0.005))
 
@@ -67,8 +66,11 @@ const PARTS: Record<PropKind, Part[]> = {
     { geo: box(0.07, 0.42, 0.3), color: '#f1ede2', at: [0.15, 0.92, 0], basic: true },
   ],
   streetlight: [
-    { geo: cyl(0.07, 7), color: '#8e9399', at: [0, 3.5, 0] },
-    { geo: box(1.6, 0.08, 0.08), color: '#8e9399', at: [0.8, 6.95, 0] },
+    { geo: () => new THREE.CylinderGeometry(0.06, 0.11, 7, 10), color: '#37475b', at: [0, 3.5, 0] },
+    { geo: cyl(0.12, 0.58), color: '#243040', at: [0, 0.29, 0] },
+    { geo: cyl(0.09, 0.08), color: '#ebbd78', at: [0, 0.64, 0] },
+    { geo: box(0.76, 0.15, 0.36), color: '#273447', at: [1.5, 6.98, 0] },
+    { geo: box(1.6, 0.08, 0.08), color: '#465669', at: [0.8, 6.95, 0] },
     { geo: box(0.55, 0.14, 0.26), color: '#fff3c4', at: [1.5, 6.85, 0], basic: true },
   ],
   // Japan's concrete utility poles, with a crossarm and a transformer.
@@ -86,14 +88,14 @@ const PARTS: Record<PropKind, Part[]> = {
     { geo: () => new THREE.CylinderGeometry(0.245, 0.245, 0.36, 12), color: '#f2c230', at: [0, 0.9, 0] },
     { geo: () => new THREE.CylinderGeometry(0.25, 0.25, 0.36, 12), color: '#2c2c2e', at: [0, 0.54, 0] },
     // Most back-street poles carry the street's LED lamp on a short arm.
-    { geo: box(1.0, 0.07, 0.07), color: '#8e9399', at: [0.5, 6.15, 0] },
+    { geo: box(1.0, 0.07, 0.07), color: '#465669', at: [0.5, 6.15, 0] },
     { geo: box(0.42, 0.1, 0.18), color: '#fff3d6', at: [0.95, 6.08, 0], basic: true },
   ],
   // Lights the map doesn't know the timing of (the working ones are in
   // Signals.tsx): shown unlit.
   trafficlight: [
-    { geo: cyl(0.1, 5.2), color: '#8e9399', at: [0, 2.6, 0] },
-    { geo: box(2.2, 0.1, 0.1), color: '#8e9399', at: [1.1, 5.1, 0] },
+    { geo: cyl(0.1, 5.2), color: '#465669', at: [0, 2.6, 0] },
+    { geo: box(2.2, 0.1, 0.1), color: '#465669', at: [1.1, 5.1, 0] },
     { geo: box(0.3, 0.35, 1.1), color: '#3a3d42', at: [2.1, 5.05, 0] },
   ],
   // Road signs come in the few kinds Japan has everywhere (see SIGN_KINDS);
@@ -118,7 +120,7 @@ const PARTS: Record<PropKind, Part[]> = {
     { geo: box(0.45, 1.1, 0.42), color: '#d32630', at: [0, 0.55, 0] },
     { geo: () => new THREE.CylinderGeometry(0.21, 0.21, 0.45, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), color: '#d32630', at: [0, 1.1, 0] },
   ],
-  bikerack: [{ geo: box(0.3, 0.12, 2.2), color: '#8e9399', at: [0, 0.3, 0] }],
+  bikerack: [{ geo: box(0.3, 0.12, 2.2), color: '#465669', at: [0, 0.3, 0] }],
   manhole: [{ geo: () => new THREE.CylinderGeometry(0.32, 0.32, 0.02, 16), color: '#4b4d52', at: [0, 0.1, 0] }],
   phonebooth: [
     { geo: box(0.95, 2.2, 0.95), color: '#a8d5b5', at: [0, 1.1, 0] },
@@ -149,9 +151,6 @@ const FOOTPRINT: Partial<Record<PropKind, [number, number, number][]>> = {
   ],
   phonebooth: [[0, 0, 0.62]],
 }
-
-/** Diorama paint: every color lifted a little toward warm white. */
-const toyPaint = (c: string) => toyLift(new THREE.Color(c), 0.18)
 
 function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapTile['props']; parts: Part[]; clip: THREE.Plane[] }) {
   const refs = useRef<(THREE.InstancedMesh | null)[]>([])
@@ -194,7 +193,7 @@ function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapT
           {part.basic ? (
             <meshBasicMaterial color={part.color} clippingPlanes={clip} />
           ) : (
-            <meshLambertMaterial color={toyPaint(part.color)} clippingPlanes={clip} onUpdate={part.at[1] > 0.7 ? withChatCut : undefined} />
+            <meshLambertMaterial color={part.color} clippingPlanes={clip} onUpdate={part.at[1] > 0.7 ? withChatCut : undefined} />
           )}
         </instancedMesh>
       ))}
@@ -202,57 +201,41 @@ function PropKindMesh({ tile, items, parts, clip }: { tile: MapTile; items: MapT
   )
 }
 
-/** Pools of warm light under street lights, fading in after dark. */
+/** A small halo at each bulb, including on phones without bloom. */
 function LampGlow({ tile, night }: { tile: MapTile; night: number }) {
-  const lamps = useMemo(() => tile.props.filter((p) => p.k === 'streetlight' || p.k === 'pole'), [tile])
-  const on = night >= 0.05
-  const mesh = useRef<THREE.InstancedMesh>(null)
-  const geo = useMemo(() => new THREE.CircleGeometry(4.5, 24).rotateX(-Math.PI / 2), [])
-  const mat = useMemo(() => {
-    // Bright in the middle, fading to nothing at the edge.
-    const m = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { uAlpha: { value: 0 } },
-      vertexShader: `
-        varying vec2 vP;
-        void main() {
-          vP = position.xz / 4.5;
-          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        uniform float uAlpha;
-        varying vec2 vP;
-        void main() {
-          float r = dot(vP, vP);
-          float f = max(0.0, 1.0 - r);
-          vec3 amber = mix(vec3(1.0, 0.84, 0.62), vec3(1.0, 0.52, 0.26), smoothstep(0.0, 0.6, r));
-          gl_FragColor = vec4(amber * f * f * f * uAlpha, 1.0);
-        }`,
-    })
-    return m
+  const points = useMemo(() => {
+    const positions = []
+    for (const p of tile.props) {
+      if (p.k !== 'streetlight' && p.k !== 'pole') continue
+      const out = p.k === 'pole' ? 0.95 : 1.5
+      const h = p.k === 'pole' ? 6.08 : 6.85
+      positions.push(p.x + Math.cos(p.r) * out, tileGroundAt(tile, p.x, p.y) + h, p.y + Math.sin(p.r) * out)
+    }
+    return new Float32Array(positions)
+  }, [tile])
+  const glow = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 64
+    const ctx = canvas.getContext('2d')!
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, '#fff7e1')
+    g.addColorStop(0.18, '#ffbb8377')
+    g.addColorStop(0.5, '#ff755c18')
+    g.addColorStop(1, '#ff755c00')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 64, 64)
+    return new THREE.CanvasTexture(canvas)
   }, [])
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4()
-    lamps.forEach((it, i) => {
-      // The lamp head hangs out from the pole, toward the road.
-      const out = it.k === 'pole' ? 0.95 : 1.5
-      const x = it.x + Math.cos(it.r) * out
-      const y = it.y + Math.sin(it.r) * out
-      // Tilt the pool with the pavement instead of slicing into hills.
-      const h = tileGroundAt(tile, x, y)
-      m.makeShear((tileGroundAt(tile, x + 1, y) - tileGroundAt(tile, x - 1, y)) / 2, 0, 0, 0, 0,
-        (tileGroundAt(tile, x, y + 1) - tileGroundAt(tile, x, y - 1)) / 2)
-      m.setPosition(x, h + 0.12, y)
-      mesh.current?.setMatrixAt(i, m)
-    })
-    if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
-  }, [tile, lamps, on])
-  useLayoutEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
-  mat.uniforms.uAlpha.value = night * 0.46
-  if (!on) return null
-  return <instancedMesh ref={mesh} args={[geo, mat, lamps.length]} frustumCulled={false} />
+  useEffect(() => () => glow.dispose(), [glow])
+  if (!points.length || night < 0.01) return null
+  return (
+    <points>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[points, 3]} />
+      </bufferGeometry>
+      <pointsMaterial map={glow} size={4.5} transparent depthWrite={false} opacity={night * 0.6} blending={THREE.AdditiveBlending} />
+    </points>
+  )
 }
 
 export function Props({ tile, slopes, clip, night = 0 }: { tile: MapTile; slopes: Slope[]; clip: THREE.Plane[]; night?: number }) {
