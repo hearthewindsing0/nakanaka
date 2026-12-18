@@ -8,6 +8,7 @@ import { randomLook } from '../character'
 import { Person } from './RoomPeople'
 import { CLUB_D, CLUB_LEVEL, FLOOR_H, KAMASUTRA, clubTime, kamasutraPlan, type KamasutraPlan } from './kamasutra'
 import type { Focus } from '../World'
+import { MirrorBall } from './MirrorBall'
 
 // Inside KAMASUTRA: the little hall off the street with the mailboxes, the
 // building's directory and the elevator; and up on 4F the club, dark, with
@@ -297,7 +298,6 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
   const carRef = useRef<THREE.Group>(null)
   const floors = useRef<(THREE.Group | null)[]>([])
   const dancer = useRef<THREE.Group>(null)
-  const ball = useRef<THREE.Mesh>(null)
   const spot = useRef<THREE.SpotLight>(null)
   const pole = useRef<THREE.Mesh>(null)
   const aim = useMemo(() => new THREE.Vector3(), [])
@@ -329,7 +329,6 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
       dancer.current.rotation.y = a + Math.PI / 2 + Math.sin(t * 1.7) * 0.4
       dancer.current.rotation.z = Math.sin(t * 1.3) * 0.12
     }
-    if (ball.current) ball.current.rotation.y = t * 0.5
     if (spot.current && pole.current) {
       spot.current.intensity = 22 + Math.sin(t * 2.2) * 6
       pole.current.getWorldPosition(aim)
@@ -418,9 +417,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
         <mesh ref={pole} position={[stage.a, (stage.h + WALL_H) / 2, stage.b]} material={mats.chrome}>
           <cylinderGeometry args={[0.025, 0.025, WALL_H - stage.h, 12]} />
         </mesh>
-        <mesh ref={ball} position={[stage.a + A(1.6), WALL_H - 0.3, stage.b - 1.4]} material={mats.mirror}>
-          <icosahedronGeometry args={[0.16, 1]} />
-        </mesh>
+        <MirrorBall position={[stage.a + A(1.6), WALL_H - 0.3, stage.b - 1.4]} r={0.16} drop={0.3} />
         <mesh position={[stage.a, 2.05, D - 0.07]} rotation-y={Math.PI} material={mats.neon}>
           <planeGeometry args={[2.4, 0.6]} />
         </mesh>
