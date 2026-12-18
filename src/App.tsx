@@ -998,7 +998,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         </SetPalette>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
-        {!onTitle && !chatting && (
+        {/* Not over the big map (it floated on top of it). */}
+        {!onTitle && !chatting && !bigMap && (
           <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
         )}
         {onTitle && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
