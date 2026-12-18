@@ -361,6 +361,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // The menu (pulled down from the top edge, or P), and the sign or
   // discovery you've chosen to read.
   const [phoneOpen, setPhoneOpen] = useState(false)
+  // "The next day": the time card after the opening (night) as the city starts.
+  const [timeCard, setTimeCard] = useState(false)
   const [reading, setReading] = useState<string | null>(null)
   // What's readable where you stand, and whether anyone's near to talk to
   // (Space talks first), for the key handler below.
@@ -765,6 +767,8 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // The city mounts afresh after creation. Set up the arrival before the
   // first player frame so the flight never flashes the street spawn.
   const enter = useEffectEvent((map: GameMap) => {
+    setTimeCard(true)
+    window.setTimeout(() => setTimeCard(false), 4600)
     const a = avatar ?? DEFAULT_AVATAR
     const scene = arrivalPath(map, ug)
     // The taxi prologue drops you at the crossing: no walk up the stairs.
@@ -1087,6 +1091,19 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             return r === 'sent' ? `📬 We emailed a sign-in link to ${email}. Open it on this device.` : r
           }}
         />
+      )}
+      {timeCard && (
+        <UiRoot scale={hud.scale} className="pointer-events-none absolute top-0 left-0 z-10" style={{ width: hud.width, height: hud.height }}>
+            {/* The openings happen at night (a landing, a late cab); the city
+                runs on the real Tokyo clock. Say how much time has passed. */}
+            <div className="jg-arrival-card absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black text-center text-paper">
+              <div className="font-mono text-5xl tracking-tight text-accent">{japaneseTime(now)}</div>
+              <div className="text-2xl" lang="ja">
+                {clock.h >= 5 && clock.h < 20 ? '次の日' : 'その夜'}
+              </div>
+              <div className="text-lg text-paper-dim">{clock.h >= 5 && clock.h < 20 ? 'The next day' : 'Later that night'} · 六本木 Roppongi</div>
+            </div>
+        </UiRoot>
       )}
       {phase === 'arrive' && (
         <UiRoot scale={hud.scale} className="pointer-events-none absolute top-0 left-0" style={{ width: hud.width, height: hud.height }}>
