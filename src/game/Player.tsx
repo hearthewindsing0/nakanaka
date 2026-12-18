@@ -52,6 +52,9 @@ const RIDE_FOV = 66
 /** Camera behind you (the "behind" camera): a wider lens, low and a few
  *  steps back, looking ahead up the street. How far back follows the zoom. */
 const CHASE_FOV = 56
+/** From above, how wide the hole through tree crowns over you is (the chat
+ *  cut, seeThrough.ts; 1 is about a meter at your shoulders). */
+const OVERHEAD_CUT = 2.6
 const CHASE_MIN = 2.4
 const CHASE_MAX = 12
 /** Turning, radians a second, and walking backwards (share of walk speed). */
@@ -549,8 +552,10 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
-    chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
+    // From above too: a street tree over your head (the crowns are wider
+    // than the pavement) opens a hole so you never vanish under one.
+    if (e < 0.01) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    chatCut.uCut.value = Math.max(e, ch * 1.1, OVERHEAD_CUT * (1 - k) * (1 - e) * (1 - ch)) * (1 - re)
     chatCut.uCam.value.copy(camera.position)
 
     // Camera: behind and above the player, turned by the view's yaw.
@@ -606,9 +611,12 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
           break
         }
       }
-      // About 30° down on the street ahead.
+      // About 40° down on the street ahead: you stand in the lower middle
+      // of the screen, above the captions, with the street beyond you (it
+      // used to look further up the street and leave you at the very
+      // bottom, under the caption box).
       const cr = 2.6 + 0.85 * cb
-      const ca = cb + 6
+      const ca = cb + 2.5
       const cl = new THREE.Vector3(-Math.sin(view.yaw) * ca, (tall ? 0 : 0.6) - cr, -Math.cos(view.yaw) * ca).normalize()
       back += (cb - back) * ch
       rise += (cr - rise) * ch
