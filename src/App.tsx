@@ -73,6 +73,7 @@ import { streetLive, useApproachable, useLifeTalk } from './game/life'
 import { obstacleHit, obstacleSets, overlaps } from './game/bodies'
 import { Approach, startChat } from './game/Approach'
 import { ApproachMarker } from './game/ApproachMarker'
+import { SpeakerMarker } from './game/SpeakerMarker'
 import { VOICES, credit } from './game/voices'
 import { AiSettingsPanel } from './game/AiSettings'
 import { AccountPanel, type SaveReason } from './game/AccountWindow'
@@ -1042,7 +1043,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
         {/* Not over the big map (it floated on top of it). */}
         {!onTitle && !chatting && !bigMap && (
-          <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
+          <>
+            <ApproachMarker near={approachable} map={map} onTap={() => startChat(approachable)} hint={coarse ? undefined : 'Space'} />
+            {/* Who's talking in the chat you're overhearing. */}
+            <SpeakerMarker map={map} raised={!!approachable} speakerIndex={caption && caption.line >= 0 && caption.clear > 0 ? (caption.conv.lines[caption.line]?.s ?? 0) : null} />
+          </>
         )}
         {onTitle && <TitleCamera map={map} at={map.spawn} distance={TITLE_DIST * LENS} />}
         {/* The taxi you hail and ride in. */}

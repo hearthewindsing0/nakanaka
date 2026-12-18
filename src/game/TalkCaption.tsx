@@ -83,9 +83,7 @@ export function TalkCaption({
             {huh}
           </Subtitle>
         ) : (
-          <Subtitle className="pointer-events-auto touch-none" english={english ? conv.summary : undefined}>
-            <p className="mt-1 max-w-[36em] text-[1em] text-paper"> {conv.note}</p>
-          </Subtitle>
+          <EndNote key={conv.id} note={conv.note} summary={english ? conv.summary : undefined} />
         )}
       </div>
     )
@@ -116,5 +114,32 @@ export function TalkCaption({
       more={false}
       onWord={pickWord(onWord)}
     />
+  )
+}
+
+/** Once an overheard chat ends: a one-line chip ("💡 note") you can tap for
+ *  the note on how they talked, instead of a big box over the street. */
+function EndNote({ note, summary }: { note: string; summary?: string }) {
+  const [open, setOpen] = useState(false)
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="What was interesting about how they talked"
+        className="pointer-events-auto flex w-fit max-w-[calc(100%-4.5rem)] items-center gap-2 self-start corner-sm bg-ink/80 px-3 py-1.5 text-left text-[0.85em] text-paper-dim transition-colors hover:bg-ink/90 hover:text-paper"
+      >
+        <span aria-hidden>💡</span>
+        <span className="min-w-0 truncate">{summary ?? note}</span>
+        <span className="shrink-0 text-accent">more ▸</span>
+      </button>
+    )
+  return (
+    <Subtitle className="pointer-events-auto" english={summary}>
+      <p className="mt-1 max-w-[36em] text-[1em] text-paper"> {note}</p>
+      <button type="button" onClick={() => setOpen(false)} className="mt-1 self-end text-[0.8em] text-paper-dim hover:text-paper">
+        Close ▾
+      </button>
+    </Subtitle>
   )
 }

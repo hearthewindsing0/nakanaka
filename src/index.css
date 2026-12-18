@@ -134,3 +134,10 @@ textarea,
 .jg-arrival-card {
   animation: jg-arrival-card 4.5s ease-in forwards;
 }
+
+/* The "…" over whoever is talking in an overheard chat (SpeakerMarker.tsx). */
+@keyframes jg-speak-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.jg-speak-dot { animation: jg-speak-dot 0.9s ease-in-out infinite; }
