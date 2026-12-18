@@ -58,7 +58,7 @@ import { RoomBackdrop } from './game/RoomBackdrop'
 import { Interiors, type Glass } from './game/Interiors'
 import { walkInDoors } from './game/walkins/places'
 import { passLock, useHome } from './state/home'
-import { BarMenu } from './game/BarMenu'
+import { BarMenu, BarTabWatch } from './game/BarMenu'
 import { setClassFocus, useClassroom } from './game/lessons/classroom'
 import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
@@ -1305,6 +1305,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
           </div>
   
+          <BarTabWatch inside={inside?.id} onBack={() => setBarOpen(true)} />
           {inside?.id === 'antnbee' && (atCounter || barOpen) && (
             <BarMenu
               open={barOpen}
