@@ -253,6 +253,13 @@ export function PlaneScene({ cue }: { cue: React.RefObject<Cue> }) {
     else target.set(0.3, 1.078, -.188)
     turnToward(look.current, camera.position, target, 1 - Math.exp(-2.65 * dt))
     camera.lookAt(target.copy(camera.position).add(look.current))
+    // A phone held upright sees a narrow slice of a 58° (vertical) view:
+    // Nodoka's face filled the screen. Open it up so she sits in her seat.
+    const fov = camera.aspect < 1 ? 74 : 58
+    if (camera.fov !== fov) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
     applyLook(camera, c, dt, LOOK.plane)
     camera.rotateZ(s.bank * 0.17)
   })
