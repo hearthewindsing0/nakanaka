@@ -25,7 +25,7 @@ import { hail, resumeRide, taxiLive } from './game/taxi/ride'
 import { arrival, arrived, travel, NAKAMEGURO_EXIT, NAKAMEGURO_GATE } from './game/travel'
 import { gateClosedNote } from './game/closures'
 import { useTaxi } from './game/taxi/ride'
-import { Toy } from './game/Toy'
+import { SetPalette } from './game/SetPalette'
 import { World, type Focus } from './game/World'
 import { loadAround, useTileStream } from './game/stream'
 import { discover, syncProgress, useProgress } from './game/progress'
@@ -889,11 +889,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
         {inside && !aloft ? <RoomBackdrop /> : <color attach="background" args={[bg]} />}
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
-        {/* Soft-edged shadows, for the diorama's gentle light. */}
-        {QUALITY.softShadows && <SoftShadows size={14} samples={10} focus={0.5} />}
+        {/* Soften long shadows across the pavement. */}
+        {QUALITY.softShadows && <SoftShadows size={10} samples={10} focus={0.5} />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
-        <Toy>
+        <SetPalette>
           {/* A cutaway shows only its own set. Lights in distant rooms also
               affect the whole scene, even when the rooms are off camera. */}
           <group visible={!inside}>
@@ -902,7 +902,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           </group>
           {map && <StoryPeople map={map} interiors={ug?.interiors ?? NO_INTERIORS} focus={focus} />}
           {ug && ug.interiors.length > 0 && (!under || inside) && <Interiors interiors={inside ? [inside] : ug.interiors} focus={focus} under={under} night={sky.night > 0.5} glasses={glasses} clock={clockOffset} />}
-        </Toy>
+        </SetPalette>
         {talk && !under && <Talkers talk={talk} voices={voices} rain={sky.rain > 0.2} />}
         {life && map && !under && <LifePeople life={life} map={map} focus={focus} rain={sky.rain > 0.2} />}
         {!onTitle && !chatting && (
@@ -1538,7 +1538,7 @@ const NO_STATIONS: Station[] = []
 /** Until the real weather is in. */
 const CLEAR: Weather = { kind: 'clear', cloud: 0.1 }
 
-const UNDERGROUND_BG = new THREE.Color('#15171c')
+const UNDERGROUND_BG = new THREE.Color('#101720')
 
 /** A word or two of Japanese for each kind of station sign. */
 const SIGN_NOTES: Record<string, string> = {

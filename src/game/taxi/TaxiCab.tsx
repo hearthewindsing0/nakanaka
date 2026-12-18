@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Person3D } from '../people3d/Person3D'
-import { Toy } from '../Toy'
+import { SetPalette } from '../SetPalette'
 import type { Focus } from '../World'
 import { isSpeaking } from '../speech'
 import { yen } from '../shop'
@@ -226,7 +226,7 @@ export function TaxiCab({ focus }: { focus: React.RefObject<Focus> }) {
   if (phase === 'idle') return null
   return (
     <group ref={root}>
-      <Toy lift={0.12}>
+      <SetPalette>
         {/* Floor, sides, nose and tail. */}
         <Box s={[1.6, 0.06, 4.2]} p={[0, 0.36, 0]} c={TRIM} />
         <Box s={[0.06, 0.62, 2.25]} p={[-0.82, 0.66, 1.07]} mat={paint} />
@@ -335,7 +335,7 @@ export function TaxiCab({ focus }: { focus: React.RefObject<Focus> }) {
         <Box s={[0.1, 0.035, 0.06]} p={[0.4, 0.84, -0.06]} c="#2d6cdf" shadow={false} />
         {/* A soft light inside, so the cab isn't a dark box. */}
         <pointLight position={[0, 1.6, -0.3]} intensity={0.5} distance={3} decay={1.5} color="#fff2dc" />
-      </Toy>
+      </SetPalette>
       {driver && <DriverSeat driver={driver} />}
     </group>
   )

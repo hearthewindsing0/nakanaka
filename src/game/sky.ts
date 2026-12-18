@@ -109,6 +109,8 @@ export interface SkyState {
   sun: { color: THREE.Color; intensity: number }
   hemi: { sky: THREE.Color; ground: THREE.Color; intensity: number }
   background: THREE.Color
+  zenith: THREE.Color
+  glow: number
   /** 0 by day, 1 at full night. */
   night: number
   rain: number
@@ -138,32 +140,29 @@ export function skyState(date: Date, weather: Weather, rotationDeg: number): Sky
   const north = new THREE.Vector2(Math.sin(th), -Math.cos(th))
   // At night, light comes from a high, fixed "moon" so shadows stay readable.
   const az = day > 0.02 ? azimuth : 200 * RAD
-  // Diorama: the sun keeps its real direction but never drops below 42°, so
-  // streets stay sunny and shadows short, like a lamp over a model.
-  const el = day > 0.02 ? Math.max(elevation, 42 * RAD) : 55 * RAD
+  // Let the light rake across facades at sunset. Keep a minimum angle
+  // so the shadow camera still covers the street between tall buildings.
+  const el = day > 0.02 ? Math.max(elevation, 23 * RAD) : 48 * RAD
   const horiz = east.multiplyScalar(Math.sin(az)).add(north.multiplyScalar(Math.cos(az)))
   const lightDir = new THREE.Vector3(horiz.x * Math.cos(el), Math.sin(el), horiz.y * Math.cos(el)).normalize()
 
-  // Diorama light: a warm, late-afternoon sun all day, warmer still when low.
-  const sunColor = mix(c(0xffeacb), c(0xffab70), low * (1 - overcast))
+  const glow = low * (1 - overcast)
   const sun = {
-    color: mix(c(0xb4caff), sunColor, day),
-    intensity: 0.56 * (1 - day) + 1.96 * day * (1 - overcast * 0.74),
+    color: mix(c(0xa7ceff), mix(c(0xffefd6), c(0xff9268), glow), day),
+    intensity: 0.63 * (1 - day) + 2.42 * day * (1 - overcast * 0.84),
   }
-  // A warm cream backdrop by day, like the board behind a model.
-  const daySky = mix(c(0xffebd1), c(0xc4ced7), overcast)
-  const duskSky = c(0xffae86)
-  const nightSky = c(0x252e54)
-  const background = mix(mix(nightSky, daySky, day), duskSky, low * day * (1 - overcast) * 0.6)
+  // A coral horizon through blue hour, fading into slate as the city lights come on.
+  const twilight = smooth(-0.12, 0.025, s) * glow
+  const haze = mix(c(0x30425c), mix(c(0xfff1dc), c(0xc2d1d9), overcast), day)
+  const background = mix(haze, c(0xff8871), twilight * 0.9)
+  const zenith = mix(c(0x091326), mix(c(0x529ace), c(0x92a4b4), overcast), day)
   const hemi = {
-    sky: mix(c(0x879ada), mix(c(0xf3f5ff), c(0xdbe6f5), overcast), day),
-    ground: mix(c(0x866064), c(0xccaa93), day),
-    // Night: the street lights and shop fronts bounce warm light up the
-    // walls, as in any Tokyo street after dark.
-    intensity: 1.19 + day * (0.43 + overcast * 0.48),
+    sky: mix(c(0x78a4d5), mix(c(0xcbe4ff), c(0xe2eaf3), overcast), day),
+    ground: mix(c(0x966662), c(0xd2ae9e), day),
+    intensity: 1.06 + day * (0.57 + overcast * 0.86),
   }
   const rain = weather.kind === 'rain' ? 1 : weather.kind === 'storm' ? 1.3 : weather.kind === 'drizzle' ? 0.4 : 0
   const snow = weather.kind === 'snow' ? 1 : 0
   const fogScale = weather.kind === 'fog' ? 0.35 : rain || snow ? 0.7 : 1
-  return { lightDir, sun, hemi, background, night: 1 - day, rain, snow, fogScale }
+  return { lightDir, sun, hemi, background, zenith, glow: (1 - overcast) * day, night: 1 - day, rain, snow, fogScale }
 }

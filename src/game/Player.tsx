@@ -549,7 +549,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     seeThroughCone.value = (1 - 0.85 * Math.max(e, ch * 0.7)) * (1 - 0.95 * re)
     // With the camera behind you, trees and awnings between it and you open
     // up the same way (aimed at your shoulders).
-    if (e < 0.01 && ch > 0) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
+    if (e < 0.01) chatCut.uAim.value.set(f.x, st.ground + 0.9, f.y)
     chatCut.uCut.value = Math.max(e, ch * 1.1 * (1 - re))
     chatCut.uCam.value.copy(camera.position)
 
