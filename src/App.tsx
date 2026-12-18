@@ -701,7 +701,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const ride = useRideDirector({ focus, talk, muted: muted || onTitle, chatting, offset: clockOffset })
   const onTrain = useRide((s) => s.on)
   const rideUi = useRide(useShallow((s) => ({ at: s.at, next: s.next, dir: s.dir, standing: s.standing })))
-  const caption = chatting || riding ? null : (ride.caption ?? (!still ? null : (spotCaption ?? lifeCaption)))
+  // People nearby talk (you hear them), but their words only show once you
+  // stop close enough to listen in (talk.ts LISTEN): standing on a busy
+  // corner doesn't put a box over the street.
+  const overheard = spotCaption ?? lifeCaption
+  const caption = chatting || riding ? null : (ride.caption ?? (still && overheard?.close ? overheard : null))
   // Where you are, for Continue next time (state/spot.ts).
   useKeepSpot(focus, phase === 'play' && !!map)
   /** Continue was pressed (the tiles round the spot are on their way). */

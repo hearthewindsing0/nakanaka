@@ -9,7 +9,7 @@ import type { English, Foreigners } from './english'
 import type { Spanish } from './npc-prompt'
 import type { SpeechStyle } from './speech-style'
 import { walkPhase, walkSignal } from './signals'
-import type { Caption, Conversation } from './talk'
+import { LISTEN, type Caption, type Conversation } from './talk'
 
 export interface LifePerson {
   id: string
@@ -567,9 +567,9 @@ export function useLifeTalk(life: Life | null, focus: { current: { x: number; y:
       if (cur) {
         const d = Math.hypot(cur.spot.x - f.x, cur.spot.y - f.y)
         const clear = d <= HEAR ? 1 : d >= FADE ? 0 : 1 - (d - HEAR) / (FADE - HEAR)
-        next = { spot: cur.spot, conv: cur.conv, line: cur.line, clear: Math.round(clear * 10) / 10 }
+        next = { spot: cur.spot, conv: cur.conv, line: cur.line, clear: Math.round(clear * 10) / 10, close: d <= LISTEN }
       }
-      const key = next ? `${next.conv.id}:${next.line}:${next.clear}` : ''
+      const key = next ? `${next.conv.id}:${next.line}:${next.clear}:${next.close}` : ''
       if (key !== shown) {
         shown = key
         setCaption(next)
