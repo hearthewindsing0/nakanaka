@@ -54,6 +54,8 @@ jobs:
       STAGING_STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
       STAGING_STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
       WRANGLER_SEND_METRICS: 'false'
+      # Builds the dev pages too (/playground/, /looks/); production doesn't.
+      NAKANAKA_DEV_PAGES: '1'
     steps:
       - name: Waiting for Cloudflare secrets
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}

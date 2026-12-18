@@ -538,8 +538,8 @@ accent bars. Use the full outline, text or background to show selection.
 - Furigana in hand-written text: `六本木[ろっぽんぎ]`; `<Furigana>` turns
   each `word[reading]` into ruby text that can be tapped for a word card.
 
-**Playground**: `bun run dev` and open `/playground/`, or the deployed
-site at `/playground/`. Each component has a story in
+**Playground**: `bun run dev` and open `/playground/`, or staging (or a
+PR preview) at `/playground/`; the live site doesn't build it. Each component has a story in
 `src/playground/stories.tsx`: pick it on the left, tweak its props on the
 right, see the JSX for those props, and watch its callbacks in the
 Actions log. The stage can show a game screenshot behind the component
