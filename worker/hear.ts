@@ -18,6 +18,13 @@
 // minute and PER_NETWORK a day per network, PER_DAY for everyone.
 //
 // GET /api/voice/hear: { on } whether the game can hear this way at all.
+//
+// GET /api/voice/live: { token } a single-use ElevenLabs token for one
+// realtime Scribe session (scribe_v3_live), so the browser can stream the
+// mic to Scribe while the button is held and have the words the moment
+// they let go (src/game/live-hear.ts). The key never leaves the Worker; the
+// token works once, for at most LIVE_SECONDS, and expires in 15 minutes.
+// Counted against the same caps as a recorded turn.
 
 import type { AiEnv } from './npc-reply'
 import { giveBack, minute, takeMany, tokyoDay } from './usage'
@@ -59,18 +66,8 @@ export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type
   if (!/^(audio|video)\//.test(type)) return { error: 'not audio', status: 415 }
   if (!body.byteLength) return { error: 'empty', status: 400 }
   if (body.byteLength > MAX_BYTES) return { error: 'too long', status: 413 }
-  const day = tokyoDay()
-  const steps: [string, string, number][] = [
-    [minute(), `hear:${ip}`, PER_MINUTE],
-    [day, `hear:${ip}`, PER_NETWORK],
-    [day, 'ai:hear', PER_DAY],
-  ]
-  const got = await takeMany(env.DB, steps)
-  const full = got.findIndex((n) => !n)
-  if (full >= 0) {
-    await giveBack(env.DB, steps.filter((_, i) => got[i]).map(([d, w]) => [d, w]))
-    return { error: full === 0 ? 'slow down' : 'daily cap', status: 429 }
-  }
+  const full = await capped(env, ip)
+  if (full) return full
   const form = new FormData()
   form.append('model_id', STT_MODEL)
   form.append('file', new Blob([body], { type }), `turn.${extOf(type)}`)
@@ -90,6 +87,47 @@ export async function transcribe(env: AiEnv, ip: string, body: ArrayBuffer, type
   } catch (e) {
     console.error('Scribe failed', e instanceof Error ? e.message : e)
     return { error: 'hearing failed', status: 502 }
+  }
+}
+
+/** Longest realtime session a token opens (a turn is capped at 25 s). */
+export const LIVE_SECONDS = 30
+
+/** Takes one turn from the hearing caps; null when there's room. */
+async function capped(env: AiEnv, ip: string): Promise<{ error: string; status: number } | null> {
+  const day = tokyoDay()
+  const steps: [string, string, number][] = [
+    [minute(), `hear:${ip}`, PER_MINUTE],
+    [day, `hear:${ip}`, PER_NETWORK],
+    [day, 'ai:hear', PER_DAY],
+  ]
+  const got = await takeMany(env.DB, steps)
+  const full = got.findIndex((n) => !n)
+  if (full < 0) return null
+  await giveBack(env.DB, steps.filter((_, i) => got[i]).map(([d, w]) => [d, w]))
+  return { error: full === 0 ? 'slow down' : 'daily cap', status: 429 }
+}
+
+/** A single-use token for one realtime Scribe session. */
+export async function liveToken(req: Request, env: AiEnv): Promise<Response> {
+  if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 })
+  if (!env.ELEVENLABS_API_KEY) return json({ error: 'off' }, 503)
+  // The game's own page only (a browser always says where a fetch is from).
+  const site = req.headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin') return json({ error: 'wrong origin' }, 403)
+  const full = await capped(env, networkOf(req).narrow)
+  if (full) return json({ error: full.error }, full.status)
+  try {
+    const res = await fetch(`https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=${LIVE_SECONDS}`, { method: 'POST', headers: { 'xi-api-key': env.ELEVENLABS_API_KEY } })
+    if (!res.ok) {
+      console.error('Scribe token failed', res.status, (await res.text()).slice(0, 300))
+      return json({ error: 'no token' }, 502)
+    }
+    const { token } = (await res.json()) as { token?: string }
+    return token ? json({ token }) : json({ error: 'no token' }, 502)
+  } catch (e) {
+    console.error('Scribe token failed', e instanceof Error ? e.message : e)
+    return json({ error: 'no token' }, 502)
   }
 }
 

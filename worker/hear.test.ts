@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { cleanHeard, hear, MAX_BYTES, PER_NETWORK, STT_MODEL } from './hear'
+import { cleanHeard, hear, LIVE_SECONDS, liveToken, MAX_BYTES, PER_NETWORK, STT_MODEL } from './hear'
+import { toPcm16 } from '../src/game/live-hear'
 import type { AiEnv } from './npc-reply'
 import { fakeDb } from './test-db'
 
@@ -71,5 +72,40 @@ describe('hearing the player (Scribe)', () => {
 
   it('drops bracketed noises', () => {
     expect(cleanHeard('(咳) えっと [music] station はどこですか')).toBe('えっと station はどこですか')
+  })
+})
+
+describe('realtime Scribe tokens', () => {
+  const get = (site = 'same-origin') => new Request('https://nakanaka.app/api/voice/live', { headers: { 'sec-fetch-site': site, 'cf-connecting-ip': '203.0.113.9' } })
+
+  it('makes a single-use token for one short session, with the key kept on the server', async () => {
+    let url = ''
+    let key = ''
+    globalThis.fetch = (async (u: string, init: RequestInit) => {
+      url = u
+      key = (init.headers as Record<string, string>)['xi-api-key']
+      return Response.json({ token: 'sutkn_1' })
+    }) as unknown as typeof fetch
+    const res = await liveToken(get(), env())
+    expect(await res.json()).toEqual({ token: 'sutkn_1' })
+    expect(url).toBe(`https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=${LIVE_SECONDS}`)
+    expect(key).toBe('xi-test')
+  })
+
+  it('only for the game itself, and within the hearing caps', async () => {
+    globalThis.fetch = (async () => Response.json({ token: 't' })) as unknown as typeof fetch
+    expect((await liveToken(get('cross-site'), env())).status).toBe(403)
+    const e = env()
+    for (let i = 0; i < 15; i++) expect((await liveToken(get(), e)).status).toBe(200)
+    expect((await liveToken(get(), e)).status).toBe(429)
+    expect((await liveToken(get(), env(''))).status).toBe(503)
+  })
+
+  it('turns the mic into 16 kHz PCM', () => {
+    const at48 = new Float32Array(4800).fill(0.5)
+    const pcm = toPcm16(at48, 48000)
+    expect(pcm.length).toBe(1600)
+    expect(pcm[0]).toBe(16383)
+    expect(toPcm16(new Float32Array([2, -2, 0]), 16000)).toEqual(new Int16Array([0x7fff, -0x8000, 0]))
   })
 })

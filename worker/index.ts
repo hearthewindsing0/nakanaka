@@ -19,6 +19,7 @@
 //   /api/ai/reply         live AI replies on the game's key: a few free a
 //                         day, then paid from the KAERU card
 //                         (worker/npc-reply.ts)
+//   /api/voice/live       a single-use token for realtime Scribe (hear.ts)
 //   /api/voice/hear       the player's spoken turn written down by
 //                         ElevenLabs Scribe, Japanese with English mixed
 //                         in (worker/hear.ts)
@@ -42,7 +43,7 @@ import { card } from './card'
 import { news, robots } from './news'
 import { npcReply, type AiEnv } from './npc-reply'
 import { say } from './say'
-import { hear } from './hear'
+import { hear, liveToken } from './hear'
 import { trainsLive } from './trains-live'
 
 interface Env extends AiEnv, AccessEnv {
@@ -182,6 +183,7 @@ export default {
     if (url.pathname === '/robots.txt') return robots(env.STAGE, 'https://nakanaka.app')
     if (url.pathname === '/api/voice/say') return say(req, env, url)
     if (url.pathname === '/api/voice/hear') return hear(req, env)
+    if (url.pathname === '/api/voice/live') return liveToken(req, env)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
   },
