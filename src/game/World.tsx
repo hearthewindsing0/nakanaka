@@ -17,6 +17,7 @@ import {
 } from './geometry'
 import { Crowd } from './Crowd'
 import { updateNear } from './lod'
+import { useShaderWarmup } from './shaderWarmup'
 import { QUALITY } from './quality'
 import { Signals } from './Signals.tsx'
 import { Cars } from './Cars'
@@ -671,6 +672,7 @@ export function World({
   const lights = useStreetLights(focus, day, minute, sky.night)
   // Keep the detail radius (lod.ts) round the player.
   useFrame(() => updateNear(focus.current.x, focus.current.y, distance))
+  useShaderWarmup()
   return (
     <>
       <Sun map={map} focus={focus} sky={sky} surface={surface} />
