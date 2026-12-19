@@ -1,4 +1,5 @@
 // Keyboard + on-screen d-pad input, read as a movement vector.
+import type { StreetChat } from './streetChat'
 import { behind } from '../state/prefs'
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -29,6 +30,7 @@ export const platformView = { on: false, amount: 0 }
 export const chatView = {
   on: false,
   amount: 0,
+  street: null as StreetChat | null,
   /** Where the people you're talking to stand (map x, y), as they stopped. */
   people: [] as { x: number; y: number }[],
   /** Which of them is talking, to lean the framing toward them. */

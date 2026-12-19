@@ -861,6 +861,7 @@ export function Approach({
     chatView.on = true
     return () => {
       chatView.on = false
+      chatView.street = null
       // They walk on from where they stopped, not from where their day
       // says they'd be by now.
       for (const id of ids) {
