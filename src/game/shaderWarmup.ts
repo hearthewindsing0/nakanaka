@@ -75,7 +75,7 @@ export function useShaderWarmup() {
     const pending = new Map<string, { ready: boolean }[]>()
     for (const o of fresh) {
       const mats = (Array.isArray(o.material) ? o.material : [o.material]) as THREE.Material[]
-      const cold = mats.filter((m) => m && !gl.properties.get(m).currentProgram)
+      const cold = mats.filter((m) => m && !(gl.properties.get(m) as { currentProgram?: unknown }).currentProgram)
       if (!cold.length) continue
       const kind = `${(o as THREE.InstancedMesh).isInstancedMesh ? 'i' : ''}${(o as THREE.SkinnedMesh).isSkinnedMesh ? 's' : ''}${(o as THREE.Mesh).morphTargetInfluences ? 'm' : ''}`
       const key = cold.map((m) => m.uuid).join() + kind
