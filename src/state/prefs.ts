@@ -40,6 +40,11 @@ interface Prefs {
   /** HUD size the player picked with A−/A+ (null: fit the screen). */
   hudSize: number | null
   camera: CameraMode
+  /** Conversations are sent to the server when they end, to judge and
+   *  improve the talk (src/analytics/chatlog.ts). On unless switched off. */
+  saveChats: boolean
+  /** The one-line note that chats are saved, until the first chat ends. */
+  chatsNotice: boolean
 }
 
 const hudSize: Field<number | null> = {
@@ -52,7 +57,7 @@ const count = (key: string): Field<number> => ({ key, read: (r) => (Number.isFin
 
 export const usePrefs = create<Prefs>()(
   persist(
-    () => ({ help: false, english: false, slow: false, slowNo: 0, englishNo: 0, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null, camera: 'above' as CameraMode }),
+    () => ({ help: false, english: false, slow: false, slowNo: 0, englishNo: 0, reading: 'off' as Reading, muted: false, wordHint: true, talkHint: true, hudSize: null, camera: 'above' as CameraMode, saveChats: true, chatsNotice: true }),
     keptIn<Prefs>({
       help: flag('japango.help'),
       english: flag('japango.english'),
@@ -64,6 +69,8 @@ export const usePrefs = create<Prefs>()(
       wordHint: hint('japango.wordHint'),
       talkHint: hint('japango.talkHint'),
       hudSize,
+      saveChats: { key: 'nakanaka.saveChats', read: (r) => r !== 'off', write: (v) => (v ? null : 'off') },
+      chatsNotice: hint('nakanaka.chatsNotice'),
       camera: { key: 'nakanaka.camera', read: (r) => (CAMERAS.includes(r as CameraMode) ? (r as CameraMode) : undefined), write: (v) => v },
     }),
   ),
@@ -93,6 +100,8 @@ export const setHudSize = setter('hudSize')
 export const wordHintSeen = () => usePrefs.getState().wordHint && usePrefs.setState({ wordHint: false })
 export const talkHintSeen = () => usePrefs.getState().talkHint && usePrefs.setState({ talkHint: false })
 export const setCamera = setter('camera')
+export const setSaveChats = setter('saveChats')
+export const chatsNoticeSeen = () => usePrefs.getState().chatsNotice && usePrefs.setState({ chatsNotice: false })
 /** Above ↔ behind. */
 export const nextCamera = () => usePrefs.setState((s) => ({ camera: s.camera === 'behind' ? 'above' : 'behind' }))
 /** Behind the player, turning with them: up/down walk, left/right turn. */
