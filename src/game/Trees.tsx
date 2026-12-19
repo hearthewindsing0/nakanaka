@@ -1,3 +1,4 @@
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -6,6 +7,11 @@ import type { WaterBody } from './Water'
 import { COLORS, T } from './tiles'
 import { removeObstacles, setObstacles } from './bodies'
 import { withChatCut } from './seeThrough'
+import { packInReach, reachSet, type ReachSet } from './lod'
+
+/** Trees are drawn out to the same reach as the other small things (lod.ts),
+ *  plus this much: a crown is big enough to see a little further off. */
+const TREE_MARGIN = 25
 
 // Tokyo's street and park trees, by kind and by month. Each spot keeps the
 // same kind (picked from its position), in the mix you see around Minato
@@ -318,14 +324,14 @@ export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, str
   useEffect(() => () => (trunkGeo.dispose(), trunkMat.dispose(), crownMat.dispose(), litterGeo.dispose()), [trunkGeo, trunkMat, crownMat, litterGeo])
 
   const trunks = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const mesh = trunks.current
-    if (!mesh) return
+  // Every trunk on the tile, kept on the CPU; only those in reach are drawn.
+  const trunkSet = useMemo(() => {
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
     const up = new THREE.Vector3(0, 1, 0)
     // Shorter branches on low cherry crowns and thinning winter trees.
     const heights = new Float32Array(count)
+    const mats = new Float32Array(count * 16)
     for (const kind of KINDS) {
       const look = treeLook(kind, month)
       const scale = (kind === 'cherry' ? 0.8 : 0.95) * (look.colors ? 0.36 + 0.64 * look.size : 1)
@@ -338,11 +344,13 @@ export function Trees({ tile: source, clip, month, byRiver, banks, onBridge, str
       q.setFromAxisAngle(up, hash(x, z) * Math.PI * 2)
       const spread = k * heights[n]
       m.compose(new THREE.Vector3(x, tileGroundAt(tile, x, z), z), q, new THREE.Vector3(spread, spread, spread))
-      mesh.setMatrixAt(n, m)
+      m.toArray(mats, n * 16)
     }
-    mesh.instanceMatrix.needsUpdate = true
-    mesh.computeBoundingSphere()
+    return reachSet(mats, null, new Float32Array(count).fill(TREE_MARGIN))
   }, [tile, count, groups, month])
+  useFrame(() => {
+    if (trunks.current) packInReach(trunks.current, trunkSet)
+  })
 
   return (
     <group>
@@ -381,13 +389,16 @@ function Crowns({
   useEffect(() => () => litterMat.dispose(), [litterMat])
   const crowns = useRef<THREE.InstancedMesh>(null)
   const litter = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
+  // Every crown and leaf patch on the tile, kept on the CPU; only those in
+  // reach are drawn (lod.ts).
+  const sets = useMemo(() => {
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
     const up = new THREE.Vector3(0, 1, 0)
     const c = new THREE.Color()
-    const cm = crowns.current
-    const lm = litter.current
+    const crownM = new Float32Array(items.length * 16)
+    const crownC = new Float32Array(items.length * 3)
+    const litterM = new Float32Array(items.length * 16)
     items.forEach((i, n) => {
       const x = tile.trees[i]
       const z = tile.trees[i + 1]
@@ -399,24 +410,25 @@ function Crowns({
       const s = k * look.size * (0.9 + h * 0.2)
       const lift = (1 - look.size) * 1.2 * k
       m.compose(new THREE.Vector3(x, g + lift, z), q, new THREE.Vector3(s, k * look.size * (0.9 + h * 0.2), s))
-      cm?.setMatrixAt(n, m)
-      if (look.colors) cm?.setColorAt(n, c.set(look.colors[Math.floor(h * 97) % look.colors.length]))
-      if (lm && look.litter) {
+      m.toArray(crownM, n * 16)
+      if (look.colors) c.set(look.colors[Math.floor(h * 97) % look.colors.length]).toArray(crownC, n * 3)
+      if (look.litter) {
         const r = k * (kind === 'cherry' ? 2.0 : 1.7) * (0.85 + h * 0.3)
         m.compose(new THREE.Vector3(x, g + 0.095, z), q, new THREE.Vector3(r, 1, r))
-        lm.setMatrixAt(n, m)
+        m.toArray(litterM, n * 16)
       }
     })
-    if (cm) {
-      cm.instanceMatrix.needsUpdate = true
-      if (cm.instanceColor) cm.instanceColor.needsUpdate = true
-      cm.computeBoundingSphere()
-    }
-    if (lm) {
-      lm.instanceMatrix.needsUpdate = true
-      lm.computeBoundingSphere()
-    }
+    const margins = new Float32Array(items.length).fill(TREE_MARGIN)
+    return { crowns: reachSet(crownM, look.colors ? crownC : null, margins), litter: look.litter ? reachSet(litterM, null, margins) : null }
   }, [tile, items, look, kind])
+  useFrame(() => {
+    const cm = crowns.current
+    if (cm) {
+      if (sets.crowns.colors && !cm.instanceColor) cm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 3), 3)
+      packInReach(cm, sets.crowns)
+    }
+    if (litter.current && sets.litter) packInReach(litter.current, sets.litter)
+  })
   useLayoutEffect(() => {
     litterMat.color.set(look.litter ?? '#ffffff')
   }, [litterMat, look.litter])
