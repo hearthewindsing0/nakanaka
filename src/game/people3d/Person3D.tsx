@@ -6,6 +6,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { HEIGHT_SCALE, LEGACY_HAIR, tuneBones, type Avatar } from '../avatar'
 import { MODEL_FOR, STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
 import { pocketMaterial } from './pocket'
+import { buildQueued, hookLod } from './meshLod'
 import { makeHeld, stepSmoke, type Hold } from './hold'
 import { EXPRESSIONS, MOUTH_KEYS, VISEMES, type Clip, type Expression, type FaceKey } from './expressions'
 
@@ -21,6 +22,11 @@ export { MODEL_FOR } from './styles'
 
 /** Drawn a little bigger than life, like the toys (character.ts TOY_SCALE). */
 export const PERSON_SCALE = 1.1
+/** About how tall a person stands, in meters, and how many pixels tall
+ *  they must be on screen to get every triangle (meshLod.ts). */
+const PERSON_HEIGHT = 1.6
+const FULL_PX = 180
+const lodV = new THREE.Vector3()
 
 export interface PersonProps {
   avatar: Avatar
@@ -478,6 +484,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       const m = o as THREE.Mesh
       if (!m.isMesh) return
       m.frustumCulled = false
+      hookLod(m)
       const part = (PART.test(m.name) ? m.name : m.parent?.name ?? m.name).replace(/\.\d+$/, '').replace(/_\d+$/, '')
       const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x.name.replace(/\.\d+$/, ''))
       meshes.push({ mesh: m, part, mats })
@@ -625,6 +632,20 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
     root.add(held.smoke)
     return () => held.dispose()
   }, [held, root])
+
+  // Small on screen: draw the light version of every part (meshLod.ts).
+  const farRef = useRef(false)
+  useFrame(({ camera, size, clock }) => {
+    buildQueued(clock.elapsedTime)
+    const cam = camera as THREE.PerspectiveCamera
+    root.getWorldPosition(lodV)
+    const d = Math.max(0.1, cam.position.distanceTo(lodV))
+    const px = cam.isPerspectiveCamera ? (PERSON_HEIGHT * size.height) / (2 * d * Math.tan((cam.fov * Math.PI) / 360)) : Infinity
+    const far = px < (farRef.current ? FULL_PX : FULL_PX - 20)
+    if (far === farRef.current) return
+    farRef.current = far
+    for (const { mesh } of meshes) mesh.userData.far = far
+  })
 
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1)
