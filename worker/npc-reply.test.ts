@@ -296,6 +296,50 @@ describe('a live reply', () => {
     expect(askedAt).toBeGreaterThanOrEqual(heardAt)
   })
 
+  it('streams their voice as it is made, in whole samples, and keeps it as WAV', async () => {
+    const { post, data, waits } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/stream?output_format=pcm_24000')) return f(input, init)
+      // Odd-sized pieces, as the network may cut them.
+      const pieces = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6, 7, 8]), new Uint8Array([9])]
+      return new Response(new ReadableStream({ start: (c) => (pieces.forEach((x) => c.enqueue(x)), c.close()) }))
+    }) as typeof fetch
+    const res = await post({ stream: true, voiceStream: true })
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; ja?: string; pcm?: number; audio?: string; ok?: boolean; voiced?: string })
+    expect(events.map((e) => e.type)).toEqual(['line', 'pcm', 'pcm', 'pcm-end', 'done'])
+    expect(events[0]).toEqual({ type: 'line', ja: 'いいですね！', pcm: 24000 })
+    const bytes = events.filter((e) => e.type === 'pcm').map((e) => [...atob(e.audio!)].map((c) => c.charCodeAt(0)))
+    expect(bytes.every((b) => b.length % 2 === 0)).toBe(true)
+    expect(bytes.flat()).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(events[3].ok).toBe(true)
+    expect(events[4].voiced).toBe('ok (streamed)')
+    await Promise.all(waits)
+    const kept = [...data.kept.entries()].find(([k]) => k.endsWith('.mp3'))![1] as Uint8Array
+    expect(String.fromCharCode(...kept.slice(0, 4))).toBe('RIFF')
+    expect(kept.length).toBe(44 + 8)
+  })
+
+  it('falls back to one MP3 when the stream won\'t start', async () => {
+    const { post } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.includes('/stream?')) return new Response('nope', { status: 500 })
+      return f(input, init)
+    }) as typeof fetch
+    const events = (await (await post({ stream: true, voiceStream: true })).text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; audio?: string })
+    expect(events.map((e) => e.type)).toEqual(['line', 'done'])
+    expect(events[0].audio).toBe(btoa(String.fromCharCode(1, 2, 3, 4)))
+  })
+
   it('knows when what they say is fully written', () => {
     expect(spokenSoFar('{"ja":"いいで')).toBeNull()
     expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')

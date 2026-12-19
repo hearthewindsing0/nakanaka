@@ -3,7 +3,7 @@
 // for players who haven't brought their own AI (ai.ts). How many are left is a query, ['ai', 'allowance'];
 // each reply's answer brings the new count with it.
 
-import { primeClip, voiceNote } from './speech'
+import { primeClip, streamClip, tappedAudio, voiceNote } from './speech'
 import { mutationOptions, queryOptions, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../query/client'
 import { HttpError, getJson } from '../query/http'
@@ -61,7 +61,13 @@ const URL_REPLY = '/api/ai/reply'
  * the reply after. A server without streaming answers plain JSON, which
  * works the same, only all at once.
  */
-async function streamed(body: object, line: (ja: string, audio?: string) => void, heard?: (text: string) => void): Promise<Answer> {
+/** A streamed voice coming in: pieces of PCM for the line just heard. */
+interface VoiceIn {
+  push(audio: string): void
+  end(ok: boolean): void
+}
+
+async function streamed(body: object, line: (ja: string, audio?: string, pcm?: number) => VoiceIn | void, heard?: (text: string) => void): Promise<Answer> {
   const res = await fetch(URL_REPLY, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, stream: true }) }).catch(() => {
     throw new HttpError(0, URL_REPLY)
   })
@@ -73,21 +79,28 @@ async function streamed(body: object, line: (ja: string, audio?: string) => void
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
   let buf = ''
+  let voice: VoiceIn | void = undefined
   for (;;) {
     const { value, done } = await reader.read().catch(() => {
+      voice?.end(false)
       throw new HttpError(0, URL_REPLY)
     })
     if (value) buf += value
     let nl
     while ((nl = buf.indexOf('\n')) >= 0) {
-      const ev = JSON.parse(buf.slice(0, nl)) as { type: string; ja?: string; text?: string; audio?: string; status?: number; error?: string } & Partial<Answer>
+      const ev = JSON.parse(buf.slice(0, nl)) as { type: string; ja?: string; text?: string; audio?: string; pcm?: number; ok?: boolean; status?: number; error?: string } & Partial<Answer>
       buf = buf.slice(nl + 1)
       if (ev.type === 'heard' && ev.text) heard?.(ev.text)
-      else if (ev.type === 'line' && ev.ja) line(ev.ja, ev.audio)
+      else if (ev.type === 'line' && ev.ja) voice = line(ev.ja, ev.audio, ev.pcm)
+      else if (ev.type === 'pcm' && ev.audio) voice?.push(ev.audio)
+      else if (ev.type === 'pcm-end') voice?.end(ev.ok === true)
       else if (ev.type === 'done') return ev as Answer
       else if (ev.type === 'error') throw new HttpError(ev.status ?? 502, URL_REPLY, ev)
     }
-    if (done) throw new HttpError(0, URL_REPLY)
+    if (done) {
+      voice?.end(false)
+      throw new HttpError(0, URL_REPLY)
+    }
   }
 }
 
@@ -115,7 +128,9 @@ async function base64Of(blob: Blob) {
 export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean, extras: ReplyExtras = {}): Promise<Reply> {
   const { said, clip, heard } = extras
   const tape = clip ? { audio: await base64Of(clip), audioType: clip.type || 'audio/webm' } : {}
-  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape }
+  // Their voice streamed as it's made (played piece by piece through Web
+  // Audio), once a tap has unlocked sound; otherwise as one MP3.
+  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape, ...(tappedAudio() && { voiceStream: true }) }
   const how = ctx.simple ? { huh: true, slow: true } : {}
   /** Their voice came with the answer: ready before speak() asks for it. */
   const prime = (ja: string, audio?: string) => {
@@ -127,10 +142,13 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     }
   }
   let first = 0
-  const line = (ja: string, audio?: string) => {
+  const line = (ja: string, audio?: string, pcm?: number) => {
     first = performance.now()
     prime(ja, audio)
+    // Streamed: ready to play before any of it has come.
+    const voice = pcm ? streamClip(ja, p, how, pcm) : undefined
     said?.(ja)
+    return voice
   }
   const send = (turnstile?: string) => streamed({ ...body, ...(turnstile && { turnstile }) }, line, heard)
   /** A Turnstile token, when free replies need the human check. */

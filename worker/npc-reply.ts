@@ -76,7 +76,7 @@ import { sessionUser, type AuthEnv, type SessionUser } from './auth'
 import { refund, spend, userCard, type CardEnv } from './card'
 import { count, giveBack, minute, prune, take, takeMany, tokyoDay, tokyoHour, tokyoWeek, type Counter } from './usage'
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices'
-import { elevenSpeak, isSpanish } from './elevenlabs'
+import { elevenSpeak, elevenStream, isSpanish, PCM_RATE, wav } from './elevenlabs'
 import { signLine } from './say'
 import { MAX_BYTES, transcribe } from './hear'
 import { SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
@@ -147,6 +147,55 @@ export const forgetCapped = () => (capped = '')
 export interface Voiced {
   note: string
   mp3?: ArrayBuffer
+  /** Sent to the game as it was made (Sink), not as one MP3. */
+  streamed?: boolean
+}
+
+/** Where a streamed voice goes: `start` once ElevenLabs has begun (the game
+ *  hears their line then), `chunk` for each piece of PCM as it comes. */
+export interface Sink {
+  start(): Promise<unknown>
+  chunk(pcm: Uint8Array): Promise<unknown>
+  end(ok: boolean): Promise<unknown>
+}
+
+/** Longest wait for a streamed voice to begin before the line goes
+ *  without it (then as one MP3). */
+const STREAM_START_MS = 4000
+
+/** Sends a streamed line on to `sink` as it comes, in even-sized pieces
+ *  (whole 16-bit samples), and gives back all of it. */
+async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint8Array> {
+  const parts: Uint8Array[] = []
+  let size = 0
+  let carry: Uint8Array | null = null
+  const reader = body.getReader()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    let piece = value
+    if (carry) {
+      piece = new Uint8Array(carry.length + value.length)
+      piece.set(carry)
+      piece.set(value, carry.length)
+      carry = null
+    }
+    if (piece.length % 2) {
+      carry = piece.slice(-1)
+      piece = piece.subarray(0, piece.length - 1)
+    }
+    if (!piece.length) continue
+    parts.push(piece)
+    size += piece.length
+    await sink.chunk(piece)
+  }
+  const all = new Uint8Array(size)
+  let at = 0
+  for (const p of parts) {
+    all.set(p, at)
+    at += p.length
+  }
+  return all
 }
 
 /**
@@ -158,7 +207,7 @@ export interface Voiced {
  * background, for "Huh?" and replays. Best effort: on any failure the reply
  * still goes, and the game falls back to the browser's voice.
  */
-async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void): Promise<Voiced> {
+async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void, sink?: Sink): Promise<Voiced> {
   if (!env.ELEVENLABS_API_KEY) return { note: 'no ElevenLabs key' }
   if (!env.DATA) return { note: 'no R2' }
   if (!voice || !text) return { note: 'no voice' }
@@ -173,11 +222,6 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
     // ElevenLabs starts at once; the daily cap and "kept already?" are
     // checked meanwhile, instead of a database trip and an R2 trip first.
     // Over the cap, this one reply is voiced anyway and the next aren't.
-    const speaking = Promise.race([
-      elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined, isSpanish(text) ? 'es' : 'ja'),
-      new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
-    ])
-    speaking.catch(() => {})
     const room = take(env.DB, day, 'ai:voice', VOICED_PER_DAY).catch(() => 1)
     const kept = data.head(key).catch(() => null)
     later(
@@ -185,6 +229,36 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
         if (!n) capped = day
       }),
     )
+    const said = slow ? slowly(text) : text
+    const speed = slow ? SLOW_SPEED : undefined
+    const lang = isSpanish(text) ? 'es' : 'ja'
+    // Streamed (the game plays it as it comes): the first sound is back in
+    // a fraction of the time the whole MP3 takes. Kept in R2 as WAV.
+    if (sink) {
+      let begun = false
+      try {
+        const body = await Promise.race([elevenStream(env.ELEVENLABS_API_KEY, id, said, speed, lang), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), STREAM_START_MS))])
+        begun = true
+        await sink.start()
+        const pcm = await relay(body, sink)
+        await sink.end(pcm.length > 0)
+        if (pcm.length) later(kept.then((k) => (k ? undefined : data.put(key, wav(pcm), { httpMetadata: { contentType: 'audio/wav' } }))))
+        return { note: pcm.length ? 'ok (streamed)' : 'failed: empty stream', streamed: true }
+      } catch (e) {
+        // Begun: the line went, partly voiced; the game falls back for the
+        // rest. Not begun: as one MP3 below.
+        if (begun) {
+          await sink.end(false)
+          const msg = e instanceof Error ? e.message : String(e)
+          return { note: `failed mid-stream: ${msg.slice(0, 60)}`, streamed: true }
+        }
+        console.error('streaming a voice failed, trying an MP3', e instanceof Error ? e.message : e)
+      }
+    }
+    const speaking = Promise.race([
+      elevenSpeak(env.ELEVENLABS_API_KEY, id, said, undefined, speed, lang),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
+    ])
     const mp3 = await speaking
     // A line said before (a common one) is kept already; no need again.
     later(kept.then((k) => (k ? undefined : data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))))
@@ -650,16 +724,17 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   /** Asks the AI, voices what they say, and settles up. `line` (streamed
    *  answers) hears what they say, with its voice, as soon as both are
    *  ready: before the rest of the reply is written. */
-  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>): Promise<{ status: number; body: Record<string, unknown> }> => {
+  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>, sinkFor?: (ja: string) => Sink): Promise<{ status: number; body: Record<string, unknown> }> => {
     let early: { ja: string; voiced: Promise<Voiced> } | null = null
     let lineSent: Promise<unknown> = Promise.resolve()
     const said = line
       ? (ja: string) => {
-          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later)
+          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later, sinkFor?.(ja))
           early = { ja, voiced }
           lineSent = voiced.then((v) => {
             clock.lap('first-line')
-            return line(ja, v.mp3)
+            // Streamed: the line went as soon as its voice began.
+            return v.streamed ? undefined : line(ja, v.mp3)
           })
         }
       : undefined
@@ -719,7 +794,18 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     const emit = (o: unknown) => w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {})
     //   { type: 'heard', text }  what Scribe heard them say (first, when sent a recording)
     if (heard) void emit({ type: 'heard', text: heard })
-    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }))
+    //   { type: 'line', ja, pcm }        (voiceStream) their line, its voice to follow:
+    //   { type: 'pcm', audio }           a piece of it (16-bit mono PCM at `pcm` Hz, base64)
+    //   { type: 'pcm-end', ok }          all of it (ok false: cut short)
+    const sinkFor =
+      body.voiceStream === true
+        ? (ja: string): Sink => ({
+            start: () => emit({ type: 'line', ja, pcm: PCM_RATE }),
+            chunk: (pcm) => emit({ type: 'pcm', audio: base64(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) as ArrayBuffer) }),
+            end: (ok) => emit({ type: 'pcm-end', ok }),
+          })
+        : undefined
+    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }), sinkFor)
       .then(({ status, body }) => emit(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body }))
       .catch((e) => {
         console.error('streamed reply failed', e instanceof Error ? e.message : e)
