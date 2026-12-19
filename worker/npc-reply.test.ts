@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { forgetCast, modelRequest, npcReply, spokenSoFar, type AiEnv } from './npc-reply'
+import { forgetCapped, forgetCast, modelRequest, npcReply, spokenSoFar, VOICED_PER_DAY, type AiEnv } from './npc-reply'
+import { tokyoDay } from './usage'
 import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
@@ -127,7 +128,10 @@ describe('thinking fillers', () => {
 
 describe('a live reply', () => {
   const realFetch = globalThis.fetch
-  beforeEach(() => forgetCast())
+  beforeEach(() => {
+    forgetCast()
+    forgetCapped()
+  })
   afterEach(() => {
     globalThis.fetch = realFetch
   })
@@ -248,6 +252,48 @@ describe('a live reply', () => {
     const res = await post({ turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
     expect(res.status).toBe(422)
     expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
+  })
+
+  it('starts voicing without waiting on the database, and stops at the daily cap', async () => {
+    const { post, db, waits } = setup()
+    db.rows.set(`${tokyoDay()}|ai:voice`, VOICED_PER_DAY)
+    // Over the cap: this one is voiced anyway (it was already asked for)...
+    const first = (await (await post()).json()) as { voiced: string; audio?: string }
+    expect(first.voiced).toBe('ok')
+    expect(first.audio).toBeTruthy()
+    await Promise.all(waits)
+    // ...and the next ones aren't.
+    const next = (await (await post({ turns: [...request().turns, { who: 'npc', ja: 'いいですね！' }, { who: 'player', ja: 'はい' }] })).json()) as { voiced: string; audio?: string }
+    expect(next.voiced).toBe('daily cap')
+    expect(next.audio).toBeUndefined()
+  })
+
+  it('takes the free reply while Scribe is still listening', async () => {
+    let heardAt = 0
+    let askedAt = 0
+    const { post, db } = setup(true)
+    const realBatch = db.batch
+    let freeAt = 0
+    db.batch = (stmts) => {
+      if (stmts.some((st) => String(st.args[1]).startsWith('ai:g:'))) freeAt ||= performance.now()
+      return realBatch(stmts)
+    }
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.includes('speech-to-text')) {
+        await new Promise((r) => setTimeout(r, 30))
+        heardAt = performance.now()
+      }
+      if (url.includes('/v1/messages')) askedAt = performance.now()
+      return f(input, init)
+    }) as typeof fetch
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ stream: true, turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
+    await res.text()
+    expect(freeAt).toBeGreaterThan(0)
+    expect(freeAt).toBeLessThan(heardAt)
+    expect(askedAt).toBeGreaterThanOrEqual(heardAt)
   })
 
   it('knows when what they say is fully written', () => {
