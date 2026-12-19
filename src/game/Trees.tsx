@@ -7,7 +7,7 @@ import type { WaterBody } from './Water'
 import { COLORS, T } from './tiles'
 import { removeObstacles, setObstacles } from './bodies'
 import { withChatCut } from './seeThrough'
-import { packInReach, reachSet, type ReachSet } from './lod'
+import { packInReach, reachSet } from './lod'
 
 /** Trees are drawn out to the same reach as the other small things (lod.ts),
  *  plus this much: a crown is big enough to see a little further off. */
