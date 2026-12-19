@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { LifePerson } from './life'
 import { queryClient, runMutation } from '../query/client'
 import { elevenCastQuery, hearMutation, hearOnQuery } from '../query/queries'
+import { canLive, liveTurn, type LiveTurn } from './live-hear'
 import { clipPath, elevenClipPath, slowClipPath, voiceFor } from './voices'
 
 /** The bits of SpeechRecognition used here (not in TS's DOM types yet). */
@@ -99,6 +100,10 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
   const run = useRef(0)
   /** This turn's recording, for Scribe. */
   const tape = useRef<Tape | null>(null)
+  /** This turn streaming to realtime Scribe (live-hear.ts), and the words
+   *  it has so far (shown instead of the browser's, once there are some). */
+  const live = useRef<Promise<LiveTurn | null> | null>(null)
+  const liveWords = useRef('')
   /** The key or button is still held. */
   const holding = useRef(false)
   /** Scribe is still writing down a turn (the browser's words stay up,
@@ -120,9 +125,25 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
     t.stop()
     waiting.current++
     setHearing(true)
-    setInterim(text)
-    void t.done
+    setInterim(liveWords.current || text)
+    const lv = live.current
+    live.current = null
+    liveWords.current = ''
+    // Realtime Scribe had the words as they talked: those, at once. If it
+    // couldn't say, the recording goes with the reply as before.
+    const words = lv ? lv.then((l) => (l ? l.finish() : null)).catch(() => null) : Promise.resolve(null)
+    void words
+      .then((w) => {
+        if (!w) return t.done
+        if (--waiting.current === 0) {
+          setHearing(false)
+          setInterim('')
+        }
+        heardRef.current(w)
+        return undefined
+      })
       .then((clip) => {
+        if (clip === undefined) return null
         // Taken with the reply: nothing more to do here.
         if (clip && clip.size >= MIN_CLIP && takeRef.current?.(clip, text)) {
           if (--waiting.current === 0) {
@@ -160,6 +181,25 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
     holding.current = true
     const mine = ++run.current
     if (scribe) tape.current = record()
+    live.current?.then((l) => l?.cancel()).catch(() => {})
+    live.current =
+      scribe && canLive()
+        ? openMic().then(
+            (stream) =>
+              mine === run.current
+                ? liveTurn(
+                    stream,
+                    (words) => {
+                      if (mine !== run.current) return
+                      liveWords.current = words
+                      setInterim(words)
+                    },
+                    voiceLog ?? undefined,
+                  )
+                : null,
+            () => null,
+          )
+        : null
     setError(null)
     setInterim('')
     setHearing(false)
@@ -184,7 +224,7 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
       // Words still being worked out after the final ones.
       mid.current = now ? fin + now : ''
       if (!now) got.current = fin
-      setInterim(fin + now)
+      if (!liveWords.current) setInterim(fin + now)
     }
     r.onerror = (e) => {
       if (mine !== run.current) return
@@ -240,6 +280,7 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
     () => () => {
       rec.current?.abort()
       tape.current?.stop()
+      live.current?.then((l) => l?.cancel()).catch(() => {})
     },
     [],
   )
