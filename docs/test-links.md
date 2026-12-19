@@ -172,6 +172,7 @@ Add these to any link (`&name=value`).
 | `month=1`…`12` | Season for the trees (cherry blossom in 4, autumn leaves in 11). | `month=4` |
 | `crowd=` | Crowd density multiplier. | `crowd=1.5` |
 | `quality=low` / `high` | Forces the phone or desktop render budget. | `quality=low` |
+| `perf=1` | Shows a readout in the bottom-left corner: frame rate, frame time (average and worst of the last 2 s), draw calls, triangles per frame (and how many of them were the shadow pass), pixel ratio, quality level, compiled shaders and memory. Use it on a real phone or laptop to check rendering speed. The same numbers are on `window.nakanakaPerf`. | [street, 8 PM](https://staging.nakanaka.app/?play&perf=1&time=20:00&life=20:00) |
 | `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
