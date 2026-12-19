@@ -174,6 +174,7 @@ Add these to any link (`&name=value`).
 | `quality=low` / `high` | Forces the phone or desktop render budget. | `quality=low` |
 | `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
+| `warmup=0` / `1` | Turns the background shader compiling off, or forces it on (shaderWarmup.ts). By default it's on wherever the browser supports `KHR_parallel_shader_compile`. Compare the worst frame time with and without it when walking into new places. | [street, off](https://staging.nakanaka.app/?play&warmup=0&time=20:00&life=20:00) |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
 | `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
 
