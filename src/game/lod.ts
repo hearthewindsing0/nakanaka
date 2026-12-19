@@ -39,6 +39,45 @@ export function updateNear(x: number, y: number, distance: number) {
   near.version++
 }
 
+/** The sun's shadow box (World.tsx Sun): a square `span` meters to each side
+ *  of the light's axis through the player. Only small things inside it
+ *  need to draw into the shadow map; the rest would land outside it. */
+export const shadowBox = { x: 0, y: 0, z: 0, dx: 0, dy: 1, dz: 0, span: 70 }
+
+/** Layer seen only by the sun's shadow camera: the shadow-only copies made
+ *  by shadowTwins.ts live there, so the main camera never draws them. */
+export const SHADOW_LAYER = 7
+
+/** Called by the sun each frame. Moving with the player is covered by the
+ *  margin in inShadow (shadow copies refresh with `near`); a turn of the sun or a new
+ *  span repacks right away. */
+export function updateShadowBox(x: number, y: number, z: number, dir: THREE.Vector3, span: number) {
+  const b = shadowBox
+  b.x = x
+  b.y = y
+  b.z = z
+  if (span === b.span && dir.x * b.dx + dir.y * b.dy + dir.z * b.dz > 0.9995) return
+  b.dx = dir.x
+  b.dy = dir.y
+  b.dz = dir.z
+  b.span = span
+  near.version++
+}
+
+/** Whether something at world (x, y, z) can cast into the shadow box: its
+ *  distance from the light's axis through the box center is under the box's
+ *  half-diagonal, plus a margin for its size and for the player walking up
+ *  to a repack's worth before the next one. */
+export function inShadow(x: number, y: number, z: number, margin = 0) {
+  const b = shadowBox
+  const vx = x - b.x
+  const vy = y - b.y
+  const vz = z - b.z
+  const along = vx * b.dx + vy * b.dy + vz * b.dz
+  const r = b.span * Math.SQRT2 + STEP + 4 + margin
+  return vx * vx + vy * vy + vz * vz - along * along < r * r
+}
+
 /** Whether a point is in reach, with an extra margin. */
 export const inReach = (x: number, y: number, margin = 0) => (x - near.x) ** 2 + (y - near.y) ** 2 < (near.r + margin) ** 2
 
