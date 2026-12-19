@@ -22,6 +22,9 @@ interface KindMeshes {
 }
 
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0)
+/** Meters past the screen edge a car is still drawn (its shadow, the low
+ *  sun's especially, can fall on screen). */
+const SCREEN_MARGIN = 12
 
 // A single translucent pass for the contact shadow, twin headlight pools
 // and red tail spill of nearby cars. Premultiplied blending lets bright
@@ -182,7 +185,7 @@ export function Cars({
 
   const camera = useThree((s) => s.camera)
   const tmp = useMemo(
-    () => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), c: new THREE.Color() }),
+    () => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), c: new THREE.Color(), pv: new THREE.Matrix4(), frustum: new THREE.Frustum(), sphere: new THREE.Sphere() }),
     [],
   )
 
@@ -192,13 +195,13 @@ export function Cars({
     const radius = Math.min(420, Math.max(200, distance * 3.2))
     // Riding in a taxi, the player isn't someone in the road to stop for.
     sim.step(dt, map, f.x, f.y, !f.under && !rideView.on, hour, radius)
-    const seen = new Map<VehicleKind, number>()
-    for (const k of KINDS) {
-      const m = meshes[k]
-      // Hide everything last drawn; the live cars are drawn again below.
-      for (let i = 0; i < m.used; i++) m.body.setMatrixAt(i, hidden)
-      seen.set(k, 0)
-    }
+    // Only the cars on screen are drawn, packed to the front of each kind's
+    // buffers (instance n is the n-th car drawn, not the car's slot). A
+    // margin keeps a car just off the edge drawn, for its shadow.
+    tmp.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    tmp.frustum.setFromProjectionMatrix(tmp.pv)
+    const drawn = new Map<VehicleKind, number>()
+    for (const k of KINDS) drawn.set(k, 0)
     // Cars up on the Shuto in front of the player are hidden with the deck
     // there (see the viaducts' see-through in World).
     const ground = groundAt(map, f.x, f.y)
@@ -208,40 +211,40 @@ export function Cars({
     for (const c of sim.cars) {
       const m = meshes[c.kind]
       // The player's taxi is drawn by TaxiCab, inside and out.
-      if (c.ours) {
-        m.body.setMatrixAt(c.slot, hidden)
-        seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
-        continue
-      }
-      if (c.z - ground > 4 && (c.x - f.x) * vx + (c.y - f.y) * vz > 0) {
-        m.body.setMatrixAt(c.slot, hidden)
-        seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
-        continue
-      }
+      if (c.ours) continue
+      if (c.z - ground > 4 && (c.x - f.x) * vx + (c.y - f.y) * vz > 0) continue
       // Tilt nearby vehicles and their light footprints with the road.
       const near = (c.x - f.x) ** 2 + (c.y - f.y) ** 2 < 64 ** 2 && !c.way.z
       tmp.p.set(c.x, c.z + 0.065, c.y)
+      tmp.sphere.set(tmp.p, c.len / 2 + SCREEN_MARGIN)
+      const onScreen = tmp.frustum.intersectsSphere(tmp.sphere)
+      if (!onScreen && !near) continue
       tmp.q.setFromAxisAngle(tmp.up, c.heading)
       tmp.m.compose(tmp.p, tmp.q, tmp.s)
       if (near) followSlope(tmp.m, map, c.x, c.y)
-      m.body.setMatrixAt(c.slot, tmp.m)
-      if (near) pools.add(tmp.m.setPosition(c.x, c.z + 0.115, c.y), c.len)
-      if (m.painted[c.slot] !== c.color) {
-        m.painted[c.slot] = c.color
-        m.body.setColorAt(c.slot, tmp.c.set(c.color))
-        m.body.instanceColor!.needsUpdate = true
+      if (onScreen) {
+        const n = drawn.get(c.kind)!
+        m.body.setMatrixAt(n, tmp.m)
+        if (m.painted[n] !== c.color) {
+          m.painted[n] = c.color
+          m.body.setColorAt(n, tmp.c.set(c.color))
+          m.body.instanceColor!.needsUpdate = true
+        }
+        drawn.set(c.kind, n + 1)
       }
-      seen.set(c.kind, Math.max(seen.get(c.kind)!, c.slot + 1))
+      // Headlight spill reaches onto the screen from cars just off it.
+      if (near) pools.add(tmp.m.setPosition(c.x, c.z + 0.115, c.y), c.len)
     }
     pools.finish()
     for (const k of KINDS) {
       const m = meshes[k]
-      const used = Math.max(seen.get(k)!, 0)
-      // Clear slots past the new end too (they were hidden above).
+      const used = drawn.get(k)!
       m.used = used
       m.body.count = used
       m.trim.count = used
       m.lamps.count = used
+      m.body.instanceMatrix.clearUpdateRanges()
+      m.body.instanceMatrix.addUpdateRange(0, used * 16)
       m.body.instanceMatrix.needsUpdate = true
     }
   })
