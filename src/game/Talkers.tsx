@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { PARTS, UMBRELLAS, hasPart, paintOf, randomLook, type Look } from './character'
 import type { Avatar } from './avatar'
 import { chaseView, chatView, platformView, rideView } from './input'
+import { inChatShot } from './streetChat'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
 import { avatarFromLook, chatFace, MODELED_RANGE } from './people3d/mode'
@@ -91,6 +92,8 @@ function SpotPair({ spot, voices, rain }: { spot: string; voices: [string, strin
     const f = (facing.current ??= [place.facing, place.facing + Math.PI])
     const k = Math.min(1, dt * 5)
     ;[place.a, place.b].forEach((at, i) => {
+      const member = i ? b.current : a.current
+      if (member) member.visible = !inChatShot(chatView.street, `spot:${spot}:${i}`, at.x, at.y)
       const p = lifeLive.player
       // Half toward you, half still toward their friend: a little circle.
       const toYou = Math.atan2(p.x - at.x, p.y - at.y)

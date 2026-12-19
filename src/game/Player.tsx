@@ -10,7 +10,7 @@ import { chatCut, seeThroughCone } from './seeThrough'
 import type { Underground } from './station'
 import type { Focus } from './World'
 import { useChat } from '../state/chat'
-import { streetLive } from './life'
+import { lifeLive, streetLive } from './life'
 import { rideLive, seatsOf } from './ride'
 import { carLocal, carPoint } from './station'
 import { standUp } from './ride-seat'
@@ -517,6 +517,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     const c = chatView.amount
     // Eased both ways, so it sets off and settles gently.
     const e = c * c * (3 - 2 * c)
+    chatView.street = chatOn && !f.under ? { group: [f, ...people], ids: lifeLive.paused, camera: e > 0.65 ? camera.position : null } : null
     const raw = e > 0 ? chatShot(f.x, f.y, st.ground, gx, gy, cam.aspect) : null
     // Eased, so a change of shoulder or the chat boxes moving across glide
     // rather than cut.

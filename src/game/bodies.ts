@@ -15,6 +15,7 @@
 // - The player is stopped by all of it (personBlocks, obstacleHit, and
 //   carHit for the traffic).
 
+import type { StreetChat } from './streetChat'
 import type { Car } from './traffic'
 
 /** How far from the player people bother steering around each other:
@@ -302,9 +303,10 @@ const found: Ahead[] = []
  * is (nx, ny) (unit, either way across). Updates `d`: `d.o` eases toward the
  * sidestep that clears whoever's ahead, `d.slow` toward a stop when there's
  * no way past. `open(dx, dy)` says if the ground a sidestep of (dx, dy)
- * away is walkable (no wall, curb or pole there).
+ * away is walkable (no wall, curb or pole there). Returns 'turn' if a
+ * conversation blocks the whole pavement and the walker can double back.
  */
-export function steer(d: Dodge, id: string, x: number, y: number, fx: number, fy: number, nx: number, ny: number, speed: number, r: number, dt: number, open: (dx: number, dy: number) => boolean) {
+export function steer(d: Dodge, id: string, x: number, y: number, fx: number, fy: number, nx: number, ny: number, speed: number, r: number, dt: number, open: (dx: number, dy: number) => boolean, chat: StreetChat | null = null) {
   if (OFF) return
   // Your own left, as you face (fx, fy) (y points south on the map): the
   // side you pass people on.
@@ -331,6 +333,9 @@ export function steer(d: Dodge, id: string, x: number, y: number, fx: number, fy
   }
   cur.near(x + fx * LOOK * 0.7, y + fy * LOOK * 0.7, LOOK * 0.9 + 1, (i) => {
     if (cur.id[i] === id || !Number.isNaN(cur.z[i])) return
+    // The conversation is one obstacle, handled below. Dodging the
+    // participants independently can send someone straight between them.
+    if (chat && (cur.id[i] === 'player' || chat.ids.has(cur.id[i]))) return
     consider(cur.x[i], cur.y[i], cur.r[i], cur.vx[i], cur.vy[i], !cur.walker[i])
   })
   eachObstacleNear(x + fx * LOOK * 0.5, y + fy * LOOK * 0.5, LOOK * 0.5 + 1, (ox, oy, or) => consider(ox, oy, or, 0, 0, true))
@@ -370,8 +375,54 @@ export function steer(d: Dodge, id: string, x: number, y: number, fx: number, fy
     if (fits(other)) target = other
     else target = fits((target + d.o) / 2) ? (target + d.o) / 2 : d.o
   }
+  // Project the whole conversation onto the walker's line. Start the
+  // detour early and hold the same side until past the last person.
+  let passing = false
+  let besideChat = false
+  if (chat) {
+    let first = Infinity
+    let last = -Infinity
+    let lo = Infinity
+    let hi = -Infinity
+    for (const p of chat.group) {
+      const rx = p.x - x
+      const ry = p.y - y
+      const along = rx * fx + ry * fy
+      const across = d.o + rx * nx + ry * ny
+      first = Math.min(first, along)
+      last = Math.max(last, along)
+      lo = Math.min(lo, across)
+      hi = Math.max(hi, across)
+    }
+    besideChat = first < LOOK + 1 && last > -LOOK - 1 && d.o > lo - 2 && d.o < hi + 2
+    if (besideChat && last > -1.2 && target > lo - 1 && target < hi + 1) {
+      // Keep opposing streams to their own left unless already passing
+      // on the other side. Try a tighter squeeze before turning back.
+      const sign = d.o <= lo - 0.6 ? -1 : d.o >= hi + 0.6 ? 1 : leftSign
+      const lane = (side: number, gap: number) => {
+        const offset = side > 0 ? hi + gap : lo - gap
+        if (Math.abs(offset) > MAX_DODGE + 0.8 || !fits(offset)) return
+        const step = offset - d.o
+        const ahead = Math.max(0, first)
+        // Check the crossing point as well as the immediate sidestep.
+        if (!open(nx * step + fx * ahead, ny * step + fy * ahead)) return
+        if (last > ahead && !open(nx * step + fx * last, ny * step + fy * last)) return
+        return offset
+      }
+      const tight = r + BODY_R + 0.12
+      const detour = lane(sign, 1) ?? lane(-sign, 1) ?? lane(sign, tight) ?? lane(-sign, tight)
+      if (detour !== undefined) {
+        target = detour
+        passing = true
+      } else if (first > 0.8 && first < 2.5) {
+        // Ambient walkers already reverse at the ends of their paths.
+        // Do the same here before they stack up behind a blocked group.
+        return 'turn'
+      }
+    }
+  }
   // About a step sideways a second; back to the line more slowly.
-  const rate = any ? 1.4 : 0.45
+  const rate = passing ? 1.8 : any ? 1.4 : 0.45
   const o0 = d.o
   d.o += Math.max(-rate * dt, Math.min(rate * dt, target - d.o))
   const moved = d.o - o0
@@ -388,6 +439,9 @@ export function steer(d: Dodge, id: string, x: number, y: number, fx: number, fy
     let v = Math.max(0, Math.min(1, (a.ahead - touch) / 0.8))
     // Behind someone slower: fall in at their pace.
     if (a.theirs > 0) v = Math.max(v, Math.min(1, a.theirs / speed) * (a.ahead > touch ? 1 : 0))
+    // On a shared detour a pair of walkers can each be waiting for the
+    // other to move. Keep shuffling past, still yielding to fixed obstacles.
+    if (besideChat && !a.still) v = Math.max(v, 0.6)
     slowTo = Math.min(slowTo, v)
   }
   d.slow += (slowTo - d.slow) * Math.min(1, dt * (slowTo < d.slow ? 12 : 2))
