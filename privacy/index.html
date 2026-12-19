@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Naka Naka</title>
+    <meta name="description" content="What Naka Naka keeps about you, why, for how long, and who helps run it." />
+    <link rel="canonical" href="https://nakanaka.app/privacy/" />
+    <meta name="theme-color" content="#0a0d12" />
+    <link rel="stylesheet" href="/src/landing/legal.css" />
+    <script>
+      // Staging and PR previews stay out of search results.
+      if (location.hostname !== 'nakanaka.app') {
+        var m = document.createElement('meta')
+        m.name = 'robots'
+        m.content = 'noindex, nofollow'
+        document.head.appendChild(m)
+      }
+    </script>
+  </head>
+  <body class="legal">
+    <header class="wrap">
+      <a class="credits" href="/?home">NAKA NAKA <span lang="ja">なかなか</span></a>
+      <a class="play small" href="/play/">Play free</a>
+    </header>
+
+    <main class="wrap">
+      <article>
+        <p class="label">Naka Naka &nbsp; / &nbsp; Privacy</p>
+        <h1>Privacy policy</h1>
+        <p class="updated">Last updated <span class="todo">[EFFECTIVE DATE]</span></p>
+
+        <p class="lead">Naka Naka is a game where you live in Tokyo. You can play it without an account, and most of the game stays in your browser. This page explains what we keep about you, why we keep it, how long we keep it, and which companies help us run the game.</p>
+
+        <p>Naka Naka is run by <span class="todo">[OPERATOR NAME]</span> (“we”). For questions or requests about your data, email <span class="todo">[CONTACT EMAIL]</span>.</p>
+
+        <h2>The short version</h2>
+        <ul>
+          <li>No ads, and we don’t sell your data or share it for advertising.</li>
+          <li>You can play as a guest. Your game is saved in your browser, plus an anonymous player ID on our server.</li>
+          <li>If you sign in, we keep your name and email address so your game follows you between devices.</li>
+          <li>When you talk to people in the game, what you say goes to an AI company so the person can answer you. We don’t keep a copy of the conversation.</li>
+          <li>If you bring your own AI key, it stays in your browser and never reaches our server.</li>
+          <li>Payments go through Stripe. We never see your card number.</li>
+        </ul>
+
+        <h2>What stays in your browser</h2>
+        <p>Most of the game is saved on your own device, in your browser’s local storage and IndexedDB. That includes your character, your settings, places you’ve found, the people you’ve met and what they remember about you, your phone, your flat and your class progress. If you added your own AI key, it’s kept there too. Clearing your browser’s site data for nakanaka.app deletes all of it.</p>
+
+        <h2>What we keep on our server</h2>
+
+        <h3>Guests (no account)</h3>
+        <p>So that your progress isn’t lost if your browser clears its storage, we keep:</p>
+        <ul>
+          <li>a random player ID made by your browser, and when it was created and last seen;</li>
+          <li>your character’s look (the choices you made in the character creator);</li>
+          <li>the places you’ve found;</li>
+          <li>for each person you’ve met in the game: how often you met, how warm they are toward you, whether you swapped numbers, and up to 12 short notes they remember about you from your conversations.</li>
+        </ul>
+        <p>None of this has your name or email address in it, unless you typed it into a conversation and a character remembered it.</p>
+
+        <h3>Accounts</h3>
+        <p>You can sign in with Google<span class="todo">[, Apple]</span> or a passkey. We don’t use passwords. When you sign in, we keep:</p>
+        <ul>
+          <li>your name, email address, and whether the email address is verified, plus the profile picture link that Google<span class="todo">[ or Apple]</span> sends;</li>
+          <li>the ID of your Google<span class="todo">[ or Apple]</span> account and the sign-in tokens it gives us. We use these only to sign you in;</li>
+          <li>for a passkey: its public key, a name for it, and what kind of device it’s on. The private part never leaves your device;</li>
+          <li>your sign-in sessions, including the IP address and browser they came from. A session lasts up to 90 days;</li>
+          <li>your guest data from above, now tied to your account.</li>
+        </ul>
+
+        <h3>The KAERU card</h3>
+        <p>Every player gets an in-game IC card. For a guest, the card is linked to a cookie in your browser (we keep only a scrambled copy of it). For an account, the card is linked to the account. We keep the card number, its balance, and a list of what you charged and spent in the game. If you top up the card, we also keep the email address you gave Stripe at checkout, so we can help you find a lost card.</p>
+
+        <h3>News from Tokyo</h3>
+        <p>If you sign up for news on the home page, we keep your email address, your browser’s language setting and when you signed up. We use it only to tell you about Naka Naka, for example when a new neighborhood opens. We keep it until you ask us to remove it.</p>
+
+        <h3>Abuse limits</h3>
+        <p>The free AI replies, voices, sign-ups and card top-ups cost real money, so we count how often each network uses them. Each count is a number tied to an IP address (or, for IPv6, the network it belongs to), the network operator’s ID, and a day, hour or minute. Daily and hourly counts are deleted after about a week. Two kinds of count are kept with no end date, so the free replies can’t be claimed twice:</p>
+        <ul>
+          <li>how many new accounts a network got free replies for in a week;</li>
+          <li>how many free replies a player ID or an account has used. For an account, this count is tied to a scrambled form of your email address, not the address itself.</li>
+        </ul>
+
+        <h2>Talking to people in the game</h2>
+
+        <h3>Free and card-paid replies</h3>
+        <p>When you talk to someone and the game answers with live AI, our server sends Anthropic the conversation so far, details about the character, where and when you are in the game, your character’s name, and the notes that character remembers about you. Anthropic writes the reply. Our server doesn’t keep the conversation. Our logs only record how long the reply was.</p>
+        <p>If an answer looks like someone trying to make the AI do something other than play the character, our logs record the network address it came from.</p>
+
+        <h3>Your own AI key</h3>
+        <p>If you connect your own OpenRouter or Anthropic key (by pasting it, or with “Sign in with OpenRouter”), your browser sends the conversation straight to that company. The key and the conversation never pass through our server. That company’s own privacy policy applies.</p>
+
+        <h3>Your voice</h3>
+        <ul>
+          <li><b>Speaking:</b> When you hold to talk, your browser’s own speech recognition writes down what you say. In Chrome this goes to Google, and in Safari to Apple. When you let go, the game also sends the recording through our server to ElevenLabs. ElevenLabs writes down what you said in Japanese and English. We don’t keep the recording.</li>
+          <li><b>Hearing:</b> Characters’ lines are spoken by ElevenLabs voices. If you ask to hear your own line read aloud, its text goes to ElevenLabs. We keep the audio so it can be played again. Each clip is stored by its words and voice, not by who asked for it.</li>
+        </ul>
+
+        <h2>Who helps us run the game</h2>
+        <table>
+          <thead><tr><th>Company</th><th>What they do for us</th><th>What they see</th></tr></thead>
+          <tbody>
+            <tr><td>Cloudflare</td><td>Hosting, database and file storage; Turnstile bot checks</td><td>Every request (including your IP address), everything we store; Turnstile checks your browser</td></tr>
+            <tr><td>Anthropic</td><td>Live AI replies on the game’s account</td><td>The conversation and the context listed above</td></tr>
+            <tr><td>ElevenLabs</td><td>Character voices, and writing down your recorded speech</td><td>Lines to be spoken; your recorded speech</td></tr>
+            <tr><td>Stripe</td><td>Card top-up payments</td><td>Your payment details and email (we never see your card number)</td></tr>
+            <tr><td>Google<span class="todo">[, Apple]</span></td><td>Sign-in, if you choose it</td><td>That you signed in to Naka Naka</td></tr>
+            <tr><td>Open-Meteo</td><td>Tokyo’s live weather</td><td>Your browser asks it for Tokyo’s weather directly, so it sees your IP address. It doesn’t get your location.</td></tr>
+          </tbody>
+        </table>
+        <p>When you bring your own key, OpenRouter or Anthropic handles your conversations for you, not for us.</p>
+        <p class="note"><span class="todo">[REVIEW]</span> The code has no analytics script. If Cloudflare Web Analytics is turned on for nakanaka.app in the Cloudflare dashboard, add it here. It counts page views without cookies and doesn’t identify you.</p>
+
+        <h2>Cookies</h2>
+        <p>We only use cookies the game needs to work. We don’t use advertising or tracking cookies.</p>
+        <ul>
+          <li><b>Sign-in</b>: keeps you signed in (up to 90 days).</li>
+          <li><b>KAERU card</b>: finds a guest’s card (up to 5 years, sent only to the card’s API).</li>
+          <li><b>Bot check pass</b>: remembers you passed Turnstile, so you aren’t checked on every reply (12 hours).</li>
+        </ul>
+
+        <h2>Your choices and rights</h2>
+        <ul>
+          <li>To delete what’s on your device, clear your browser’s site data for nakanaka.app.</li>
+          <li>To see, correct, export or delete what we keep on our server (your account, your saved game, your card or your news signup), email <span class="todo">[CONTACT EMAIL]</span>. We’ll answer within 30 days. Depending on where you live, you may also have the right to object, to limit how we use your data, or to complain to your data protection authority.</li>
+          <li>To stop hearing from us, reply to any news email or email us, and we’ll remove your address.</li>
+          <li>To unlink an OpenRouter key, remove it in the game. You can also cancel it on OpenRouter’s site.</li>
+        </ul>
+        <p>We keep payment records for as long as tax and accounting law requires, even after you delete your account.</p>
+
+        <h2>Children</h2>
+        <p>Naka Naka is not meant for children under <span class="todo">[MINIMUM AGE]</span>. The game includes bars, nightclubs and drinking. We don’t knowingly collect data from children under that age. If you think a child has given us data, email us and we’ll delete it.</p>
+
+        <h2>Where your data goes</h2>
+        <p>The companies above may handle your data in the United States or other countries. <span class="todo">[REVIEW: describe transfer safeguards, e.g. the companies’ standard contractual clauses, if you serve EU/UK players.]</span></p>
+
+        <h2>Changes</h2>
+        <p>If we change this policy, we’ll update the date at the top. If a change matters, we’ll also say so in the game or by email.</p>
+
+        <p class="note">See also the <a href="/terms/">terms of use</a>.</p>
+      </article>
+    </main>
+
+    <footer class="wrap">
+      <a href="/?home" lang="ja">なかなか</a>
+      <span><a href="/privacy/">Privacy</a> &nbsp;·&nbsp; <a href="/terms/">Terms</a></span>
+    </footer>
+  </body>
+</html>

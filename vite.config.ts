@@ -73,7 +73,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // The landing page at /, the game at /play/ and the modeled people at
-      // /characters/ (also the in-game creator). The UI kit playground
+      // /characters/ (also the in-game creator), plus the privacy policy and terms. The UI kit playground
       // (/playground/) and the art-direction samples (/looks/) are dev pages:
       // `bun run dev` always serves them, but a build only includes them with
       // NAKANAKA_DEV_PAGES=1, which staging and PR previews set and
@@ -82,6 +82,8 @@ export default defineConfig({
         main: resolve(import.meta.dirname, 'index.html'),
         play: resolve(import.meta.dirname, 'play/index.html'),
         characters: resolve(import.meta.dirname, 'characters/index.html'),
+        privacy: resolve(import.meta.dirname, 'privacy/index.html'),
+        terms: resolve(import.meta.dirname, 'terms/index.html'),
         ...(DEV_PAGES
           ? {
               playground: resolve(import.meta.dirname, 'playground/index.html'),
