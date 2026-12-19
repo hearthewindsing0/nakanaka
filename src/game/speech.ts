@@ -430,6 +430,8 @@ let unlocked = false
  *  silent, but an AudioContext started inside a tap keeps playing. */
 let ctx: AudioContext | null = null
 let source: AudioBufferSourceNode | null = null
+/** Its volume, so a line can be faded out (fadeOut). */
+let sourceGain: GainNode | null = null
 const clips = new Map<string, Promise<AudioBuffer | null>>()
 
 /** A clip, decoded; null when there isn't one (a missing clip comes back as
@@ -565,7 +567,9 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
     if (mine !== turn) return true
     const src = ctx.createBufferSource()
     src.buffer = buf
-    src.connect(ctx.destination)
+    const gain = ctx.createGain()
+    src.connect(gain).connect(ctx.destination)
+    sourceGain = gain
     src.onended = () => {
       if (source === src) source = null
       onEnd?.()
@@ -620,6 +624,19 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
   if (mine === turn) systemVoice(text, p, onEnd, how.slow, how.en)
 }
 voiceLog?.(`voice log on · speechSynthesis ${typeof speechSynthesis !== 'undefined' ? 'yes' : 'no'}`)
+
+/** Fades out what's being said (over `ms`), then it's quiet: a filler
+ *  cut short when the real answer is ready, the way people drop their
+ *  えーと once they know what to say. Lines not played through Web Audio
+ *  just stop when the next one starts (speak() hushes first). */
+export function fadeOut(ms = 120): Promise<void> {
+  const g = sourceGain
+  if (!ctx || !source || !g) return Promise.resolve()
+  const now = ctx.currentTime
+  g.gain.setValueAtTime(g.gain.value, now)
+  g.gain.linearRampToValueAtTime(0, now + ms / 1000)
+  return new Promise((done) => window.setTimeout(done, ms))
+}
 
 /** Whether a line is being said right now (for moving lips). */
 export const isSpeaking = () => !!source || (!!playing && !playing.paused && !playing.ended) || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)
