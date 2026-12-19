@@ -1,5 +1,6 @@
 import { isAloft } from './game/walkins/ritz'
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
+import { PERF_ON, PerfOverlay } from './game/PerfOverlay'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
 import { PostFx } from './game/PostFx'
@@ -1083,6 +1084,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         )}
         <LabelLayerSync layer={labelLayer} />
         <PostFx night={under && !aloft ? 0.4 : sky.night} />
+        {PERF_ON && <PerfOverlay />}
       </Canvas>
       <RideFade />
 
