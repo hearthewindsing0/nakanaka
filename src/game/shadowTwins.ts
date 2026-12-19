@@ -44,7 +44,7 @@ function makeTwin(src: THREE.InstancedMesh): Twin {
       attrs.push(name)
     } else g.setAttribute(name, a)
   }
-  for (const [name, list] of Object.entries(src.geometry.morphAttributes)) g.morphAttributes[name] = list
+  for (const [name, list] of Object.entries(src.geometry.morphAttributes)) (g.morphAttributes as Record<string, THREE.BufferAttribute[]>)[name] = list as THREE.BufferAttribute[]
   g.morphTargetsRelative = src.geometry.morphTargetsRelative
   g.setIndex(src.geometry.index)
   g.drawRange = src.geometry.drawRange
