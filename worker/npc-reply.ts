@@ -470,7 +470,7 @@ export function modelRequest(r: ReplyRequest) {
     system: [{ type: 'text' as const, text: persona({ ...r, time: '' }), cache_control: { type: 'ephemeral' as const } }],
     messages,
     // Always the reply's JSON, however the history reads (replySchema).
-    output_config: { format: { type: 'json_schema' as const, schema: replySchema(r.story, r.tips) } },
+    output_config: { format: { type: 'json_schema' as const, schema: replySchema() } },
   }
 }
 
@@ -658,6 +658,8 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
       reply = parseReply(text)
       // Only a place it was told about.
       if (reply.point && !r.tips?.some((t) => t.id === reply.point)) reply.point = ''
+      // Only an ending it was told about (the shape no longer holds it to one).
+      if (reply.ending && !r.story?.endings.some((e) => e.key === reply.ending)) reply.ending = ''
     } catch {
       // The AI answered, but not with a reply: usually someone writing the
       // person's details or their lines to push it off its job. That reply

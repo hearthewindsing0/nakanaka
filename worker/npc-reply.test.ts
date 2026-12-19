@@ -4,7 +4,7 @@ import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
 import { fakeDb } from './test-db'
-import { chatMessages, EARLIER, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
+import { chatMessages, EARLIER, replySchema, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
 
 /** An R2 stand-in. */
 function fakeR2(files: Record<string, string> = {}) {
@@ -248,6 +248,21 @@ describe('a live reply', () => {
     const res = await post({ turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
     expect(res.status).toBe(422)
     expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
+  })
+
+  it('drops a place or an ending it was never told about', async () => {
+    const { post, sentToModel } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/v1/messages')) return f(input, init)
+      await f(input, init)
+      return new Response(modelStream(JSON.stringify({ ...answer, point: 'nowhere', ending: 'made-up' }), Promise.resolve()), { headers: { 'content-type': 'text/event-stream' } })
+    }) as typeof fetch
+    const body = (await (await post()).json()) as { reply: { point: string; ending: string } }
+    expect(body.reply.point).toBe('')
+    expect(body.reply.ending).toBe('')
+    expect((sentToModel[0] as unknown as { output_config: { format: { schema: object } } }).output_config.format.schema).toEqual(replySchema())
   })
 
   it('knows when what they say is fully written', () => {
