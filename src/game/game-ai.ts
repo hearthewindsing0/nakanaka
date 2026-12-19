@@ -82,7 +82,10 @@ async function streamed(body: object, line: (ja: string, audio?: string) => void
     while ((nl = buf.indexOf('\n')) >= 0) {
       const ev = JSON.parse(buf.slice(0, nl)) as { type: string; ja?: string; text?: string; audio?: string; status?: number; error?: string } & Partial<Answer>
       buf = buf.slice(nl + 1)
-      if (ev.type === 'heard' && ev.text) heard?.(ev.text)
+      if (ev.type === 'heard' && ev.text) {
+        voiceNote(`heard back: "${ev.text.slice(0, 16)}"`)
+        heard?.(ev.text)
+      }
       else if (ev.type === 'line' && ev.ja) line(ev.ja, ev.audio)
       else if (ev.type === 'done') return ev as Answer
       else if (ev.type === 'error') throw new HttpError(ev.status ?? 502, URL_REPLY, ev)
@@ -114,7 +117,9 @@ async function base64Of(blob: Blob) {
 /** What this person says next, from the game's AI. */
 export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean, extras: ReplyExtras = {}): Promise<Reply> {
   const { said, clip, heard } = extras
+  const packed = performance.now()
   const tape = clip ? { audio: await base64Of(clip), audioType: clip.type || 'audio/webm' } : {}
+  if (clip) voiceNote(`clip packed in ${Math.round(performance.now() - packed)} ms`)
   const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape }
   const how = ctx.simple ? { huh: true, slow: true } : {}
   /** Their voice came with the answer: ready before speak() asks for it. */
@@ -158,7 +163,7 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     }
     queryClient.setQueryData(allowanceQuery().queryKey, got.allowance)
     voiceNote(`server voice: ${got.voiced ?? 'n/a'}`)
-    if (got.timing) voiceNote(`${first ? `first line in ${Math.round(first - began)} ms, ` : ''}reply took ${Math.round(performance.now() - began)} ms; server ${Object.entries(got.timing).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+    if (got.timing) voiceNote(`${first ? `first line in ${Math.round(first - began)} ms, ` : ''}reply took ${Math.round(performance.now() - began)} ms; server ms since asked: ${Object.entries(got.timing).map(([k, v]) => `${k} ${v}`).join(', ')}`)
     prime(got.reply.ja, got.audio)
     if (got.heard) heard?.(got.heard)
     // The card's balance changed.
