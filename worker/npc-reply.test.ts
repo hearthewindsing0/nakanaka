@@ -196,7 +196,10 @@ describe('a live reply', () => {
     expect(body.reply.ja).toBe('いいですね！')
     expect(body.voiced).toBe('ok')
     expect(body.audio).toBe(btoa(String.fromCharCode(1, 2, 3, 4)))
-    expect(Object.keys(body.timing)).toEqual(['checks', 'ai', 'voice', 'rest'])
+    // A timeline: ms since the request came in, in order.
+    expect(Object.keys(body.timing)).toEqual(['checks', 'ai-first', 'ai-line', 'ai', 'voice-start', 'voice-done', 'done'])
+    const at = Object.values(body.timing)
+    expect(at).toEqual([...at].sort((x, y) => x - y))
     expect(res.headers.get('server-timing')).toContain('ai;dur=')
     expect(body.allowance.left).toBe(29)
     // The clip is kept for "Huh?" and replays, after answering.
@@ -221,7 +224,10 @@ describe('a live reply', () => {
     // (The model's stream waited for the voice to start before writing the
     // rest, so the line can only have come before the English.)
     expect(events[1].reply).toMatchObject({ ja: 'いいですね！', en: 'Nice!' })
-    expect(Object.keys(events[1].timing!)).toContain('first-line')
+    expect(Object.keys(events[1].timing!)).toEqual(expect.arrayContaining(['checks', 'ai-first', 'ai-line', 'voice-start', 'voice-done', 'line-sent', 'ai', 'done']))
+    const t = events[1].timing!
+    expect(t['ai-line']).toBeLessThanOrEqual(t['voice-start'])
+    expect(t['voice-done']).toBeLessThanOrEqual(t['line-sent'])
     expect(events[1].allowance!.left).toBe(29)
   })
 
