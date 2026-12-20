@@ -1,5 +1,6 @@
 import { isAloft } from './game/walkins/ritz'
 import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
+import { PERF_ON, PerfOverlay } from './game/PerfOverlay'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
 import { PostFx } from './game/PostFx'
@@ -1032,6 +1033,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soften long shadows across the pavement. */}
         {QUALITY.softShadows && <SoftShadows size={10} samples={10} focus={0.5} />}
+        {PERF_ON && <PerfOverlay />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <SetPalette>

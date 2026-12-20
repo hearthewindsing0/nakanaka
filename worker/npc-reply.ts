@@ -207,7 +207,7 @@ async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint
  * background, for "Huh?" and replays. Best effort: on any failure the reply
  * still goes, and the game falls back to the browser's voice.
  */
-async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void, sink?: Sink): Promise<Voiced> {
+async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void, clock?: Clock, sink?: Sink): Promise<Voiced> {
   if (!env.ELEVENLABS_API_KEY) return { note: 'no ElevenLabs key' }
   if (!env.DATA) return { note: 'no R2' }
   if (!voice || !text) return { note: 'no voice' }
@@ -234,13 +234,18 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
     const lang = isSpanish(text) ? 'es' : 'ja'
     // Streamed (the game plays it as it comes): the first sound is back in
     // a fraction of the time the whole MP3 takes. Kept in R2 as WAV.
+    clock?.mark('voice-start')
     if (sink) {
       let begun = false
       try {
         const body = await Promise.race([elevenStream(env.ELEVENLABS_API_KEY, id, said, speed, lang), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), STREAM_START_MS))])
         begun = true
+        // First sound back: the line goes now, its voice following.
+        clock?.mark('voice-first')
+        clock?.mark('line-sent')
         await sink.start()
         const pcm = await relay(body, sink)
+        clock?.mark('voice-done')
         await sink.end(pcm.length > 0)
         if (pcm.length) later(kept.then((k) => (k ? undefined : data.put(key, wav(pcm), { httpMetadata: { contentType: 'audio/wav' } }))))
         return { note: pcm.length ? 'ok (streamed)' : 'failed: empty stream', streamed: true }
@@ -260,6 +265,7 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
     const mp3 = await speaking
+    clock?.mark('voice-done')
     // A line said before (a common one) is kept already; no need again.
     later(kept.then((k) => (k ? undefined : data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))))
     return { note: 'ok', mp3 }
@@ -278,15 +284,25 @@ function base64(buf: ArrayBuffer) {
   return btoa(s)
 }
 
-/** Where a reply's time went, in ms, for the Server-Timing header (the
- *  browser's network panel shows it) and the game's voice log. */
-class Clock {
-  private t = Date.now()
+/** Where a reply's time went, for the Server-Timing header (the browser's
+ *  network panel shows it) and the game's voice log: each mark is the ms
+ *  since the request came in, so they read as a timeline:
+ *    hear         Scribe wrote down their turn (recorded turns only)
+ *    checks       counters and the human check done; Claude asked
+ *    ai-first     Claude's first word back
+ *    ai-line      what they say ("ja") all written
+ *    voice-start  ElevenLabs asked to voice it
+ *    voice-first  (streamed) its first sound back
+ *    voice-done   its MP3 back (streamed: all of it)
+ *    line-sent    their line (and voice) sent to the game
+ *    ai           Claude's whole reply written
+ *    done         everything settled; the reply's last part goes */
+export class Clock {
+  private t0 = Date.now()
   readonly parts: Record<string, number> = {}
-  lap(name: string) {
-    const now = Date.now()
-    this.parts[name] = now - this.t
-    this.t = now
+  /** The first time only: a step that happens twice keeps its first. */
+  mark(name: string) {
+    this.parts[name] ??= Date.now() - this.t0
   }
   header() {
     return Object.entries(this.parts)
@@ -580,20 +596,20 @@ export function spokenSoFar(text: string): string | null {
 /** The model's answer (the reply's JSON). Streamed, so `said` hears what
  *  they say as soon as it's written, while the rest (English, romaji, the
  *  easier line, suggestions...) is still being written. */
-async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void) {
+async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clock?: Clock) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
   const stream = client.messages.stream(modelRequest(r))
-  if (said) {
-    let heard = false
-    stream.on('text', (_, all) => {
-      if (heard) return
-      const ja = spokenSoFar(all)
-      if (ja) {
-        heard = true
-        said(ja)
-      }
-    })
-  }
+  let heard = false
+  stream.on('text', (_, all) => {
+    clock?.mark('ai-first')
+    if (heard) return
+    const ja = spokenSoFar(all)
+    if (ja) {
+      heard = true
+      clock?.mark('ai-line')
+      said?.(ja)
+    }
+  })
   const res = await stream.finalMessage()
   // Cut off mid-JSON: our limit, not their fault (nothing used, not abuse).
   if (res.stop_reason === 'max_tokens') throw new Error('reply cut off at max_tokens')
@@ -673,7 +689,7 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   let heard: string | undefined
   if (hearing) {
     const h = await hearing
-    clock.lap('hear')
+    clock.mark('hear')
     if ('text' in h && h.text) {
       heard = h.text.slice(0, 300)
       r.turns[r.turns.length - 1] = { who: 'player', ja: heard }
@@ -715,7 +731,7 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     paid = { card, yen: s.yen }
   }
 
-  clock.lap('checks')
+  clock.mark('checks')
   // Nothing the AI says changes the counters (a failure gives back and
   // answers without them), so the new allowance is worked out meanwhile.
   const after = allowance(env, req, a)
@@ -729,18 +745,19 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     let lineSent: Promise<unknown> = Promise.resolve()
     const said = line
       ? (ja: string) => {
-          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later, sinkFor?.(ja))
+          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later, clock, sinkFor?.(ja))
           early = { ja, voiced }
           lineSent = voiced.then((v) => {
-            clock.lap('first-line')
             // Streamed: the line went as soon as its voice began.
-            return v.streamed ? undefined : line(ja, v.mp3)
+            if (v.streamed) return undefined
+            clock.mark('line-sent')
+            return line(ja, v.mp3)
           })
         }
       : undefined
     let text: string
     try {
-      text = await ask(env, r, said)
+      text = await ask(env, r, said, clock)
     } catch (e) {
       console.error('AI reply failed', e instanceof Error ? e.message : e)
       // Nothing delivered, nothing used.
@@ -751,7 +768,7 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
       }
       return { status: 502, body: { error: 'They didn’t catch that. Try again.' } }
     }
-    clock.lap('ai')
+    clock.mark('ai')
     let reply
     try {
       reply = parseReply(text)
@@ -770,16 +787,19 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
       return { status: 502, body: { error: 'They didn’t catch that. Try again.', allowance: await allowance(env, req, a) } }
     }
     const got = early as { ja: string; voiced: Promise<Voiced> } | null
-    const voicing = got?.ja === reply.ja ? got.voiced : voiceReply(env, a.day, r.person.voice, reply.ja, !!r.simple, later)
+    const voicing = got?.ja === reply.ja ? got.voiced : voiceReply(env, a.day, r.person.voice, reply.ja, !!r.simple, later, clock)
     // Signed, so "Huh?" can have it voiced later, only if asked (say.ts).
     const [sig, voiced] = await Promise.all([reply.easy ? signLine(env, reply.easy) : '', voicing])
     if (sig) reply.easySig = sig
     // Not heard early (or heard differently): their line goes now.
-    if (line && got?.ja !== reply.ja) lineSent = lineSent.then(() => line(reply.ja, voiced.mp3))
+    if (line && got?.ja !== reply.ja)
+      lineSent = lineSent.then(() => {
+        clock.mark('line-sent')
+        return line(reply.ja, voiced.mp3)
+      })
     await lineSent
-    clock.lap('voice')
     const now = await after
-    clock.lap('rest')
+    clock.mark('done')
     return { status: 200, body: { reply, heard, voiced: voiced.note, audio: !line && voiced.mp3 ? base64(voiced.mp3) : undefined, timing: clock.parts, paid: paid?.yen ?? 0, allowance: now } }
   }
 

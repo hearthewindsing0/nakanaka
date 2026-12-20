@@ -117,12 +117,14 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
       else setError((e) => e ?? ERRORS['no-speech'])
       return
     }
+    const letGo = performance.now()
     t.stop()
     waiting.current++
     setHearing(true)
     setInterim(text)
     void t.done
       .then((clip) => {
+        voiceLog?.(`clip ready ${Math.round(performance.now() - letGo)} ms after let go (${Math.round((clip?.size ?? 0) / 1024)} KB)`)
         // Taken with the reply: nothing more to do here.
         if (clip && clip.size >= MIN_CLIP && takeRef.current?.(clip, text)) {
           if (--waiting.current === 0) {
@@ -213,6 +215,7 @@ export function useListen(heard: (text: string) => void, take?: (clip: Blob, wor
   const stop = useCallback(() => {
     if (!holding.current) return
     holding.current = false
+    voiceLog?.('let go')
     const r = rec.current
     rec.current = null
     setListening(false)
