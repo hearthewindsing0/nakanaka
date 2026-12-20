@@ -17,7 +17,7 @@ import { registerTools } from './webmcp'
 //  - in `bun run dev`, saving the model (e.g. Ctrl+S in Blender with
 //    scripts/characters/blender_autoexport.py) reloads the model here.
 // Settings stay in localStorage. URL: ?ui=0 hides the panel,
-// ?gender=man|woman, ?hair=<cut>, ?shot=face|torso|duo|styles|bodies|looks, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
+// ?gender=man|woman, ?hair=<cut>, ?shot=face|torso|duo|stroll|styles|bodies|looks, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
 
 const params = new URLSearchParams(location.search)
 const KEY = 'nakanaka.playground'
@@ -41,7 +41,7 @@ export interface Settings {
   clip: string
   speed: number
   scrub: number | null
-  shot: 'full' | 'face' | 'torso' | 'duo' | 'styles' | 'bodies' | 'looks'
+  shot: 'full' | 'face' | 'torso' | 'duo' | 'stroll' | 'styles' | 'bodies' | 'looks'
   /** MATERIAL_LOOKS id: how skin, hair and clothes are shaded ('style' = the style's own). */
   material: string
   /** MODEL_STYLES id: which kind of model, from chibi to realistic. */
@@ -90,7 +90,7 @@ function initial(): Settings {
   const expr = params.get('expr') as Expression | null
   if (expr && expr in EXPRESSIONS) s = { ...s, expression: expr, face: null }
   const shot = params.get('shot')
-  if (shot === 'face' || shot === 'torso' || shot === 'duo' || shot === 'styles' || shot === 'bodies' || shot === 'looks') s = { ...s, shot }
+  if (shot === 'face' || shot === 'torso' || shot === 'duo' || shot === 'stroll' || shot === 'styles' || shot === 'bodies' || shot === 'looks') s = { ...s, shot }
   const mat = params.get('material')
   if (mat && (mat === 'style' || MATERIAL_LOOKS.some((l) => l.id === mat))) s = { ...s, material: mat }
   const ms = params.get('style')
@@ -248,7 +248,7 @@ function ConversationStudy({ s }: { s: Settings }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   useEffect(() => {
-    camera.position.setZ(Math.max(1.80, 2.55 * size.height / size.width))
+    camera.position.setZ(Math.max(1.64, 2.39 * size.height / size.width))
   }, [camera, size])
   return (
     <>
@@ -258,10 +258,10 @@ function ConversationStudy({ s }: { s: Settings }) {
       {(['man', 'woman'] as const).map((gender, i) => {
         const avatar = gender === s.avatar.gender ? s.avatar : presetFor(gender)
         return (
-          <group key={gender} position={[i ? .298 : -.342, i ? -.086 : -.029, 0]} rotation-y={i ? -.42 : .50}>
+          <group key={gender} position={[i ? .264 : -.296, i ? -.09 : -.017, 0]} rotation-y={i ? -.56 : .39}>
             <Suspense fallback={null}>
               <StyledPerson m={style} s={{ ...s, avatar }} url={style.file(gender)}
-                portrait={i ? { yaw: -.255, tilt: .18, pitch: -.045, gaze: -.92, lean: .08 } : { yaw: .375, tilt: -.055, pitch: .095, gaze: .95, lean: -.14 }}
+                portrait={i ? { yaw: -.047, tilt: .235, pitch: -.057, gaze: -.89, lean: .117 } : { yaw: .538, tilt: -.055, pitch: .11, gaze: .86, lean: -.158 }}
                 face={gender === s.avatar.gender ? s.face ?? undefined : undefined}
                 expression={gender === s.avatar.gender ? s.expression : 'happy'}
                 talking={gender === s.avatar.gender && s.talking} say={s.say} timeScale={s.speed} />
@@ -270,6 +270,39 @@ function ConversationStudy({ s }: { s: Settings }) {
         )
       })}
       <OrbitControls makeDefault target={[0, 1.52, 0]} />
+    </>
+  )
+}
+
+/** Hold the pair mid-stride in daylight for a full silhouette check. */
+function WalkingStudy({ s }: { s: Settings }) {
+  const style = styleOf(s.modelStyle)
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  useEffect(() => {
+    camera.position.setZ(Math.max(5.04, 3.16 * size.height / size.width))
+  }, [camera, size])
+  return (
+    <>
+      <hemisphereLight args={['#fff1db', '#efb075', 1.09]} />
+      <directionalLight position={[3, 4, 4]} intensity={1.78} color="#ffe0c5" />
+      <directionalLight position={[-3, 3, -4]} intensity={2.1} color="#ffe9e0" />
+      {(['man', 'woman'] as const).map((gender, i) => {
+        const avatar = gender === s.avatar.gender ? s.avatar : presetFor(gender)
+        return (
+          <group key={gender} position={[i ? .282 : -.281, i ? -.017 : -.025, 0]} scale={i ? .949 : 1} rotation-y={i ? .244 : .096}>
+            <Suspense fallback={null}>
+              <StyledPerson m={style} s={{ ...s, avatar }} url={style.file(gender)}
+                freeze={{ clip: 'Idle', t: 0 }}
+                portrait={i ? { yaw: -.932, tilt: .299, pitch: -.094, gaze: -.79, lean: -.054, stride: true }
+                  : { yaw: .828, tilt: -.106, pitch: .136, gaze: .736, lean: -.069, stride: true }}
+                face={i ? { browUp: .10, blush: .15, lookUp: .14 } : { browAngry: .60, browUp: .25, halfLid: .06, lookDown: .14 }} />
+            </Suspense>
+          </group>
+        )
+      })}
+      <ContactShadows position={[0, .002, 0]} opacity={.32} scale={4} blur={2.4} far={1} />
+      <OrbitControls makeDefault target={[0, .864, 0]} />
     </>
   )
 }
@@ -296,6 +329,7 @@ function Stage({ s, url, gesture, gestureKey, onInfo }: { s: Settings; url: stri
     'RightLeg': arm(s.legs),
   }
   const target: [number, number, number] = s.shot === 'face' ? [gap, faceY(m, s.avatar), 0] : s.shot === 'torso' ? [gap, 1.15, 0] : s.shot === 'styles' ? [0, 1.15 * hs, 0.25] : [0, 1.0, 0]
+  if (s.shot === 'stroll') return <WalkingStudy s={s} />
   if (s.shot === 'duo') return <ConversationStudy s={s} />
   if (s.shot === 'styles') return <Lineup s={s} target={target} />
   if (s.shot === 'bodies') return <BodyLineup s={s} target={[0, 1.0, 0]} />
@@ -416,7 +450,9 @@ export function Characters() {
   const hs = HEIGHT_SCALE[s.avatar.height]
   const gx = 0
   const cam =
-    s.shot === 'duo'
+    s.shot === 'stroll'
+      ? { position: [0, .99, 4.82] as [number, number, number], fov: 23 }
+      : s.shot === 'duo'
       ? { position: [0, 1.62, 1.94] as [number, number, number], fov: 25 }
       : s.shot === 'torso'
       ? { position: [gx + 1.2, 1.3, 2.2] as [number, number, number], fov: 30 }
@@ -453,7 +489,7 @@ export function Characters() {
           <div style={{ position: 'absolute', inset: '-3%', background: 'linear-gradient(90deg,#070c22bf,#55113555),url(/landing/hero.webp) center 48%/cover', filter: 'blur(5px) brightness(.79) saturate(1.55)' }} />
         </div>}
         <Canvas key={s.shot + s.avatar.gender + style.id} shadows="percentage" dpr={[1, 2]} camera={cam} gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}>
-          {s.shot !== 'duo' && <color attach="background" args={['#efe6d6']} />}
+          {s.shot !== 'duo' && <color attach="background" args={[s.shot === 'stroll' ? '#fdf1e3' : '#efe6d6']} />}
           <Stage s={s} url={url} gesture={gesture} gestureKey={gestureKey} onInfo={setInfo} />
         </Canvas>
       </div>
@@ -589,9 +625,9 @@ export function Characters() {
             </Section>
 
             <Section title="View">
-              {(['full', 'face', 'torso', 'duo', 'styles', 'bodies', 'looks'] as const).map((v) => (
+              {(['full', 'face', 'torso', 'duo', 'stroll', 'styles', 'bodies', 'looks'] as const).map((v) => (
                 <Button key={v} size="sm" aria-pressed={s.shot === v} onClick={() => set({ shot: v })}>
-                  {({ full: 'Full body', face: 'Face', torso: 'Torso', duo: 'Conversation', styles: 'All styles', bodies: 'All body types', looks: 'All materials' } as const)[v]}
+                  {({ full: 'Full body', face: 'Face', torso: 'Torso', duo: 'Conversation', stroll: 'Walking pair', styles: 'All styles', bodies: 'All body types', looks: 'All materials' } as const)[v]}
                 </Button>
               ))}
               <Button size="sm" aria-pressed={s.spin} onClick={() => set({ spin: !s.spin })}>
