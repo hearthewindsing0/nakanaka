@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { groundAt, isBlocked, type GameMap } from './map'
 import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies } from './bodies'
+import { chatView } from './input'
+import { inChatShot } from './streetChat'
 import { lifeLive, tokyoMinute, whereabouts, type Life, type LifePerson, type Whereabouts } from './life'
 import { Person, type PersonState } from './Talkers'
 import { streetPeople } from './traffic'
@@ -104,10 +106,11 @@ function Walker({
     if (w.walking && near) {
       const ox = s.x + fy * dodge.o
       const oy = s.y - fx * dodge.o
-      steer(dodge, person.id, ox, oy, fx, fy, fy, -fx, 1.3, r, dt, (dx, dy) => !isBlocked(map, ox + dx, oy + dy) && !obstacleHit(ox + dx, oy + dy, r, false))
+      steer(dodge, person.id, ox, oy, fx, fy, fy, -fx, 1.3, r, dt, (dx, dy) => !isBlocked(map, ox + dx, oy + dy) && !obstacleHit(ox + dx, oy + dy, r, false), chatView.street)
     } else dodge.o *= Math.max(0, 1 - dt * 2)
     const x = s.x + fy * dodge.o
     const y = s.y - fx * dodge.o
+    g.visible = !inChatShot(chatView.street, person.id, x, y)
     g.position.set(x, groundAt(map, x, y), y)
     g.rotation.y = s.facing
     if (near) addBody(person.id, x, y, r, undefined, w.walking ? fx * 1.3 * dodge.slow : 0, w.walking ? fy * 1.3 * dodge.slow : 0, w.walking)

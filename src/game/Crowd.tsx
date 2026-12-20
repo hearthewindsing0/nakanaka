@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { UMBRELLAS, crowdAttributes, crowdDepthMaterial, crowdGeometry, crowdMaterial, packColor, type Look } from './character'
 import { KIND_NAMES, lookOf, mixAt, mostOf, placeOf, type CrowdKind, type StreetTime } from './crowd-mix'
+import { chatView } from './input'
+import { inChatShot } from './streetChat'
 import { lifeLive, streetLive } from './life'
 import { inReach } from './lod'
 import { addBody, BODY_R, newDodge, obstacleHit, steer, STEER_RANGE, tickBodies, type Dodge } from './bodies'
@@ -396,7 +398,8 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       if (steering) {
         const ox = lx - dy * (w.side + w.dodge.o)
         const oy = ly + dx * (w.side + w.dodge.o)
-        steer(w.dodge, w.id, ox, oy, dx * w.dir, dy * w.dir, -dy, dx, w.speed, r, dt, (ddx, ddy) => walkable(tile, ox + ddx, oy + ddy, ox, oy) && !obstacleHit(ox + ddx, oy + ddy, r, false))
+        const pass = steer(w.dodge, w.id, ox, oy, dx * w.dir, dy * w.dir, -dy, dx, w.speed, r, dt, (ddx, ddy) => walkable(tile, ox + ddx, oy + ddy, ox, oy) && !obstacleHit(ox + ddx, oy + ddy, r, false), chatView.street)
+        if (pass === 'turn') w.dir = w.dir === 1 ? -1 : 1
       } else {
         w.dodge.o = 0
         w.dodge.slow = 1
@@ -415,6 +418,7 @@ export function Crowd({ tile, clip, flow, when, rain }: { tile: MapTile; clip: T
       // A little slack for those already modeled, so they don't flicker.
       if (d < MODELED_RANGE + (shown.has(w.id) ? 3 : 0)) close.push([d, w])
       if (shown.has(w.id)) continue
+      if (inChatShot(chatView.street, w.id, x, y)) continue
       const swing = Math.sin(w.phase) * 0.45 * Math.min(1, w.dodge.slow * 1.5)
       const bob = Math.abs(Math.cos(w.phase)) * 0.04
       p.set(x, tileGroundAt(tile, x, y) + bob, y)
@@ -490,8 +494,10 @@ function StandIn({ w, tile }: { w: Walker; tile: MapTile }) {
   // Same person (and voice) as passersby.ts makes them.
   const female = w.female
   useFrame(() => {
-    g.current?.position.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
-    if (g.current) g.current.rotation.y = w.facing
+    if (!g.current) return
+    g.current.visible = !inChatShot(chatView.street, w.id, w.x, w.y)
+    g.current.position.set(w.x, tileGroundAt(tile, w.x, w.y), w.y)
+    g.current.rotation.y = w.facing
   })
   const state = (): PersonState => {
     // (Standing, waiting for room to get past someone.)
