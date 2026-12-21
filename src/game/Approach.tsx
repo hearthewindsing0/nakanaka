@@ -20,7 +20,7 @@ import { jaSegments, pickWord, type WordPick } from './JaText'
 import { holdUp, lifeLive, type Approachable, type ApproachLine, type LifePerson } from './life'
 import { expressionFor } from './people3d/expressions'
 import { chatFace } from './people3d/mode'
-import { hush, speak, useListen, warmClip } from './speech'
+import { fadeOut, hush, speak, useListen, warmClip } from './speech'
 import { FILLER_AFTER_MS, FILLERS, fillerFor } from './fillers'
 import { HUH_ASK, HUH_PREFACE } from './huh'
 import { loadAvatar } from './avatar'
@@ -442,16 +442,34 @@ function fillSilence(p: LifePerson, turn: number, thinking: () => boolean) {
   if (!filler) return
   playerTalk = playerTalk.then(
     () =>
-      new Promise<void>((done) => {
+      new Promise<void>((resolve) => {
+        let over = false
+        let watch = 0
+        const done = () => {
+          if (over) return
+          over = true
+          window.clearInterval(watch)
+          resolve()
+        }
         window.setTimeout(() => {
           if (!thinking()) return done()
-          void speak(filler, p, () => done(), { huh: true })
+          void speak(filler, p, done, { huh: true })
+          // The answer is ready: they drop the えーと (a quick fade) and
+          // say it, instead of the answer waiting for the filler to end.
+          watch = window.setInterval(() => {
+            if (thinking()) return
+            window.clearInterval(watch)
+            void fadeOut(FILLER_FADE_MS).then(done)
+          }, 40)
           // Never hold their answer up for long.
           window.setTimeout(done, 2500)
         }, FILLER_AFTER_MS)
       }),
   )
 }
+
+/** How quickly a filler fades when the answer comes in mid-filler. */
+const FILLER_FADE_MS = 120
 
 const prefaceFor = (p: LifePerson) => {
   const reg = styleOf(p).register
