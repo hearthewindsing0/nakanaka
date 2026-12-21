@@ -136,6 +136,13 @@ export async function castId(data: R2Bucket, voice: string) {
 /** Tests: forget the remembered cast. */
 export const forgetCast = () => (cast = null)
 
+/** The Tokyo day the voicing cap was reached in this Worker (no new
+ *  voicing until it turns). */
+let capped = ''
+
+/** Tests: forget the cap. */
+export const forgetCapped = () => (capped = '')
+
 /** A voiced reply: how it went, and the MP3 itself when it was made. */
 export interface Voiced {
   note: string
@@ -159,20 +166,30 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
   // After "Huh?", said slowly, where the game will look for it (say.ts).
   const key = slow ? slowClipPath(voice, text) : elevenClipPath(voice, text)
   try {
-    // Everything it needs to know, at once.
-    const [kept, id, room] = await Promise.all([data.head(key), castId(data, voice), take(env.DB, day, 'ai:voice', VOICED_PER_DAY)])
-    if (kept || !id) {
-      if (room) later(giveBack(env.DB, [[day, 'ai:voice']]))
-      return { note: kept ? 'ok' : `not cast: ${voice}` }
-    }
-    if (!room) return { note: 'daily cap' }
+    // The cast is in memory after the first reply, so this is quick.
+    const id = await castId(data, voice)
+    if (!id) return { note: `not cast: ${voice}` }
+    if (capped === day) return { note: 'daily cap' }
+    // ElevenLabs starts at once; the daily cap and "kept already?" are
+    // checked meanwhile, instead of a database trip and an R2 trip first.
+    // Over the cap, this one reply is voiced anyway and the next aren't.
     clock?.mark('voice-start')
-    const mp3 = await Promise.race([
+    const speaking = Promise.race([
       elevenSpeak(env.ELEVENLABS_API_KEY, id, slow ? slowly(text) : text, undefined, slow ? SLOW_SPEED : undefined, isSpanish(text) ? 'es' : 'ja'),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
+    speaking.catch(() => {})
+    const room = take(env.DB, day, 'ai:voice', VOICED_PER_DAY).catch(() => 1)
+    const kept = data.head(key).catch(() => null)
+    later(
+      room.then((n) => {
+        if (!n) capped = day
+      }),
+    )
+    const mp3 = await speaking
     clock?.mark('voice-done')
-    later(data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))
+    // A line said before (a common one) is kept already; no need again.
+    later(kept.then((k) => (k ? undefined : data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))))
     return { note: 'ok', mp3 }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -584,6 +601,10 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     return res
   }
 
+  // Free first, taken while Scribe is still listening (the counters used
+  // to wait for it, a database trip more before Claude was asked).
+  const freeTaking = human ? takeFree(env, a) : null
+
   // What they said, from the recording; the browser's words (sent as the
   // last turn) stand if Scribe can't say. "…": the browser heard nothing.
   let heard: string | undefined
@@ -595,14 +616,17 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
       r.turns[r.turns.length - 1] = { who: 'player', ja: heard }
     } else if (r.turns.at(-1)!.ja === NOTHING) {
       later(giveBack(env.DB, [rpm]))
+      // Nothing to answer: the free reply taken meanwhile goes back.
+      const got = await freeTaking
+      if (Array.isArray(got)) await giveBack(env.DB, got)
       return withPass(json({ error: 'Didn’t hear anything. Try again a little closer to the mic.', heard: '' }, 422))
     }
   }
 
   // Free first; then the card, if they've said they'll pay.
   let free: Counter[] | null = null
-  if (human) {
-    const got = await takeFree(env, a)
+  if (freeTaking) {
+    const got = await freeTaking
     if (Array.isArray(got)) free = got
   } else {
     // No check yet: if a free one is waiting, check first (even when
