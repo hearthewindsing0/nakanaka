@@ -195,6 +195,37 @@ export const hearMutation = () => ({
   retry: 0,
 })
 
+/** A single-use token for one realtime Scribe session (src/game/live-hear.ts),
+ *  fetched ahead of the next turn so pressing the talk button doesn't wait
+ *  for one. Used once, so it's taken out of the cache as it's used
+ *  (takeLiveToken). Tokens expire 15 minutes after they're made: older than
+ *  10, a new one. A failed fetch isn't kept (the turn falls back). */
+export const liveTokenQuery = () =>
+  queryOptions({
+    queryKey: ['voice', 'live-token'],
+    queryFn: async ({ signal }) => {
+      const { token } = await getJson<{ token?: string }>('/api/voice/live', { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000) })
+      if (!token) throw new Error('no token')
+      return token
+    },
+    staleTime: 10 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: 0,
+  })
+
+/** The ready token (or a fresh one), taken out of the cache: each opens
+ *  one session only. null when there's none to be had. */
+export async function takeLiveToken(): Promise<string | null> {
+  const q = liveTokenQuery()
+  try {
+    return await queryClient.fetchQuery(q)
+  } catch {
+    return null
+  } finally {
+    queryClient.removeQueries({ queryKey: q.queryKey, exact: true })
+  }
+}
+
 // ---- Bring-your-own AI ----
 
 /** OpenRouter's models, for the picker in AI settings (public list). */

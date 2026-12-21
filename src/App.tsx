@@ -3,7 +3,7 @@ import { PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { PERF_ON, PerfOverlay } from './game/PerfOverlay'
 import { QUALITY } from './game/quality'
 import { Canvas } from '@react-three/fiber'
-import { PostFx } from './game/PostFx'
+import { POST_ON, PostFx } from './game/PostFx'
 import * as THREE from 'three'
 import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
@@ -273,7 +273,20 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const [map, setMap] = useState<GameMap | null>(null)
   // Device pixel ratio range for the 3D view (lowered on phones, and when
   // the frame rate drops).
-  const [dpr, setDpr] = useState<number | [number, number]>([1, QUALITY.maxDpr])
+  // When frames sag, step down one rung at a time (and back up when they
+  // recover): ambient occlusion off, then the pixel ratio capped at 1.5,
+  // then 1. Phones have no screen effects and start at 1.5, so for them
+  // it's just the last rung. Soft shadows stay as they are: switching them
+  // recompiles every shader, a longer freeze than the slow frames.
+  const rungs = useMemo(() => {
+    const out: { ao: boolean; dpr: number | [number, number] }[] = [{ ao: true, dpr: [1, QUALITY.maxDpr] }]
+    if (POST_ON) out.push({ ao: false, dpr: [1, QUALITY.maxDpr] })
+    if (QUALITY.maxDpr > 1.5) out.push({ ao: false, dpr: [1, 1.5] })
+    out.push({ ao: false, dpr: 1 })
+    return out
+  }, [])
+  const [rung, setRung] = useState(0)
+  const { ao, dpr } = rungs[rung]
   const [tileError, setError] = useState<string | null>(null)
   // Bumped by the error screen's Try again, to load the start tiles anew.
   const [attempt, setAttempt] = useState(0)
@@ -1028,12 +1041,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       <Canvas
         shadows="percentage"
         camera={{ fov: 38, near: 0.5, far: 2000 }}
-        gl={{ antialias: true, localClippingEnabled: true }}
+        gl={{ antialias: !POST_ON, localClippingEnabled: true }}
         dpr={dpr}
       >
-        {/* Drops the resolution when the frame rate sags (and back up when
-            it recovers). */}
-        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, QUALITY.maxDpr])} flipflops={3} onFallback={() => setDpr(1)} />
+        {/* Steps the screen effects and resolution down when the frame rate
+            sags (and back up when it recovers); see `rungs`. */}
+        <PerformanceMonitor onDecline={() => setRung((r) => Math.min(r + 1, rungs.length - 1))} onIncline={() => setRung((r) => Math.max(r - 1, 0))} flipflops={3} onFallback={() => setRung(rungs.length - 1)} />
         {inside && !aloft ? <RoomBackdrop /> : <color attach="background" args={[bg]} />}
         <fog attach="fog" args={[bg, aloft ? 750 * sky.fogScale : under ? distance * 2 : distance * LENS * (riding ? 3.4 : 2.2) * sky.fogScale, aloft ? 1950 * sky.fogScale : under ? distance * 4 : distance * LENS * (riding ? 6 : 5) * sky.fogScale]} />
         {/* Soften long shadows across the pavement. */}
@@ -1089,7 +1102,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           />
         )}
         <LabelLayerSync layer={labelLayer} />
-        <PostFx night={under && !aloft ? 0.4 : sky.night} />
+        <PostFx night={under && !aloft ? 0.4 : sky.night} ao={ao} />
       </Canvas>
       <RideFade />
 

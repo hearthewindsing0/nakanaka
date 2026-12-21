@@ -303,7 +303,7 @@ def seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def skin_to(ob, rig, allow=None, fixed=None, sigma=0.018):
+def skin_to(ob, rig, allow=None, fixed=None, sigma=0.018, torso=False):
     """Parents ob to the rig with vertex weights. fixed = {bone: 1} for rigid."""
     names = allow or list(BONES)
     groups = {n: ob.vertex_groups.new(name=n) for n in names}
@@ -311,7 +311,14 @@ def skin_to(ob, rig, allow=None, fixed=None, sigma=0.018):
         if fixed:
             ws = fixed(v.co) if callable(fixed) else fixed
         else:
-            ds = sorted((min(seg_dist(v.co, a, b) for a, b in WEIGHT_SEGS[n]), n) for n in names)
+            # Keep the ribcage attached to the spine when a raised arm
+            # is closer to the outer chest than the centre of the torso.
+            arm_bias = 0
+            if torso and v.co.z > 1.0:
+                arm_bias = .2*smoothstep(1.235,1.175,v.co.z)*smoothstep(.214,.183,abs(v.co.x))
+            ds = sorted((min(seg_dist(v.co, a, b) for a, b in WEIGHT_SEGS[n])
+                         + (arm_bias if n.endswith(('Arm','Shoulder')) else 0), n)
+                        for n in names)
             d0 = ds[0][0]
             ws = {}
             for d, n in ds[:3]:
@@ -538,10 +545,10 @@ BODY_TYPES = {
 }
 
 
-def body_type_tubes(fem, q):
+def body_type_tubes(fem, q, style=None):
     """Tubes for one body type (q = BODY_BASE overrides), hands excluded."""
     tubes = []
-    torso = [
+    torso = style.torso_profile(q) if style else [
         (0.835, 0.135 * q['hips'] + 0.03 * fem, 0.1 + 0.012 * q['butt'], 0.004 * q['butt']),
         (0.9, 0.143 * q['hips'] + 0.034 * fem, 0.106 + 0.02 * q['butt'], 0.012 * q['butt']),
         (1.0, 0.134 * q['waist'] - 0.024 * fem, 0.09 * q['waist'] + 0.035 * q['belly'], -0.025 * q['belly']),
@@ -580,7 +587,7 @@ def body_type_tubes(fem, q):
         ], seg=18, sub=4, cap0=0.4, cap1=0.5))
         hip, knee, ankle, ball, toe = leg_points(side)
         t, c = q['thigh'], q['calf']
-        tubes.append(tube([
+        leg = style.leg_profile(hip, knee, ankle, t, c) if style else [
             (hip + Vector((-0.02 * side, 0, 0.0)), (0.082 + 0.012 * fem) * t, (0.088 + 0.01 * fem) * t),
             (hip + Vector((-0.006 * side, -0.004, -0.06)), (0.086 + 0.014 * fem) * t, (0.09 + 0.008 * fem) * t),
             ((hip + knee) / 2 + Vector((0, -0.008, 0)), (0.074 + 0.006 * fem) * t, (0.078 + 0.004 * fem) * t),
@@ -588,14 +595,15 @@ def body_type_tubes(fem, q):
             (knee + (ankle - knee) * 0.3 + Vector((0, 0.012, 0)), (0.058 - 0.004 * fem) * c, (0.064 - 0.004 * fem) * c),
             (knee + (ankle - knee) * 0.75, (0.042 - 0.003 * fem) * c, (0.044 - 0.003 * fem) * c),
             (ankle + Vector((0, 0, 0.02)), 0.036 * c ** 0.5, 0.038 * c ** 0.5),
-        ], seg=20, sub=4, cap0=0.3, cap1=0.6))
+        ]
+        tubes.append(tube(leg, seg=20, sub=4, cap0=0.3, cap1=0.6))
     return tubes
 
 
 def body_type(name, fem, q, skin, top, bottom, style=None):
     q = {**BODY_BASE, **q}
     verts, faces = [], []
-    for vs, fs in body_type_tubes(fem, q):
+    for vs, fs in body_type_tubes(fem, q, style):
         o = len(verts)
         verts += vs
         faces += [tuple(i + o for i in f) for f in fs]
@@ -610,6 +618,8 @@ def body_type(name, fem, q, skin, top, bottom, style=None):
     dc = ob.modifiers.new('decimate', 'DECIMATE')
     dc.ratio = 0.16
     ob = bake(ob, name)
+    if style:
+        style.finish_body(ob)
     # Hands stay separate (the remesh would melt the thumbs).
     hv, hf = style.hands(fem) if style else body_parts(fem=fem, parts=('hands',))
     hands = mesh_object('hands', [v * 1 for v in hv], hf, skin)
@@ -622,6 +632,8 @@ def body_type(name, fem, q, skin, top, bottom, style=None):
     # Clothes are painted on at runtime from the rest position (Person3D
     # zones), so the surface needs nothing more here.
     ob = join([ob, hands], name)
+    if style:
+        style.hand_poses(ob, q['hand'])
     for p in ob.data.polygons:
         p.use_smooth = True
     return ob
@@ -1518,7 +1530,7 @@ def bump(t, a, b, c, d):
     return 1 - ease((t - c) / (d - c))
 
 
-def make_clips(rig):
+def make_clips(rig, style=None):
     s = lambda t, k=1, ph=0.0: math.sin((t * k + ph) * 2 * math.pi)
 
     def idle(t):
@@ -1547,6 +1559,8 @@ def make_clips(rig):
             arm = p[S + 'Arm']
             p[S + 'Arm'] = [(Y, (ARM_DOWN - 6) * sg), (X, 22 * swing - 2)]
             p[S + 'ForeArm'] = [(HINGE, 18 + 10 * max(0, -swing))]
+        if style:
+            style.walk_pose(p, ph)
         add(p, 'Hips', (Z, -6 * ph))
         add(p, 'Spine1', (Z, 5 * ph), (X, 3))
         add(p, 'Head', (Z, 1.5 * ph))
@@ -1737,17 +1751,17 @@ def main(style=None):
         for label, q in BODY_TYPES[GENDER]:
             bid = body_id(label)
             ob = body_type(f'Body_{bid}', fem, q, skin, top, bottom, style)
-            skin_to(ob, rig, allow=[b for b in BODY_BONES if b != 'Head'])
+            skin_to(ob, rig, allow=[b for b in BODY_BONES if b != 'Head'], torso=bool(style))
             print('  body type', bid, len(ob.data.vertices), 'verts')
             if style:
                 for garment in style.garments(bid, ob, q):
-                    skin_to(garment, rig, allow=[b for b in BODY_BONES if b != 'Head'])
+                    skin_to(garment, rig, allow=[b for b in BODY_BONES if b != 'Head'], torso=True)
             bp = (style.backpack_for if style else backpack_for)(f'Backpack_{bid}', ob)
             skin_to(bp, rig, fixed={'Spine2': 1.0})
             # Skirt and dress fitted to this body's own outline.
             qq = {**BODY_BASE, **q}
             outline = []
-            for vs, _ in body_type_tubes(fem, qq):
+            for vs, _ in body_type_tubes(fem, qq, style):
                 outline += vs
             # Torso and legs only: the arms hang beside the hips (|x| > 0.25).
             outline = [Vector((v[0], v[1], v[2])) for v in outline if abs(v[0]) < 0.25]
@@ -1757,10 +1771,10 @@ def main(style=None):
                 r = math.hypot(v.x, v.y) or 1.0
                 padded.append((v.x * (r + 0.008) / r, v.y * (r + 0.008) / r, v.z))
             for nm, mt, z0, z1, fl in ((f'Skirt_{bid}', bottom, 1.0, 0.6, 0.06), (f'Dress_{bid}', top, 0.95, 0.52, 0.075)):
-                sk = skirt(nm, mt, z0, z1, fl, outline=padded)
+                sk = skirt(nm, mt, z0, z1, fl, seg=72 if style else 40, outline=padded)
                 if style:
                     style.drape(sk)
-                skin_to(sk, rig, fixed=skirt_weights)
+                skin_to(sk, rig, fixed=style.skirt_weights if style else skirt_weights)
     extras = make_extras()
     if style:
         style.fit_extras(extras)
@@ -1769,7 +1783,7 @@ def main(style=None):
             scale_head(ob)
         skin_to(ob, rig, fixed={'Spine2': 1.0} if name == 'Backpack' else {'Head': 1.0})
 
-    make_clips(rig)
+    make_clips(rig, style)
 
     for ob in bpy.context.scene.objects:
         if ob.type == 'MESH':
