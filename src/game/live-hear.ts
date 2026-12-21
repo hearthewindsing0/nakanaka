@@ -14,63 +14,26 @@
 // won't open, no words back in time) gives null, and the turn goes the
 // usual way: the recording, written down on the way to the reply.
 
+import { queryClient } from '../query/client'
+import { liveTokenQuery, takeLiveToken } from '../query/queries'
+import { PCM16_RATE, toPcm16 } from './pcm16'
+
 const WS = 'wss://api.elevenlabs.io/v1/speech-to-text/realtime'
 /** Scribe v3 live writes Japanese with the English a learner mixes in. */
 export const LIVE_MODEL = 'scribe_v3_live'
-const RATE = 16000
+const RATE = PCM16_RATE
 /** How long after letting go to wait for the words before falling back to
  *  the recording. */
 const COMMIT_WAIT_MS = 1500
 
-/** The next session's token, fetched ahead (one per session), and when. */
-let next: Promise<string | null> | null = null
-let nextAt = 0
-/** Tokens expire 15 minutes after they're made; older than this, a new one. */
-const TOKEN_MS = 10 * 60_000
-
-async function fetchToken(): Promise<string | null> {
-  try {
-    const res = await fetch('/api/voice/live', { credentials: 'same-origin', signal: AbortSignal.timeout(5000) })
-    if (!res.ok) return null
-    return ((await res.json()) as { token?: string }).token ?? null
-  } catch {
-    return null
-  }
-}
-
 /** Gets a token ready for the next turn (after each turn), so pressing
- *  the button doesn't wait for one. The first turn fetches its own while
- *  they talk (the mic is buffered until the socket opens). */
+ *  the button doesn't wait for one (liveTokenQuery). The first turn fetches
+ *  its own while they talk (the mic is buffered until the socket opens). */
 export function warmLive() {
-  if (!canLive() || next) return
-  next = fetchToken()
-  nextAt = Date.now()
-}
-
-const takeToken = () => {
-  const t = next && Date.now() - nextAt < TOKEN_MS ? next : fetchToken()
-  next = null
-  return t
+  if (canLive()) void queryClient.prefetchQuery(liveTokenQuery())
 }
 
 export const canLive = () => typeof WebSocket !== 'undefined' && typeof AudioContext !== 'undefined' && !new URLSearchParams(location.search).has('nolive')
-
-/** Int16 PCM at 16 kHz from the mic's float samples at `from` Hz. */
-export function toPcm16(input: Float32Array, from: number): Int16Array {
-  const ratio = from / RATE
-  const n = Math.floor(input.length / ratio)
-  const out = new Int16Array(n)
-  for (let i = 0; i < n; i++) {
-    // Average the samples this one stands for (a crude low-pass).
-    const a = Math.floor(i * ratio)
-    const b = Math.min(input.length, Math.floor((i + 1) * ratio))
-    let sum = 0
-    for (let j = a; j < b; j++) sum += input[j]
-    const v = Math.max(-1, Math.min(1, sum / Math.max(1, b - a)))
-    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff
-  }
-  return out
-}
 
 function base64(pcm: Int16Array) {
   const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)
@@ -142,7 +105,7 @@ export function liveTurn(stream: MediaStream, partial: (text: string) => void, l
     }
   }
 
-  void takeToken().then((token) => {
+  void takeLiveToken().then((token) => {
     if (dead) return
     if (!token) return fail('no token')
     const q = new URLSearchParams({ model_id: LIVE_MODEL, token, audio_format: `pcm_${RATE}`, language_code: 'ja', commit_strategy: 'manual' })

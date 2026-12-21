@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { cleanHeard, hear, LIVE_SECONDS, liveToken, MAX_BYTES, PER_NETWORK, STT_MODEL } from './hear'
-import { toPcm16 } from '../src/game/live-hear'
+import { toPcm16 } from '../src/game/pcm16'
 import type { AiEnv } from './npc-reply'
 import { fakeDb } from './test-db'
 
