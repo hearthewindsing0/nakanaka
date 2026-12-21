@@ -175,6 +175,7 @@ Add these to any link (`&name=value`).
 | `perf=1` | Shows a readout in the bottom-left corner: frame rate, frame time (average and worst of the last 2 s), draw calls, triangles per frame (and how many of them were the shadow pass), pixel ratio, quality level, compiled shaders and memory. Use it on a real phone or laptop to check rendering speed. The same numbers are on `window.nakanakaPerf`. | [street, 8 PM](https://staging.nakanaka.app/?play&perf=1&time=20:00&life=20:00) |
 | `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
+| `warmup=0` / `1` | Turns the background shader compiling off, or forces it on (shaderWarmup.ts). By default it's on wherever the browser supports `KHR_parallel_shader_compile`. Compare the worst frame time with and without it when walking into new places. | [street, off](https://staging.nakanaka.app/?play&warmup=0&time=20:00&life=20:00) |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
 | `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
 

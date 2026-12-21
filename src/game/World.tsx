@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useStreetLights, type StreetLights } from './streetLights'
+import { useShaderWarmup } from './shaderWarmup'
 import { Props } from './Props'
 import { Signs } from './Signs'
 import { patternedMaterial, type Pattern } from './patterns'
@@ -668,6 +669,8 @@ export function World({
   /** Walk-in doors, kept clear of street props. */
   doors?: InteriorPlace[]
 }) {
+  // New shaders compile in the background (shaderWarmup.ts).
+  useShaderWarmup()
   const lights = useStreetLights(focus, day, minute, sky.night)
   // Keep the detail radius (lod.ts) round the player.
   useFrame(() => updateNear(focus.current.x, focus.current.y, distance))
