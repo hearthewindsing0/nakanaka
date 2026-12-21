@@ -272,7 +272,7 @@ export function persona({ person: p, others, place, time, player, bond, story, s
       : `Notice how politely the player speaks to you. Japanese speakers expect ${p.age >= 40 || /police|officer|clerk|staff|hotel|bank/i.test(p.occupation) ? 'polite です/ます speech from a stranger, especially to someone like you' : 'polite です/ます speech from a stranger, though someone your age may not mind casual speech'}. If they're too casual or rude for the situation, react as a real person would: a little cooler or taken aback (you still answer), and the tip gives the polite way to say it. If they're stiffly formal while you're being casual, you can tease them gently or tell them they can relax (タメ口でいいよ). If they're appropriately polite, just answer; mirror them a little if they switch to casual and you're the casual type.`,
     'Be a real person, not a saint: you can joke, tease, flirt a little if it suits you, get annoyed, or brush them off. Keep it free of explicit sexual content, hate and graphic violence.',
     a?.openness === 'busy' ? 'You are in a hurry: after a couple of exchanges, excuse yourself and go.' : 'If the chat runs its course or they say goodbye, say goodbye naturally.',
-    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "replies": ${simple ? REPLIES_TEXT_SIMPLE : REPLIES_TEXT}, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else "")${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ''}${tips?.length && !story ? ', "point": the id of the place this reply recommends or points to (else "")' : ''}}`,
+    `Answer with JSON only, no other text: {"ja": exactly what you say aloud (Japanese, with any English words you actually use), "en": its English translation, "replies": ${simple ? REPLIES_TEXT_SIMPLE : REPLIES_TEXT}, "heard_en": a short English rendering of what they just said, "heard_register": how formally they spoke ("keigo", "polite", "casual" or "rough"), "tip": one short friendly English note if their Japanese had a mistake, was too casual or too stiff for the situation, or there is a more natural way to say it (else ""), "end": true if you are saying goodbye, "tone": how their last turn came across to you ("warm", "neutral", "cold" or "rude"), "facts": an array of 0 to 2 new short English facts worth remembering about them from their last turn, such as what they told you about themselves or a plan you made together, written like "Player is from Ohio" or "Player promised to try Gonpachi" (else []), "suggest": a short Japanese phrase for them to say next, only when you are helping them along or they are struggling (else ""), "easy": what you would say if they looked lost and asked you to repeat: the same meaning as "ja" said again much more simply, as you would to a beginner (short, basic everyday words, no slang or idioms, a natural polite or friendly form that fits you, at most about 30 characters), "easy_en": its English translation, "romaji": "ja" in Hepburn romaji with spaces between words (particles written as said: wa, e, o), "easy_romaji": "easy" in the same romaji, "suggest_romaji": "suggest" in the same romaji (else ""), "suggest_en": the English of "suggest" (else "")${story?.endings.length ? ', "ending": the story ending this reply closes on (else "")' : ', "ending": ""'}${tips?.length && !story ? ', "point": the id of the place this reply recommends or points to (else "")' : ', "point": ""'}}`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -302,7 +302,15 @@ export function chatMessages(turns: Turn[]) {
  *  the history (their earlier lines are plain Japanese) and answers in plain
  *  text, which parseReply can't read: the player saw "They didn't catch
  *  that" on every other line. */
-export function replySchema(story?: StoryBrief, tips?: TipBrief[]) {
+/**
+ * The reply's JSON shape: the same for every chat, on purpose. A new shape
+ * costs Anthropic a grammar build on first use (slower to start), and a
+ * changed one throws away the prompt cache for the conversation, so
+ * `ending` and `point` are always there as plain strings ("" when the chat
+ * has no story or no places), and the Worker checks them against what it
+ * sent (npc-reply.ts) instead of an enum per set of nearby places.
+ */
+export function replySchema() {
   const s = { type: 'string' }
   const properties: Record<string, unknown> = {
     ja: s,
@@ -323,10 +331,9 @@ export function replySchema(story?: StoryBrief, tips?: TipBrief[]) {
     easy_romaji: s,
     suggest_romaji: s,
     suggest_en: s,
+    ending: s,
+    point: s,
   }
-  if (story?.endings.length) properties.ending = s
-  // Held to the places it was told about, or "".
-  else if (tips?.length) properties.point = { type: 'string', enum: ['', ...tips.map((t) => t.id)] }
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
 }
 
