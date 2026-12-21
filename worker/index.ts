@@ -19,6 +19,8 @@
 //   /api/ai/reply         live AI replies on the game's key: a few free a
 //                         day, then paid from the KAERU card
 //                         (worker/npc-reply.ts)
+//   /api/chat/log         a finished conversation, kept 90 days to judge
+//                         and improve the talk (worker/chat-log.ts)
 //   /api/voice/live       a single-use token for realtime Scribe (hear.ts)
 //   /api/voice/hear       the player's spoken turn written down by
 //                         ElevenLabs Scribe, Japanese with English mixed
@@ -40,6 +42,7 @@ import { account, playerAccess } from './account'
 import { authRoutes } from './auth'
 import { bonds } from './bonds'
 import { card } from './card'
+import { chatLog } from './chat-log'
 import { news, robots } from './news'
 import { npcReply, type AiEnv } from './npc-reply'
 import { say } from './say'
@@ -180,6 +183,7 @@ export default {
     if (url.pathname === '/api/card' || url.pathname.startsWith('/api/card/')) return card(req, env, url.pathname.slice('/api/card'.length).replace(/^\//, ''))
     if (url.pathname === '/api/ai/reply') return npcReply(req, env, url, ctx)
     if (url.pathname === '/api/news') return news(req, env.DB)
+    if (url.pathname === '/api/chat/log') return chatLog(req, env, url, ctx)
     if (url.pathname === '/robots.txt') return robots(env.STAGE, 'https://nakanaka.app')
     if (url.pathname === '/api/voice/say') return say(req, env, url)
     if (url.pathname === '/api/voice/hear') return hear(req, env)

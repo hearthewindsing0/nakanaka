@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, ChoiceList, DialogueBox, Subtitle, Furigana, Kbd, cn } from '../ui'
 import { npcReplyMutation, type Turn } from './ai'
 import { useTalkSettings } from '../state/talk'
+import { noteSaid } from '../analytics/chatlog'
 import { setChat, useChat } from '../state/chat'
-import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
+import { chatsNoticeSeen, declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
 import { toast } from '../ui/components/Toast'
 import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
 import { FREE_ACCOUNT, type AiAllowance } from './free-ai'
@@ -395,6 +396,7 @@ export function endChat() {
   hush()
   setChat(null)
   if (!c.log.some((t) => t.who === 'player')) return false
+  chatsNoticeSeen()
   // A finished beat has already counted (finishBeat).
   if (c.storyDone) return true
   // Live replies say how you came across; a friendly scripted chat warms
@@ -589,6 +591,8 @@ export function Approach({
   const [more, setMore] = useState(false)
   const romajiOn = usePrefs((s) => s.reading === 'romaji')
   const slowMode = usePrefs((s) => s.slow)
+  // Once, until the first chat ends: chats are saved (analytics/chatlog.ts).
+  const chatsNotice = usePrefs((s) => s.chatsNotice && s.saveChats)
   const chat = useChat((s) => s.chat)
   const canSwap = useBag((s) => !!s.items.phone)
   const ai = useTalkSettings((s) => s.ownKey)
@@ -651,6 +655,11 @@ export function Approach({
   const say = async (said: string, stock?: Step, spoken = false, clip?: Blob) => {
     const c = useChat.getState().chat
     if (!c || c.thinking || c.partial || !said.trim()) return
+    noteSaid(
+      spoken ? (clip ? 'recorded' : 'speech') : stock ? 'stock' : said === c.suggest || c.replies?.some((r) => r.ja === said) ? 'suggested' : storyChoices(c)?.choices.some((ch) => ch.ja === said) ? 'choice' : 'typed',
+      ai ? 'own-key' : gameLive ? (allowance && allowance.left > 0 ? 'free' : 'card') : 'scripted',
+      { where: place.where, time: place.time },
+    )
     if (!spoken && !muted) void sayAsPlayer(said)
     // What they said: the recording's words replace the browser's when
     // they come back with the reply.
@@ -1111,6 +1120,11 @@ export function Approach({
           onOwnAi={onAiSettings}
           onDismiss={() => setChat((now) => (now ? { ...now, out: null, quiet: true } : now))}
         />
+      )}
+      {chatsNotice && (
+        <p className={cn('corner-sm bg-ink/70 px-2.5 py-1 text-[0.75em] text-paper-dim', compact ? 'mx-auto text-center' : 'self-start')}>
+          {compact ? 'Chats are saved to improve the game. Turn off in Menu › Settings.' : 'Chats are saved to help make the characters better. You can turn this off in the menu under Settings.'}
+        </p>
       )}
       {micError && (
         <button type="button" onClick={mic.clearError} className="self-center corner-sm bg-ink/90 px-3 py-2 text-sm text-paper">

@@ -39,7 +39,7 @@
           <li>No ads, and we don’t sell your data or share it for advertising.</li>
           <li>You can play as a guest. Your game is saved in your browser, plus an anonymous player ID on our server.</li>
           <li>If you sign in, we keep your name and email address so your game follows you between devices.</li>
-          <li>When you talk to people in the game, what you say goes to an AI company so the person can answer you. We don’t keep a copy of the conversation.</li>
+          <li>When you talk to people in the game, what you say goes to an AI company so the person can answer you. We keep a copy of each conversation for 90 days to check how the characters are doing and make them better. You can turn this off in Settings.</li>
           <li>If you bring your own AI key, it stays in your browser and never reaches our server.</li>
           <li>Payments go through Stripe. We never see your card number.</li>
         </ul>
@@ -85,11 +85,21 @@
         <h2>Talking to people in the game</h2>
 
         <h3>Free and card-paid replies</h3>
-        <p>When you talk to someone and the game answers with live AI, our server sends Anthropic the conversation so far, details about the character, where and when you are in the game, your character’s name, and the notes that character remembers about you. Anthropic writes the reply. Our server doesn’t keep the conversation. Our logs only record how long the reply was.</p>
+        <p>When you talk to someone and the game answers with live AI, our server sends Anthropic the conversation so far, details about the character, where and when you are in the game, your character’s name, and the notes that character remembers about you. Anthropic writes the reply. Our server doesn’t keep the request itself. Our logs only record how long the reply was. The conversation is kept separately, as described under “Saved conversations” below.</p>
         <p>If an answer looks like someone trying to make the AI do something other than play the character, our logs record the network address it came from.</p>
 
         <h3>Your own AI key</h3>
-        <p>If you connect your own OpenRouter or Anthropic key (by pasting it, or with “Sign in with OpenRouter”), your browser sends the conversation straight to that company. The key and the conversation never pass through our server. That company’s own privacy policy applies.</p>
+        <p>If you connect your own OpenRouter or Anthropic key (by pasting it, or with “Sign in with OpenRouter”), your browser sends the conversation straight to that company. The key never reaches our server. When the conversation ends, the game sends us a copy of it, like any other conversation (see “Saved conversations”), unless you turned that off. That company’s own privacy policy applies to what it receives.</p>
+
+        <h3>Saved conversations</h3>
+        <p>When a conversation you spoke in ends, the game sends our server a copy of it. We use these copies to judge how well the characters talk and listen, to find where players get stuck, and to fix problems. Each copy has:</p>
+        <ul>
+          <li>everything you and the character said, in writing (not the voice recordings), with the English, the notes on your Japanese and when each line was said;</li>
+          <li>who you talked to, where and when in the game, how you answered (spoken, typed or a suggested reply), and when you asked for help (“Huh?”, English);</li>
+          <li>your random player ID, your account’s ID if you’re signed in, your reading and help settings, whether you’re on a phone, and the country your connection came from. Not your IP address, name or email address.</li>
+        </ul>
+        <p>Once a week, an AI model from Anthropic reads the week’s conversations and scores them (for example, how well the character understood you), and we read a summary. Copies are deleted after 90 days.</p>
+        <p>To stop saving your conversations, open the menu and switch off <b>Save chats</b> under Settings. This only affects this browser, and it doesn’t delete conversations already saved; email us to have those deleted.</p>
 
         <h3>Your voice</h3>
         <ul>
@@ -102,7 +112,7 @@
           <thead><tr><th>Company</th><th>What they do for us</th><th>What they see</th></tr></thead>
           <tbody>
             <tr><td>Cloudflare</td><td>Hosting, database and file storage; Turnstile bot checks</td><td>Every request (including your IP address), everything we store; Turnstile checks your browser</td></tr>
-            <tr><td>Anthropic</td><td>Live AI replies on the game’s account</td><td>The conversation and the context listed above</td></tr>
+            <tr><td>Anthropic</td><td>Live AI replies on the game’s account; the weekly review of saved conversations</td><td>The conversation and the context listed above</td></tr>
             <tr><td>ElevenLabs</td><td>Character voices, and writing down your recorded speech</td><td>Lines to be spoken; your recorded speech</td></tr>
             <tr><td>Stripe</td><td>Card top-up payments</td><td>Your payment details and email (we never see your card number)</td></tr>
             <tr><td>Google<span class="todo">[, Apple]</span></td><td>Sign-in, if you choose it</td><td>That you signed in to Naka Naka</td></tr>
@@ -110,7 +120,7 @@
           </tbody>
         </table>
         <p>When you bring your own key, OpenRouter or Anthropic handles your conversations for you, not for us.</p>
-        <p class="note"><span class="todo">[REVIEW]</span> The code has no analytics script. If Cloudflare Web Analytics is turned on for nakanaka.app in the Cloudflare dashboard, add it here. It counts page views without cookies and doesn’t identify you.</p>
+        <p class="note"><span class="todo">[REVIEW]</span> The code has no analytics script besides saved conversations. If Cloudflare Web Analytics is turned on for nakanaka.app in the Cloudflare dashboard, add it here. It counts page views without cookies and doesn’t identify you.</p>
 
         <h2>Cookies</h2>
         <p>We only use cookies the game needs to work. We don’t use advertising or tracking cookies.</p>
@@ -123,7 +133,7 @@
         <h2>Your choices and rights</h2>
         <ul>
           <li>To delete what’s on your device, clear your browser’s site data for nakanaka.app.</li>
-          <li>To see, correct, export or delete what we keep on our server (your account, your saved game, your card or your news signup), email <span class="todo">[CONTACT EMAIL]</span>. We’ll answer within 30 days. Depending on where you live, you may also have the right to object, to limit how we use your data, or to complain to your data protection authority.</li>
+          <li>To see, correct, export or delete what we keep on our server (your account, your saved game, your saved conversations, your card or your news signup), email <span class="todo">[CONTACT EMAIL]</span>. We’ll answer within 30 days. Depending on where you live, you may also have the right to object, to limit how we use your data, or to complain to your data protection authority.</li>
           <li>To stop hearing from us, reply to any news email or email us, and we’ll remove your address.</li>
           <li>To unlink an OpenRouter key, remove it in the game. You can also cancel it on OpenRouter’s site.</li>
         </ul>

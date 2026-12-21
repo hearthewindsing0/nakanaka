@@ -95,7 +95,8 @@ import { Thumbstick } from './game/Thumbstick'
 import { talkLive, useTalk, type Talk } from './game/talk'
 import { DEFAULT_AVATAR, loadAvatar, useAvatar, type Avatar } from './game/avatar'
 import { useChat } from './state/chat'
-import { setEnglish, setHelp, setMuted, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
+import { setEnglish, setHelp, setMuted, setSaveChats, setSlow, nextReading, nextCamera, behind, usePrefs, wordHintSeen } from './state/prefs'
+import { watchChats } from './analytics/chatlog'
 import { Title } from './onboarding/Title'
 import { GOALS } from './onboarding/prologue/script'
 import { doneGoal, goalShown, prologueToPlay, setStart, useStart } from './state/start'
@@ -180,6 +181,9 @@ function openGround(m: GameMap, p: { x: number; y: number }): { x: number; y: nu
     }
   return { x: p.x, y: p.y }
 }
+
+// Each conversation is kept when it ends, unless switched off (Settings).
+watchChats()
 
 export default function App() {
   // ?play (or ?at=) skips the title, for testing and screenshots; with no
@@ -411,6 +415,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const slow = usePrefs((s) => s.slow)
   // Background sound, on unless the player turned it off.
   const muted = usePrefs((s) => s.muted)
+  const saveChats = usePrefs((s) => s.saveChats)
   const cameraMode = usePrefs((s) => s.camera)
   const soundCredits = useSoundCredits()
   // Touch screens get the thumbstick instead of the keyboard list.
@@ -1567,6 +1572,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 { id: 'slow', label: 'Slow mode', note: slow ? 'on' : 'off', shortcut: 'L', on: slow, onClick: () => setSlow((v) => !v) },
                 { id: 'camera', label: cameraMode === 'behind' ? 'Camera: behind you' : 'Camera: from above', shortcut: 'G', on: cameraMode === 'behind', onClick: nextCamera },
                 { id: 'sound', label: 'Sound', shortcut: 'N', on: !muted, onClick: () => setMuted((m) => !m) },
+                { id: 'savechats', label: 'Save chats', note: saveChats ? 'on' : 'off', on: saveChats, onClick: () => setSaveChats((v) => !v) },
                 { id: 'smaller', icon: 'A−', label: 'Smaller', shortcut: '[', onClick: () => hud.step(-1) },
                 { id: 'bigger', icon: 'A+', label: 'Bigger', shortcut: ']', onClick: () => hud.step(1) },
                 { id: 'credits', icon: '©', label: 'Credits', onClick: () => { setPhoneOpen(false); setCredits(true) } },
