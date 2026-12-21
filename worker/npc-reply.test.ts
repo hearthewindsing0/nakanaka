@@ -250,6 +250,12 @@ describe('a live reply', () => {
     expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
   })
 
+  it('knows when what they say is fully written', () => {
+    expect(spokenSoFar('{"ja":"いいで')).toBeNull()
+    expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
+    expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
+  })
+
   it('drops a place or an ending it was never told about', async () => {
     const { post, sentToModel } = setup()
     const f = globalThis.fetch
@@ -263,12 +269,6 @@ describe('a live reply', () => {
     expect(body.reply.point).toBe('')
     expect(body.reply.ending).toBe('')
     expect((sentToModel[0] as unknown as { output_config: { format: { schema: object } } }).output_config.format.schema).toEqual(replySchema())
-  })
-
-  it('knows when what they say is fully written', () => {
-    expect(spokenSoFar('{"ja":"いいで')).toBeNull()
-    expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
-    expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
   })
 })
 
