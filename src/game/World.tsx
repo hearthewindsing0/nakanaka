@@ -16,7 +16,8 @@ import {
   type HeightFn,
 } from './geometry'
 import { Crowd } from './Crowd'
-import { updateNear } from './lod'
+import { SHADOW_LAYER, updateNear, updateShadowBox } from './lod'
+import { useShadowTwins } from './shadowTwins'
 import { QUALITY } from './quality'
 import { Signals } from './Signals.tsx'
 import { Cars } from './Cars'
@@ -555,6 +556,8 @@ function SkyDome({ sky }: { sky: SkyState }) {
 function Sun({ map, focus, sky, surface }: { map: GameMap; focus: React.RefObject<Focus>; sky: SkyState; surface: boolean }) {
   const light = useRef<THREE.DirectionalLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
+  const sunDir = useMemo(() => new THREE.Vector3(), [])
+  const span = surface ? 70 : 22
   useFrame(() => {
     const l = light.current
     if (!l) return
@@ -564,8 +567,12 @@ function Sun({ map, focus, sky, surface }: { map: GameMap; focus: React.RefObjec
     target.updateMatrixWorld()
     if (surface) l.position.set(x + sky.lightDir.x * 90, h + sky.lightDir.y * 90, y + sky.lightDir.z * 90)
     else l.position.set(x + 28, h + 80, y + 38)
+    // Small things only draw into the shadow map inside this box (lod.ts).
+    sunDir.copy(l.position).sub(target.position).normalize()
+    updateShadowBox(x, h, y, sunDir, span)
+    l.shadow.camera.layers.enable(SHADOW_LAYER)
   })
-  const span = surface ? 70 : 22
+
   return (
     <>
       {surface && <SkyDome sky={sky} />}
@@ -671,6 +678,7 @@ export function World({
   const lights = useStreetLights(focus, day, minute, sky.night)
   // Keep the detail radius (lod.ts) round the player.
   useFrame(() => updateNear(focus.current.x, focus.current.y, distance))
+  useShadowTwins()
   return (
     <>
       <Sun map={map} focus={focus} sky={sky} surface={surface} />
