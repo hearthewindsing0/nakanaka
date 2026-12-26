@@ -176,7 +176,7 @@ Add these to any link (`&name=value`).
 | `detailshadows=0` / `1` | Turns shadows from small details (facade parts like AC units and roof tanks, planter hedges) off or on. Default: on for desktop, off for phones (`quality=low`). | [phone budget with them on](https://staging.nakanaka.app/?play&quality=low&detailshadows=1&time=14:00&life=14:00) |
 | `fx=0` | Turns off post effects (bloom, AO). | `fx=0` |
 | `voicelog` | Shows on screen what each voice line tried and what happened (for phones). | `voicelog` |
-| `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). | [taxi opening](https://staging.nakanaka.app/?prologue=taxi) |
+| `prologue=plane` / `taxi` | Which opening a **new game** plays (from the title screen, so don't add `play`). The taxi is the default; `plane` plays the old seatmate opening. | [plane opening](https://staging.nakanaka.app/?prologue=plane) |
 
 Only on `bun run dev`: `devtools=0` hides the data devtools button,
 `hide=a,b` hides parts of the prologue scene. `card=` and `code=` are set by
