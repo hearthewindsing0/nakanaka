@@ -232,18 +232,28 @@ const brushedHair = `
                        *lightLevel*(.45+.55*wrap),.68*fineStrand);
 `
 
+/** Face parts and garments share one shader each and pick their own
+ *  touches by a uniform, so a crowd compiles a handful of programs, not one
+ *  per part (each compile freezes phones for a moment at startup). */
+const FACE_PARTS = Object.keys(relief)
+const FACE_RELIEF = FACE_PARTS.map((part, i) => `if (uPart == ${i + 1}) {${relief[part]}
+}`).join(' else ')
+const GARMENTS = ['top', 'coat', 'shoes', 'bag']
+
 /** Soft resin, brushed hair, and diffuse fabric. Keep real scene lights
  *  and add a controlled studio fill so eyes remain legible after dark. */
 export function pocketMaterial(name: string, color: string, head: Avatar['gender'] | false, zones: string, wear?: Wear, nape?: string, spring?: HairSpring) {
   const metal = name === 'gold' || name === 'button'
   const hair = name === 'hair'
-  const knitTop = name === 'top'
   const textile = ['bag', 'bottom', 'coat', 'top', 'trim', 'accent', 'visor'].includes(name)
   const face = ['blush', 'sclera', 'iris', 'pupil', 'eye', 'eyeShine', 'brow', 'mouth', 'teeth', 'lips', 'lowerLip', 'lid', 'tongue'].includes(name)
+  const plain = !face && !metal && !hair
   const material = new THREE.MeshLambertMaterial({ color, side: face ? THREE.DoubleSide : THREE.FrontSide })
   if (name === 'blush') Object.assign(material, { transparent: true, opacity: .34, depthWrite: false })
+  const part = face ? FACE_PARTS.indexOf(name) + 1 : GARMENTS.indexOf(name) + 1
   material.onBeforeCompile = (shader) => {
     const u = shader.uniforms
+    u.uPart = { value: part }
     if (wear) {
       u.uJacket = { value: wear.outfit === 'jacket' }
       u.uShirt = { value: wear.outfit === 'shirt' }
@@ -264,7 +274,7 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
         .replace('#include <skinning_vertex>', hairBend + '\n#include <skinning_vertex>')
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', (wear ? zones + 'uniform bool uJacket, uShirt, uDress;\n' : 'varying vec3 vRest;\n') + (nape ? 'uniform vec3 uNape;\n' : '') + 'varying vec2 vPatch; void main() {')
+      .replace('void main() {', (wear ? zones + 'uniform bool uJacket, uShirt, uDress;\n' : 'varying vec3 vRest;\n') + (nape ? 'uniform vec3 uNape;\n' : '') + 'uniform int uPart;\nvarying vec2 vPatch; void main() {')
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${wear ? `
           float zone = uWear[int(wearZone(vRest) + .5)];
@@ -323,7 +333,7 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
         ${nape ? `diffuseColor.rgb = mix(diffuseColor.rgb, uNape, (1. - smoothstep(-.04,.01,vRest.z))
                     * smoothstep(1.352,1.413,vRest.y - 1.55*vRest.x*vRest.x));` : ''}
         ${wear || textile ? `
-          float ribbed = ${wear ? 'uDress || (!uJacket && !uShirt && zone < 1.5) ? 1. : 0.' : knitTop ? '1.' : '0.'};
+          float ribbed = ${wear ? 'uDress || (!uJacket && !uShirt && zone < 1.5) ? 1. : 0.' : 'uPart == 1 ? 1. : 0.'};
           ${weave}
         ` : ''}
       `)
@@ -356,7 +366,7 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
           ${brushedHair}
         ` : face ? `
           outgoingLight = albedo * (.26 + lightLevel * (.25 + .38 * wrap));
-          ${relief[name] ?? ''}
+          ${FACE_RELIEF}
         ` : `
           outgoingLight += vec3(.069,.076,.118)*edge*lightLevel;
           outgoingLight += cloth*vec3(.071,.084,.149)*rim*lightLevel;
@@ -367,7 +377,8 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
           float fuzz = pow(1.-facing,3.4)*(.24+.76*wrap);
           outgoingLight += cloth*lightLevel*fuzz*(.042+.16*albedo);
         ` : ''}
-        ${name === 'top' ? `
+        ${plain ? `
+        if (uPart == 1) {
           // Radial folds in the hanging skirt stay attached through a step.
           if (vRest.y < .95 && abs(vRest.x)<.26) {
             float drop = smoothstep(.0,.38,.954-vRest.y);
@@ -376,8 +387,10 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
             float tuck = vRest.y-.774-.47*vRest.x;
             outgoingLight *= 1.+.09*sin(107.*tuck+12.*vRest.x)*exp(-201.*tuck*tuck)*smoothstep(.045,.126,vRest.z);
           }
+        }
         ` : ''}
-        ${name === 'coat' ? `
+        ${plain ? `
+        if (uPart == 2) {
           // Turn the facing back along the opening, below the collar.
           if (vRest.z > .04 && vRest.y < 1.215) {
             float border = .056 + .009*smoothstep(1.05,1.24,vRest.y)
@@ -385,15 +398,19 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
             float welt = abs(vRest.x)-border-.023;
             outgoingLight *= 1.-.34*exp(-abs(welt)*366.)+.12*exp(-abs(welt+.004)*290.);
           }
+        }
         ` : ''}
-        ${name === 'shoes' ? `
+        ${plain ? `
+        if (uPart == 3) {
           // A broad reflection wraps the leather over the instep.
           float leather = 1.-smoothstep(.12,.4,albedo.r);
           float trim = vRest.y-.173;
           outgoingLight += leather*lightLevel*(vec3(.018,.011,.008)
                          + vec3(.11,.09,.082)*pow(gloss,12.)+.051*exp(-abs(trim)*340.));
+        }
         ` : ''}
-        ${name === 'bag' ? `
+        ${plain ? `
+        if (uPart == 4) {
           // Stitched webbing and darkened edges on the two shoulder straps.
           if (vRest.z > .055 && vRest.y > 1.1) {
             float centre = mix(.108,.123,smoothstep(.129,.155,vRest.z));
@@ -402,6 +419,7 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
             float line = smoothstep(.014,.016,offset)*(1.-smoothstep(.016,.018,offset));
             outgoingLight *= 1.-.23*smoothstep(.012,.022,offset)-.24*line*(.7+.3*sin(1000.*vRest.y));
           }
+        }
         ` : ''}
         ${wear ? `
           // Shape the knit from the shoulder seam into the gathered waist.
@@ -489,6 +507,6 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
         #include <opaque_fragment>
       `)
   }
-  material.customProgramCacheKey = () => 'pocket-' + [head, metal, hair, face, relief[name] || ['bag', 'coat', 'top', 'shoes'].includes(name) ? name : '', textile, !!wear, !!nape].join('-')
+  material.customProgramCacheKey = () => 'pocket-' + [head, metal, hair, face, textile, !!wear, !!nape].join('-')
   return material
 }
