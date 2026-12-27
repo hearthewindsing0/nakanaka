@@ -191,8 +191,29 @@ export function laneLines(roads: Road[]) {
 export function cutAtZebras(lines: Flat[], zebras: { p: Flat; w: number }[]) {
   const segs: number[][] = []
   for (const z of zebras) for (let i = 0; i + 3 < z.p.length; i += 2) segs.push([z.p[i], z.p[i + 1], z.p[i + 2], z.p[i + 3], z.w / 2 + 0.4])
+  // Bucket the crosswalk pieces on a coarse grid, so each point only tests
+  // the few nearby ones instead of every crosswalk on the map.
+  const CELL = 16
+  const grid = new Map<number, number[][]>()
+  const key = (cx: number, cy: number) => cx * 65536 + cy
+  for (const sg of segs) {
+    const [ax, ay, bx, by, half] = sg
+    const x0 = Math.floor((Math.min(ax, bx) - half) / CELL)
+    const x1 = Math.floor((Math.max(ax, bx) + half) / CELL)
+    const y0 = Math.floor((Math.min(ay, by) - half) / CELL)
+    const y1 = Math.floor((Math.max(ay, by) + half) / CELL)
+    for (let cx = x0; cx <= x1; cx++)
+      for (let cy = y0; cy <= y1; cy++) {
+        const k = key(cx, cy)
+        const list = grid.get(k)
+        if (list) list.push(sg)
+        else grid.set(k, [sg])
+      }
+  }
   const onZebra = (x: number, y: number) => {
-    for (const [ax, ay, bx, by, half] of segs) {
+    const near = grid.get(key(Math.floor(x / CELL), Math.floor(y / CELL)))
+    if (!near) return false
+    for (const [ax, ay, bx, by, half] of near) {
       const dx = bx - ax
       const dy = by - ay
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-9)))
