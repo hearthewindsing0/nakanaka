@@ -37,6 +37,12 @@ const PATTERNS: Record<Pattern, string> = {
     shade = (hash2(floor(p * 6.0)) - 0.5) * 0.12;`,
 }
 
+// All patterns live in one shader and each material picks its own by a
+// uniform: every distinct shader is compiled while the game waits, which
+// phones feel as a freeze at startup.
+const PATTERN_IDS = Object.keys(PATTERNS) as Pattern[]
+const PATTERN_GLSL = PATTERN_IDS.map((id, i) => `if (uPattern == ${i}) {${PATTERNS[id]}\n}`).join(' else ')
+
 /** A tile's water as a texture (1 = water), for cutting the ground open
  *  over sunken rivers and ponds (Water.tsx). */
 export interface GroundHole {
@@ -53,6 +59,7 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
   const m = new THREE.MeshLambertMaterial({ color, clippingPlanes: clip ?? null })
   const paved = pattern !== 'grass' && pattern !== 'gravel'
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uPattern = { value: PATTERN_IDS.indexOf(pattern) }
     if (wet && lights) {
       Object.assign(shader.uniforms, lights.uniforms)
       shader.uniforms.uWet = paved ? wet : { value: 0 }
@@ -108,6 +115,7 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
         '#include <common>',
         `#include <common>
         varying vec2 vGroundPos;
+        uniform int uPattern;
         float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
       )
       .replace(
@@ -116,13 +124,13 @@ export function patternedMaterial(color: string, pattern: Pattern, clip?: THREE.
         {
           vec2 p = vGroundPos;
           float shade = 0.0;
-          ${PATTERNS[pattern]}
+          ${PATTERN_GLSL}
           // Fade fine joints before they start aliasing.
           float fade = 1.0 - smoothstep(0.06, 0.32, length(fwidth(p)));
           diffuseColor.rgb *= 1.0 + shade * 0.85 * fade;
         }`,
       )
   }
-  m.customProgramCacheKey = () => `pattern-${pattern}${hole ? '-hole' : ''}${wet && lights ? '-street' : ''}`
+  m.customProgramCacheKey = () => `pattern${hole ? '-hole' : ''}${wet && lights ? '-street' : ''}`
   return m
 }
