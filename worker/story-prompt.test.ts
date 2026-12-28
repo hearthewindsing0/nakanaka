@@ -15,7 +15,8 @@ describe('story beats in live replies', () => {
     const r = cleanRequest({ person, others: [], turns: [{ who: 'player', ja: 'こんにちは' }] })
     expect(r?.story).toBeUndefined()
     expect(persona(r!)).not.toContain('ongoing story')
-    expect(persona(r!)).not.toContain('"ending"')
+    expect(persona(r!)).not.toContain('"ending": the story ending')
+    expect(persona(r!)).toContain('"ending": ""')
   })
   test('the prompt lists points and endings, and asks for "ending"', () => {
     const r = cleanRequest({ person, others: [], turns: [{ who: 'player', ja: 'こんにちは' }], story })!
@@ -28,11 +29,11 @@ describe('story beats in live replies', () => {
     expect(parseReply('{"ja":"またね","ending":"date"}').ending).toBe('date')
     expect(parseReply('{"ja":"うん"}').ending).toBe('')
   })
-  test('the reply schema holds every field, and "ending" only in a story', () => {
+  test('the reply schema holds every field, the same for every chat (so it stays cached)', () => {
     const plain = replySchema()
-    expect(plain.required).toEqual(['ja', 'en', 'replies', 'heard_en', 'heard_register', 'tip', 'end', 'tone', 'facts', 'suggest', 'easy', 'easy_en', 'romaji', 'easy_romaji', 'suggest_romaji', 'suggest_en'])
+    expect(plain.required).toEqual(['ja', 'en', 'replies', 'heard_en', 'heard_register', 'tip', 'end', 'tone', 'facts', 'suggest', 'easy', 'easy_en', 'romaji', 'easy_romaji', 'suggest_romaji', 'suggest_en', 'ending', 'point'])
     expect(plain.additionalProperties).toBe(false)
-    expect(replySchema(story).required).toContain('ending')
+    expect(JSON.stringify(replySchema())).toBe(JSON.stringify(plain))
   })
   test('a plain-text answer: lost on the game AI, kept from your own AI', () => {
     expect(() => parseReply('ありがとう！気をつけてね。')).toThrow()

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { forgetCast, modelRequest, npcReply, spokenSoFar, type AiEnv } from './npc-reply'
+import { forgetCapped, forgetCast, modelRequest, npcReply, spokenSoFar, VOICED_PER_DAY, type AiEnv } from './npc-reply'
+import { tokyoDay } from './usage'
 import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
 import { mayVoice } from './say'
 import { fakeDb } from './test-db'
-import { chatMessages, EARLIER, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
+import { chatMessages, EARLIER, replySchema, WALKED_UP, type ReplyRequest } from '../src/game/npc-prompt'
 
 /** An R2 stand-in. */
 function fakeR2(files: Record<string, string> = {}) {
@@ -127,7 +128,10 @@ describe('thinking fillers', () => {
 
 describe('a live reply', () => {
   const realFetch = globalThis.fetch
-  beforeEach(() => forgetCast())
+  beforeEach(() => {
+    forgetCast()
+    forgetCapped()
+  })
   afterEach(() => {
     globalThis.fetch = realFetch
   })
@@ -256,10 +260,111 @@ describe('a live reply', () => {
     expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
   })
 
+  it('starts voicing without waiting on the database, and stops at the daily cap', async () => {
+    const { post, db, waits } = setup()
+    db.rows.set(`${tokyoDay()}|ai:voice`, VOICED_PER_DAY)
+    // Over the cap: this one is voiced anyway (it was already asked for)...
+    const first = (await (await post()).json()) as { voiced: string; audio?: string }
+    expect(first.voiced).toBe('ok')
+    expect(first.audio).toBeTruthy()
+    await Promise.all(waits)
+    // ...and the next ones aren't.
+    const next = (await (await post({ turns: [...request().turns, { who: 'npc', ja: 'いいですね！' }, { who: 'player', ja: 'はい' }] })).json()) as { voiced: string; audio?: string }
+    expect(next.voiced).toBe('daily cap')
+    expect(next.audio).toBeUndefined()
+  })
+
+  it('takes the free reply while Scribe is still listening', async () => {
+    let heardAt = 0
+    let askedAt = 0
+    const { post, db } = setup(true)
+    const realBatch = db.batch
+    let freeAt = 0
+    db.batch = (stmts) => {
+      if (stmts.some((st) => String(st.args[1]).startsWith('ai:g:'))) freeAt ||= performance.now()
+      return realBatch(stmts)
+    }
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.includes('speech-to-text')) {
+        await new Promise((r) => setTimeout(r, 30))
+        heardAt = performance.now()
+      }
+      if (url.includes('/v1/messages')) askedAt = performance.now()
+      return f(input, init)
+    }) as typeof fetch
+    const turns = request().turns.slice(0, -1).concat({ who: 'player', ja: '…' })
+    const res = await post({ stream: true, turns, audio: btoa('x'.repeat(3000)), audioType: 'audio/webm' })
+    await res.text()
+    expect(freeAt).toBeGreaterThan(0)
+    expect(freeAt).toBeLessThan(heardAt)
+    expect(askedAt).toBeGreaterThanOrEqual(heardAt)
+  })
+
+  it('streams their voice as it is made, in whole samples, and keeps it as WAV', async () => {
+    const { post, data, waits } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/stream?output_format=pcm_24000')) return f(input, init)
+      // Odd-sized pieces, as the network may cut them.
+      const pieces = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6, 7, 8]), new Uint8Array([9])]
+      return new Response(new ReadableStream({ start: (c) => (pieces.forEach((x) => c.enqueue(x)), c.close()) }))
+    }) as typeof fetch
+    const res = await post({ stream: true, voiceStream: true })
+    const events = (await res.text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; ja?: string; pcm?: number; audio?: string; ok?: boolean; voiced?: string })
+    expect(events.map((e) => e.type)).toEqual(['line', 'pcm', 'pcm', 'pcm-end', 'done'])
+    expect(events[0]).toEqual({ type: 'line', ja: 'いいですね！', pcm: 24000 })
+    const bytes = events.filter((e) => e.type === 'pcm').map((e) => [...atob(e.audio!)].map((c) => c.charCodeAt(0)))
+    expect(bytes.every((b) => b.length % 2 === 0)).toBe(true)
+    expect(bytes.flat()).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(events[3].ok).toBe(true)
+    expect(events[4].voiced).toBe('ok (streamed)')
+    await Promise.all(waits)
+    const kept = [...data.kept.entries()].find(([k]) => k.endsWith('.mp3'))![1] as Uint8Array
+    expect(String.fromCharCode(...kept.slice(0, 4))).toBe('RIFF')
+    expect(kept.length).toBe(44 + 8)
+  })
+
+  it('falls back to one MP3 when the stream won\'t start', async () => {
+    const { post } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (url.includes('/stream?')) return new Response('nope', { status: 500 })
+      return f(input, init)
+    }) as typeof fetch
+    const events = (await (await post({ stream: true, voiceStream: true })).text())
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; audio?: string })
+    expect(events.map((e) => e.type)).toEqual(['line', 'done'])
+    expect(events[0].audio).toBe(btoa(String.fromCharCode(1, 2, 3, 4)))
+  })
+
   it('knows when what they say is fully written', () => {
     expect(spokenSoFar('{"ja":"いいで')).toBeNull()
     expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
     expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
+  })
+
+  it('drops a place or an ending it was never told about', async () => {
+    const { post, sentToModel } = setup()
+    const f = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input)
+      if (!url.includes('/v1/messages')) return f(input, init)
+      await f(input, init)
+      return new Response(modelStream(JSON.stringify({ ...answer, point: 'nowhere', ending: 'made-up' }), Promise.resolve()), { headers: { 'content-type': 'text/event-stream' } })
+    }) as typeof fetch
+    const body = (await (await post()).json()) as { reply: { point: string; ending: string } }
+    expect(body.reply.point).toBe('')
+    expect(body.reply.ending).toBe('')
+    expect((sentToModel[0] as unknown as { output_config: { format: { schema: object } } }).output_config.format.schema).toEqual(replySchema())
   })
 })
 

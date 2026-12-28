@@ -474,6 +474,8 @@ let unlocked = false
  *  silent, but an AudioContext started inside a tap keeps playing. */
 let ctx: AudioContext | null = null
 let source: AudioBufferSourceNode | null = null
+/** Its volume, so a line can be faded out (fadeOut). */
+let sourceGain: GainNode | null = null
 const clips = new Map<string, Promise<AudioBuffer | null>>()
 
 /** A clip, decoded; null when there isn't one (a missing clip comes back as
@@ -530,6 +532,113 @@ export function primeClip(text: string, p: LifePerson, how: SayHow, base64: stri
     sent.delete(k)
   }
   if (ctx) clips.set(url, ctx.decodeAudioData(bytes.buffer).catch(() => null))
+}
+
+/** A line whose voice is still coming in (streamed with the reply), by the
+ *  URL speak() asks for it under: pieces of PCM as they arrive. */
+interface LiveClip {
+  rate: number
+  pieces: Float32Array[]
+  ended: boolean
+  ok: boolean
+  /** Told when a piece comes or it ends (the line is playing). */
+  wake?: () => void
+}
+const live = new Map<string, LiveClip>()
+/** What a streamed line is playing through, so hush() can stop it. */
+let liveSources: AudioBufferSourceNode[] = []
+let liveUntil = 0
+
+/**
+ * A line whose voice is streamed with the reply (game-ai.ts): speak() plays
+ * the pieces as they come, so it starts a fraction of a second after the
+ * line is written instead of after the whole clip is made. Once all of it
+ * is in, it's kept like a primed clip for replays.
+ */
+export function streamClip(text: string, p: LifePerson, how: SayHow, rate: number) {
+  const url = clipUrl(voiceFor(p), text, how)
+  const c: LiveClip = { rate, pieces: [], ended: false, ok: false }
+  live.set(url, c)
+  voiceLog?.('voice streaming in')
+  return {
+    push(b64: string) {
+      const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))
+      const ints = new Int16Array(bytes.buffer, 0, bytes.length >> 1)
+      const f = new Float32Array(ints.length)
+      for (let i = 0; i < ints.length; i++) f[i] = ints[i] / 32768
+      if (!c.pieces.length) voiceLog?.('first voice piece in')
+      c.pieces.push(f)
+      c.wake?.()
+    },
+    end(ok: boolean) {
+      if (c.ended) return
+      c.ended = true
+      c.ok = ok && c.pieces.length > 0
+      c.wake?.()
+      // All of it: kept for replays ("Huh?", saying it again).
+      if (c.ok && ctx) {
+        const n = c.pieces.reduce((t, x) => t + x.length, 0)
+        const buf = ctx.createBuffer(1, n, rate)
+        let at = 0
+        for (const x of c.pieces) {
+          buf.copyToChannel(x as Float32Array<ArrayBuffer>, 0, at)
+          at += x.length
+        }
+        clips.set(url, Promise.resolve(buf))
+      }
+      // Nobody asked for it after all: not kept waiting.
+      window.setTimeout(() => live.get(url) === c && live.delete(url), 60_000)
+    },
+  }
+}
+
+/** Plays a streamed line piece by piece, each right after the last. false
+ *  when it ended with nothing in it (speak() tries the other ways). */
+function playLive(url: string, c: LiveClip, mine: () => boolean, onEnd?: () => void): Promise<boolean> {
+  return new Promise((resolve) => {
+    const a = ctx!
+    let i = 0
+    let at = 0
+    let last: AudioBufferSourceNode | null = null
+    let started = false
+    const pump = () => {
+      if (!mine()) {
+        c.wake = undefined
+        return resolve(true)
+      }
+      while (i < c.pieces.length) {
+        const f = c.pieces[i++]
+        const buf = a.createBuffer(1, f.length, c.rate)
+        buf.copyToChannel(f as Float32Array<ArrayBuffer>, 0)
+        const src = a.createBufferSource()
+        src.buffer = buf
+        src.connect(a.destination)
+        // A little ahead at first, so the next piece is in before this ends.
+        at = Math.max(at, a.currentTime + (started ? 0.01 : 0.06))
+        src.start(at)
+        at += buf.duration
+        liveUntil = at
+        liveSources.push(src)
+        last = src
+        if (!started) {
+          started = true
+          voiceLog?.(`voice playing (streamed) ${url.slice(-30)}`)
+          resolve(true)
+        }
+      }
+      if (!c.ended) return
+      c.wake = undefined
+      live.delete(url)
+      if (!started) return resolve(false)
+      const end = last!
+      end.onended = () => {
+        liveSources = []
+        if (mine()) onEnd?.()
+      }
+    }
+    c.wake = pump
+    pump()
+  })
 }
 
 /** Fetches and decodes a clip ahead of time (a filler they may say while
@@ -604,12 +713,16 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
   const viaContext = async (url: string) => {
     if (!ctx) return null
     if (ctx.state !== 'running') await ctx.resume().catch(() => {})
+    const streaming = live.get(url)
+    if (streaming) return playLive(url, streaming, () => mine === turn, onEnd)
     const buf = await clip(url)
     if (!buf) return false
     if (mine !== turn) return true
     const src = ctx.createBufferSource()
     src.buffer = buf
-    src.connect(ctx.destination)
+    const gain = ctx.createGain()
+    src.connect(gain).connect(ctx.destination)
+    sourceGain = gain
     src.onended = () => {
       if (source === src) source = null
       onEnd?.()
@@ -665,11 +778,34 @@ export async function speak(text: string, p: LifePerson | null, onEnd?: () => vo
 }
 voiceLog?.(`voice log on · speechSynthesis ${typeof speechSynthesis !== 'undefined' ? 'yes' : 'no'}`)
 
+/** Fades out what's being said (over `ms`), then it's quiet: a filler
+ *  cut short when the real answer is ready, the way people drop their
+ *  えーと once they know what to say. Lines not played through Web Audio
+ *  just stop when the next one starts (speak() hushes first). */
+export function fadeOut(ms = 120): Promise<void> {
+  const g = sourceGain
+  if (!ctx || !source || !g) return Promise.resolve()
+  const now = ctx.currentTime
+  g.gain.setValueAtTime(g.gain.value, now)
+  g.gain.linearRampToValueAtTime(0, now + ms / 1000)
+  return new Promise((done) => window.setTimeout(done, ms))
+}
+
 /** Whether a line is being said right now (for moving lips). */
-export const isSpeaking = () => !!source || (!!playing && !playing.paused && !playing.ended) || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)
+export const isSpeaking = () => (!!ctx && ctx.currentTime < liveUntil) || !!source || (!!playing && !playing.paused && !playing.ended) || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)
 
 export const hush = () => {
   turn++
+  for (const s of liveSources) {
+    s.onended = null
+    try {
+      s.stop()
+    } catch {
+      /* not started, or done */
+    }
+  }
+  liveSources = []
+  liveUntil = 0
   if (source) {
     source.onended = null
     try {

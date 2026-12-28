@@ -44,6 +44,48 @@ export async function elevenSpeak(key: string, voiceId: string, text: string, mo
   return res.arrayBuffer()
 }
 
+/** The sample rate of streamed voice (16-bit mono PCM): small enough to
+ *  send as it's made, and playable chunk by chunk in the browser. */
+export const PCM_RATE = 24000
+
+/**
+ * One line as raw 16-bit mono PCM, streamed while ElevenLabs makes it: the
+ * first audio is back in ~100-200 ms instead of after the whole clip. The
+ * same voice settings as elevenSpeak (Flash).
+ */
+export async function elevenStream(key: string, voiceId: string, text: string, speed?: number, lang: 'ja' | 'en' | 'es' = 'ja'): Promise<ReadableStream<Uint8Array>> {
+  const res = await fetch(`${API}/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_${PCM_RATE}`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'content-type': 'application/json' },
+    body: JSON.stringify({ text: stripTags(text), model_id: MODEL, language_code: lang, voice_settings: { stability: 0.6, similarity_boost: 0.75, speed: speed ?? 0.92 } }),
+  })
+  if (!res.ok || !res.body) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  return res.body
+}
+
+/** PCM (16-bit mono) as a WAV file, to keep a streamed line in R2 where the
+ *  game looks for clips (replays, "Huh?"): browsers play WAV as they do MP3. */
+export function wav(pcm: Uint8Array, rate = PCM_RATE): Uint8Array {
+  const out = new Uint8Array(44 + pcm.length)
+  const v = new DataView(out.buffer)
+  const tag = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)))
+  tag(0, 'RIFF')
+  v.setUint32(4, 36 + pcm.length, true)
+  tag(8, 'WAVE')
+  tag(12, 'fmt ')
+  v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true)
+  v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true)
+  v.setUint32(28, rate * 2, true)
+  v.setUint16(32, 2, true)
+  v.setUint16(34, 16, true)
+  tag(36, 'data')
+  v.setUint32(40, pcm.length, true)
+  out.set(pcm, 44)
+  return out
+}
+
 interface SharedVoice {
   public_owner_id: string
   voice_id: string

@@ -65,8 +65,9 @@ describe('places people point you to', () => {
     const sys = persona(r)
     expect(sys).toContain('[frijoles] Frijoles')
     expect(sys).toContain('just arrived in Tokyo and has no Japanese phone yet')
-    expect((replySchema(undefined, r.tips).properties as Record<string, { enum?: string[] }>).point.enum).toEqual(['', 'frijoles'])
-    expect(replySchema().properties).not.toHaveProperty('point')
+    // A plain string in one shape for every chat; the Worker drops an id it
+    // wasn't told about (npc-reply.test.ts).
+    expect(replySchema().properties).toHaveProperty('point', { type: 'string' })
     expect(parseReply('{"ja":"フリホーレスがいいよ","point":"frijoles"}').point).toBe('frijoles')
   })
 })

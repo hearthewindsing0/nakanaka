@@ -53,10 +53,11 @@ export const goalShown = () => {
   if (s) useStart.setState({ start: { ...s, goalShown: true } })
 }
 
-/** Which prologue a new game opens on: ?prologue=plane|taxi, else the plane. */
+/** Which prologue a new game opens on: the midnight taxi from Haneda
+ *  (Henry's pick, 2026-12-26), or ?prologue=plane for the plane. */
 export function prologueToPlay(): PrologueId {
   const q = new URLSearchParams(location.search).get('prologue')
-  return q === 'taxi' ? 'taxi' : 'plane'
+  return q === 'plane' ? 'plane' : 'taxi'
 }
 
 /** Tick the first goal off (it leaves the menu). */

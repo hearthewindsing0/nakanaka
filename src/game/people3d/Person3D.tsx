@@ -22,6 +22,11 @@ export { MODEL_FOR } from './styles'
 
 /** Drawn a little bigger than life, like the toys (character.ts TOY_SCALE). */
 export const PERSON_SCALE = 1.1
+
+// Start both people models downloading as soon as this code loads, side by
+// side. Otherwise each waits until its first person mounts, after the map,
+// and the second one only starts once the first has arrived.
+if (typeof window !== 'undefined') for (const url of Object.values(MODEL_FOR)) useGLTF.preload(url)
 /** About how tall a person stands, in meters, and how many pixels tall
  *  they must be on screen to get every triangle (meshLod.ts). */
 const PERSON_HEIGHT = 1.6
