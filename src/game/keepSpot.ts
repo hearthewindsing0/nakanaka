@@ -3,7 +3,7 @@ import { useChat } from '../state/chat'
 import { keepSpot } from '../state/spot'
 import { AREA_ID } from './area'
 import { liftBusy } from './elevator'
-import { autopilot, view } from './input'
+import { autopilot, sceneView, view } from './input'
 import { useClassroom } from './lessons/classroom'
 import { useRide } from './ride'
 import { useTaxi } from './taxi/ride'
@@ -15,7 +15,7 @@ const EVERY_MS = 4000
  *  elevator, in a conversation, in a class seat or walking up out of the
  *  station on your own. Otherwise the last calm spot stays. */
 function calm() {
-  return !useRide.getState().on && useTaxi.getState().phase === 'idle' && !useChat.getState().chat && !useClassroom.getState().seated && !liftBusy() && !autopilot.path.length
+  return !sceneView.on && !useRide.getState().on && useTaxi.getState().phase === 'idle' && !useChat.getState().chat && !useClassroom.getState().seated && !liftBusy() && !autopilot.path.length
 }
 
 /** While `on` (playing), keep where you are for Continue (state/spot.ts):

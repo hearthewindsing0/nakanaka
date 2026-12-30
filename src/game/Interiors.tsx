@@ -30,6 +30,8 @@ import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
 import { chatView } from './input'
+import { useScene } from './scenes/director'
+import { SceneSet } from './scenes/SceneSet'
 import { lazyPart } from './lazy'
 
 // The rooms load when you first go in (each its own chunk), and start
@@ -509,6 +511,8 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
     })
   })
 
+  // A story scene has the hall to itself.
+  const inScene = useScene((s) => !!s.id)
   const { counter, leg, hatch, stub, toilet, ledge, bench } = PLAN
   const posts = POSTS
   const back = POST_B
@@ -701,9 +705,11 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
 
       {/* People: the bartender and a few regulars */}
       <Person look={STAFF} position={[BARTENDER[0], 0, BARTENDER[1]]} face={Math.PI} refCb={(g) => void (staff.current = g)} />
-      {GUESTS.map((g, i) => (
+      {GUESTS.map((g, i) => (inScene && g.sit === 'chair') ? null : (
         <Person key={i} look={g.look} position={[g.at[0], g.sit === 'stool' ? STOOL_LIFT : 0, g.at[1]]} face={g.face} hold={g.hold} sit={!!g.sit} refCb={(r) => void (guests.current[i] = r)} />
       ))}
+
+      <SceneSet it={it} />
 
       {/* Warm light: the lamps over the bar, a spot on the taps, the hall */}
       <pointLight position={[0.6, 2.0, COUNTER.front - 0.2]} color="#ffbf73" intensity={6} distance={7} decay={1.4} />

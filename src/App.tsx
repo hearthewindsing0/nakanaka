@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AREA_ID } from './game/area'
 import { tokyoWeekMinute } from './game/hours'
-import { autopilot, chatView, view } from './game/input'
+import { autopilot, chatView, sceneView, view } from './game/input'
 import { LabelLayerSync, Labels } from './game/Labels'
 import { circleBlocked, discoveryNear, gameMap, nearestPoi, poisNear, slopeNear, streetNear, type GameMap } from './game/map'
 import { Discoveries } from './game/Discoveries'
@@ -67,7 +67,10 @@ import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
 import { STARTER_YEN, yen } from './game/shop'
-import { atBar, servedAt, standable, toLocal } from './game/interiors/antnbee'
+import { atBar, DEPTH as BAR_DEPTH, servedAt, STAIR_A, standable, toLocal, toMap } from './game/interiors/antnbee'
+import { startScene, useScene } from './game/scenes/director'
+import { ScenePlayer } from './game/scenes/ScenePlayer'
+import { SCENES } from './game/scenes/steer'
 import { Talkers } from './game/Talkers'
 import { LifePeople } from './game/LifePeople'
 import { streetLive, useApproachable, useLifeTalk } from './game/life'
@@ -187,7 +190,7 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>(() => {
     const q = new URLSearchParams(location.search)
     // Back from paying for an IC card charge: straight back into play.
-    return q.has('play') || q.has('at') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
+    return q.has('play') || q.has('at') || q.has('scene') || arrival() || (chargeReturn() != null && loadAvatar()) ? 'play' : 'title'
   })
   // The KAERU IC card window.
   const [cardOpen, setCardOpen] = useState(false)
@@ -464,7 +467,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         // (Or wherever the player was before charging their IC card.)
         // (Or, after Continue sent you to another area, where you left off.)
         const resume = resumeSpot()
-        const at = (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
+        // ?scene=chiemi-bar plays a story scene, starting where it's set.
+        const script = SCENES[new URLSearchParams(location.search).get('scene') ?? '']
+        const set = script && m.interiors?.find((i) => i.id === script.place)
+        const at = set
+          ? [...toMap(set, 3.4, 4.3), set.z - BAR_DEPTH]
+          : (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
         if (resume) view.yaw = view.target = resume.yaw
@@ -505,7 +513,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     const onKey = (e: KeyboardEvent) => {
       // Typing into a field, or still on the title.
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (phaseRef.current === 'title') return
+      if (phaseRef.current === 'title' || (sceneView.on && !chatView.on)) return
       // Ctrl/Cmd +/− would zoom the whole page (and shrink the map and info
       // boxes with it); zoom the camera instead.
       const zoomKey = ['+', '=', '-', '_', '0'].includes(e.key)
@@ -682,6 +690,22 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       }
     return u
   }, [map, allDoors])
+  // ?scene=: once the room's there. At the end you're out on the pavement.
+  const sceneStarted = useRef(false)
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('scene') ?? ''
+    const room = SCENES[id] && ug?.interiors.find((i) => i.id === SCENES[id].place)
+    if (!room || !map || phase !== 'play' || sceneStarted.current) return
+    sceneStarted.current = true
+    startScene(id, avatar ?? DEFAULT_AVATAR, (finished) => {
+      const [x, y] = toMap(room.place, STAIR_A, -2.6)
+      focus.current = openGround(map, { x, y })
+      setPos({ ...focus.current })
+      setUnder(false)
+      // Once the black has lifted.
+      if (finished) window.setTimeout(() => toast({ title: 'つづく', body: 'To be continued', duration: 5000 }), 1500)
+    })
+  }, [ug, map, phase, avatar])
   // Just come from another area: out of Naka-meguro Station, or still in
   // the cab (it picks up the ride a few hundred meters out). The train into
   // Roppongi is TrainRide's.
@@ -713,7 +737,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     if (import.meta.env.DEV) Object.assign(((window as unknown as { japango: object }).japango ??= {}), { ug, map, tiles })
   }, [ug, map, tiles])
   // Walking up to someone to talk (Space), which pauses listening in.
-  const chatting = useChat((s) => !!s.chat)
+  // A story scene (scenes/) has the screen to itself, like a chat.
+  const inScene = useScene((s) => !!s.id)
+  const chatting = useChat((s) => !!s.chat) || inScene
   // Bring-your-own-AI settings (ai.ts), and finishing an OpenRouter sign-in
   // when the page comes back from one.
   const [aiOpen, setAiOpen] = useState(false)
@@ -1246,7 +1272,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
             )}
             {!(barOpen && inside) && (approachable || chatting) && (
               <Approach
-                near={approachable}
+                near={inScene ? null : approachable}
                 dict={dict}
                 furigana={furigana}
                 english={english}
@@ -1451,6 +1477,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <Window open={help && !coarse} onOpenChange={setHelp} width={440} title="操作" subtitle="Controls · H closes">
             <ControlsHelp controls={HELP} />
           </Window>
+          <ScenePlayer dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} />
           {!chatting && !bigMap && !phoneOpen && banner && (
             <div className="pointer-events-none absolute top-16 left-3">
               <PlaceTitle id={banner.id} kind={banner.kind} line={'line' in banner ? banner.line : undefined} title={ja(banner.title)} subtitle={banner.subtitle} />
@@ -1486,7 +1513,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               {creditsBox}
             </div>
           )}
-          {!bigMap && !phoneOpen && (
+          {!bigMap && !phoneOpen && !inScene && (
             // Tokyo clock and card balance over the minimap.
             <div
               className="pointer-events-auto absolute top-3 right-3 flex min-h-8 items-center gap-2.5 corner-sm bg-ink/85 px-2.5 font-mono text-[0.85em] text-paper frame"

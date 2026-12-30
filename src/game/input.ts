@@ -90,6 +90,11 @@ export const stick = { on: false, x: 0, y: 0, run: false }
  *  adds it to the camera and clears it. */
 export const cameraNudge = { x: 0, y: 0 }
 
+/** A story scene is on (scenes/): its own camera, in place of the usual
+ *  one, set every frame by the scene (scenes/SceneSet.tsx) and used by
+ *  Player.tsx. Map x and y, heights up; `fov` in degrees, up and down. */
+export const sceneView = { on: false, x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 38 }
+
 /** While on: the player stands still (talking to someone, picking a reply). */
 export const inputLock = { on: false }
 
@@ -97,7 +102,7 @@ export const input = {
   /** Unit vector in map terms (x right, y down on the unturned map), after
    *  turning screen directions by the camera's yaw. Zero when idle. */
   vector(): [number, number] {
-    if (inputLock.on || rideView.on) return [0, 0]
+    if (inputLock.on || rideView.on || sceneView.on) return [0, 0]
     let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
     let y = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0)
     let len = Math.hypot(x, y)
@@ -118,7 +123,7 @@ export const input = {
   },
   /** Camera behind you: how hard you're turning, -1 (left) to 1 (right). */
   turn(): number {
-    if (inputLock.on || rideView.on) return 0
+    if (inputLock.on || rideView.on || sceneView.on) return 0
     const k = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0)
     if (k) return k
     return stick.on && Math.abs(stick.x) > 0.12 ? Math.sign(stick.x) * Math.min(1, (Math.abs(stick.x) - 0.12) / 0.7) : 0

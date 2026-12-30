@@ -410,6 +410,7 @@ export function cleanRequest(body: unknown): ReplyRequest | null {
             .slice(0, 6)
             .map((e) => ({ key: str(e?.key, 30), when: str(e?.when, 240) }))
             .filter((e) => /^[a-z0-9-]+$/.test(e.key) && e.when),
+          ...(sb.scene === true && { scene: true, note: str(sb.note, 600) }),
         }
       : undefined
   // Places nearby they could point the player to (tips.ts).
@@ -568,13 +569,16 @@ export function modelRequest(r: ReplyRequest) {
   const turns = chatMessages(r.turns)
   const last = turns.length - 1
   const messages: Anthropic.MessageParam[] = turns.map((t, i) => (i === last ? { role: t.role, content: [{ type: 'text' as const, text: t.content, cache_control: { type: 'ephemeral' as const } }] } : t))
-  if (r.time) messages.push({ role: 'system', content: `It is now ${r.time}.` })
+  // A story scene's note for this one reply goes with it, for the same reason.
+  const note = r.story?.scene && r.story.note
+  const now = [r.time && `It is now ${r.time}.`, note && `Director’s note for this reply (private, never mention it): ${note}`].filter(Boolean).join('\n')
+  if (now) messages.push({ role: 'system', content: now })
   return {
     model: MODEL,
     max_tokens: MAX_TOKENS,
     // One or two spoken sentences: no thinking, which also keeps it quick.
     thinking: { type: 'disabled' as const },
-    system: [{ type: 'text' as const, text: persona({ ...r, time: '' }), cache_control: { type: 'ephemeral' as const } }],
+    system: [{ type: 'text' as const, text: persona({ ...r, time: '', ...(r.story && { story: { ...r.story, note: undefined } }) }), cache_control: { type: 'ephemeral' as const } }],
     messages,
     // Always the reply's JSON, however the history reads (replySchema).
     output_config: { format: { type: 'json_schema' as const, schema: replySchema() } },

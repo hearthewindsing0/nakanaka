@@ -12,6 +12,7 @@ import { mutationOptions } from '@tanstack/react-query'
 import { runMutation } from '../query/client'
 import { sendJson } from '../query/http'
 import { loadAvatar } from './avatar'
+import type { BondBrief } from './bond'
 import { briefFor } from './bonds'
 import { englishOf } from './english'
 import type { LifePerson } from './life'
@@ -32,6 +33,8 @@ export interface ReplyCtx {
   /** Places nearby they could point the player to (tips.ts). */
   tips?: TipBrief[]
   newcomer?: Newcomer
+  /** What they are to each other in a story scene, whatever free play says. */
+  bond?: BondBrief
 }
 
 /** What the prompt needs to play this person (npc-prompt.ts). */
@@ -62,7 +65,7 @@ export function replyRequest(p: LifePerson, group: LifePerson[], turns: Turn[], 
     place: ctx.place,
     time: ctx.time,
     player: loadAvatar()?.kana || undefined,
-    bond: briefFor(p),
+    bond: ctx.bond ?? briefFor(p),
     story: ctx.story,
     simple: ctx.simple || undefined,
     tips: ctx.tips?.length ? ctx.tips : undefined,

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Button, ChoiceList, DialogueBox, Subtitle, Furigana, Kbd, cn } from '../ui'
-import { npcReplyMutation, type Turn } from './ai'
+import { npcReplyMutation, type ReplyCtx, type Turn } from './ai'
 import { useTalkSettings } from '../state/talk'
 import { setChat, useChat } from '../state/chat'
 import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
@@ -36,6 +36,10 @@ import type { Newcomer, TipBrief } from './npc-prompt'
 import { fitting } from './lineFit'
 import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 import { answersTo, askFor } from './asks'
+import { afterReply, beatReplies, recordedReply, sceneBrief, SCENES } from './scenes/steer'
+import { endScene } from './scenes/director'
+import { isSceneLine } from './scenes/lines'
+import type { SceneTalk } from './scenes/types'
 
 // Walking up to someone: a "Join the conversation" prompt (Space, or tap
 // it), then they greet you and you talk back. Say it out loud (hold Space, or
@@ -237,6 +241,9 @@ export interface Chat {
   pointed?: string
   /** You're talking inside a walk-in place (a shop, a bar). */
   indoors?: boolean
+  /** A live part of a story scene (scenes/): steered to what it needs, and
+   *  the scene, not the chat, decides when it's over. */
+  scene?: SceneTalk
 }
 
 /** The game's clock (App.tsx sets the offset for ?time and ?day). */
@@ -393,6 +400,11 @@ export function endChat() {
   const c = useChat.getState().chat
   if (!c) return false
   hush()
+  // Leaving a story scene: it fades out and closes the chat itself.
+  if (c.scene) {
+    endScene(false)
+    return false
+  }
   setChat(null)
   if (!c.log.some((t) => t.who === 'player')) return false
   // A finished beat has already counted (finishBeat).
@@ -668,7 +680,7 @@ export function Approach({
    *  said into the mic, and the game's AI will write it down on the way. */
   const say = async (said: string, stock?: Step, spoken = false, clip?: Blob) => {
     const c = useChat.getState().chat
-    if (!c || c.thinking || c.partial || !said.trim()) return
+    if (!c || c.thinking || c.partial || c.scene?.over || !said.trim()) return
     if (!spoken && !muted) void sayAsPlayer(said)
     // What they said: the recording's words replace the browser's when
     // they come back with the reply.
@@ -683,6 +695,11 @@ export function Approach({
     }
     // Scripted: the nearest stock reply gets their line for it.
     const scripted = (now: Chat, out: Out | null = now.out): Chat => {
+      // In a story scene: her recorded answer.
+      if (now.scene) {
+        const { line, talk } = recordedReply(now.scene, ja)
+        return { ...now, step: 'live', line, turn, log: [...log, { who: 'npc', ja: line.ja }], heard: { ja }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, scene: talk }
+      }
       // Something you're after, or a place you named: they point the way.
       const tipped = scriptedTip(now, ja, stock)
       if (tipped) return { ...now, step: 'recommend', line: tipped.line, turn, log: [...log, { who: 'npc', ja: tipped.line.ja }], heard: { ja, as: stock ? undefined : 'telling them what you’re after' }, thinking: false, partial: false, error: null, suggest: '', replies: undefined, out, pointed: pointed(now, tipped.tip.id), asked: [...(now.asked ?? []), 'recommend'] }
@@ -703,7 +720,11 @@ export function Approach({
           const on = beat.choices.find((ch) => beat.beat.nodes[ch.to])
           if (on) setChat((now) => (now?.story ? { ...now, story: { ...now.story, node: on.to } } : now))
         }
-        const ctx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow, ...(!beat && { tips: tipBriefs(c.tips), newcomer: c.newcomer }) }
+        const ctx: ReplyCtx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow, ...(!beat && { tips: tipBriefs(c.tips), newcomer: c.newcomer }) }
+        if (c.scene) {
+          const s = SCENES[c.scene.id]
+          Object.assign(ctx, { place: s.where, time: s.time, story: sceneBrief(c.scene), bond: s.bond, tips: undefined, newcomer: undefined })
+        }
         const r = ai
           ? await reply.mutateAsync({ ai, person: c.person, group: c.group, turns: log, ctx })
           : await game.mutateAsync({
@@ -740,7 +761,8 @@ export function Approach({
             ? {
                 ...now,
                 ...(beat && now.story && { story: ended ? undefined : { ...now.story, tone: now.story.tone + TONE[r.tone] }, storyDone: now.storyDone || !!ended }),
-                step: r.end || ended ? 'bye' : 'live',
+                ...(now.scene && { scene: afterReply(now.scene, r.ja) }),
+                step: (r.end || ended) && !now.scene ? 'bye' : 'live',
                 line: { ja: r.ja, en: r.en, romaji: r.romaji || undefined },
                 turn,
                 log: [...log, { who: 'npc', ja: r.ja }],
@@ -785,7 +807,7 @@ export function Approach({
     // heard and answered in one trip, and they react the moment you let go.
     (clip, words) => {
       const c = useChat.getState().chat
-      if (!gameLive || ai || !c || c.thinking || c.partial || c.step === 'bye') return false
+      if (!gameLive || ai || !c || c.thinking || c.partial || c.scene?.over || c.step === 'bye') return false
       void say(words.trim() || NOTHING, undefined, true, clip)
       return true
     },
@@ -844,7 +866,7 @@ export function Approach({
       } else if (chat && e.key === '?' && !e.repeat) {
         e.preventDefault()
         huh(muted)
-      } else if (chat && chat.step !== 'bye' && talkKey(e) && mic.supported) {
+      } else if (chat && chat.step !== 'bye' && !chat.scene?.over && talkKey(e) && mic.supported) {
         // Before the reply list sees it (Space there picks a reply).
         e.preventDefault()
         e.stopPropagation()
@@ -913,7 +935,7 @@ export function Approach({
     let off = false
     void playerTalk.then(() => {
       const now = useChat.getState().chat
-      if (!off && now?.line.ja === said) void speak(said, now.person, undefined, now.slow ? { huh: true, slow: true } : {})
+      if (!off && now?.line.ja === said) void speak(said, now.person, undefined, now.slow ? { huh: true, slow: true } : now.scene && isSceneLine(said) ? { huh: true } : {})
     })
     return () => {
       off = true
@@ -952,7 +974,7 @@ export function Approach({
   const p = chat.person
   const bye = chat.step === 'bye'
   // With a phone, ask to swap numbers (until you have, or they've said no).
-  const canAsk = canSwap && !chat.contact && !bondOf(chat.person.id)?.contact && !chat.log.some((t) => t.who === 'player' && t.ja === NUMBER_ASK.ja)
+  const canAsk = canSwap && !chat.scene && !chat.contact && !bondOf(chat.person.id)?.contact && !chat.log.some((t) => t.who === 'player' && t.ja === NUMBER_ASK.ja)
   // Worded for who they are and what they'll say next (asks.ts).
   const stock = stockReplies(chat)
   const replies: Fit[] = canAsk ? [...stock, NUMBER_ASK] : stock
@@ -977,7 +999,9 @@ export function Approach({
   // rest of a streamed reply comes in, they wait (pending).
   const swap = canAsk ? [NUMBER_ASK] : []
   const pending = live && !!chat.partial
-  const fitting: Fit[] | null = !live ? null : chat.replies?.length ? [...chat.replies, ...swap] : [...liveOpeners(chat), ...swap]
+  // A story scene: her recorded lines come with their own answers.
+  const sceneSays = chat.scene ? beatReplies(chat.scene) : null
+  const fitting: Fit[] | null = sceneSays ?? (!live ? null : chat.replies?.length ? [...chat.replies, ...swap] : chat.scene ? [] : [...liveOpeners(chat), ...swap])
   // Compact: answers to what they asked, then a recommendation, small talk
   // and goodbye; "more" for the rest.
   // Two questions you haven't asked yet (the list puts those first), and
@@ -1009,7 +1033,7 @@ export function Approach({
   // Only one secondary prompt below the current line. Errors and payment
   // take priority, then a mode choice, or a suggested phrase.
   const micError = !busy && !ear && !bye && !chat.error && !out ? mic.error : null
-  const canHint = !busy && !ear && !bye && !chat.error && !out && !micError
+  const canHint = !busy && !chat.scene?.over && !ear && !bye && !chat.error && !out && !micError
   // The next "Huh?" (英語で？) stays up beside the mode offer: a player
   // who's lost wants the English, not a question first.
   const huhButton = canHint && (offer || (!chat.suggest && (askSlow || askEnglish))) && (
@@ -1143,11 +1167,11 @@ export function Approach({
       data-ui
       className={cn(
         'hud-scroll pointer-events-auto grid max-h-[calc(var(--hud-h)*0.8)] w-full touch-pan-y items-end gap-2 overflow-y-auto overscroll-contain',
-        compact && !bye && 'jg-chat-layout',
+        compact && !bye && !chat.scene?.over && 'jg-chat-layout',
       )}
     >
       {dialogue}
-      {!bye && (
+      {!bye && !chat.scene?.over && (
         <div className={cn('flex flex-col gap-2 p-2', compact ? 'w-full min-w-0 corner-sm bg-ink/85' : 'corner bg-ink/95 frame')}>
           <div className="flex items-center gap-2">
             {compact ? (
