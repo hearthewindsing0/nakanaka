@@ -67,7 +67,7 @@ import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
 import { STARTER_YEN, yen } from './game/shop'
-import { ORDER_SPOT, toLocal } from './game/interiors/antnbee'
+import { atBar, servedAt, toLocal } from './game/interiors/antnbee'
 import { Talkers } from './game/Talkers'
 import { LifePeople } from './game/LifePeople'
 import { streetLive, useApproachable, useLifeTalk } from './game/life'
@@ -883,7 +883,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const station = under && ug && !inside ? ug.stationAt(pos.x, pos.y, z) : null
   // Local spot in the bar, to tell if you're at the counter.
   const barAt = inside?.id === 'antnbee' ? toLocal(inside.place, pos.x, pos.y) : null
-  const atCounter = !!barAt && barAt[0] < ORDER_SPOT.a && barAt[1] > ORDER_SPOT.b0 && barAt[1] < ORDER_SPOT.b1
+  const atCounter = !!barAt && atBar(barAt[0], barAt[1])
   // On the street, right by a walk-in place's door.
   const door = !under && ug && !riding ? ug.interiors.find((it) => Math.hypot(it.place.x - pos.x, it.place.y - pos.y) < 7) : null
   // At SoftBank's reception or counters: buying wins over reading a sign.
@@ -1391,7 +1391,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
               dict={dict}
               furigana={furigana}
               onWord={showWord}
-              onServe={(color) => setGlasses((g) => [...g.slice(-8), { b: barAt ? Math.min(ORDER_SPOT.b1 - 1, Math.max(ORDER_SPOT.b0 + 0.3, barAt[1])) : 7, color }])}
+              onServe={(color) => setGlasses((g) => [...g.slice(-8), { a: servedAt(barAt ? barAt[0] : 0), color }])}
               onPaid={() => setGlasses([])}
               onCharge={() => setCardOpen(true)}
             />
