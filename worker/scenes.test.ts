@@ -4,6 +4,7 @@ import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
 import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
+import { priceOf, STARTER_YEN } from '../src/game/shop'
 import { takoPerson } from '../src/game/story/people'
 import { voiceFor } from '../src/game/voices'
 import { cleanRequest, modelRequest } from './npc-reply'
@@ -72,6 +73,13 @@ describe('what the Worker sends', () => {
   test('she knows the secret and to dodge', () => {
     expect(persona(req())).toContain('never confirm it, and never deny it')
   })
+})
+
+test('the bill: what Tako-san says is what the card is charged, and a new card covers it', () => {
+  const total = CHIEMI_BAR.bill.reduce((n, i) => n + priceOf(i)!.yen, 0)
+  const ask = CHIEMI_BAR.steps.find((s) => s.live === undefined && s.bill)!
+  expect(ask.live === undefined && ask.line!.ja).toContain(total.toLocaleString('en-US'))
+  expect(total).toBeLessThanOrEqual(STARTER_YEN)
 })
 
 test('each has their own voice', () => {

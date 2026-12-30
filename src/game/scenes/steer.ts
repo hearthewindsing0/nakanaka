@@ -81,6 +81,9 @@ export function recordedReply(t: SceneTalk, said: string): { line: Line; talk: S
   return { line, talk: { ...t, n, since: 0, done: next ? [...t.done, next.key] : t.done, asked: next?.key ?? null, over: !next } }
 }
 
+/** Tako-san, when your card can't cover the bill: nobody's stuck here. */
+export const ON_TAB: Line = { ja: 'いいよ、今度で。つけておくね。', en: 'It’s fine, next time. I’ll put it on your tab.' }
+
 /** Live AI dropped out with everything already said. */
 const FILL: Line = { ja: 'ふふ。…いい夜だね。', en: 'Heh. …It’s a nice night.' }
 
@@ -89,6 +92,7 @@ const FILL: Line = { ja: 'ふふ。…いい夜だね。', en: 'Heh. …It’s a
 export function recordedLines(s: SceneScript): { who: 'tako' | 'chiemi'; ja: string }[] {
   const out: { who: 'tako' | 'chiemi'; ja: string }[] = [{ who: 'chiemi', ja: FILL.ja }]
   for (const st of s.steps) if (st.live === undefined && st.line) out.push({ who: st.who ?? 'chiemi', ja: st.line.ja })
+  out.push({ who: 'tako', ja: ON_TAB.ja })
   for (const p of Object.values(s.parts)) {
     out.push({ who: 'chiemi', ja: p.open.ja })
     p.beats.forEach((b, i) => {

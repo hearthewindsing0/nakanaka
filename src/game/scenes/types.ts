@@ -36,8 +36,10 @@ export interface LivePart {
 
 export type PartId = 'before' | 'after'
 
+/** `call`: her phone rings. `bill`: you pay on your card before it goes on.
+ *  `later`: some time has passed (a dip to black). */
 export type Step =
-  | { shot: string; wait: number; who?: 'tako' | 'chiemi'; line?: Line; face?: Expression; call?: boolean; live?: undefined }
+  | { shot: string; wait: number; who?: 'tako' | 'chiemi'; line?: Line; face?: Expression; call?: boolean; bill?: boolean; later?: boolean; live?: undefined }
   | { live: PartId; shot: string }
 
 export interface SceneScript {
@@ -51,6 +53,8 @@ export interface SceneScript {
   goal: string
   parts: Record<PartId, LivePart>
   steps: Step[]
+  /** The bill, as things to pay for (shop.ts). */
+  bill: string[]
 }
 
 /** Where a live part has got to (kept on the chat, Approach.tsx). */

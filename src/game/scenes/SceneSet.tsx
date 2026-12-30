@@ -26,7 +26,7 @@ const SEAT_B = CHAIRS[3][1]
 const YOU: V3 = [CHAIRS[3][0] + 0.02, 0, SEAT_B]
 const HER: V3 = [5.6, 0, SEAT_B]
 /** Standing at the counter, just in from the stairs. */
-const YOU_BAR: V3 = [0.35, 0, 4.2]
+export const YOU_BAR: V3 = [0.35, 0, 4.2]
 const HER_BAR: V3 = [-0.35, 0, 4.28]
 const PHONE: V3 = [5.02, T.h + 0.012, SEAT_B - 0.26]
 
@@ -49,6 +49,8 @@ const SHOTS: Record<string, Shot> = {
   bar: { pos: [-1.55, 1.52, 7.55], look: [0.05, 1.22, 4.3], fov: 34, wide: 34, to: { pos: [-1.35, 1.5, 7.3], look: [0.05, 1.24, 4.3], over: 7 }, at: 'bar' },
   // Closer on you two at the counter.
   pair: { pos: [-1.3, 1.5, 5.75], look: [0.05, 1.33, 4.25], fov: 38, wide: 36, to: { pos: [-1.2, 1.49, 5.6], look: [0.05, 1.34, 4.25], over: 6 }, at: 'bar' },
+  // Over your shoulder, on Tako-san at the counter.
+  till: { pos: [0.95, 1.6, 3.35], look: [-0.25, 1.3, 6.3], fov: 34, wide: 28, to: { pos: [0.85, 1.58, 3.6], look: [-0.25, 1.31, 6.3], over: 12 }, at: 'bar' },
   // Side on, across the table.
   table: { pos: [4.72, 1.18, 4.35], look: [4.86, 0.98, SEAT_B], fov: 40, wide: 40, to: { pos: [4.76, 1.14, 3.95], look: [4.88, 0.98, SEAT_B], over: 7 }, at: 'table' },
   // Over your shoulder, on her.

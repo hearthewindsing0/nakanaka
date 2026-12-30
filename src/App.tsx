@@ -1457,7 +1457,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
           <Window open={cardOpen} onOpenChange={setCardOpen} width={520} title="カエルカード" subtitle="KAERU IC card · C closes">
             <CardPanel askSave={askSaveBeforeCharge} where={() => [focus.current.x, focus.current.y, ...(focus.current.under ? [focus.current.z ?? 0] : [])].map((n) => n.toFixed(2)).join(',')} />
           </Window>
-          <TapReader onCharge={() => setCardOpen(true)} />
+          <TapReader onCharge={inScene ? undefined : () => setCardOpen(true)} />
           <Window open={accountOpen} onOpenChange={setAccountOpen} width={460} title="アカウント" subtitle="Account · save your game">
             <AccountPanel
               reason={saveReason}

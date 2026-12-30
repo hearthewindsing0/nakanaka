@@ -112,6 +112,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const held = useRef({ on: false, look: new THREE.Vector3(), fov: FOV, yaw: 0, across: 1 })
   /** Your own figure is out of the chat shot (it hid whoever's talking). */
   const selfHidden = useRef(false)
+  /** A story scene had the camera last frame. */
+  const sceneWas = useRef(false)
 
   /** The over-the-shoulder shot while talking: where the camera sits
    *  (as a turn, distance and height from the player), which way it
@@ -658,6 +660,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       // Behind you, the camera stays locked to you (its smoothness comes
       // from the turning); trailing behind made walking feel floaty.
       const rate = (8 + 10 * e) * (1 - ch) + 30 * ch
+      // Out of a story scene: cut, don't glide across the street from it.
+      if (sceneWas.current && !sceneView.on) camera.position.set(cx, cy, cz)
       camera.position.x = damp(camera.position.x, cx, rate, dt)
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
@@ -688,6 +692,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     }
     lookAt.copy(camera.position).add(look)
     // A story scene's own shot: cut to it, whatever the rest was doing.
+    sceneWas.current = sceneView.on
     if (sceneView.on) {
       camera.position.set(sceneView.x, sceneView.z, sceneView.y)
       lookAt.set(sceneView.lookX, sceneView.lookZ, sceneView.lookY)

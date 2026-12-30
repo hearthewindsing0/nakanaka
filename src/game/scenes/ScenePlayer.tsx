@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Subtitle, cn } from '../../ui'
 import { useChat } from '../../state/chat'
 import { usePrefs } from '../../state/prefs'
@@ -7,7 +7,8 @@ import { jaSegments, pickWord, type WordPick } from '../JaText'
 import type { LifePerson } from '../life'
 import { toRomaji } from '../romaji'
 import { hush, isSpeaking, speak, warmClip } from '../speech'
-import { buzz, endScene, FADE_MS, nextStep, sceneOf, useScene } from './director'
+import { SceneBill } from './SceneBill'
+import { buzz, endScene, FADE_MS, nextStep, sceneOf, skipScene, useScene } from './director'
 import { CHIEMI_VOICE, TAKO_VOICE } from './lines'
 
 // What's over the picture during a story scene: film bars while the scene
@@ -29,6 +30,10 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
   const romaji = usePrefs((p) => p.reading === 'romaji')
   const live = !!step?.live
   const line = step && step.live === undefined ? step.line : undefined
+
+  // Which step's bill has been asked for (its line said).
+  const [asked, setAsked] = useState(-1)
+  const paying = !!step && step.live === undefined && !!step.bill
 
   // Voices for the whole scene, fetched while it starts.
   useEffect(() => {
@@ -54,7 +59,7 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
         const done = () => {
           if (over) return
           over = true
-          later(() => nextStep(at), Math.max(700, from + read - performance.now()))
+          later(() => (step.bill ? setAsked(at) : nextStep(at)), step.bill ? 300 : Math.max(700, from + read - performance.now()))
         }
         if (muted) done()
         else {
@@ -88,7 +93,7 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
   // Space, Enter or a tap: on to the next line. Escape leaves.
   const skip = useRef(() => {})
   skip.current = () => {
-    if (step && step.live === undefined && !step.call && performance.now() - useScene.getState().since > 350) nextStep(at)
+    if (step && step.live === undefined && !step.call && !step.bill && performance.now() - useScene.getState().since > 350) nextStep(at)
   }
   useEffect(() => {
     if (!s || live) return
@@ -126,8 +131,15 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
           />
         </div>
       )}
-      {!live && !dark && (
-        <button type="button" onClick={() => endScene(true)} className="pointer-events-auto absolute top-[10.5%] right-4 z-20 min-h-10 corner-sm bg-ink/70 px-4 text-[0.85em] text-paper/80 hover:text-paper">
+      {/* Some time has gone by: up out of black. */}
+      {step?.live === undefined && step?.later && <div key={`later-${at}`} className="jg-scene-later pointer-events-none absolute inset-0 z-[19] bg-black" />}
+      {paying && !dark && asked === at && (
+        <div className="jg-scene-line pointer-events-none absolute inset-x-0 bottom-[27%] z-20 flex justify-center px-4">
+          <SceneBill items={s.bill} voice={WHO.tako.voice} muted={muted} onDone={() => nextStep(at)} />
+        </div>
+      )}
+      {!live && !dark && !paying && (
+        <button type="button" onClick={skipScene} className="pointer-events-auto absolute top-[10.5%] right-4 z-20 min-h-10 corner-sm bg-ink/70 px-4 text-[0.85em] text-paper/80 hover:text-paper">
           Skip scene ▸
         </button>
       )}

@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import type { Avatar } from '../avatar'
 import { setChat, useChat } from '../../state/chat'
 import { sceneView } from '../input'
-import { tappedAudio } from '../speech'
+import { ANTNBEE } from '../interiors/antnbee'
+import { hush, isSpeaking, tappedAudio } from '../speech'
+import { addOrder, useBarTab } from '../../state/barTab'
 import { chiemiPerson } from './chiemi-person'
 import { openTalk, SCENES } from './steer'
 import type { SceneScript, Step } from './types'
@@ -36,9 +38,40 @@ export function stepNow(): Step | null {
   return sceneOf(s.id)?.steps[s.step] ?? null
 }
 
+/** Tako-san's saying their line. */
+export function takoTalking() {
+  const step = stepNow()
+  return !!step && step.live === undefined && step.who === 'tako' && isSpeaking()
+}
+
+/** The bill: 'open' until you've paid (or are paying) or it's on your tab. */
+let bill: 'open' | 'paid' | 'tab' = 'open'
+export const setBill = (b: typeof bill) => void (bill = b)
+
+/** Onto your open tab at Ant 'n Bee (BarMenu.tsx), to pay there later. */
+function putOnTab(items: string[]) {
+  if (useBarTab.getState().orders.length) return
+  for (const i of items) {
+    const size = ANTNBEE.sizes.find((s) => `antnbee:${s.id}` === i)
+    if (size) addOrder({ beer: 0, size: size.id, yen: size.yen })
+  }
+}
+
+/** Skip: straight to the bill, or out if that's behind you. */
+export function skipScene() {
+  const st = useScene.getState()
+  const at = sceneOf(st.id)?.steps.findIndex((x) => x.live === undefined && x.bill) ?? -1
+  if (st.dark) return
+  if (st.step >= at) return endScene(true)
+  setChat(null)
+  hush()
+  useScene.setState({ step: at, since: performance.now() })
+}
+
 export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void) {
   if (!SCENES[id] || useScene.getState().id) return
   setChat(null)
+  bill = 'open'
   sceneView.on = true
   useScene.setState({ id, step: 0, since: performance.now(), dark: true, avatar, onEnd })
 }
@@ -83,6 +116,11 @@ export function endScene(finished: boolean) {
   const st = useScene.getState()
   if (!st.id || st.dark) return
   setChat(null)
+  const items = sceneOf(st.id)?.bill ?? []
+  // Walking out on your drinks: Tako-san calls after you (BarTabWatch).
+  // Put on the tab by them: it's there next time, and nobody shouts.
+  if (!finished && bill === 'open' && st.step >= 2) putOnTab(items)
+  else if (bill === 'tab') window.setTimeout(() => putOnTab(items), FADE_MS + 4000)
   useScene.setState({ dark: true })
   window.setTimeout(() => {
     sceneView.on = false
