@@ -29,6 +29,7 @@ import { takoPerson } from './story/people'
 import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
+import { chatView } from './input'
 import { lazyPart } from './lazy'
 
 // The rooms load when you first go in (each its own chunk), and start
@@ -347,6 +348,10 @@ function Ashtray({ a, b, y, butts = 1 }: { a: number; b: number; y: number; butt
   )
 }
 
+/** The posts that stand on the counter, holding up the bottle shelf. */
+const POSTS = [COUNTER.a1 - 0.1, 0.55, -1.2, -2.95, -4.7]
+const POST_B = COUNTER.front + COUNTER.depth - 0.16
+
 function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObject<Focus>; glasses: Glass[] }) {
   const tex = useMemo(
     () => ({
@@ -477,7 +482,8 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
   // to turns to you, then back to their friends after.
   const staff = useRef<THREE.Group | null>(null)
   const guests = useRef<(THREE.Group | null)[]>([])
-  useFrame(() => {
+  const uprights = useRef<(THREE.Group | null)[]>([])
+  useFrame(({ camera }) => {
     const [pa, pb] = toLocal(it.place, focus.current.x, focus.current.y)
     const turn = (g: THREE.Group, want: number, k: number) => {
       const d = want - g.rotation.y
@@ -488,6 +494,15 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
       turn(g, Math.atan2(pa - BARTENDER[0], pb - BARTENDER[1]), 0.08)
       g.position.y = Math.sin(performance.now() / 700) * 0.01
     }
+    // Talking over the counter: a post between the camera and them goes.
+    const sp = chatView.on ? chatView.people[chatView.speaker] : undefined
+    const [ca, cb] = toLocal(it.place, camera.position.x, camera.position.z)
+    const [sa, sb] = sp ? toLocal(it.place, sp.x, sp.y) : [0, 0]
+    uprights.current.forEach((g, i) => {
+      if (!g) return
+      const t = (POST_B - cb) / (sb - cb || 1e-6)
+      g.visible = !sp || t <= 0 || t >= 1 || Math.abs(ca + (sa - ca) * t - POSTS[i]) > 0.42
+    })
     GUESTS.forEach((q, i) => {
       const r = guests.current[i]
       if (r) turn(r, lifeLive.paused.has(`room:${it.id}:${i}`) ? Math.atan2(pa - q.at[0], pb - q.at[1]) : q.face, 0.06)
@@ -495,9 +510,8 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
   })
 
   const { counter, leg, hatch, stub, toilet, ledge, bench } = PLAN
-  // The posts that stand on the counter, holding up the bottle shelf.
-  const posts = [COUNTER.a1 - 0.1, 0.55, -1.2, -2.95, -4.7]
-  const back = COUNTER.front + COUNTER.depth - 0.16
+  const posts = POSTS
+  const back = POST_B
   const slab = (s: Box, mat: THREE.Material, y0 = 0, h = s.h) => <B a={s.a} b={s.b} ha={s.ha} hb={s.hb} y0={y0} h={h} mat={mat} />
   return (
     <>
@@ -546,8 +560,8 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
 
       {/* Posts plastered in beer labels, the bottle shelf between them, and
           the beam over it */}
-      {posts.map((a) => (
-        <group key={a}>
+      {posts.map((a, i) => (
+        <group key={a} ref={(g) => void (uprights.current[i] = g)}>
           <B a={a} b={back} ha={0.09} hb={0.15} y0={1.06} h={1.1} mat={mats.wood} />
           <mesh position={[a, 1.6, back - 0.155]} rotation-y={Math.PI} material={mats.labels}>
             <planeGeometry args={[0.18, 0.9]} />

@@ -126,6 +126,20 @@ export function toLocal(p: InteriorPlace, x: number, y: number): [number, number
   return [dx * ux + dy * uy, -dx * uy + dy * ux]
 }
 
+/** Somewhere a customer can stand, for starting the game in here: a spot
+ *  kept before the room was laid out like this can now be in the kitchen,
+ *  a wall or a table, with no way out. Those start by the stairs. */
+export function standable(p: InteriorPlace, x: number, y: number, z: number): [number, number] {
+  const [a, b] = toLocal(p, x, y)
+  // Not down here at all (on the stairs, or somewhere else).
+  if (Math.abs(z - (p.z - DEPTH)) > 0.3 || Math.abs(a) > 14 || b < -2 || b > 14) return [x, y]
+  const r = 0.3
+  const within = (s: typeof ROOM) => a > s.a0 + r && a < s.a1 - r && b > s.b0 + r && b < s.b1 - r
+  const kitchen = a > COUNTER.a0 && b > COUNTER.front
+  const hit = SOLID.some((s) => Math.abs(a - s.a) < s.ha + r && Math.abs(b - s.b) < s.hb + r)
+  return (within(ROOM) || within(HALL)) && !kitchen && !hit ? [x, y] : toMap(p, STAIR_A, 4.1)
+}
+
 /** The walkable layout, in map meters. */
 export function antnbeeLayout(p: InteriorPlace): InteriorLayout {
   const len = Math.hypot(p.ux, p.uy) || 1
