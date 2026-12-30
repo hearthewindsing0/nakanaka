@@ -20,7 +20,7 @@ import { jaSegments, pickWord, type WordPick } from './JaText'
 import { holdUp, lifeLive, type Approachable, type ApproachLine, type LifePerson } from './life'
 import { expressionFor } from './people3d/expressions'
 import { chatFace } from './people3d/mode'
-import { fadeOut, hush, speak, useListen, warmClip } from './speech'
+import { fadeOut, hush, isSpeaking, speak, useListen, warmClip } from './speech'
 import { FILLER_AFTER_MS, FILLERS, fillerFor } from './fillers'
 import { HUH_ASK, HUH_PREFACE } from './huh'
 import { loadAvatar } from './avatar'
@@ -36,7 +36,7 @@ import type { Newcomer, TipBrief } from './npc-prompt'
 import { fitting } from './lineFit'
 import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 import { answersTo, askFor } from './asks'
-import { afterReply, beatReplies, recordedReply, sceneBrief, SCENES } from './scenes/steer'
+import { afterReply, beatReplies, PAUSE, ready, recordedReply, sceneBrief, SCENES } from './scenes/steer'
 import { endScene } from './scenes/director'
 import { isSceneLine } from './scenes/lines'
 import type { SceneTalk } from './scenes/types'
@@ -172,6 +172,9 @@ interface Heard {
   /** Free mode: which stock reply it was taken as. */
   as?: string
 }
+
+/** How long you can say nothing before a story scene takes it as a pause. */
+const SILENCE_MS = 45_000
 
 export interface Chat {
   person: LifePerson
@@ -761,7 +764,7 @@ export function Approach({
             ? {
                 ...now,
                 ...(beat && now.story && { story: ended ? undefined : { ...now.story, tone: now.story.tone + TONE[r.tone] }, storyDone: now.storyDone || !!ended }),
-                ...(now.scene && { scene: afterReply(now.scene, r.ja) }),
+                ...(now.scene && { scene: afterReply(now.scene, r.ja, r.ending === PAUSE || r.end) }),
                 step: (r.end || ended) && !now.scene ? 'bye' : 'live',
                 line: { ja: r.ja, en: r.en, romaji: r.romaji || undefined },
                 turn,
@@ -838,6 +841,25 @@ export function Approach({
       }
     },
   }
+
+  // A story scene with everything said: a long silence is a pause too, and
+  // the scene goes on. Any sign of you (a key, a touch, the mic) and it waits.
+  const resting = !!chat?.scene && live && ready(chat.scene) && !chat.thinking && !chat.partial && !mic.listening && !mic.hearing && !typed
+  useEffect(() => {
+    if (!resting) return
+    let quiet = performance.now()
+    const here = () => (quiet = performance.now())
+    const t = window.setInterval(() => {
+      if (isSpeaking()) here()
+      else if (performance.now() - quiet > SILENCE_MS) setChat((c) => c && (c.scene ? { ...c, scene: { ...c.scene, over: true } } : c))
+    }, 500)
+    const signs = ['keydown', 'pointerdown', 'pointermove'] as const
+    for (const e of signs) window.addEventListener(e, here)
+    return () => {
+      window.clearInterval(t)
+      for (const e of signs) window.removeEventListener(e, here)
+    }
+  }, [resting])
 
   /** With live replies, a story choice is just something to say: the AI
    *  answers it, and the choices move on to ideas for the next turn. */

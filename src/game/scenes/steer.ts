@@ -12,37 +12,48 @@ const left = (p: LivePart, t: SceneTalk) => p.beats.filter((b) => !t.done.includ
 
 export function openTalk(id: string, part: SceneTalk['part']): SceneTalk {
   const p = SCENES[id].parts[part]
-  return { id, part, n: 0, done: [p.beats[0].key], asked: p.beats[0].key, over: false }
+  return { id, part, n: 0, since: 0, done: [p.beats[0].key], asked: p.beats[0].key, over: false }
 }
 
-/** The private note that goes with the next reply: which one it is, what
- *  still has to happen, and, as they run out, that it's now. */
+/** Replies without anything coming up before she turns the talk to it, and
+ *  before the game takes it as said: she's been told three times by then,
+ *  and probably put it in words `done` doesn't know. */
+const TURN = 3
+const SAID = 6
+
+/** The private note that goes with the next reply: what still has to come
+ *  up, and once it all has, that the talk goes on until it rests. */
 export function directorNote(t: SceneTalk): string {
   const p = partOf(t)
   const todo = left(p, t)
-  const n = t.n + 1
-  const room = p.max - t.n
-  const lines = [`This is your reply ${n} of at most ${p.max} in this scene.`]
-  if (!todo.length) lines.push(n >= p.min ? p.wrap : 'Everything the scene needs has happened: just enjoy the talk.')
-  else if (room <= todo.length) lines.push(`You must do this in THIS reply, however the talk is going, bridging to it naturally: ${todo[0].todo}.`)
-  else if (n >= p.min - 1 || room <= todo.length + 2) lines.push(`Answer them in a few words, then turn the talk to this now: ${todo[0].todo}.`)
-  else lines.push(`Still to come, one at a time, when it fits: ${todo.map((b) => b.todo).join('; then ')}.`)
-  return lines.join(' ')
+  if (todo.length && t.since >= TURN) return `Answer what they said, then, bridging from it, turn the talk to this: ${todo[0].todo}.`
+  if (todo.length) return `Still to come, one at a time, when it fits (no hurry): ${todo.map((b) => b.todo).join('; then ')}.`
+  if (t.n + 1 < p.min) return 'Just enjoy the talk and follow where they take it.'
+  return 'Just enjoy the talk and follow where they take it, for as long as they like; do not wind it down. Only if it comes to rest by itself here (their subject is finished, they asked you nothing, nothing is left hanging), say one short warm line that asks nothing and set "ending" to "pause".'
 }
+
+/** She says the talk has come to rest (npc-prompt.ts). */
+export const PAUSE = 'pause'
 
 /** The scene, as the AI is told it. */
 export function sceneBrief(t: SceneTalk): StoryBrief {
-  return { goal: SCENES[t.id].goal, points: partOf(t).color, endings: [], scene: true, note: directorNote(t) }
+  return { goal: SCENES[t.id].goal, points: partOf(t).color, endings: [{ key: PAUSE, when: 'the talk has come to rest by itself, and the note allowed it' }], scene: true, note: directorNote(t) }
 }
 
-const ended = (p: LivePart, n: number, done: string[]) => n >= p.max || (n >= p.min && p.beats.every((b) => done.includes(b.key)))
-
-/** After a live reply: what it covered, and whether the part's over. */
-export function afterReply(t: SceneTalk, ja: string): SceneTalk {
+/** Everything has come up: the next pause ends the part. */
+export function ready(t: SceneTalk): boolean {
   const p = partOf(t)
-  const done = [...t.done, ...left(p, t).filter((b) => b.done.test(ja)).map((b) => b.key)]
-  const n = t.n + 1
-  return { ...t, n, done, asked: null, over: ended(p, n, done) }
+  return !t.over && t.n >= p.min && !left(p, t).length
+}
+
+/** After a live reply: what it covered, and whether the part's over
+ *  (`rest`: she says the talk has come to rest, or you said goodbye). */
+export function afterReply(t: SceneTalk, ja: string, rest: boolean): SceneTalk {
+  const todo = left(partOf(t), t)
+  let now = todo.filter((b) => b.done.test(ja))
+  if (!now.length && todo.length && t.since + 1 >= SAID) now = [todo[0]]
+  const next = { ...t, n: t.n + 1, since: now.length ? 0 : t.since + 1, done: [...t.done, ...now.map((b) => b.key)], asked: null }
+  return { ...next, over: rest && ready(next) }
 }
 
 /** The answers to pick from while her line is a recorded one. */
@@ -67,7 +78,7 @@ export function recordedReply(t: SceneTalk, said: string): { line: Line; talk: S
   const next = left(p, t)[0]
   const n = t.n + 1
   const line = pick ? (next ? join(pick.react, next.say) : pick.react) : (next?.say ?? FILL)
-  return { line, talk: { ...t, n, done: next ? [...t.done, next.key] : t.done, asked: next?.key ?? null, over: !next } }
+  return { line, talk: { ...t, n, since: 0, done: next ? [...t.done, next.key] : t.done, asked: next?.key ?? null, over: !next } }
 }
 
 /** Live AI dropped out with everything already said. */

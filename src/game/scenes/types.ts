@@ -24,15 +24,14 @@ export interface Beat {
   replies: (Line & { react: Line })[]
 }
 
-/** A live part: at least `min` replies, never more than `max`. */
+/** A live part: at least `min` replies and every beat, then on for as long
+ *  as you like: it's over at the first natural pause (Henry, 2026-12-30:
+ *  no limit on replies). */
 export interface LivePart {
   min: number
-  max: number
   open: Line
   beats: Beat[]
   color: string[]
-  /** Her last reply before the camera takes over. */
-  wrap: string
 }
 
 export type PartId = 'before' | 'after'
@@ -60,6 +59,8 @@ export interface SceneTalk {
   part: PartId
   /** Her replies so far. */
   n: number
+  /** Her replies since something last came up. */
+  since: number
   done: string[]
   /** The recorded beat her current line is from, if it is one. */
   asked: string | null

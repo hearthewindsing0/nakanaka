@@ -21,7 +21,6 @@ export const CHIEMI_BAR: SceneScript = {
   parts: {
     before: {
       min: 4,
-      max: 8,
       open: { ja: '聞いていい？なんで東京に来たの？', en: 'Can I ask you something? Why did you come to Tokyo?' },
       beats: [
         {
@@ -61,11 +60,9 @@ export const CHIEMI_BAR: SceneScript = {
       ],
       // Not on the list, just how to play it.
       color: ['Tease them a little, and pick up on what they actually say', 'Let there be some tension: compliments, a pause, a question that is a bit too personal'],
-      wrap: 'Keep it light and leave the thread hanging: you are about to be interrupted.',
     },
     after: {
       min: 2,
-      max: 4,
       open: { ja: '…ごめん。何の話だっけ？', en: '…Sorry. What were we talking about?' },
       beats: [
         {
@@ -92,7 +89,6 @@ export const CHIEMI_BAR: SceneScript = {
         },
       ],
       color: ['You are a little shaken by the call and hiding it; you want to stay in this moment'],
-      wrap: 'Let the moment settle; do not start a new subject.',
     },
   },
   steps: [

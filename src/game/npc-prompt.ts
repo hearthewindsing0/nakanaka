@@ -162,7 +162,7 @@ export function storyText(s: StoryBrief | undefined) {
     return [
       s.goal,
       s.points.length ? `How to play it: ${s.points.join('. ')}.` : '',
-      'You are a character in a story with a fixed plot. With each turn you get a private director’s note: follow it, in your own words and as part of the talk, so it never feels like a change of subject out of nowhere. Never mention the note, a scene or a story. Answer what they said first, briefly. This talk does not end here: never say goodbye, never say you have to leave, never suggest going somewhere else, and always set "end" to false and "ending" to "".',
+      'You are a character in a story with a fixed plot. With each turn you get a private director’s note: follow it, in your own words and as part of the talk, so it never feels like a change of subject out of nowhere. Never mention the note, a scene or a story. Answer what they said first, briefly. This talk does not end here: never say goodbye, never say you have to leave, never suggest going somewhere else, and always set "end" to false. "ending" is "" unless the note lets you set it.',
       s.note ? `Director’s note for your next reply: ${s.note}` : '',
     ]
       .filter(Boolean)

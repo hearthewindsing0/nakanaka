@@ -124,7 +124,7 @@ English to help a beginner.
 
 | Scene | Where | Link | What you do |
 |---|---|---|---|
-| 3. Chiemi at Ant 'n Bee | The quiet table in the hall, 22:00 | [go](https://staging.nakanaka.app/?scene=chiemi-bar&time=22:00&life=22:00) | Tap or press Space through the recorded shots. When the black bars slide away, talk to her (mic, typing or the suggested replies): 4 to 8 replies, then her phone rings, then 2 to 4 more. Ask if she has a boyfriend: she dodges, never confirms, never denies. You end up on the pavement outside. |
+| 3. Chiemi at Ant 'n Bee | The quiet table in the hall, 22:00 | [go](https://staging.nakanaka.app/?scene=chiemi-bar&time=22:00&life=22:00) | Tap or press Space through the recorded shots. When the black bars slide away, talk to her (mic, typing or the suggested replies): there's no limit on replies. Once she's mentioned Hamburg and ordered the German beer, the next natural pause (or 45 seconds of silence) sets off her phone, and then you talk again. Ask if she has a boyfriend: she dodges, never confirms, never denies. You end up on the pavement outside. |
 
 ### Tako-san: the bartender at Ant 'n Bee
 

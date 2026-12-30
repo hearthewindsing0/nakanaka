@@ -3,7 +3,7 @@ import { persona } from '../src/game/npc-prompt'
 import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
-import { afterReply, beatReplies, directorNote, openTalk, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
+import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
 import { takoPerson } from '../src/game/story/people'
 import { voiceFor } from '../src/game/voices'
 import { cleanRequest, modelRequest } from './npc-reply'
@@ -12,28 +12,30 @@ const talk = () => openTalk('chiemi-bar', 'before')
 const p = CHIEMI_BAR.parts.before
 
 describe('steering a story scene', () => {
-  test('small talk only: never over before the most replies, always over at them', () => {
+  test('no limit: the talk goes on until it rests', () => {
     let t = talk()
-    for (let i = 1; i < p.max; i++) {
-      t = afterReply(t, 'へえ、そうなんだ。')
-      expect(t.over).toBe(false)
-    }
-    expect(afterReply(t, 'へえ。').over).toBe(true)
+    for (let i = 0; i < 60; i++) t = afterReply(t, 'へえ、そうなんだ。', false)
+    expect(t.over).toBe(false)
+    expect(ready(t)).toBe(true)
+    expect(afterReply(t, 'へえ。', true).over).toBe(true)
   })
-  test('over once everything has come up, but not before the fewest replies', () => {
-    let t = afterReply(talk(), 'ハンブルクが、ときどき恋しくなるの。')
-    t = afterReply(t, 'Genau！ヴァイツェン、一つ！')
+  test('a pause ends it only once everything has come up', () => {
+    let t = afterReply(talk(), 'ハンブルクが、ときどき恋しくなるの。', true)
+    t = afterReply(t, 'Genau！ヴァイツェン、一つ！', true)
     expect(t.done).toEqual(['why', 'miss', 'genau'])
     expect(t.over).toBe(false)
-    t = afterReply(t, 'ふふ。')
-    expect(afterReply(t, 'ふふ。').over).toBe(true)
+    t = afterReply(t, 'ふふ。', true)
+    expect(t.over).toBe(false)
+    expect(afterReply(t, 'ふふ。', true).over).toBe(true)
   })
-  test('the note presses harder as the replies run out, and says must at the end', () => {
+  test('the note: no hurry at first, then turn to it, then talk on until it rests', () => {
     const t = talk()
-    expect(directorNote(t)).toContain('Still to come')
-    expect(directorNote({ ...t, n: p.min })).toContain('turn the talk to this now')
-    expect(directorNote({ ...t, n: p.max - 2 })).toContain('You must do this in THIS reply')
-    expect(directorNote({ ...t, n: p.min, done: p.beats.map((b) => b.key) })).toContain(p.wrap)
+    expect(directorNote(t)).toContain('no hurry')
+    expect(directorNote({ ...t, since: 3 })).toContain('turn the talk to this')
+    const all = { ...t, n: p.min, done: p.beats.map((b) => b.key) }
+    expect(directorNote(all)).toContain('"pause"')
+    expect(directorNote({ ...all, n: 0 })).not.toContain('"pause"')
+    for (const x of [t, { ...t, since: 3 }, all]) expect(directorNote(x)).not.toMatch(/at most|reply \d/)
   })
   test('recorded: three taps get you through everything, whatever you pick', () => {
     for (const pick of [0, 1, 2]) {
@@ -62,10 +64,10 @@ describe('what the Worker sends', () => {
     const m = modelRequest(r)
     const note = directorNote(talk())
     expect(r.story?.note).toBe(note)
-    expect(JSON.stringify(m.system)).not.toContain('This is your reply')
-    expect(JSON.stringify(m.messages.at(-1))).toContain('This is your reply 1 of at most')
+    expect(JSON.stringify(m.system)).not.toContain('Still to come')
+    expect(JSON.stringify(m.messages.at(-1))).toContain('Still to come')
     // The same prompt from one reply to the next.
-    expect(JSON.stringify(modelRequest(req({ ...talk(), n: 3 })).system)).toBe(JSON.stringify(m.system))
+    expect(JSON.stringify(modelRequest(req({ ...talk(), n: 3, since: 3 })).system)).toBe(JSON.stringify(m.system))
   })
   test('she knows the secret and to dodge', () => {
     expect(persona(req())).toContain('never confirm it, and never deny it')
