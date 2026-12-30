@@ -3,7 +3,7 @@ import type { LifePerson } from '../life'
 import { hashId, roomPerson } from '../passersby'
 import { CHIEMI_VOICE } from './lines'
 
-// Chiemi, as she looks and as the AI is told she is. (The script is in
+// Chiemi, as she looks (Henry, 2026-12-30: 23, slim, long black hair) and as the AI is told she is. (The script is in
 // chiemi.ts, kept apart so the Worker needn't load the street's people.)
 
 export const CHIEMI_ID = 'story:chiemi'
@@ -12,17 +12,19 @@ export const CHIEMI_AVATAR: Avatar = {
   v: 1,
   gender: 'woman',
   build: 'slim',
-  body: 'hourglass',
-  height: 'average',
-  skin: '#f6d6bb',
+  body: 'slim-model',
+  height: 'short',
+  armSize: 0.82,
+  legSize: 0.88,
+  skin: '#fbe3d0',
   eyes: 'round',
   blush: true,
-  hair: 'waves',
-  hairColor: '#33211b',
+  hair: 'long',
+  hairColor: '#120e0e',
   outfit: 'dress',
-  top: '#8d1f3c',
-  bottom: '#8d1f3c',
-  accent: '#d4af37',
+  top: '#2c3a63',
+  bottom: '#2c3a63',
+  accent: '#f3eee4',
   glasses: 'none',
   hat: 'none',
   backpack: false,
@@ -30,16 +32,19 @@ export const CHIEMI_AVATAR: Avatar = {
   kana: '',
 }
 
+/** Makeup and shoes (Person3D paint). */
+export const CHIEMI_PAINT: Record<string, string> = { lips: '#b8505f', lowerLip: '#d0707a', iris: '#2e1d16', brow: '#2a1f1d', shoes: '#0d0d0d' }
+
 let chiemi: LifePerson | null = null
 export function chiemiPerson(): LifePerson {
   if (chiemi) return chiemi
-  const look = { shirt: '#8d1f3c', pants: '#8d1f3c', skin: '#f6d6bb', hair: '#33211b', bag: '#d4af37', backpack: false, longHair: true, height: 1 }
+  const look = { shirt: '#2c3a63', pants: '#2c3a63', skin: '#fbe3d0', hair: '#120e0e', bag: '#f3eee4', backpack: false, longHair: true, height: 1 }
   const p = roomPerson(CHIEMI_ID, hashId(CHIEMI_ID), look, 'barGuest', true, {
     name: 'ちえみ',
     nameEn: 'Chiemi',
-    age: 28,
+    age: 23,
     voice: CHIEMI_VOICE,
-    occupation: 'office worker in the Tokyo branch of a German kitchenware company; lived in Hamburg for a year and a half when she was 25',
+    occupation: 'in her first job, at the Tokyo branch of a German kitchenware company; spent a year and a half in Hamburg as an exchange student when she was 20 and 21',
   })
   chiemi = {
     ...p,

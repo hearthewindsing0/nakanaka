@@ -9,7 +9,7 @@ import type { Expression } from '../people3d/expressions'
 import { chatFace } from '../people3d/mode'
 import { Person3D } from '../people3d/Person3D'
 import { isSpeaking } from '../speech'
-import { CHIEMI_AVATAR, CHIEMI_ID } from './chiemi-person'
+import { CHIEMI_AVATAR, CHIEMI_ID, CHIEMI_PAINT } from './chiemi-person'
 import { sceneOf, sceneReady, stepNow, useScene } from './director'
 
 // Chiemi's scene, staged in Ant 'n Bee's room (Interiors.tsx draws the room
@@ -54,11 +54,11 @@ const SHOTS: Record<string, Shot> = {
   // Side on, across the table.
   table: { pos: [4.72, 1.18, 4.35], look: [4.86, 0.98, SEAT_B], fov: 40, wide: 40, to: { pos: [4.76, 1.14, 3.95], look: [4.88, 0.98, SEAT_B], over: 7 }, at: 'table' },
   // Over your shoulder, on her.
-  over: { pos: [3.38, 1.3, SEAT_B + 0.46], look: [HER[0], 1.08, SEAT_B - 0.02], fov: 32, wide: 27, to: { pos: [3.62, 1.26, SEAT_B + 0.47], look: [HER[0], 1.08, SEAT_B - 0.02], over: 70 }, at: 'table', face: true },
+  over: { pos: [3.38, 1.3, SEAT_B + 0.46], look: [HER[0], 1.02, SEAT_B - 0.02], fov: 32, wide: 27, to: { pos: [3.62, 1.26, SEAT_B + 0.47], look: [HER[0], 1.02, SEAT_B - 0.02], over: 70 }, at: 'table', face: true },
   // Straight down on her phone.
   phone: { pos: [PHONE[0] - 0.16, 1.22, PHONE[2] + 0.05], look: [PHONE[0] + 0.01, PHONE[1], PHONE[2] + 0.04], fov: 36, wide: 26, to: { pos: [PHONE[0] - 0.15, 1.13, PHONE[2] + 0.03], look: [PHONE[0] + 0.01, PHONE[1], PHONE[2] + 0.02], over: 5 }, at: 'table' },
   // The same way as before, nearer: just her.
-  close: { pos: [4.36, 1.2, SEAT_B + 0.34], look: [HER[0], 1.14, SEAT_B], fov: 36, wide: 27, to: { pos: [4.5, 1.18, SEAT_B + 0.32], look: [HER[0], 1.14, SEAT_B], over: 40 }, at: 'table', face: true },
+  close: { pos: [4.45, 1.15, SEAT_B + 0.34], look: [HER[0], 1.07, SEAT_B], fov: 36, wide: 27, to: { pos: [4.6, 1.13, SEAT_B + 0.32], look: [HER[0], 1.07, SEAT_B], over: 40 }, at: 'table', face: true },
   // Pulling back down the hall, leaving you to it.
   wide: { pos: [3.75, 1.45, 4.3], look: [4.9, 0.9, SEAT_B], fov: 42, wide: 42, to: { pos: [3.45, 1.62, 5.05], look: [4.8, 0.88, SEAT_B], over: 9 }, at: 'table' },
 }
@@ -180,7 +180,7 @@ function Phone() {
             </mesh>
             <mesh position={[-0.017 + Math.abs(i - 1.4) * 0.005, 0.001, z]} scale={[1.3, 0.5, 0.85]}>
               <sphereGeometry args={[0.0068, 8, 6]} />
-              <meshLambertMaterial color="#a3263f" />
+              <meshLambertMaterial color="#c77f86" />
             </mesh>
           </group>
         ))}
@@ -284,7 +284,7 @@ function Set({ it }: { it: Interior }) {
       {/* A fresh pose for each place, so nobody is seen sitting down. */}
       <group key={seated ? 'table' : 'bar'}>
         <group position={herAt} rotation-y={seated ? toward(HER, YOU) : toward(HER_BAR, tako) + 0.1}>
-          <Person3D avatar={CHIEMI_AVATAR} drive={herState} sit={seated} jewelry="#e8c766" paint={{ lips: '#a81d3f', shoes: '#0d0d0d' }} />
+          <Person3D avatar={CHIEMI_AVATAR} drive={herState} sit={seated} jewelry="#f3eee4" paint={CHIEMI_PAINT} />
         </group>
         {you && (
           <group position={youAt} rotation-y={seated ? toward(YOU, HER) : toward(YOU_BAR, tako) - 0.1}>
@@ -294,7 +294,7 @@ function Set({ it }: { it: Interior }) {
       </group>
       <Phone />
       <Beer at={[4.62, T.h + 0.01, SEAT_B - 0.13]} full={0.55} />
-      <Beer at={[5.1, T.h + 0.01, SEAT_B + 0.12]} full={ordered ? 0.86 : 0.2} tall={ordered} />
+      <Beer at={[5.14, T.h + 0.01, T.b + 0.14]} full={ordered ? 0.86 : 0.2} tall={ordered} />
       {/* A light over the table, for faces. */}
       <pointLight position={[4.55, 1.75, SEAT_B + 0.35]} color="#ffcf9a" intensity={1.5} distance={3} decay={1.5} />
     </>

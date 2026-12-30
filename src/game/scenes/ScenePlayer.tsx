@@ -17,7 +17,7 @@ import { CHIEMI_VOICE, TAKO_VOICE } from './lines'
 
 const WHO = {
   tako: { name: 'たこさん', i: 0, voice: { id: 'scene:tako', gender: 'female', age: 38, voice: TAKO_VOICE } as unknown as LifePerson },
-  chiemi: { name: 'ちえみ', i: 1, voice: { id: 'scene:chiemi', gender: 'female', age: 28, voice: CHIEMI_VOICE } as unknown as LifePerson },
+  chiemi: { name: 'ちえみ', i: 1, voice: { id: 'scene:chiemi', gender: 'female', age: 23, voice: CHIEMI_VOICE } as unknown as LifePerson },
 }
 
 /** Time to read a line of Japanese when there's no voice (ms). */
