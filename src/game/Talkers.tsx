@@ -154,20 +154,22 @@ interface PersonArgs {
   flirt?: boolean
   /** A cigar or a drink in hand (modeled only). */
   hold?: Hold
+  /** Always the modeled person: they're only drawn when you're in the room. */
+  full?: boolean
 }
 
 /** One person: a modeled person near the player (people3d/), the simple
  *  chibi build (character.ts) farther off. */
 export function Person(props: PersonArgs) {
   const here = useRef<THREE.Group>(null)
-  const [near, setNear] = useState(false)
+  const [near, setNear] = useState(!!props.full)
   const check = useRef(props.phase % 0.5)
   const v = useMemo(() => new THREE.Vector3(), [])
   useFrame(({ camera }, dt) => {
     if (!here.current) return
     here.current.visible = !inTheLens(here.current, camera, v)
     check.current -= dt
-    if (check.current > 0) return
+    if (check.current > 0 || props.full) return
     check.current = 0.5
     here.current.getWorldPosition(v)
     const p = lifeLive.player

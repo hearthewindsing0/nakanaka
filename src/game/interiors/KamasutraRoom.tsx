@@ -6,7 +6,7 @@ import type { Interior } from '../interior'
 import { liftView } from '../elevator'
 import { randomLook } from '../character'
 import { Person } from './RoomPeople'
-import { CLUB_D, CLUB_LEVEL, FLOOR_H, KAMASUTRA, clubTime, kamasutraPlan, type KamasutraPlan } from './kamasutra'
+import { CLUB_D, CLUB_LEVEL, FLOOR_H, KAMASUTRA, clubTime, clubUp, kamasutraPlan, type KamasutraPlan } from './kamasutra'
 import type { Focus } from '../World'
 import { MirrorBall } from './MirrorBall'
 
@@ -302,7 +302,9 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
   const pole = useRef<THREE.Mesh>(null)
   const aim = useMemo(() => new THREE.Vector3(), [])
   const dancerLook = useMemo(() => ({ ...randomLook(() => 0.37), longHair: true, height: 1.07 }), [])
+  useEffect(() => () => void (clubUp.at = 0), [])
   useFrame(({ clock }) => {
+    clubUp.at ||= performance.now()
     const v = liftView.kamasutra
     const carZ = (v?.z ?? it.z) - it.z
     if (carRef.current) carRef.current.position.y = carZ
@@ -424,7 +426,7 @@ export function KamasutraRoom({ it, now, focus }: { it: Interior; now: Date; foc
         <spotLight ref={spot} position={[stage.a, WALL_H + 0.8, stage.b - 0.6]} angle={0.55} penumbra={0.6} intensity={24} distance={8} decay={1.2} color="#ff4fa3" />
         {show && (
           <group ref={dancer}>
-            <Person look={dancerLook} position={[0, 0, 0]} face={0} female glam flirt dress={{ outfit: 'skirt', top: '#e8e8f0', bottom: '#0a0a0a', body: 'tall-elegant', height: 'tall', hair: 'long', hairColor: '#b0124f', backpack: false, glasses: 'none', hat: 'none' }} />
+            <Person full look={dancerLook} position={[0, 0, 0]} face={0} female glam flirt dress={{ outfit: 'skirt', top: '#e8e8f0', bottom: '#0a0a0a', body: 'tall-elegant', height: 'tall', hair: 'long', hairColor: '#b0124f', backpack: false, glasses: 'none', hat: 'none' }} />
           </group>
         )}
 

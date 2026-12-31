@@ -1,5 +1,6 @@
 import type { BondBrief } from '../bond'
 import type { Expression } from '../people3d/expressions'
+import type { CastId, Speaker } from './cast'
 
 // A story scene: directed, voiced shots with one or two live conversations
 // in the middle (story mode design doc). The recorded shots carry the plot;
@@ -28,21 +29,29 @@ export interface Beat {
  *  as you like: it's over at the first natural pause (Henry, 2026-12-30:
  *  no limit on replies). */
 export interface LivePart {
+  /** Who you're talking to (Chiemi, unless it says). */
+  who?: CastId
+  /** Their own brief and place, where the scene has more than one. */
+  goal?: string
+  where?: string
   min: number
   open: Line
   beats: Beat[]
   color: string[]
+  /** Said if the live AI drops out with everything already said. */
+  fill?: Line
 }
 
 export type PartId = string
 
 /** `call`: her phone rings. `bill`: you pay on your card before it goes on.
  *  `later`: some time has passed, or it's somewhere else (through black).
- *  `out`: outside on the pavement. `leave`: she walks off to the station.
+ *  `go`: that somewhere else is inside the place, or out on the pavement.
+ *  `leave`: she walks off to the station.
  *  With neither a line nor a call it's just picture, for `wait` seconds.
  *  `you`: what you think, not said out loud. */
 export type Step =
-  | { shot: string; wait: number; who?: 'tako' | 'chiemi' | 'you'; line?: Line; face?: Expression; call?: boolean; bill?: boolean; later?: boolean; out?: boolean; leave?: boolean; live?: undefined }
+  | { shot: string; wait: number; who?: Speaker; line?: Line; face?: Expression; call?: boolean; bill?: boolean; later?: boolean; go?: 'in' | 'out'; leave?: boolean; live?: undefined }
   | { live: PartId; shot: string }
 
 export interface SceneScript {
@@ -57,11 +66,13 @@ export interface SceneScript {
   parts: Record<PartId, LivePart>
   steps: Step[]
   /** The bill, as things to pay for (shop.ts). */
-  bill: string[]
+  bill?: string[]
   /** The step from which walking out leaves the bill unpaid. */
-  owes: number
+  owes?: number
   /** The scene it runs straight on into. */
   next?: string
+  /** Or the scene you walk to next: a star marks the way there (trip.ts). */
+  walkTo?: { scene: string; hint: Line }
 }
 
 /** Where a live part has got to (kept on the chat, Approach.tsx). */

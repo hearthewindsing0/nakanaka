@@ -68,8 +68,10 @@ import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
 import { STARTER_YEN, yen } from './game/shop'
 import { atBar, DEPTH as BAR_DEPTH, servedAt, standable, toLocal, toMap } from './game/interiors/antnbee'
-import { OUTSIDE } from './game/scenes/spots'
-import { startScene, useScene } from './game/scenes/director'
+import { SPOTS } from './game/scenes/spots'
+import { StoryStar } from './game/scenes/StoryStar'
+import { TRIP_REACHED, useTrip } from './game/scenes/trip'
+import { sceneOf, startScene, useScene } from './game/scenes/director'
 import { ScenePlayer } from './game/scenes/ScenePlayer'
 import { SCENES } from './game/scenes/steer'
 import { Talkers } from './game/Talkers'
@@ -471,8 +473,13 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         // ?scene=chiemi-bar plays a story scene, starting where it's set.
         const script = SCENES[new URLSearchParams(location.search).get('scene') ?? '']
         const set = script && m.interiors?.find((i) => i.id === script.place)
-        const at = set
-          ? [...toMap(set, 3.4, 4.3), set.z - BAR_DEPTH]
+        const spot = script && SPOTS[script.place]
+        // (Out in the street, or down in Ant 'n Bee.)
+        const pin = spot?.street && m.places?.find((p) => p.id === script.place)
+        const at = pin
+          ? [pin.x, pin.y]
+          : set && spot
+          ? [...toMap(set, ...spot.in), set.z - BAR_DEPTH]
           : (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
         const start = at && at.length >= 2 && at.every(Number.isFinite) ? { x: at[0], y: at[1] } : m.spawn
         focus.current = { ...start }
@@ -695,21 +702,50 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   const sceneStarted = useRef(false)
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('scene') ?? ''
-    const room = SCENES[id] && ug?.interiors.find((i) => i.id === SCENES[id].place)
-    if (!room || !map || phase !== 'play' || sceneStarted.current) return
+    if (phase !== 'play' || sceneStarted.current || !playScene(id)) return
     sceneStarted.current = true
-    const out = () => {
-      const [x, y] = toMap(room.place, OUTSIDE[0], OUTSIDE[1])
-      focus.current = openGround(map, { x, y })
-      setPos({ ...focus.current })
-      setUnder(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ug, map, phase, avatar])
+  /** Plays a story scene where it's set; false if that isn't loaded yet. */
+  const playScene = (id: string): boolean => {
+    const spot = SPOTS[SCENES[id]?.place]
+    const room = spot && ug?.interiors.find((i) => i.id === SCENES[id].place)
+    if (!room || !map) return false
+    const go = (to: 'in' | 'out') => {
+      const [x, y] = toMap(room.place, ...spot[to])
+      focus.current = to === 'in' ? { x, y, z: room.z + spot.up, under: true } : openGround(map, { x, y })
+      setPos({ x: focus.current.x, y: focus.current.y })
+      setUnder(to === 'in')
     }
+    if (spot.street) go('out')
     startScene(id, avatar ?? DEFAULT_AVATAR, (finished) => {
-      out()
+      go('out')
+      const then = finished && sceneOf(useScene.getState().id)?.walkTo
+      const next = then && map.places?.find((p) => p.id === SCENES[then.scene]?.place)
+      if (then && next) {
+        useTrip.setState({ trip: { scene: then.scene, id: next.id, ja: '夜の街', en: 'Down the street', x: next.x, y: next.y } })
+        window.setTimeout(() => toast({ kind: 'celebrate', title: `⭐ ${then.hint.ja}`, body: then.hint.en, duration: 9000 }), 1500)
+        return
+      }
       // Once the black has lifted.
       if (finished) window.setTimeout(() => toast({ title: 'つづく', body: 'To be continued', duration: 5000 }), 1500)
-    }, out)
-  }, [ug, map, phase, avatar])
+    }, go)
+    return true
+  }
+  // At the star: the story goes on.
+  const trip = useTrip((t) => t.trip)
+  useEffect(() => {
+    if (!trip) return
+    // The place's own door, once it's loaded.
+    const door = ug?.interiors.find((i) => i.id === trip.id)
+    if (door && SPOTS[trip.id]) {
+      const [x, y] = toMap(door.place, ...SPOTS[trip.id].out)
+      if (trip.x !== x || trip.y !== y) return useTrip.setState({ trip: { ...trip, x, y } })
+    }
+    if (under || !pos || inScene || Math.hypot(trip.x - pos.x, trip.y - pos.y) > TRIP_REACHED) return
+    if (playScene(trip.scene)) useTrip.setState({ trip: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip, pos?.x, pos?.y, under, ug])
   // Just come from another area: out of Naka-meguro Station, or still in
   // the cab (it picks up the ride a few hundred meters out). The train into
   // Roppongi is TrainRide's.
@@ -1084,6 +1120,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         {QUALITY.softShadows && <SoftShadows size={10} samples={10} focus={0.5} />}
         {PERF_ON && <PerfOverlay />}
         <World map={map} tiles={tiles} focus={focus} sky={sky} when={when} day={week.day} minute={week.minute} surface={!under || aloft} outdoors={!under} distance={distance} doors={allDoors} />
+        {!under && <StoryStar map={map} />}
         {!under && <Discoveries map={map} tiles={tiles} found={found} />}
         <SetPalette>
           {/* A cutaway shows only its own set. Lights in distant rooms also

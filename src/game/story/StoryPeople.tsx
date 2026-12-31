@@ -7,7 +7,7 @@ import type { Interior } from '../interior'
 import { castOf } from '../interiors/casts'
 import { standable } from '../interiors/people'
 import { Person } from '../interiors/RoomPeople'
-import { chatView } from '../input'
+import { chatView, sceneView } from '../input'
 import { inChatShot } from '../streetChat'
 import { lifeLive, streetLive } from '../life'
 import type { Focus } from '../World'
@@ -123,7 +123,8 @@ export function StoryPeople({ map, interiors, focus }: { map: GameMap; interiors
     here.forEach((h, i) => {
       const g = refs.current[i]
       if (!g) return
-      g.visible = h.inside ? !!p.under && h.z <= (p.z ?? 0) + 1.2 : !inChatShot(chatView.street, h.id, h.x, h.y)
+      // A story scene brings its own Mihail.
+      g.visible = sceneView.on ? false : h.inside ? !!p.under && h.z <= (p.z ?? 0) + 1.2 : !inChatShot(chatView.street, h.id, h.x, h.y)
       const talking = lifeLive.paused.has(h.id)
       const want = talking ? yaw(p.x - h.x, p.y - h.y) : yaw(h.fx, h.fy)
       const d = want - g.rotation.y

@@ -36,7 +36,7 @@ import type { Newcomer, TipBrief } from './npc-prompt'
 import { fitting } from './lineFit'
 import { namedIn, needOf, pickFor, pointTo, tipById, tipDistance, tipsNear, tipsWorld, type Need, type TipHere } from './tips'
 import { answersTo, askFor } from './asks'
-import { afterReply, beatReplies, PAUSE, ready, recordedReply, sceneBrief, SCENES } from './scenes/steer'
+import { afterReply, beatReplies, PAUSE, ready, recordedReply, sceneBrief, sceneWhere, SCENES } from './scenes/steer'
 import { endScene } from './scenes/director'
 import { isSceneLine } from './scenes/lines'
 import type { SceneTalk } from './scenes/types'
@@ -726,7 +726,7 @@ export function Approach({
         const ctx: ReplyCtx = { place: place.where, time: place.time, story: beat ? storyBrief(beat.arc, beat.beat) : undefined, simple: c.slow, ...(!beat && { tips: tipBriefs(c.tips), newcomer: c.newcomer }) }
         if (c.scene) {
           const s = SCENES[c.scene.id]
-          Object.assign(ctx, { place: s.where, time: s.time, story: sceneBrief(c.scene), bond: s.bond, tips: undefined, newcomer: undefined })
+          Object.assign(ctx, { place: sceneWhere(c.scene), time: s.time, story: sceneBrief(c.scene), bond: s.bond, tips: undefined, newcomer: undefined })
         }
         const r = ai
           ? await reply.mutateAsync({ ai, person: c.person, group: c.group, turns: log, ctx })
