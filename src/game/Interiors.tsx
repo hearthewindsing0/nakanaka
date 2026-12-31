@@ -30,6 +30,8 @@ import { FONT } from './Stations'
 import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
 import { chatView } from './input'
+import { takoTalking, useScene } from './scenes/director'
+import { SceneSet, YOU_BAR as YOU_AT_BAR } from './scenes/SceneSet'
 import { lazyPart } from './lazy'
 
 // The rooms load when you first go in (each its own chunk), and start
@@ -478,13 +480,16 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
     }
   }, [it])
 
+  // A story scene has the hall to itself.
+  const inScene = useScene((s) => !!s.id)
   // The bartender turns to whoever's at the bar; a regular you're talking
   // to turns to you, then back to their friends after.
   const staff = useRef<THREE.Group | null>(null)
   const guests = useRef<(THREE.Group | null)[]>([])
   const uprights = useRef<(THREE.Group | null)[]>([])
   useFrame(({ camera }) => {
-    const [pa, pb] = toLocal(it.place, focus.current.x, focus.current.y)
+    // In a story scene you're standing where it puts you.
+    const [pa, pb] = inScene ? [YOU_AT_BAR[0], YOU_AT_BAR[2]] : toLocal(it.place, focus.current.x, focus.current.y)
     const turn = (g: THREE.Group, want: number, k: number) => {
       const d = want - g.rotation.y
       g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k
@@ -700,10 +705,12 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
       ))}
 
       {/* People: the bartender and a few regulars */}
-      <Person look={STAFF} position={[BARTENDER[0], 0, BARTENDER[1]]} face={Math.PI} refCb={(g) => void (staff.current = g)} />
-      {GUESTS.map((g, i) => (
+      <Person look={STAFF} position={[BARTENDER[0], 0, BARTENDER[1]]} face={Math.PI} speaking={takoTalking} refCb={(g) => void (staff.current = g)} />
+      {GUESTS.map((g, i) => (inScene && g.sit === 'chair') ? null : (
         <Person key={i} look={g.look} position={[g.at[0], g.sit === 'stool' ? STOOL_LIFT : 0, g.at[1]]} face={g.face} hold={g.hold} sit={!!g.sit} refCb={(r) => void (guests.current[i] = r)} />
       ))}
+
+      <SceneSet it={it} />
 
       {/* Warm light: the lamps over the bar, a spot on the taps, the hall */}
       <pointLight position={[0.6, 2.0, COUNTER.front - 0.2]} color="#ffbf73" intensity={6} distance={7} decay={1.4} />

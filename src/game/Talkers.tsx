@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { PARTS, UMBRELLAS, hasPart, paintOf, randomLook, type Look } from './character'
 import type { Avatar } from './avatar'
-import { chaseView, chatView, platformView, rideView } from './input'
+import { chaseView, chatView, platformView, rideView, sceneView } from './input'
 import { inChatShot } from './streetChat'
 import { lifeLive, streetLive } from './life'
 import { hashId, passerby } from './passersby'
@@ -195,7 +195,7 @@ const LENS_BODY = 1.85
  */
 function inTheLens(g: THREE.Object3D, camera: THREE.Camera, v: THREE.Vector3) {
   if (platformView.amount < 0.5 && chaseView.amount < 0.5) return false
-  if (chatView.on || rideView.on) return false
+  if (chatView.on || rideView.on || sceneView.on) return false
   g.getWorldPosition(v)
   const c = camera.position
   // Distance from the camera to the person's upright body (a segment from

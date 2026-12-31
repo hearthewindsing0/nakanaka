@@ -120,6 +120,12 @@ English to help a beginner.
 | 1. Break time | Outside the 7-Eleven (crossing, north) †, in her green striped uniform | 18:00–23:00, not Wednesdays | [first meeting](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break) · [she remembers you](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break&flags=met) | Trade stories about learning Japanese. If you have a phone you swap LINE; if not, she tells you to get one (SoftBank shop across the crossing). Friendly ends set a study date. |
 | 2. Study date | At a table inside Starbucks Tokyo Midtown † | from the next day, 14:00–17:00, for about two days | [go](https://staging.nakanaka.app/?at=1121.5,685.8&time=15:00&life=15:00&beat=linh:study) | Walk in and find her at a table. Study together. Then the arc waits for beat 3 (not written yet). |
 
+### Story mode: chapter one (being built, one scene at a time)
+
+| Scene | Where | Link | What you do |
+|---|---|---|---|
+| 3. Chiemi at Ant 'n Bee | The quiet table in the hall, 22:00 | [go](https://staging.nakanaka.app/?scene=chiemi-bar&time=22:00&life=22:00) | Tap or press Space through the recorded shots. When the black bars slide away, talk to her (mic, typing or the suggested replies): there's no limit on replies. Once she's mentioned Hamburg and ordered the German beer, the next natural pause (or 45 seconds of silence) sets off her phone, and then you talk again. Ask if she has a boyfriend: she dodges, never confirms, never denies. At the end you pay Tako-san ¥2,800 from your KAERU card (Skip scene takes you straight to the bill); if the card is short, it goes on your tab at the bar. You end up on the pavement outside. |
+
 ### Tako-san: the bartender at Ant 'n Bee
 
 Tako-san, 38, manager and main bartender. Super warm, only a few words of

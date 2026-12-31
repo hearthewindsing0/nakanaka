@@ -16,6 +16,7 @@
 
 import { HUH_PREFACES, SLOW_SPEED, slowClipPath, slowly } from '../src/game/huh'
 import { FILLER_LINES } from '../src/game/fillers'
+import { SCENE_LINES } from '../src/game/scenes/lines'
 import { PROLOGUE_LINES } from '../src/onboarding/prologue/script'
 import { VOICES, clipPath, elevenClipPath } from '../src/game/voices'
 import { elevenSpeak, MAX_CHARS } from './elevenlabs'
@@ -58,7 +59,7 @@ const audio = (body: ReadableStream | ArrayBuffer) =>
 const prologueLine = (voice: string, text: string) => PROLOGUE_LINES.find((l) => l.voice === voice && l.text === text)
 
 export async function mayVoice(env: AiEnv, voice: string, text: string, sig: string) {
-  if (HUH_PREFACES.includes(text) || FILLER_LINES.includes(text) || prologueLine(voice, text)) return true
+  if (HUH_PREFACES.includes(text) || FILLER_LINES.includes(text) || prologueLine(voice, text) || SCENE_LINES.some((l) => l.voice === voice && l.text === text)) return true
   if (sig && sig === (await signLine(env, text))) return true
   if (!env.DATA) return false
   return !!((await env.DATA.head(elevenClipPath(voice, text))) || (await env.DATA.head(clipPath(voice, text))))
