@@ -174,7 +174,7 @@ export function CardPanel({ where, askSave }: { where?: () => string; askSave?: 
  * fare and what's left, like the little display on a real gate; when the
  * card's short it says so, with a way to charge it.
  */
-export function TapReader({ onCharge }: { onCharge: () => void }) {
+export function TapReader({ onCharge }: { /** Not in a story scene: leaving to charge would lose your place. */ onCharge?: () => void }) {
   const shown = useTap()
   if (!shown) return null
   return (
@@ -209,9 +209,11 @@ export function TapReader({ onCharge }: { onCharge: () => void }) {
               <b className="font-sans">チャージしてください</b>
               <div className="text-xs opacity-90">(chāji shite kudasai) Please charge it.</div>
             </div>
-            <Button variant="primary" size="sm" className="mt-2" onClick={onCharge}>
-              🐸 チャージ · Charge
-            </Button>
+            {onCharge && (
+              <Button variant="primary" size="sm" className="mt-2" onClick={onCharge}>
+                🐸 チャージ · Charge
+              </Button>
+            )}
           </>
         )}
       </div>

@@ -1161,9 +1161,15 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
     const headMesh = meshes.find((m) => m.part === 'HeadMesh')?.mesh
     if (!head || !neck || !headMesh) return
     root.updateWorldMatrix(true, true)
-    const box = new THREE.Box3().setFromObject(headMesh)
-    const size = box.getSize(new THREE.Vector3())
-    const c = box.getCenter(new THREE.Vector3())
+    // Measured square to the person, not to the room: a box square to the
+    // room is too wide round a head turned in it, and the earrings floated.
+    const skinned = headMesh as THREE.SkinnedMesh
+    if (skinned.isSkinnedMesh) skinned.computeBoundingBox()
+    else headMesh.geometry.computeBoundingBox()
+    const own = (skinned.isSkinnedMesh ? skinned.boundingBox : headMesh.geometry.boundingBox)!
+    const box = own.clone().applyMatrix4(root.matrixWorld.clone().invert().multiply(headMesh.matrixWorld))
+    const size = box.getSize(new THREE.Vector3()).multiply(root.getWorldScale(new THREE.Vector3()))
+    const c = root.localToWorld(box.getCenter(new THREE.Vector3()))
     const rootQ = root.getWorldQuaternion(new THREE.Quaternion())
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rootQ)
     const gold = new THREE.MeshStandardMaterial({ color: jewelry, roughness: 0.2, metalness: 1 })
@@ -1182,7 +1188,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       const ear = c.clone().addScaledVector(right, (s * size.x) / 2 * 0.93).add(new THREE.Vector3(0, -size.y * 0.18, 0))
       hang(head, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), gold), ear)
     }
-    const throat = new THREE.Vector3(c.x, box.min.y - size.y * 0.26, c.z)
+    const throat = new THREE.Vector3(c.x, c.y - size.y * 0.76, c.z)
     hang(neck, new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.2, r * 0.45, 6, 24), gold), throat, rootQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(SIDE, Math.PI / 2 - 0.35)))
   })
 

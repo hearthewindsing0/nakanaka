@@ -19,8 +19,9 @@ import type { Focus } from '../World'
 /** One person standing still, drawn like everyone else: modeled up close,
  *  the simple chibi build farther off (Talkers.tsx Person). `id` is who
  *  they are (lifeLive), so they talk and make faces in a chat. */
-export function Person({ look, position, face, refCb, id, female, sit, dress, glam, flirt, dance, hold }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean; flirt?: boolean; dance?: Dance; hold?: Hold }) {
+export function Person({ look, position, face, refCb, id, female, sit, dress, glam, flirt, dance, hold, speaking }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean; flirt?: boolean; dance?: Dance; hold?: Hold; speaking?: () => boolean }) {
   const state = (): PersonState => {
+    if (speaking?.()) return 'speak'
     if (id && classLive.speaker === id) return 'speak'
     if (!id || !lifeLive.paused.has(id)) return null
     const sp = lifeLive.speaking

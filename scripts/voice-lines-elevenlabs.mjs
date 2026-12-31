@@ -23,6 +23,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { MODEL, addVoice, elevenSpeak, sharedVoices } from '../worker/elevenlabs.ts'
+import { SCENE_LINES } from '../src/game/scenes/lines.ts'
 import { ELEVEN_CAST, VOICES, elevenClipPath } from '../src/game/voices.ts'
 import { DATA_URL } from './data.mjs'
 import { streetLines } from './street-lines.mjs'
@@ -76,7 +77,7 @@ if (missing.length) {
 // The street's lines, and the new-game prologue's (mostly English, said by
 // the same voices), so nobody waits for a line to be voiced the first time.
 const english = new Set(PROLOGUE_LINES.filter((l) => l.lang === 'en').map((l) => `${l.voice}\n${l.text}`))
-const want = [...(await streetLines({ english: true })), ...PROLOGUE_LINES.map((l) => [l.voice, l.text])].map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
+const want = [...(await streetLines({ english: true })), ...PROLOGUE_LINES.map((l) => [l.voice, l.text]), ...SCENE_LINES.map((l) => [l.voice, l.text])].map(([voice, text]) => [elevenClipPath(voice, text), voice, text])
 const todo = await todoOf(want, REDO)
 const AT_ONCE = Number(process.env.ELEVENLABS_CONCURRENCY) || (ELEVEN_MODEL.startsWith('eleven_flash') ? 6 : 3)
 console.log(`${ELEVEN_MODEL}: ${want.length} lines, ${todo.length} to voice (${todo.reduce((n, [, , t]) => n + t.length, 0)} characters), ${AT_ONCE} at a time`)

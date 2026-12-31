@@ -228,3 +228,19 @@
     }
   }
 }
+
+/* Later that night: a story scene comes up out of black. */
+.jg-scene-later {
+  animation: jg-scene-later 1.5s ease-in both;
+}
+@keyframes jg-scene-later {
+  0%, 40% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* A story scene's subtitle comes in just after the voice starts. */
+.jg-scene-line {
+  animation: jg-scene-line .35s ease-out both;
+}
+@keyframes jg-scene-line {
+  from { opacity: 0; transform: translateY(4px); }
+}

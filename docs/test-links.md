@@ -40,7 +40,7 @@ browser. To start a storyline over, open the link in a **private window**.
 | ALMOND corner (start) | The crossing crowd, everyone talkable | always | [go](https://staging.nakanaka.app/?play) | Where new players arrive. Hibiya exit 3 and the station are right there. |
 | Roppongi Kōban † | Police officers | always | [go](https://staging.nakanaka.app/?at=1095.6,918.8&time=22:00&life=22:00) | Classic meeting spot on the crossing. |
 | Roppongi Station, Hibiya platform (Naka-meguro side) | Riders, station staff | first to last train | [go](https://staging.nakanaka.app/?at=958.4,956.9,9.78&time=18:00&life=18:00) | Board a Hibiya Line train and ride inside the car (see [Rides](#rides)). |
-| Ant 'n Bee (B1 bar) | **Tako-san** (bartender), four regulars | 17:00–6:00 | [go](https://staging.nakanaka.app/?at=1112.2,1039.1,11.73&time=21:00&life=21:00) | Craft beer bar, 20 taps; smoking OK anywhere (ashtrays out, a couple of regulars smoking). Tako-san's storyline starts here. |
+| Ant 'n Bee (B1 bar) | **Tako-san** (bartender), four regulars | 17:00–6:00 | [go](https://staging.nakanaka.app/?at=1115.2,1037.6,11.73&time=21:00&life=21:00) | Craft beer bar, 20 taps; smoking OK anywhere (ashtrays out, a couple of regulars smoking). Tako-san's storyline starts here. |
 | BrewDog (mid-2010s) | Two bartenders, after-work groups in booths | 17:00–24:00 (weekends from 15:00) | [go](https://staging.nakanaka.app/?at=1118.3,1106.6&yaw=90&time=20:00&life=20:00) | Brick bar, 2014 tap board, back room under the LOVE HOPS neon. |
 | AFURI ramen | Crew in black at the open kitchen, counter diners | 11:00–5:00 | [lunch](https://staging.nakanaka.app/?at=1137.37,929.1,15.94&time=12:30&life=12:30) · [late night](https://staging.nakanaka.app/?at=1137.37,929.1,15.94&time=01:30&life=01:30) | Ticket machine, long counter, yuzu ramen. |
 | Frijoles | **Claire** on the register (fluent English), two more staff, the burrito line | 11:00–21:00 | [lunch rush](https://staging.nakanaka.app/?at=934.5,1055.8&time=12:30&life=12:30) | Order a burrito down the line, pay Claire. Nobody inside after 21:00. |
@@ -120,6 +120,12 @@ English to help a beginner.
 | 1. Break time | Outside the 7-Eleven (crossing, north) †, in her green striped uniform | 18:00–23:00, not Wednesdays | [first meeting](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break) · [she remembers you](https://staging.nakanaka.app/?at=1010.8,831.4&time=19:00&life=19:00&beat=linh:break&flags=met) | Trade stories about learning Japanese. If you have a phone you swap LINE; if not, she tells you to get one (SoftBank shop across the crossing). Friendly ends set a study date. |
 | 2. Study date | At a table inside Starbucks Tokyo Midtown † | from the next day, 14:00–17:00, for about two days | [go](https://staging.nakanaka.app/?at=1121.5,685.8&time=15:00&life=15:00&beat=linh:study) | Walk in and find her at a table. Study together. Then the arc waits for beat 3 (not written yet). |
 
+### Story mode: chapter one (being built, one scene at a time)
+
+| Scene | Where | Link | What you do |
+|---|---|---|---|
+| 3. Chiemi at Ant 'n Bee | The quiet table in the hall, 22:00 | [go](https://staging.nakanaka.app/?scene=chiemi-bar&time=22:00&life=22:00) | Tap or press Space through the recorded shots. When the black bars slide away, talk to her (mic, typing or the suggested replies): there's no limit on replies. Once she's mentioned Hamburg and ordered the German beer, the next natural pause (or 45 seconds of silence) sets off her phone, and then you talk again. Ask if she has a boyfriend: she dodges, never confirms, never denies. At the end you pay Tako-san ¥2,800 from your KAERU card (Skip scene takes you straight to the bill); if the card is short, it goes on your tab at the bar. You end up on the pavement outside. |
+
 ### Tako-san: the bartender at Ant 'n Bee
 
 Tako-san, 38, manager and main bartender. Super warm, only a few words of
@@ -127,8 +133,8 @@ English, slow simple Japanese and big gestures.
 
 | Beat | Where | When (Tokyo) | Link | What you do |
 |---|---|---|---|---|
-| 1. First pint | Behind the bar at Ant 'n Bee | any time the bar's open (17:00–6:00) | [first visit](https://staging.nakanaka.app/?at=1112.2,1039.1,11.73&time=21:00&life=21:00&beat=takosan:pint) · [she remembers you](https://staging.nakanaka.app/?at=1112.2,1039.1,11.73&time=21:00&life=21:00&beat=takosan:pint&flags=met) | Order with her help, learn 乾杯 and おすすめ. She mentions the new keg on Thursday, which sets the meet-up. |
-| 2. Keg night | Ant 'n Bee | the next Thursday, 17:00–2:00 | [go](https://staging.nakanaka.app/?at=1112.2,1039.1,11.73&day=thu&time=21:00&life=21:00&beat=takosan:keg) | Try the new keg. Then the arc waits for beat 3 (not written yet). |
+| 1. First pint | Behind the bar at Ant 'n Bee | any time the bar's open (17:00–6:00) | [first visit](https://staging.nakanaka.app/?at=1115.2,1037.6,11.73&time=21:00&life=21:00&beat=takosan:pint) · [she remembers you](https://staging.nakanaka.app/?at=1115.2,1037.6,11.73&time=21:00&life=21:00&beat=takosan:pint&flags=met) | Order with her help, learn 乾杯 and おすすめ. She mentions the new keg on Thursday, which sets the meet-up. |
+| 2. Keg night | Ant 'n Bee | the next Thursday, 17:00–2:00 | [go](https://staging.nakanaka.app/?at=1115.2,1037.6,11.73&day=thu&time=21:00&life=21:00&beat=takosan:keg) | Try the new keg. Then the arc waits for beat 3 (not written yet). |
 
 ### Mihail: the street tout outside Kamasutra
 

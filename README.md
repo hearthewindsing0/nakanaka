@@ -263,7 +263,7 @@ the bar's building that looks onto the pavement, nearest its OSM point), so
 it follows the map when the area changes. The room itself is laid out in
 meters from that door in `src/game/interiors/antnbee.ts`, and the menu,
 phrases and signs live in `src/game/interiors/antnbee.json`. Start inside
-with `?at=1112.2,1039.1,11.73`.
+with `?at=1115.2,1037.6,11.73`.
 
 ## Hosting on Cloudflare
 

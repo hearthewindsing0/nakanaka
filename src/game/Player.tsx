@@ -4,7 +4,7 @@ import { Suspense, useRef } from 'react'
 import { Person3D } from './people3d/Person3D'
 import type { Avatar } from './avatar'
 import * as THREE from 'three'
-import { autopilot, cameraNudge, chaseView, chatView, input, platformView, rideView, view } from './input'
+import { autopilot, cameraNudge, chaseView, chatView, input, platformView, rideView, sceneView, view } from './input'
 import { circleBlocked, groundAt, isBlocked, type GameMap } from './map'
 import { chatCut, seeThroughCone } from './seeThrough'
 import type { Underground } from './station'
@@ -112,6 +112,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
   const held = useRef({ on: false, look: new THREE.Vector3(), fov: FOV, yaw: 0, across: 1 })
   /** Your own figure is out of the chat shot (it hid whoever's talking). */
   const selfHidden = useRef(false)
+  /** A story scene had the camera last frame. */
+  const sceneWas = useRef(false)
 
   /** The over-the-shoulder shot while talking: where the camera sits
    *  (as a turn, distance and height from the player), which way it
@@ -225,7 +227,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
    *  null if you're there. */
   const talkSpot = (px: number, py: number, going: boolean) => {
     const people = chatView.people
-    if (!chatView.on || !people.length || rideView.on) return null
+    if (!chatView.on || !people.length || rideView.on || sceneView.on) return null
     // Where to stand: the nearest spot at TALK_AT from the one you're
     // closest to (alone), or on the edge of the group's ring, and never
     // closer than TALK_NEAR to anyone in it.
@@ -473,7 +475,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       root.current.rotation.y = st.heading
       // Sitting on the train, the camera's where your eyes are; in the taxi
       // you're the camera.
-      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3) && !selfHidden.current
+      root.current.visible = !(rideLive.seat != null && chatView.amount < 0.5) && !(rideView.on && rideView.amount > 0.3) && !selfHidden.current && !sceneView.on
     }
     // Getting into a taxi: the camera swoops down into the back seat.
     const cab = taxiLive.car
@@ -658,6 +660,8 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       // Behind you, the camera stays locked to you (its smoothness comes
       // from the turning); trailing behind made walking feel floaty.
       const rate = (8 + 10 * e) * (1 - ch) + 30 * ch
+      // Out of a story scene: cut, don't glide across the street from it.
+      if (sceneWas.current && !sceneView.on) camera.position.set(cx, cy, cz)
       camera.position.x = damp(camera.position.x, cx, rate, dt)
       camera.position.y = damp(camera.position.y, cy, rate, dt)
       camera.position.z = damp(camera.position.z, cz, rate, dt)
@@ -687,6 +691,17 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
       look.normalize().multiplyScalar(1 - re).addScaledVector(new THREE.Vector3(Math.sin(yaw2) * Math.cos(pitch2), Math.sin(pitch2), Math.cos(yaw2) * Math.cos(pitch2)), re)
     }
     lookAt.copy(camera.position).add(look)
+    // A story scene's own shot: cut to it, whatever the rest was doing.
+    sceneWas.current = sceneView.on
+    if (sceneView.on) {
+      camera.position.set(sceneView.x, sceneView.z, sceneView.y)
+      lookAt.set(sceneView.lookX, sceneView.lookZ, sceneView.lookY)
+      cam.fov = sceneView.fov
+      cam.near = 0.1
+      cam.updateProjectionMatrix()
+      chatCut.uCut.value = 0
+      seeThroughCone.value = 0.05
+    }
     camera.lookAt(lookAt)
     // In a crowd the shot can end up right behind you, your head over
     // theirs: then step out of the picture (like strangers in front of a
