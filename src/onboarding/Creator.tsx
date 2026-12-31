@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Panel, Slider, UiRoot, cn } from '../ui'
-import { CLOTH_COLORS, GENDERS, GLASSES, HAIR_COLORS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, TUNES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice, type Swatch, type TuneKey } from '../game/avatar'
+import { FACES } from '../game/people3d/faces'
+import { BEARDS, CLOTH_COLORS, GENDERS, GLASSES, HAIR_COLORS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, TUNES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice, type Swatch, type TuneKey } from '../game/avatar'
 import { EXPRESSIONS, EXPRESSION_NAMES, GESTURE_FOR, type Clip, type Expression, type FaceKey } from '../game/people3d/expressions'
 import { BODY_TYPES } from '../game/people3d/styles'
 import { kanaReading, kanaRomaji, nameToKatakana, romajiToKatakana } from '../game/kana'
@@ -174,6 +175,14 @@ function LookTab({ tab, a, set, face }: { tab: Tab; a: Avatar; set: (p: Partial<
     case 'face':
       return (
         <>
+          <Section ja="顔の形" yomi="かおのかたち" en="Face">
+            <Choices items={FACES[a.gender].map(({ shape: _, ...f }) => f)} value={a.face ?? 'classic'} onPick={(v) => set({ face: v })} cols={4} />
+          </Section>
+          {a.gender === 'man' && (
+            <Section ja="ひげ" en="Beard">
+              <Choices items={BEARDS} value={a.beard ?? 'none'} onPick={(beard) => set({ beard })} cols={3} />
+            </Section>
+          )}
           <Section ja="表情" yomi="ひょうじょう" en="Try a face (just to see it)">
             <Choices items={(Object.keys(EXPRESSIONS) as Expression[]).map((e) => ({ v: e, ...EXPRESSION_NAMES[e], ...(e === 'embarrassed' ? { en: 'Shy' } : {}) }))} value={face.expression} onPick={face.pick} cols={5} />
           </Section>

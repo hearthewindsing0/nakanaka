@@ -5,7 +5,8 @@ import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { HEIGHT_SCALE, LEGACY_HAIR, tuneBones, type Avatar } from '../avatar'
 import { MODEL_FOR, STREET_LOOK, bodyTypeOf, type AnimeLook, type Shading } from './styles'
-import { HairSpring, pocketMaterial } from './pocket'
+import { faceNumbers, faceShape } from './faces'
+import { HairSpring, pocketMaterial, type PocketPerson } from './pocket'
 import { buildQueued, hookLod } from './meshLod'
 import { makeHeld, stepSmoke, type Hold } from './hold'
 import { EXPRESSIONS, MOUTH_KEYS, VISEMES, type Clip, type Expression, type FaceKey } from './expressions'
@@ -108,11 +109,17 @@ export interface Dance {
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
 const mix = (a: string, b: string, k: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()
 
+/** Cuts with no version of their own under a hat, and the nearest that has. */
+const UNDER_HAT: Partial<Record<Avatar['hair'], Avatar['hair']>> = {
+  bun: 'ponytail', hime: 'long', curls: 'waves', twin: 'ponytail', braid: 'ponytail', lob: 'bob', okappa: 'bob',
+}
+
 function hairPart(a: Avatar, has: (part: string) => boolean) {
-  const hair = has('Hair_' + a.hair) ? a.hair : LEGACY_HAIR[a.hair] ?? a.hair
+  // (Older models lack the newer cuts: a plain one of theirs.)
+  const hair = [a.hair, LEGACY_HAIR[a.hair], a.gender === 'man' ? 'short' : 'long'].find((h) => h && has('Hair_' + h)) as Avatar['hair'] | undefined ?? a.hair
   if (a.hat === 'none') return 'Hair_' + hair
-  const style = hair === 'bun' ? 'ponytail' : hair
-  if (has('Hair_tucked_bob')) {
+  const style = UNDER_HAT[hair] ?? hair
+  if (has('Hair_tucked_bob') || has('Hair_tucked_wolf')) {
     const tucked = 'Hair_tucked_' + style
     return has(tucked) ? tucked : 'Hair_buzz'
   }
@@ -161,9 +168,12 @@ function dressedParts(a: Avatar, id: string, has: (part: string) => boolean): Se
   if (a.outfit === 'hoodie') on.add('Hood').add('Strings')
   if (a.outfit === 'shirt') on.add('Collar')
   if (a.outfit === 'jacket') on.add(has('Coat_' + id) ? 'Coat_' + id : 'Lapels')
-  if (a.outfit === 'dress' || a.outfit === 'skirt' || a.outfit === 'tee') on.add('Cuffs_' + id)
+  if (a.outfit === 'dress' || a.outfit === 'skirt' || a.outfit === 'tee') {
+    if (!a.longSleeves || a.outfit === 'tee') on.add('Cuffs_' + id)
+  }
   if (a.outfit === 'skirt') on.add('Skirt_' + id)
   if (a.outfit === 'dress') on.add('Dress_' + id)
+  if (a.beard && a.beard !== 'none') on.add('Beard_' + a.beard)
   if (a.glasses !== 'none') on.add('Glasses_' + a.glasses)
   if (hatted) on.add('Hat_' + a.hat)
   // The backpack fitted to this body, when the model has one.
@@ -183,11 +193,23 @@ const WEAR: Record<Avatar['outfit'], number[]> = {
   dress: [0, 1, 1, 1, 1, 0, 0, 0],
 }
 
+/** The zones for an avatar: long sleeves and tights as they wear them
+ *  (3 = tights color). */
+function zonesOf(a: Avatar) {
+  const z = [...(WEAR[a.outfit] ?? WEAR.tee)]
+  if (a.outfit !== 'dress' && a.outfit !== 'skirt') return z
+  if (a.longSleeves) z[5] = 1
+  if (a.tights) z[6] = z[7] = 3
+  return z
+}
+
 export interface Wear {
   outfit: Avatar['outfit']
   top: string
   bottom: string
   zones: number[]
+  /** Tights. */
+  legs?: string
   /** Shoulder joint, from the middle (build_base.py SHOULDER_X). */
   shoulder: number
 }
@@ -215,13 +237,13 @@ function paintFor(a: Avatar, pocket: boolean): Record<string, string> {
     button: '#daaf75',
     frame: '#2a2320',
     eye: '#120d0b',
-    iris: pocket ? '#775038' : '#6a4330',
+    iris: a.iris ? a.iris : pocket ? '#775038' : '#6a4330',
     pupil: '#1c120d',
     sclera: '#fbf8f2',
     teeth: '#ece6d8',
     lid: shade(a.skin, 0.46),
-    lips: mix(shade(a.skin, 0.28), lipstick ? '#a23f32' : '#9d4436', a.gender === 'woman' ? 0.76 : 0.39),
-    lowerLip: mix(shade(a.skin, 0.53), lipstick ? '#df6949' : '#ed7863', a.gender === 'woman' ? 0.7 : 0.35),
+    lips: a.lips ? mix(shade(a.skin, 0.28), a.lips, 0.8) : mix(shade(a.skin, 0.28), lipstick ? '#a23f32' : '#9d4436', a.gender === 'woman' ? 0.76 : 0.39),
+    lowerLip: a.lips ? mix(shade(a.skin, 0.53), '#' + new THREE.Color(a.lips).lerp(new THREE.Color('#ffb59a'), 0.25).getHexString(), 0.75) : mix(shade(a.skin, 0.53), lipstick ? '#df6949' : '#ed7863', a.gender === 'woman' ? 0.7 : 0.35),
     eyeShine: '#ffffff',
     mouth: '#6e3434',
     tongue: '#e27b7b',
@@ -383,10 +405,10 @@ function lineTone(name: string, color: string) {
   return WARM.has(name) ? c.lerp(new THREE.Color('#7a3030'), 0.35) : c
 }
 
-function makeMaterial(name: string, color: string, shading: Shading = 'lambert', anime?: AnimeLook, head: Avatar['gender'] | false = false, wear?: Wear, spring?: HairSpring): THREE.Material {
+function makeMaterial(name: string, color: string, shading: Shading = 'lambert', anime?: AnimeLook, head: Avatar['gender'] | false = false, wear?: Wear, spring?: HairSpring, person?: PocketPerson): THREE.Material {
   // Body types wear painted clothes, which only the anime shading draws.
   if (wear) return animeMaterial(name, color, anime ?? STREET_LOOK, false, wear)
-  if (shading === 'anime' && anime?.id === 'pocket' && name !== 'sweat') return pocketMaterial(name, color, head, WEAR_GLSL, undefined, undefined, spring)
+  if (shading === 'anime' && anime?.id === 'pocket' && name !== 'sweat') return pocketMaterial(name, color, head, WEAR_GLSL, undefined, undefined, spring, person)
   if (shading === 'anime' && anime && !DECALS.has(name) && !EYES.has(name)) return animeMaterial(name, color, anime, head)
   const lit = shading === 'standard' || shading === 'physical'
   if (lit && EYES.has(name)) return new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })
@@ -452,7 +474,7 @@ function vowelsOf(kana: string): FaceKey[] {
 }
 
 /** Top-level parts in the model (Blender object names). */
-const PART = /^(Hoops|Coat_[\w-]+|Cuffs_[\w-]+|Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
+const PART = /^(Hoops|Coat_[\w-]+|Cuffs_[\w-]+|Body|Body_[\w-]+|Skirt_[\w-]+|Dress_[\w-]+|HeadMesh|Face|Shoes|Hair_\w+|Beard_\w+|Top_\w+|Pants|Shorts|Skirt|Dress_skirt|Hood|Collar|Lapels|Strings|Glasses_\w+|Hat_\w+|Backpack|Backpack_[\w-]+)$/
 
 /** Props in hand are drawn bigger than life, like the chibi hands. */
 const PROP_SCALE = 1.7
@@ -586,15 +608,16 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
     const on = parts ? new Set(parts) : partsFor(avatar, has)
     if (!parts && !jewelry && avatar.gender === 'woman' && (avatar.outfit === 'dress' || seatedRole === 'seatmate')) on.add('Hoops')
     const paint = { ...paintFor(avatar, anime?.id === 'pocket'), ...paintOver }
-    const wear: Wear = { outfit: avatar.outfit, top: paint.top, bottom: paint.bottom, zones: WEAR[avatar.outfit] ?? WEAR.tee, shoulder: avatar.gender === 'woman' ? 0.142 : 0.152 }
+    const wear: Wear = { outfit: avatar.outfit, top: paint.top, bottom: paint.bottom, zones: zonesOf(avatar), legs: avatar.tights, shoulder: avatar.gender === 'woman' ? 0.142 : 0.152 }
+    const person: PocketPerson = { face: faceNumbers(faceShape(avatar.gender, avatar.face), avatar.gender === 'woman' ? 1.35 : 1.1), shave: avatar.gender === 'man' && avatar.beard && avatar.beard !== 'none' ? 2.3 : 1, hem: 1 }
     const made = new Map<string, THREE.Material>()
-    const mat = (name: string, head = false, dressed = false) => {
-      const key = (head ? name + '@head' : name) + (dressed ? '@dressed' : '')
+    const mat = (name: string, head = false, dressed = false, beard = false, skirt = false) => {
+      const key = (head ? name + '@head' : name) + (dressed ? '@dressed' : '') + (beard ? '@beard' : '') + (skirt ? '@skirt' : '')
       if (!made.has(key)) {
         const surface = anime?.id === 'pocket' && avatar.outfit === 'jacket' && name === 'top' ? 'coat' : name
         const material = head && taperBuzz && avatar.hair === 'buzz' && shading === 'anime'
           ? animeMaterial(name, paint.skin, anime, avatar.gender, undefined, paint.hair)
-          : makeMaterial(surface, paint[name] ?? '#ff00ff', shading, anime, head ? avatar.gender : false, dressed ? wear : undefined, spring)
+          : makeMaterial(surface, paint[name] ?? '#ff00ff', shading, anime, head ? avatar.gender : false, dressed ? wear : undefined, beard ? undefined : spring, skirt ? { ...person, hem: avatar.hem ?? 1 } : person)
         material.userData.character = true
         made.set(key, material)
       }
@@ -604,7 +627,9 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       mesh.visible = on.has(part)
       const head = part === 'HeadMesh'
       const dressed = part.startsWith('Body_')
-      mesh.material = mats.length > 1 ? mats.map((n) => mat(n, head, dressed)) : mat(mats[0], head, dressed)
+      const beard = part.startsWith('Beard_')
+      const skirt = part.startsWith('Skirt_') || part.startsWith('Dress_')
+      mesh.material = mats.length > 1 ? mats.map((n) => mat(n, head, dressed, beard, skirt)) : mat(mats[0], head, dressed, beard, skirt)
       mesh.castShadow = castShadow && part !== 'Face'
     }
     // Ink outlines on everything shown but the face decals.

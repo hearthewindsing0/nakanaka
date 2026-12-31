@@ -1,9 +1,12 @@
 import { ContactShadows, Html, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { BUILDS, DEFAULT_AVATAR, GENDERS, GLASSES, HATS, HEIGHTS, HEIGHT_SCALE, OUTFITS, SKIN_TONES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice } from '../game/avatar'
+import { BEARDS, BUILDS, DEFAULT_AVATAR, GENDERS, GLASSES, HAIRS, HATS, HEIGHTS, HEIGHT_SCALE, OUTFITS, SKIN_TONES, hairChoices, presetFor, randomAvatar, type Avatar, type Choice } from '../game/avatar'
 import { EXPRESSIONS, EXPRESSION_NAMES, GESTURES, GESTURE_FOR, type Clip, type Expression } from '../game/people3d/expressions'
+import { randomLook } from '../game/character'
+import { FACES } from '../game/people3d/faces'
+import { avatarFromLook } from '../game/people3d/mode'
 import { Person3D } from '../game/people3d/Person3D'
 import { BODY_TYPES, MODEL_FOR, MATERIAL_LOOKS, MODEL_STYLES, lookOf, type ModelStyle } from '../game/people3d/styles'
 import { Button, UiRoot } from '../ui'
@@ -17,7 +20,7 @@ import { registerTools } from './webmcp'
 //  - in `bun run dev`, saving the model (e.g. Ctrl+S in Blender with
 //    scripts/characters/blender_autoexport.py) reloads the model here.
 // Settings stay in localStorage. URL: ?ui=0 hides the panel,
-// ?gender=man|woman, ?hair=<cut>, ?shot=face|torso|duo|stroll|styles|bodies|looks, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
+// ?gender=man|woman, ?hair=<cut>, ?shot=face|torso|duo|stroll|styles|bodies|looks|cuts|faces|crowd, ?style=<MODEL_STYLES id>, ?material=<MATERIAL_LOOKS id>, ?expr=<name>, ?seed=<n>, ?pose=Clip&t=0.5.
 
 const params = new URLSearchParams(location.search)
 const KEY = 'nakanaka.playground'
@@ -41,7 +44,7 @@ export interface Settings {
   clip: string
   speed: number
   scrub: number | null
-  shot: 'full' | 'face' | 'torso' | 'duo' | 'stroll' | 'styles' | 'bodies' | 'looks'
+  shot: 'full' | 'face' | 'torso' | 'duo' | 'stroll' | 'styles' | 'bodies' | 'looks' | 'cuts' | 'faces' | 'crowd'
   /** MATERIAL_LOOKS id: how skin, hair and clothes are shaded ('style' = the style's own). */
   material: string
   /** MODEL_STYLES id: which kind of model, from chibi to realistic. */
@@ -90,7 +93,7 @@ function initial(): Settings {
   const expr = params.get('expr') as Expression | null
   if (expr && expr in EXPRESSIONS) s = { ...s, expression: expr, face: null }
   const shot = params.get('shot')
-  if (shot === 'face' || shot === 'torso' || shot === 'duo' || shot === 'stroll' || shot === 'styles' || shot === 'bodies' || shot === 'looks') s = { ...s, shot }
+  if (shot === 'face' || shot === 'torso' || shot === 'duo' || shot === 'stroll' || shot === 'styles' || shot === 'bodies' || shot === 'looks' || shot === 'cuts' || shot === 'faces' || shot === 'crowd') s = { ...s, shot }
   const mat = params.get('material')
   if (mat && (mat === 'style' || MATERIAL_LOOKS.some((l) => l.id === mat))) s = { ...s, material: mat }
   const ms = params.get('style')
@@ -202,6 +205,63 @@ function BodyLineup({ s, target }: { s: Settings; target: [number, number, numbe
           </Html>
         ))}
       <OrbitControls makeDefault target={target} />
+    </>
+  )
+}
+
+const HEADS_Y = 1.24
+
+/** Every haircut (or face, or beard) on the same person, in two rows. */
+function Heads({ s }: { s: Settings }) {
+  const g = s.avatar.gender
+  const cuts: { key: string; look: Partial<Avatar> }[] =
+    s.shot === 'faces'
+      ? [...FACES[g].map((f) => ({ key: f.v, look: { face: f.v } })), ...(g === 'man' ? BEARDS.slice(1).map((b) => ({ key: b.v, look: { beard: b.v } })) : [])]
+      : HAIRS[g].map((c) => ({ key: c.v, look: { hair: c.v } }))
+  const per = Math.ceil(cuts.length / 2)
+  const turn = (Number(params.get('turn') ?? 0) * Math.PI) / 180
+  return (
+    <>
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
+      <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
+      {cuts.map((c, i) => {
+        // (The front row stands lower, so its heads clear the back row's.)
+        const front = i >= per
+        return (
+          <group key={c.key} position={[((i % per) - (per - 1) / 2) * 0.36, front ? -0.62 : 0, front ? 0.6 : 0]} rotation-y={turn}>
+            <Suspense fallback={null}>
+              <Person3D url={MODEL_FOR[g]} avatar={{ ...s.avatar, backpack: false, hat: 'none', ...c.look }} expression={s.expression} castShadow={false} />
+            </Suspense>
+          </group>
+        )
+      })}
+      <OrbitControls makeDefault target={[0, HEADS_Y, 0]} />
+    </>
+  )
+}
+
+/** Ten people as the street dresses them (?seed=<n> for others). */
+function Crowd({ s }: { s: Settings }) {
+  const g = s.avatar.gender
+  const people = useMemo(() => {
+    const rand = seeded(Number(params.get('seed') ?? 1))
+    return Array.from({ length: 10 }, (_, i) => avatarFromLook({ ...randomLook(rand), longHair: g === 'woman' && rand() < 0.75 }, g === 'woman', `crowd:${i}`))
+  }, [g])
+  const turn = (Number(params.get('turn') ?? 0) * Math.PI) / 180
+  return (
+    <>
+      <hemisphereLight args={['#fff6ed', '#cba991', 1.42]} />
+      <directionalLight position={[2.5, 6, 5]} intensity={2.3} color="#ffe6c4" />
+      <directionalLight position={[-3, 3, -4]} intensity={1.24} color="#ccdeff" />
+      {people.map((a, i) => (
+        <group key={i} position={[(i - 4.5) * 0.6, 0, 0]} rotation-y={turn}>
+          <Suspense fallback={null}>
+            <Person3D url={MODEL_FOR[g]} avatar={a} castShadow={false} />
+          </Suspense>
+        </group>
+      ))}
+      <OrbitControls makeDefault target={[0, 0.98, 0]} />
     </>
   )
 }
@@ -333,6 +393,8 @@ function Stage({ s, url, gesture, gestureKey, onInfo }: { s: Settings; url: stri
   if (s.shot === 'duo') return <ConversationStudy s={s} />
   if (s.shot === 'styles') return <Lineup s={s} target={target} />
   if (s.shot === 'bodies') return <BodyLineup s={s} target={[0, 1.0, 0]} />
+  if (s.shot === 'cuts' || s.shot === 'faces') return <Heads s={s} />
+  if (s.shot === 'crowd') return <Crowd s={s} />
   if (s.shot === 'looks') return <LooksLineup s={s} target={[0, 1.0, 0]} />
   return (
     <>
@@ -458,6 +520,10 @@ export function Characters() {
       ? { position: [gx + 1.2, 1.3, 2.2] as [number, number, number], fov: 30 }
       : s.shot === 'face'
         ? { position: [gx, faceY(style, s.avatar) + 0.02, 1.2] as [number, number, number], fov: 30 }
+        : s.shot === 'cuts' || s.shot === 'faces'
+          ? { position: [0, HEADS_Y, 7] as [number, number, number], fov: 13.5 }
+        : s.shot === 'crowd'
+          ? { position: [0, 1.15, 8] as [number, number, number], fov: 17 }
         : s.shot === 'bodies'
           ? { position: [0, 1.15, 7.6] as [number, number, number], fov: 21 }
           : s.shot === 'looks'
@@ -534,6 +600,8 @@ export function Characters() {
               <Pick label="Gender" choices={GENDERS} value={s.avatar.gender} onChange={(v) => set({ avatar: presetFor(v, { ...s.avatar, gender: v }) })} />
               <Pick label="Body" choices={[{ v: 'classic', ja: 'クラシック', en: 'Classic (build)' }, ...BODY_TYPES[s.avatar.gender].map((b) => ({ v: b.id, ja: b.ja, en: b.en }))]} value={s.avatar.body ?? 'classic'} onChange={(v) => setAvatar({ body: v === 'classic' ? undefined : v })} />
               <Pick label="Hair" choices={hairChoices(s.avatar)} value={s.avatar.hair} onChange={(v) => setAvatar({ hair: v })} />
+              <Pick label="Face" choices={FACES[s.avatar.gender].map(({ v, ja, en }) => ({ v: v as string, ja, en }))} value={s.avatar.face ?? 'classic'} onChange={(v) => setAvatar({ face: v })} />
+              {s.avatar.gender === 'man' && <Pick label="Beard" choices={BEARDS} value={s.avatar.beard ?? 'none'} onChange={(v) => setAvatar({ beard: v })} />}
               <Pick label="Outfit" choices={OUTFITS} value={s.avatar.outfit} onChange={(v) => setAvatar({ outfit: v })} />
               <Pick label="Glasses" choices={GLASSES} value={s.avatar.glasses} onChange={(v) => setAvatar({ glasses: v })} />
               <Pick label="Hat" choices={HATS} value={s.avatar.hat} onChange={(v) => setAvatar({ hat: v })} />
@@ -625,9 +693,9 @@ export function Characters() {
             </Section>
 
             <Section title="View">
-              {(['full', 'face', 'torso', 'duo', 'stroll', 'styles', 'bodies', 'looks'] as const).map((v) => (
+              {(['full', 'face', 'torso', 'duo', 'stroll', 'styles', 'bodies', 'looks', 'cuts', 'faces', 'crowd'] as const).map((v) => (
                 <Button key={v} size="sm" aria-pressed={s.shot === v} onClick={() => set({ shot: v })}>
-                  {({ full: 'Full body', face: 'Face', torso: 'Torso', duo: 'Conversation', stroll: 'Walking pair', styles: 'All styles', bodies: 'All body types', looks: 'All materials' } as const)[v]}
+                  {({ full: 'Full body', face: 'Face', torso: 'Torso', duo: 'Conversation', stroll: 'Walking pair', styles: 'All styles', bodies: 'All body types', looks: 'All materials', cuts: 'All haircuts', faces: 'All faces', crowd: 'People on the street' } as const)[v]}
                 </Button>
               ))}
               <Button size="sm" aria-pressed={s.spin} onClick={() => set({ spin: !s.spin })}>

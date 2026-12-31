@@ -12,6 +12,8 @@ import { inChatShot } from '../streetChat'
 import { lifeLive, streetLive } from '../life'
 import type { Focus } from '../World'
 import { ARCS, beatWho, checkMissed, liveBeat, useStory } from './engine'
+import { MIHAIL_LOOK } from '../people3d/faces'
+import { MIHAIL_ID } from './tout'
 import { storyLook, storyPerson } from './people'
 import type { Spot } from './types'
 
@@ -134,7 +136,7 @@ export function StoryPeople({ map, interiors, focus }: { map: GameMap; interiors
   return (
     <>
       {here.map((h, i) => (
-        <Person key={h.id} look={storyLook(h.id, !h.inside)} position={[h.x, h.z, h.y]} face={yaw(h.fx, h.fy)} refCb={(g) => void (refs.current[i] = g)} />
+        <Person key={h.id} id={h.id} dress={h.id === MIHAIL_ID ? MIHAIL_LOOK : undefined} look={storyLook(h.id, !h.inside)} position={[h.x, h.z, h.y]} face={yaw(h.fx, h.fy)} refCb={(g) => void (refs.current[i] = g)} />
       ))}
     </>
   )
