@@ -22,12 +22,16 @@ interface SceneState {
   since: number
   /** The screen is black: fading in or out. */
   dark: boolean
+  /** The set's being (re)built behind the black: sceneReady lifts it. */
+  waiting: boolean
   avatar: Avatar | null
   /** Whether you got to the end (or left early). */
   onEnd: ((finished: boolean) => void) | null
+  /** It goes on outside: put the player out on the pavement. */
+  onOut: (() => void) | null
 }
 
-const IDLE: SceneState = { id: null, step: 0, since: 0, dark: false, avatar: null, onEnd: null }
+const IDLE: SceneState = { id: null, step: 0, since: 0, dark: false, waiting: false, avatar: null, onEnd: null, onOut: null }
 export const useScene = create<SceneState>(() => IDLE)
 
 export const FADE_MS = 700
@@ -60,34 +64,39 @@ function putOnTab(items: string[]) {
 /** Skip: straight to the bill, or out if that's behind you. */
 export function skipScene() {
   const st = useScene.getState()
-  const at = sceneOf(st.id)?.steps.findIndex((x) => x.live === undefined && x.bill) ?? -1
-  if (st.dark) return
+  const s = sceneOf(st.id)
+  if (!s || st.dark) return
+  const at = s.steps.findIndex((x) => x.live === undefined && x.bill)
   if (st.step >= at) return endScene(true)
   setChat(null)
   hush()
-  useScene.setState({ step: at, since: performance.now() })
+  goTo(s, at)
 }
 
-export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void) {
+export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void, onOut: () => void) {
   if (!SCENES[id] || useScene.getState().id) return
   setChat(null)
   bill = 'open'
+  talked = []
+  slowed = false
   sceneView.on = true
-  useScene.setState({ id, step: 0, since: performance.now(), dark: true, avatar, onEnd })
+  useScene.setState({ id, step: 0, since: performance.now(), dark: true, waiting: true, avatar, onEnd, onOut })
 }
 
 /** The set is up and drawn: fade in on the first shot. */
 export function sceneReady() {
-  if (!useScene.getState().id) return
-  useScene.setState({ dark: false, since: performance.now() })
+  const st = useScene.getState()
+  if (!st.id || !st.waiting) return
+  useScene.setState({ dark: false, waiting: false, since: performance.now() })
 }
 
 /** A live part begins: an ordinary chat, steered by the scene. */
-function openLive(s: SceneScript, part: 'before' | 'after') {
+function openLive(s: SceneScript, part: string) {
   const person = chiemiPerson()
   const { open } = s.parts[part]
-  // The talk so far goes with it, so she remembers it after the call.
-  const log = part === 'after' ? [...talked, { who: 'npc' as const, ja: open.ja }] : [{ who: 'npc' as const, ja: open.ja }]
+  // The talk so far goes with it, so she remembers it after the call, and
+  // at the end of the night.
+  const log = [...talked, { who: 'npc' as const, ja: open.ja }]
   setChat({ person, group: [person], spots: [{ x: 0, y: 0 }], step: 'greet', line: open, turn: log.length, log, heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, slow: slowed || undefined, scene: openTalk(s.id, part) })
 }
 let talked: { who: 'player' | 'npc'; ja: string }[] = []
@@ -105,10 +114,23 @@ export function nextStep(from: number) {
     slowed = !!chat.slow
     setChat(null)
   }
-  const step = s.steps[from + 1]
+  goTo(s, from + 1)
+}
+
+/** Cuts to a step, or goes to it through black (`later`). */
+function goTo(s: SceneScript, i: number) {
+  const step = s.steps[i]
   if (!step) return endScene(true)
-  useScene.setState({ step: from + 1, since: performance.now() })
-  if (step.live) openLive(s, step.live)
+  if (step.live !== undefined || !step.later) {
+    useScene.setState({ step: i, since: performance.now() })
+    if (step.live !== undefined) openLive(s, step.live)
+    return
+  }
+  useScene.setState({ dark: true })
+  window.setTimeout(() => {
+    if (step.out) useScene.getState().onOut?.()
+    useScene.setState({ step: i, since: performance.now(), waiting: true })
+  }, FADE_MS + 50)
 }
 
 /** Fades out and hands you back to the game. */
@@ -116,10 +138,17 @@ export function endScene(finished: boolean) {
   const st = useScene.getState()
   if (!st.id || st.dark) return
   setChat(null)
-  const items = sceneOf(st.id)?.bill ?? []
+  const s = sceneOf(st.id)
+  const items = s?.bill ?? []
+  // Straight on into the next scene, behind the black.
+  if (finished && s?.next) {
+    useScene.setState({ dark: true })
+    window.setTimeout(() => useScene.setState({ id: s.next, step: 0, since: performance.now(), waiting: true }), FADE_MS + 100)
+    return
+  }
   // Walking out on your drinks: Tako-san calls after you (BarTabWatch).
   // Put on the tab by them: it's there next time, and nobody shouts.
-  if (!finished && bill === 'open' && st.step >= 2) putOnTab(items)
+  if (!finished && bill === 'open' && st.step >= (s?.owes ?? 0)) putOnTab(items)
   else if (bill === 'tab') window.setTimeout(() => putOnTab(items), FADE_MS + 4000)
   useScene.setState({ dark: true })
   window.setTimeout(() => {

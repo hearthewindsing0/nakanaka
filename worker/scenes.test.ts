@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { persona } from '../src/game/npc-prompt'
 import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
+import { CHIEMI_GOODBYE } from '../src/game/scenes/goodbye'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
 import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
@@ -54,7 +55,7 @@ describe('steering a story scene', () => {
     }
   })
   test('nothing recorded gives the boyfriend away or lies about it', () => {
-    for (const l of recordedLines(CHIEMI_BAR)) expect(l.ja).not.toMatch(/彼氏|恋人|独身|付き合/)
+    for (const l of [CHIEMI_BAR, CHIEMI_GOODBYE].flatMap(recordedLines)) expect(l.ja).not.toMatch(/彼氏|恋人|独身|付き合/)
   })
 })
 
@@ -76,10 +77,24 @@ describe('what the Worker sends', () => {
 })
 
 test('the bill: what Tako-san says is what the card is charged, and a new card covers it', () => {
-  const total = CHIEMI_BAR.bill.reduce((n, i) => n + priceOf(i)!.yen, 0)
-  const ask = CHIEMI_BAR.steps.find((s) => s.live === undefined && s.bill)!
+  const total = CHIEMI_GOODBYE.bill.reduce((n, i) => n + priceOf(i)!.yen, 0)
+  const ask = CHIEMI_GOODBYE.steps.find((s) => s.live === undefined && s.bill)!
   expect(ask.live === undefined && ask.line!.ja).toContain(total.toLocaleString('en-US'))
   expect(total).toBeLessThanOrEqual(STARTER_YEN)
+})
+
+test('the goodbye: every way through ends with asking your friend', () => {
+  for (const a of [0, 1, 2])
+    for (const b of [0, 1, 2]) {
+      const one = recordedReply(openTalk('chiemi-goodbye', 'line'), CHIEMI_GOODBYE.parts.line.beats[0].replies[a].ja)
+      const two = recordedReply(one.talk, CHIEMI_GOODBYE.parts.line.beats[1].replies[b].ja)
+      expect(isSceneLine(one.line.ja) && isSceneLine(two.line.ja)).toBe(true)
+      expect(two.talk.over).toBe(true)
+    }
+  const live = afterReply(openTalk('chiemi-goodbye', 'line'), 'じゃあ、友だちに聞いて。待ってるから。', true)
+  expect(live.done).toContain('friend')
+  // And the scene before runs straight into it.
+  expect(CHIEMI_BAR.next).toBe('chiemi-goodbye')
 })
 
 test('each has their own voice', () => {

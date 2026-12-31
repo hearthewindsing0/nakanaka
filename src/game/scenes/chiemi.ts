@@ -10,6 +10,10 @@ import type { SceneScript } from './types'
 // She never brings him up. Asked straight out, she dodges: she neither
 // confirms it nor flatly denies it, so finding out later feels fair.
 
+/** What the two of you drink over the night: four small beers, so a new
+ *  card's starter yen covers it. */
+export const CHIEMI_TAB = ['antnbee:s', 'antnbee:s', 'antnbee:s', 'antnbee:s']
+
 export const CHIEMI_BAR: SceneScript = {
   id: 'chiemi-bar',
   place: 'antnbee',
@@ -99,10 +103,9 @@ export const CHIEMI_BAR: SceneScript = {
     { shot: 'phone', call: true, wait: 5.2 },
     { live: 'after', shot: 'close' },
     { shot: 'wide', wait: 0.8, who: 'chiemi', line: { ja: 'もう一杯だけ、飲まない？まだ、時間あるし。', en: 'One more? We’ve still got time.' }, face: 'happy' },
-    // It's on you (Henry, 2026-12-30). Four small beers, so a new card's
-    // starter yen covers it.
-    { shot: 'till', later: true, bill: true, wait: 1.6, who: 'tako', line: { ja: 'お会計、2,800円です。', en: 'That’s 2,800 yen.' }, face: 'happy' },
-    { shot: 'pair', wait: 0.6, who: 'chiemi', line: { ja: 'ごちそうさま。…やさしいね。', en: 'Thank you for treating me. …You’re sweet.' }, face: 'happy' },
   ],
-  bill: ['antnbee:s', 'antnbee:s', 'antnbee:s', 'antnbee:s'],
+  // Paid in the next scene.
+  bill: CHIEMI_TAB,
+  owes: 2,
+  next: 'chiemi-goodbye',
 }

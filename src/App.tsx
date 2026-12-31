@@ -67,7 +67,8 @@ import { HumanCheck } from './game/HumanCheck'
 import { CardPanel, TapReader } from './game/CardWindow'
 import { chargeReturn, finishCharge, loadCard, tapGate, useCard } from './game/card'
 import { STARTER_YEN, yen } from './game/shop'
-import { atBar, DEPTH as BAR_DEPTH, servedAt, STAIR_A, standable, toLocal, toMap } from './game/interiors/antnbee'
+import { atBar, DEPTH as BAR_DEPTH, servedAt, standable, toLocal, toMap } from './game/interiors/antnbee'
+import { OUTSIDE } from './game/scenes/spots'
 import { startScene, useScene } from './game/scenes/director'
 import { ScenePlayer } from './game/scenes/ScenePlayer'
 import { SCENES } from './game/scenes/steer'
@@ -697,14 +698,17 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     const room = SCENES[id] && ug?.interiors.find((i) => i.id === SCENES[id].place)
     if (!room || !map || phase !== 'play' || sceneStarted.current) return
     sceneStarted.current = true
-    startScene(id, avatar ?? DEFAULT_AVATAR, (finished) => {
-      const [x, y] = toMap(room.place, STAIR_A, -2.6)
+    const out = () => {
+      const [x, y] = toMap(room.place, OUTSIDE[0], OUTSIDE[1])
       focus.current = openGround(map, { x, y })
       setPos({ ...focus.current })
       setUnder(false)
+    }
+    startScene(id, avatar ?? DEFAULT_AVATAR, (finished) => {
+      out()
       // Once the black has lifted.
       if (finished) window.setTimeout(() => toast({ title: 'つづく', body: 'To be continued', duration: 5000 }), 1500)
-    })
+    }, out)
   }, [ug, map, phase, avatar])
   // Just come from another area: out of Naka-meguro Station, or still in
   // the cab (it picks up the ride a few hundred meters out). The train into
