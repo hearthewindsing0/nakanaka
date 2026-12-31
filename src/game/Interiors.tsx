@@ -710,8 +710,6 @@ function AntNBeeRoom({ it, focus, glasses }: { it: Interior; focus: React.RefObj
         <Person key={i} look={g.look} position={[g.at[0], g.sit === 'stool' ? STOOL_LIFT : 0, g.at[1]]} face={g.face} hold={g.hold} sit={!!g.sit} refCb={(r) => void (guests.current[i] = r)} />
       ))}
 
-      <SceneSet it={it} />
-
       {/* Warm light: the lamps over the bar, a spot on the taps, the hall */}
       <pointLight position={[0.6, 2.0, COUNTER.front - 0.2]} color="#ffbf73" intensity={6} distance={7} decay={1.4} />
       <pointLight position={[-4.2, 2.0, COUNTER.front - 0.2]} color="#ffbf73" intensity={6} distance={7} decay={1.4} />
@@ -1033,6 +1031,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
         return (
           <group key={it.id} position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
             {under ? <CutWalls><AntNBeeRoom it={it} focus={focus} glasses={glasses} /></CutWalls> : <AntNBeeFront glow={night} />}
+            <SceneSet it={it} />
           </group>
         )
       })}

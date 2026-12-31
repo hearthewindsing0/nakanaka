@@ -34,12 +34,15 @@ export interface LivePart {
   color: string[]
 }
 
-export type PartId = 'before' | 'after'
+export type PartId = string
 
 /** `call`: her phone rings. `bill`: you pay on your card before it goes on.
- *  `later`: some time has passed (a dip to black). */
+ *  `later`: some time has passed, or it's somewhere else (through black).
+ *  `out`: outside on the pavement. `leave`: she walks off to the station.
+ *  With neither a line nor a call it's just picture, for `wait` seconds.
+ *  `you`: what you think, not said out loud. */
 export type Step =
-  | { shot: string; wait: number; who?: 'tako' | 'chiemi'; line?: Line; face?: Expression; call?: boolean; bill?: boolean; later?: boolean; live?: undefined }
+  | { shot: string; wait: number; who?: 'tako' | 'chiemi' | 'you'; line?: Line; face?: Expression; call?: boolean; bill?: boolean; later?: boolean; out?: boolean; leave?: boolean; live?: undefined }
   | { live: PartId; shot: string }
 
 export interface SceneScript {
@@ -55,6 +58,10 @@ export interface SceneScript {
   steps: Step[]
   /** The bill, as things to pay for (shop.ts). */
   bill: string[]
+  /** The step from which walking out leaves the bill unpaid. */
+  owes: number
+  /** The scene it runs straight on into. */
+  next?: string
 }
 
 /** Where a live part has got to (kept on the chat, Approach.tsx). */

@@ -18,6 +18,8 @@ import { CHIEMI_VOICE, TAKO_VOICE } from './lines'
 const WHO = {
   tako: { name: 'たこさん', i: 0, voice: { id: 'scene:tako', gender: 'female', age: 38, voice: TAKO_VOICE } as unknown as LifePerson },
   chiemi: { name: 'ちえみ', i: 1, voice: { id: 'scene:chiemi', gender: 'female', age: 23, voice: CHIEMI_VOICE } as unknown as LifePerson },
+  // Your own thoughts: read, not heard.
+  you: { name: 'あなた', i: 2, voice: null },
 }
 
 /** Time to read a line of Japanese when there's no voice (ms). */
@@ -38,7 +40,10 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
   // Voices for the whole scene, fetched while it starts.
   useEffect(() => {
     if (!s || muted) return
-    for (const st of s.steps) if (st.live === undefined && st.line) warmClip(st.line.ja, WHO[st.who ?? 'chiemi'].voice, { huh: true })
+    for (const st of s.steps) if (st.live === undefined && st.line) {
+      const { voice } = WHO[st.who ?? 'chiemi']
+      if (voice) warmClip(st.line.ja, voice, { huh: true })
+    }
     for (const p of Object.values(s.parts)) warmClip(p.open.ja, WHO.chiemi.voice, { huh: true })
   }, [s, muted])
 
@@ -61,14 +66,15 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
           over = true
           later(() => (step.bill ? setAsked(at) : nextStep(at)), step.bill ? 300 : Math.max(700, from + read - performance.now()))
         }
-        if (muted) done()
+        const { voice } = WHO[step.who ?? 'chiemi']
+        if (muted || !voice) done()
         else {
-          void speak(ja, WHO[step.who ?? 'chiemi'].voice, done, { huh: true })
+          void speak(ja, voice, done, { huh: true })
           // A stalled voice doesn't hold up the story.
           later(done, read + 6000)
         }
       }, step.wait * 1000)
-    }
+    } else later(() => nextStep(at), step.wait * 1000)
     return () => {
       timers.forEach((t) => window.clearTimeout(t))
       hush()
@@ -131,8 +137,6 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
           />
         </div>
       )}
-      {/* Some time has gone by: up out of black. */}
-      {step?.live === undefined && step?.later && <div key={`later-${at}`} className="jg-scene-later pointer-events-none absolute inset-0 z-[19] bg-black" />}
       {paying && !dark && asked === at && (
         <div className="jg-scene-line pointer-events-none absolute inset-x-0 bottom-[27%] z-20 flex justify-center px-4">
           <SceneBill items={s.bill} voice={WHO.tako.voice} muted={muted} onDone={() => nextStep(at)} />

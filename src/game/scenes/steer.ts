@@ -1,11 +1,12 @@
 import type { StoryBrief } from '../npc-prompt'
 import { CHIEMI_BAR } from './chiemi'
+import { CHIEMI_GOODBYE } from './goodbye'
 import type { Line, LivePart, SceneScript, SceneTalk } from './types'
 
 // Steering a live part of a scene: what's still to come up, how hard to
 // push, and when it's over. Pure, so it can be tested (worker/scenes.test.ts).
 
-export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR }
+export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE }
 
 const partOf = (t: SceneTalk) => SCENES[t.id].parts[t.part]
 const left = (p: LivePart, t: SceneTalk) => p.beats.filter((b) => !t.done.includes(b.key))
@@ -91,7 +92,7 @@ const FILL: Line = { ja: 'ふふ。…いい夜だね。', en: 'Heh. …It’s a
  *  (worker/say.ts), each in its speaker's voice. */
 export function recordedLines(s: SceneScript): { who: 'tako' | 'chiemi'; ja: string }[] {
   const out: { who: 'tako' | 'chiemi'; ja: string }[] = [{ who: 'chiemi', ja: FILL.ja }]
-  for (const st of s.steps) if (st.live === undefined && st.line) out.push({ who: st.who ?? 'chiemi', ja: st.line.ja })
+  for (const st of s.steps) if (st.live === undefined && st.line && st.who !== 'you') out.push({ who: st.who ?? 'chiemi', ja: st.line.ja })
   out.push({ who: 'tako', ja: ON_TAB.ja })
   for (const p of Object.values(s.parts)) {
     out.push({ who: 'chiemi', ja: p.open.ja })

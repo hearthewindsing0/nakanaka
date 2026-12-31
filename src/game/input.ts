@@ -93,7 +93,7 @@ export const cameraNudge = { x: 0, y: 0 }
 /** A story scene is on (scenes/): its own camera, in place of the usual
  *  one, set every frame by the scene (scenes/SceneSet.tsx) and used by
  *  Player.tsx. Map x and y, heights up; `fov` in degrees, up and down. */
-export const sceneView = { on: false, x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 38 }
+export const sceneView = { on: false, x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 38, street: null as StreetChat | null }
 
 /** While on: the player stands still (talking to someone, picking a reply). */
 export const inputLock = { on: false }
