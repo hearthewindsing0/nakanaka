@@ -99,6 +99,8 @@ export interface PersonProps {
   /** Something in the right hand (hold.ts): a cigar, smoking it now and
    *  then, or a drink to sip. Not while dancing. */
   hold?: Hold
+  /** False: holds it, but never lifts it (talking shots in a scene). */
+  sip?: boolean
 }
 
 export interface Dance {
@@ -532,7 +534,7 @@ function strapPose(idle: THREE.AnimationClip) {
   return targets
 }
 
-export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, portrait, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold }: PersonProps) {
+export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, portrait, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold, sip = true }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -1026,14 +1028,14 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
     }
     // Holding a cigar or a drink: forearm up, hand by the chest; now and
     // then a puff or a sip, the hand to the mouth (not mid-sentence).
-    const holding = !!held && !dance && !flirt && speed <= 0.15
+    const holding = !!held && !dance && !flirt && (speed <= 0.15 || hold === 'coffee' || hold === 'coffees')
     if (held) held.group.visible = held.smoke.visible = holding
     if (holding && held) {
       const P = 10 + (sipSeed % 6)
       const u = (t + sipSeed) % P
       const ease = (x: number) => x * x * (3 - 2 * x)
       const lift = u < 0.7 ? ease(u / 0.7) : u < 2.2 ? 1 : u < 2.9 ? 1 - ease((u - 2.2) / 0.7) : 0
-      sipW.current = damp(sipW.current, talking ? 0 : lift, 14, dt)
+      sipW.current = damp(sipW.current, talking || speed > 0.15 || !sip ? 0 : lift, 14, dt)
       const w = sipW.current
       const bone = (n: string) => boneMap.get(n)
       turn(bone('RightArm'), -0.35 - 0.55 * w)

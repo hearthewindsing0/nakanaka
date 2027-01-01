@@ -7,6 +7,7 @@ import { hush, isSpeaking, tappedAudio } from '../speech'
 import { addOrder, useBarTab } from '../../state/barTab'
 import type { CastId } from './cast'
 import { scenePerson } from './people'
+import { SPOTS } from './spots'
 import { openTalk, SCENES } from './steer'
 import type { SceneScript, Step } from './types'
 
@@ -149,7 +150,12 @@ export function endScene(finished: boolean) {
   // Straight on into the next scene, behind the black.
   if (finished && s?.next) {
     useScene.setState({ dark: true })
-    window.setTimeout(() => useScene.setState({ id: s.next, step: 0, since: performance.now(), waiting: true }), FADE_MS + 100)
+    const next = s.next
+    window.setTimeout(() => {
+      // (Skipped from inside, and the next one's out in the street.)
+      if (SPOTS[SCENES[next].place]?.street) st.onGo?.('out')
+      useScene.setState({ id: next, step: 0, since: performance.now(), waiting: true })
+    }, FADE_MS + 100)
     return
   }
   // Walking out on your drinks: Tako-san calls after you (BarTabWatch).

@@ -12,6 +12,7 @@ import { CHIEMI_AVATAR, CHIEMI_ID, CHIEMI_PAINT } from './chiemi-person'
 import { OUTSIDE } from './spots'
 import { sceneOf, stepNow, useScene } from './director'
 import { damp, ease, toward, useCamera, type Shot, type V3 } from './stage'
+import { CoffeeSet } from './CoffeeSet'
 import { KamasutraSet } from './KamasutraSet'
 
 // Chiemi's scene, staged in Ant 'n Bee's room (Interiors.tsx draws the room
@@ -308,10 +309,11 @@ function Staged({ it }: { it: Interior }) {
 
 /** The scene playing in this room, if one is. */
 export function SceneSet({ it }: { it: Interior }) {
-  const on = useScene((s) => sceneOf(s.id)?.place === it.id)
+  const id = useScene((s) => s.id)
+  const on = sceneOf(id)?.place === it.id
   return on ? (
     <Suspense fallback={null}>
-      {it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
+      {id === 'coffee' ? <CoffeeSet it={it} /> : it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
     </Suspense>
   ) : null
 }
