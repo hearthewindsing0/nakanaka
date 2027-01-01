@@ -242,3 +242,7 @@ export function clubTime(date: Date): ClubTime {
   if (h >= 19) return 'setup'
   return 'closed'
 }
+
+/** When the room was first drawn (performance.now(); 0: it isn't up). The
+ *  story's scene in there waits for it (scenes/KamasutraSet.tsx). */
+export const clubUp = { at: 0 }

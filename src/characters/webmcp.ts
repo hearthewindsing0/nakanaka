@@ -1,4 +1,5 @@
-import { BUILDS, GENDERS, GLASSES, HAIRS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, presetFor, randomAvatar, type Avatar } from '../game/avatar'
+import { FACES } from '../game/people3d/faces'
+import { BEARDS, BUILDS, GENDERS, GLASSES, HAIRS, HATS, HEIGHTS, OUTFITS, SKIN_TONES, presetFor, randomAvatar, type Avatar } from '../game/avatar'
 import { EXPRESSIONS, GESTURES, type Clip, type Expression } from '../game/people3d/expressions'
 import { BODY_TYPES, MODEL_STYLES } from '../game/people3d/styles'
 import type { Settings } from './Characters'
@@ -45,6 +46,8 @@ const LOOK = {
   hat: values(HATS),
   height: values(HEIGHTS),
   build: values(BUILDS),
+  face: [...new Set([...FACES.man, ...FACES.woman].map((f) => f.v as string))],
+  beard: values(BEARDS),
 }
 
 /** What the agent sees of the character. */
@@ -96,6 +99,8 @@ export function tools(api: PlaygroundApi): Tool[] {
           gender: { type: 'string', enum: LOOK.gender },
           hair: { type: 'string', enum: LOOK.hair, description: `Men can choose ${hairByGender.man.join(', ')}. Women can choose ${hairByGender.woman.join(', ')}.` },
           outfit: { type: 'string', enum: LOOK.outfit },
+          face: { type: 'string', enum: LOOK.face, description: `Face shape. Men: ${FACES.man.map((f) => f.v).join(', ')}. Women: ${FACES.woman.map((f) => f.v).join(', ')}.` },
+          beard: { type: 'string', enum: LOOK.beard, description: 'Men only.' },
           glasses: { type: 'string', enum: LOOK.glasses },
           hat: { type: 'string', enum: LOOK.hat },
           height: { type: 'string', enum: LOOK.height },
@@ -115,10 +120,10 @@ export function tools(api: PlaygroundApi): Tool[] {
         if (input.random) a = randomAvatar(a)
         if (typeof input.gender === 'string' && LOOK.gender.includes(input.gender as Avatar['gender'])) a = presetFor(input.gender as Avatar['gender'], { ...a, gender: input.gender as Avatar['gender'] })
         const bad: string[] = []
-        for (const k of ['hair', 'outfit', 'glasses', 'hat', 'height', 'build'] as const) {
+        for (const k of ['hair', 'outfit', 'glasses', 'hat', 'height', 'build', 'face', 'beard'] as const) {
           const v = input[k]
           if (v === undefined) continue
-          const allowed: string[] = k === 'hair' ? hairByGender[a.gender] : LOOK[k]
+          const allowed: string[] = k === 'hair' ? hairByGender[a.gender] : k === 'face' ? FACES[a.gender].map((f) => f.v) : k === 'beard' && a.gender === 'woman' ? ['none'] : LOOK[k]
           if (typeof v === 'string' && allowed.includes(v)) a = { ...a, [k]: v }
           else bad.push(`${k}=${String(v)}`)
         }

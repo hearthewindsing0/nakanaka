@@ -7,6 +7,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { json, keptIn } from '../state/local'
+import { FACES } from './people3d/faces'
 import { BODY_TYPES } from './people3d/styles'
 
 export type Gender = 'man' | 'woman'
@@ -17,6 +18,7 @@ export type HairStyle<G extends Gender = Gender> = (typeof HAIRS)[G][number]['v'
 export type Outfit = 'tee' | 'hoodie' | 'shirt' | 'jacket' | 'dress' | 'skirt'
 export type Glasses = 'none' | 'round' | 'square'
 export type Hat = 'none' | 'cap' | 'beanie'
+export type Beard = 'none' | 'stubble' | 'stache' | 'goatee' | 'full'
 
 export interface Avatar {
   v: 1
@@ -39,6 +41,19 @@ export interface Avatar {
   /** Body type id (people3d/styles.ts BODY_TYPES for the gender); unset =
    *  the classic body that slim/average/sturdy shape. */
   body?: string
+  /** Face id (people3d/faces.ts FACES for the gender); unset = classic. */
+  face?: string
+  /** Men only; unset = clean-shaven. */
+  beard?: Beard
+  /** Lip and eye colors; unset = the model's own. */
+  lips?: string
+  iris?: string
+  /** Long sleeves on a dress or with a skirt. */
+  longSleeves?: boolean
+  /** Color of the tights under a dress or skirt; unset = bare legs. */
+  tights?: string
+  /** Skirt length (1 = above the knee, 1.5 = below it). */
+  hem?: number
   /** Fine sizes from the character creator (1 = normal; unset = 1).
    *  Flat numbers, as the account server keeps only flat fields. */
   headSize?: number
@@ -111,6 +126,13 @@ export const HAIRS = {
     { v: 'side', ja: '七三', yomi: 'しちさん', en: 'Side part' },
     { v: 'slick', ja: 'オールバック', en: 'Slick back' },
     { v: 'wolf', ja: 'ウルフカット', en: 'Wolf cut' },
+    { v: 'curtain', ja: 'センター分け', yomi: 'センターわけ', en: 'Middle part' },
+    { v: 'mash', ja: 'マッシュ', en: 'Mushroom cut' },
+    { v: 'crop', ja: 'ベリーショート', en: 'Cropped' },
+    { v: 'quiff', ja: 'リーゼント', en: 'Quiff' },
+    { v: 'perm', ja: 'パーマ', en: 'Curly' },
+    { v: 'topknot', ja: 'マンバン', en: 'Man bun' },
+    { v: 'thin', ja: 'うすめ', en: 'Thinning' },
   ],
   woman: [
     { v: 'bob', ja: 'ボブ', en: 'Bob' },
@@ -119,12 +141,20 @@ export const HAIRS = {
     { v: 'bun', ja: 'おだんご', en: 'Bun' },
     { v: 'pixie', ja: 'ピクシー', en: 'Pixie' },
     { v: 'waves', ja: 'ウェーブ', en: 'Waves' },
+    { v: 'hime', ja: '姫カット', yomi: 'ひめカット', en: 'Hime cut' },
+    { v: 'lob', ja: 'ロブ', en: 'Long bob' },
+    { v: 'okappa', ja: 'おかっぱ', en: 'Blunt bob' },
+    { v: 'twin', ja: 'ツインテール', en: 'Pigtails' },
+    { v: 'braid', ja: 'みつあみ', en: 'Side braid' },
+    { v: 'curls', ja: 'カーリー', en: 'Big curls' },
   ],
 } as const satisfies Record<Gender, Choice<string>[]>
 
-/** Closest silhouettes for models predating Pocket Cinema. */
+/** Closest silhouettes when a model lacks a cut. */
 export const LEGACY_HAIR: Partial<Record<HairStyle, HairStyle>> = {
   slick: 'side', wolf: 'long', pixie: 'short', waves: 'long',
+  // Cuts the other gender's Pocket model leaves out.
+  short: 'pixie', side: 'pixie', spiky: 'pixie', bob: 'curtain', long: 'wolf', ponytail: 'topknot', bun: 'topknot',
 }
 
 /** Keep a previously saved cut selected until the player replaces it. */
@@ -134,6 +164,14 @@ export function hairChoices({ gender, hair }: Pick<Avatar, 'gender' | 'hair'>): 
   const saved = HAIRS[gender === 'man' ? 'woman' : 'man'].find((c) => c.v === hair)
   return saved ? [...choices, { ...saved, en: saved.en + ' (saved)' }] : choices
 }
+
+export const BEARDS: Choice<Beard>[] = [
+  { v: 'none', ja: 'なし', en: 'None' },
+  { v: 'stubble', ja: '無精ひげ', yomi: 'ぶしょうひげ', en: 'Stubble' },
+  { v: 'stache', ja: '口ひげ', yomi: 'くちひげ', en: 'Moustache' },
+  { v: 'goatee', ja: 'あごひげ', en: 'Goatee' },
+  { v: 'full', ja: 'フルひげ', en: 'Full beard' },
+]
 
 export const OUTFITS: Choice<Outfit>[] = [
   { v: 'tee', ja: 'Tシャツ', en: 'T-shirt' },
@@ -258,6 +296,8 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
     eyes: pick(EYES).v,
     blush: rand() < 0.5,
     hair: pick<Choice<HairStyle>>(HAIRS[a.gender]).v,
+    face: pick<{ v: string }>(FACES[a.gender]).v,
+    beard: a.gender === 'man' && rand() < 0.3 ? pick(BEARDS.slice(1)).v : undefined,
     // Mostly natural colors, sometimes a bright one.
     hairColor: rand() < 0.75 ? pick(HAIR_COLORS.slice(0, 6)).c : pick(HAIR_COLORS.slice(6)).c,
     outfit: pick(OUTFITS).v,
@@ -267,6 +307,11 @@ export function randomAvatar(a: Avatar, rand = Math.random): Avatar {
     glasses: rand() < 0.3 ? pick(GLASSES.slice(1)).v : 'none',
     hat: rand() < 0.25 ? pick(HATS.slice(1)).v : 'none',
     backpack: rand() < 0.4,
+    lips: undefined,
+    iris: undefined,
+    longSleeves: a.gender === 'woman' && rand() < 0.4,
+    tights: undefined,
+    hem: undefined,
     headSize: undefined,
     handSize: undefined,
     armSize: undefined,

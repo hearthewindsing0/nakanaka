@@ -2,6 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import { persona } from '../src/game/npc-prompt'
 import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { CHIEMI_GOODBYE } from '../src/game/scenes/goodbye'
+import { CAST } from '../src/game/scenes/cast'
+import { scenePerson } from '../src/game/scenes/people'
+import { TOUTS } from '../src/game/scenes/touts'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
 import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
@@ -101,4 +104,26 @@ test('each has their own voice', () => {
   expect(voiceFor(chiemiPerson())).toBe(CHIEMI_VOICE)
   expect(voiceFor(takoPerson({} as never))).toBe(TAKO_VOICE)
   expect(CHIEMI_VOICE).not.toBe(TAKO_VOICE)
+})
+
+test('the touts: whatever you answer, you end up upstairs with champagne', () => {
+  for (const [part, p] of Object.entries(TOUTS.parts))
+    for (const pick of [0, 1, 2]) {
+      let t = openTalk('touts', part)
+      for (let i = 0; i < p.beats.length; i++) {
+        const out = recordedReply(t, beatReplies(t)![pick].ja)
+        expect(isSceneLine(out.line.ja)).toBe(true)
+        t = out.talk
+      }
+      expect(t.over).toBe(true)
+    }
+  // Each live part has its own person, brief and voice.
+  expect(sceneBrief(openTalk('touts', 'pitch')).goal).toContain('Mihail')
+  expect(sceneBrief(openTalk('touts', 'drinks')).goal).toContain('Camila')
+  for (const who of ['mihail', 'camila'] as const) expect(voiceFor(scenePerson(who))).toBe(CAST[who].voice)
+  // The bill is only a story: nothing here charges the card.
+  expect(TOUTS.bill).toBeUndefined()
+  expect(TOUTS.steps.some((x) => x.live === undefined && x.bill)).toBe(false)
+  // The goodbye leads here.
+  expect(CHIEMI_GOODBYE.walkTo?.scene).toBe('touts')
 })

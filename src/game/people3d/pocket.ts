@@ -31,7 +31,7 @@ const jawShadow = `
   float jaw = (1.-smoothstep(beardLine-.023,beardLine+.027,p.y))*smoothstep(-.036,.042,p.z);
   vec2 upperLip = (q-vec2(.017,-.084))/vec2(.023,.008);
   float shave = jaw + .45*front*exp(-dot(upperLip,upperLip));
-  outgoingLight *= 1.-shave*(vec3(.197,.139,.124)+.221*grain*nearView);
+  outgoingLight *= 1.-min(vec3(.62),uShave*shave*(vec3(.197,.139,.124)+.221*grain*nearView));
   vec2 cleft = (q-vec2(.002,-.152))/vec2(.004,.011);
   outgoingLight *= 1.-.135*front*exp(-dot(cleft,cleft));
 `
@@ -155,6 +155,43 @@ export class HairSpring {
   }
 }
 
+// Bends the one head into this person's face (faces.ts). Everything on
+// the head goes through the same bend, so the eyes stay in their sockets.
+const faceWarp = `
+  {
+    vec3 p = transformed - vec3(0.,1.5,0.);
+    float s = p.x < 0. ? -1. : 1.;
+    float up = smoothstep(-.21,-.165,p.y);
+    float front = smoothstep(.0,.08,p.z) * up;
+    vec2 e = vec2(abs(p.x)-.051, p.y+.003);
+    vec2 eg = e/vec2(.043,.034);
+    float eye = exp(-dot(eg,eg)) * front * uFaceOn;
+    vec2 bg = (vec2(abs(p.x)-.055, p.y-.042))/vec2(.05,.02);
+    float brow = exp(-dot(bg,bg)) * front * uFaceOn;
+    vec2 ng = vec2(p.x, p.y+.056)/vec2(.026,.026);
+    float nose = exp(-dot(ng,ng)) * front;
+    vec2 mg = vec2(p.x, p.y+.093)/vec2(.05,.019);
+    float mouth = exp(-dot(mg,mg)) * front;
+    vec2 cg = vec2(abs(p.x)-.086, p.y+.062)/vec2(.042,.042);
+    float cheek = exp(-dot(cg,cg)) * front;
+    float jaw = (1.-smoothstep(-.125,-.03,p.y)) * up * smoothstep(-.09,.0,p.z);
+    float chin = (1.-smoothstep(-.15,-.075,p.y)) * front;
+    vec3 d = vec3(0.);
+    d.x += p.x*(uFaceA.w*.055*up + uFaceA.x*.12*jaw);
+    d.y -= uFaceA.y*.017*chin;
+    d += vec3(s*.010,0.,.006)*uFaceA.z*cheek;
+    d.xy += e*vec2(s,1.)*vec2(.20*uFaceB.x, .20*uFaceB.x+.30*uFaceB.w)*eye;
+    d.y += e.x*uFaceB.y*.24*eye;
+    d.x += s*uFaceB.z*.0065*eye;
+    d.y += uFaceC.x*.0075*brow + (abs(p.x)-.055)*uFaceB.y*.12*brow;
+    d.x += p.x*uFaceC.y*.30*nose;
+    d.z += uFaceC.y*.007*nose;
+    d.x += p.x*uFaceC.z*.20*mouth;
+    d.y += (p.y+.093)*uFaceC.w*.55*mouth;
+    transformed += d;
+  }
+`
+
 const hairBend = `
   vec3 local = position - vec3(0.,1.5,0.);
   float ends = 1.-smoothstep(-.176,-.037,local.y);
@@ -240,9 +277,28 @@ const FACE_RELIEF = FACE_PARTS.map((part, i) => `if (uPart == ${i + 1}) {${relie
 }`).join(' else ')
 const GARMENTS = ['top', 'coat', 'shoes', 'bag']
 
+/** What makes one person's head and clothes theirs. */
+export interface PocketPerson {
+  face: [number[], number[], number[]]
+  /** Shadow of a beard on the jaw: 1 = shaved this morning. */
+  shave: number
+  /** Skirt length (1 = as modeled). */
+  hem: number
+}
+const NO_FACE: PocketPerson['face'] = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+// Lengthens a skirt from below the hips, easing the flare as it drops.
+const skirtHem = `
+  if (uHem != 1.) {
+    float drop = max(0.,.84-transformed.y);
+    transformed.y -= drop*(uHem-1.);
+    transformed.xz *= 1.-.10*(uHem-1.)*smoothstep(0.,.3,drop);
+  }
+`
+
 /** Soft resin, brushed hair, and diffuse fabric. Keep real scene lights
  *  and add a controlled studio fill so eyes remain legible after dark. */
-export function pocketMaterial(name: string, color: string, head: Avatar['gender'] | false, zones: string, wear?: Wear, nape?: string, spring?: HairSpring) {
+export function pocketMaterial(name: string, color: string, head: Avatar['gender'] | false, zones: string, wear?: Wear, nape?: string, spring?: HairSpring, person?: PocketPerson) {
   const metal = name === 'gold' || name === 'button'
   const hair = name === 'hair'
   const textile = ['bag', 'bottom', 'coat', 'top', 'trim', 'accent', 'visor'].includes(name)
@@ -260,13 +316,26 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
       u.uDress = { value: wear.outfit === 'dress' }
       u.uWear = { value: wear.zones }
       u.uWearTop = { value: new THREE.Color(wear.top) }
+      u.uWearLegs = { value: new THREE.Color(wear.legs ?? wear.bottom) }
       u.uWearBottom = { value: new THREE.Color(wear.bottom) }
       u.uShX = { value: wear.shoulder }
     }
+    const [a, b, c] = person?.face ?? NO_FACE
+    u.uFaceA = { value: new THREE.Vector4(...a) }
+    u.uFaceB = { value: new THREE.Vector4(...b) }
+    u.uFaceC = { value: new THREE.Vector4(...c) }
+    // The fringe hangs in front of the eyes and brows, and stays put.
+    u.uFaceOn = { value: hair ? 0 : 1 }
+    u.uShave = { value: person?.shave ?? 1 }
+    u.uHem = { value: person?.hem ?? 1 }
     if (nape) u.uNape = { value: new THREE.Color(nape) }
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'varying vec3 vRest; varying vec2 vPatch;\nvoid main() {')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vPatch = vec2(uv.x,1.-uv.y);')
+    if (!wear) {
+      shader.vertexShader = 'uniform vec4 uFaceA, uFaceB, uFaceC;\nuniform float uFaceOn, uHem;\n' + shader.vertexShader
+        .replace('#include <skinning_vertex>', faceWarp + (plain && !head ? skirtHem : '') + '\n#include <skinning_vertex>')
+    }
     if (hair) {
       u.uHairLag = { value: spring?.angle ?? new THREE.Vector3() }
       shader.vertexShader = 'uniform vec3 uHairLag;\n' + shader.vertexShader
@@ -274,12 +343,12 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
         .replace('#include <skinning_vertex>', hairBend + '\n#include <skinning_vertex>')
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', (wear ? zones + 'uniform bool uJacket, uShirt, uDress;\n' : 'varying vec3 vRest;\n') + (nape ? 'uniform vec3 uNape;\n' : '') + 'uniform int uPart;\nvarying vec2 vPatch; void main() {')
+      .replace('void main() {', (wear ? zones + 'uniform vec3 uWearLegs;\nuniform bool uJacket, uShirt, uDress;\n' : 'varying vec3 vRest;\n') + (nape ? 'uniform vec3 uNape;\n' : '') + 'uniform int uPart;\nuniform float uShave;\nvarying vec2 vPatch; void main() {')
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${wear ? `
           float zone = uWear[int(wearZone(vRest) + .5)];
           float cloth = step(.5, zone);
-          diffuseColor.rgb = zone > 1.5 ? uWearBottom : zone > .5 ? uWearTop : diffuse;
+          diffuseColor.rgb = zone > 2.5 ? uWearLegs : zone > 1.5 ? uWearBottom : zone > .5 ? uWearTop : diffuse;
           float x = abs(vRest.x), y = vRest.y;
           if (uJacket && x > .36 && y > .915) {
             diffuseColor.rgb = diffuse;

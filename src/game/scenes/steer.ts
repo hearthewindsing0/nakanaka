@@ -1,12 +1,14 @@
 import type { StoryBrief } from '../npc-prompt'
 import { CHIEMI_BAR } from './chiemi'
+import type { CastId } from './cast'
 import { CHIEMI_GOODBYE } from './goodbye'
+import { TOUTS } from './touts'
 import type { Line, LivePart, SceneScript, SceneTalk } from './types'
 
 // Steering a live part of a scene: what's still to come up, how hard to
 // push, and when it's over. Pure, so it can be tested (worker/scenes.test.ts).
 
-export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE }
+export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE, [TOUTS.id]: TOUTS }
 
 const partOf = (t: SceneTalk) => SCENES[t.id].parts[t.part]
 const left = (p: LivePart, t: SceneTalk) => p.beats.filter((b) => !t.done.includes(b.key))
@@ -38,8 +40,11 @@ export const PAUSE = 'pause'
 
 /** The scene, as the AI is told it. */
 export function sceneBrief(t: SceneTalk): StoryBrief {
-  return { goal: SCENES[t.id].goal, points: partOf(t).color, endings: [{ key: PAUSE, when: 'the talk has come to rest by itself, and the note allowed it' }], scene: true, note: directorNote(t) }
+  return { goal: partOf(t).goal ?? SCENES[t.id].goal, points: partOf(t).color, endings: [{ key: PAUSE, when: 'the talk has come to rest by itself, and the note allowed it' }], scene: true, note: directorNote(t) }
 }
+
+/** Where it's set, for the AI. */
+export const sceneWhere = (t: SceneTalk) => partOf(t).where ?? SCENES[t.id].where
 
 /** Everything has come up: the next pause ends the part. */
 export function ready(t: SceneTalk): boolean {
@@ -78,7 +83,7 @@ export function recordedReply(t: SceneTalk, said: string): { line: Line; talk: S
   const pick = now && [...now.replies].sort((a, b) => near(b.ja, said) - near(a.ja, said))[0]
   const next = left(p, t)[0]
   const n = t.n + 1
-  const line = pick ? (next ? join(pick.react, next.say) : pick.react) : (next?.say ?? FILL)
+  const line = pick ? (next ? join(pick.react, next.say) : pick.react) : (next?.say ?? p.fill ?? FILL)
   return { line, talk: { ...t, n, since: 0, done: next ? [...t.done, next.key] : t.done, asked: next?.key ?? null, over: !next } }
 }
 
@@ -90,19 +95,20 @@ const FILL: Line = { ja: 'ふふ。…いい夜だね。', en: 'Heh. …It’s a
 
 /** Every line of a scene that's recorded, so the Worker may voice them
  *  (worker/say.ts), each in its speaker's voice. */
-export function recordedLines(s: SceneScript): { who: 'tako' | 'chiemi'; ja: string }[] {
-  const out: { who: 'tako' | 'chiemi'; ja: string }[] = [{ who: 'chiemi', ja: FILL.ja }]
+export function recordedLines(s: SceneScript): { who: CastId; ja: string }[] {
+  const out: { who: CastId; ja: string }[] = []
   for (const st of s.steps) if (st.live === undefined && st.line && st.who !== 'you') out.push({ who: st.who ?? 'chiemi', ja: st.line.ja })
-  out.push({ who: 'tako', ja: ON_TAB.ja })
+  if (s.bill) out.push({ who: 'tako', ja: ON_TAB.ja })
   for (const p of Object.values(s.parts)) {
-    out.push({ who: 'chiemi', ja: p.open.ja })
+    const who = p.who ?? 'chiemi'
+    out.push({ who, ja: p.open.ja }, { who, ja: (p.fill ?? FILL).ja })
     p.beats.forEach((b, i) => {
-      out.push({ who: 'chiemi', ja: b.say.ja })
+      out.push({ who, ja: b.say.ja })
       for (const r of b.replies) {
-        out.push({ who: 'chiemi', ja: r.react.ja })
+        out.push({ who, ja: r.react.ja })
         // Said straight on into the next beat; live AI may have dropped out
         // with a later one already covered.
-        for (const later of p.beats.slice(i + 1)) out.push({ who: 'chiemi', ja: join(r.react, later.say).ja })
+        for (const later of p.beats.slice(i + 1)) out.push({ who, ja: join(r.react, later.say).ja })
       }
     })
   }

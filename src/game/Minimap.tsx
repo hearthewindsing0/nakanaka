@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { overviewQuery } from '../query/queries'
 import { MinimapFrame } from '../ui'
+import { useTrip } from './scenes/trip'
 import { useGuide } from './tips'
 import { view } from './input'
 import type { GameMap, MapTile } from './map'
@@ -92,7 +93,7 @@ export function Minimap({
   const gw = Math.round(map.width / map.cell)
   const gh = Math.round(map.height / map.cell)
 
-  const guide = useGuide((s) => s.guide)
+  const { guide, mark } = useWay()
   const width = big ? map.width : 300
   const height = big ? map.height : 300
   const left = big ? 0 : x - width / 2
@@ -124,7 +125,7 @@ export function Minimap({
       aspect={big ? gw / gh : 1}
       marker={false}
       heading={-map.rotationDeg}
-      label={guide ? <span title={guide.en}>📍 {Math.round(distance)} m · {big ? guide.en : guide.en.replace(/\s*\(.*\)$/, '')}</span> : onCollapse && !big ? null : (label ?? 'Map')}
+      label={guide ? <span title={guide.en}>{mark} {Math.round(distance)} m · {big ? guide.en : guide.en.replace(/\s*\(.*\)$/, '')}</span> : onCollapse && !big ? null : (label ?? 'Map')}
       actions={
         big
           ? actions
@@ -161,13 +162,20 @@ export function Minimap({
           </span>
         )
       })}
-      {guide && <span title={guide.en} className="absolute -translate-1/2 text-base drop-shadow-md" style={at(x+(guide.x-x)/scale,y+(guide.y-y)/scale)}>📍</span>}
+      {guide && <span title={guide.en} className="absolute -translate-1/2 text-base drop-shadow-md" style={at(x+(guide.x-x)/scale,y+(guide.y-y)/scale)}>{mark}</span>}
       <div className="absolute grid size-4 -translate-1/2 place-items-center rounded-full bg-coral text-sumi ring-2 ring-white" style={at(x,y)}>
         <span ref={player} className="size-3 bg-sumi [clip-path:polygon(50%_0,98%_96%,50%_75%,2%_96%)]" />
       </div>
       {!big && <button type="button" aria-label="Expand map" className="absolute inset-0 cursor-zoom-in" onClick={onToggleBig} />}
     </MinimapFrame>
   )
+}
+
+/** Where you're headed: the story's star, or where someone pointed you. */
+function useWay() {
+  const trip = useTrip((s) => s.trip)
+  const guide = useGuide((s) => s.guide)
+  return trip ? { guide: trip, mark: '⭐' } : { guide, mark: '📍' }
 }
 
 /** The minimap folded away (phones): a small compass that opens it. The N
@@ -184,7 +192,7 @@ export function MapChip({ map, x, y, onOpen }: { map: GameMap; x: number; y: num
     tick()
     return () => cancelAnimationFrame(raf)
   }, [])
-  const guide = useGuide((s) => s.guide)
+  const { guide, mark } = useWay()
   return (
     <button
       type="button"
@@ -201,7 +209,7 @@ export function MapChip({ map, x, y, onOpen }: { map: GameMap; x: number; y: num
       </span>
       {guide && (
         <span className="max-w-[7rem] truncate pr-1" title={guide.en}>
-          📍 {Math.round(Math.hypot(guide.x - x, guide.y - y))} m
+          {mark} {Math.round(Math.hypot(guide.x - x, guide.y - y))} m
         </span>
       )}
     </button>

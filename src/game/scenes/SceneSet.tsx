@@ -1,24 +1,23 @@
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useChat } from '../../state/chat'
 import type { Interior } from '../interior'
-import { BARTENDER, CHAIRS, DEPTH, TABLES, toMap } from '../interiors/antnbee'
-import { chatView, sceneView } from '../input'
+import { BARTENDER, CHAIRS, DEPTH, TABLES } from '../interiors/antnbee'
 import type { Expression } from '../people3d/expressions'
 import { chatFace } from '../people3d/mode'
 import { Person3D } from '../people3d/Person3D'
 import { isSpeaking } from '../speech'
 import { CHIEMI_AVATAR, CHIEMI_ID, CHIEMI_PAINT } from './chiemi-person'
 import { OUTSIDE } from './spots'
-import { sceneOf, sceneReady, stepNow, useScene } from './director'
+import { sceneOf, stepNow, useScene } from './director'
+import { damp, ease, toward, useCamera, type Shot, type V3 } from './stage'
+import { KamasutraSet } from './KamasutraSet'
 
 // Chiemi's scene, staged in Ant 'n Bee's room (Interiors.tsx draws the room
 // round it): the two of you at the bar, then at the quiet table in the
 // hall, her phone, the glasses, and the camera for each shot. Everything is
 // in the room's local meters (interiors/antnbee.ts): [a, height, b].
-
-type V3 = [number, number, number]
 
 /** The quiet table, and where you two sit at it: you on a chair, her on
  *  the bench. */
@@ -33,21 +32,6 @@ const HER_BAR: V3 = [-0.35, 0, 4.28]
 const YOU_OUT: V3 = [OUTSIDE[0], 0, OUTSIDE[1]]
 const HER_OUT: V3 = [-0.35, 0, -1.85]
 const PHONE: V3 = [5.02, T.h + 0.012, SEAT_B - 0.26]
-
-interface Shot {
-  pos: V3
-  look: V3
-  /** Up and down, degrees; `wide` is the least it takes in side to side,
-   *  for tall phone screens. */
-  fov: number
-  wide: number
-  /** Where the camera has got to after `over` seconds. */
-  to?: { pos: V3; look: V3; over: number }
-  /** 'street': up on the pavement, heights from there. */
-  at: 'bar' | 'table' | 'street'
-  /** Keep her face clear of the chat boxes below. */
-  face?: boolean
-}
 
 const SHOTS: Record<string, Shot> = {
   // Over Tako-san's shoulder, from the kitchen: the two of you come in.
@@ -86,11 +70,6 @@ const REACH = 2.1
 const FLIP = 2.7
 const AWAY = 3.4
 
-const ease = (x: number) => {
-  const k = Math.min(1, Math.max(0, x))
-  return k * k * (3 - 2 * k)
-}
-
 /** Lukas is calling. */
 function callScreen() {
   const c = document.createElement('canvas')
@@ -128,9 +107,6 @@ function callScreen() {
   return t
 }
 
-const damp = THREE.MathUtils.damp
-const toward = (from: V3, to: V3) => Math.atan2(to[0] - from[0], to[2] - from[2])
-const NOBODY: ReadonlySet<string> = new Set()
 /** How fast she walks off, m/s. */
 const WALK = 1.25
 
@@ -240,55 +216,24 @@ function Staged({ it }: { it: Interior }) {
   const avatar = useScene((s) => s.avatar)
   const at = useScene((s) => s.step)
   const s = sceneOf(useScene((x) => x.id))
-  const shotOf = (i: number) => SHOTS[s?.steps[i]?.shot ?? 'wide'] ?? SHOTS.wide
-  const place = shotOf(at).at
+  const leaveAt = s?.steps.findIndex((x) => x.live === undefined && x.leave) ?? -1
+  const her = useRef<THREE.Group>(null)
+  const shotOf = useCamera(
+    it,
+    SHOTS,
+    'wide',
+    (x) => (x === 'street' ? DEPTH : 0),
+    (step) => (step > leaveAt || !her.current ? [YOU_OUT] : [YOU_OUT, [her.current.position.x, 0, her.current.position.z]]),
+  )
+  const place = shotOf(at).at as 'bar' | 'table' | 'street'
   const seated = place === 'table'
   const late = s?.id === 'chiemi-goodbye'
   // Her second beer comes once she's ordered it.
   const ordered = useChat((c) => !!c.chat?.scene?.done.includes('genau')) || at > 3 || late
-  const camera = useThree((x) => x.camera) as THREE.PerspectiveCamera
-  const v = useRef({ frames: 0, face: 0, on: '' })
-  const her = useRef<THREE.Group>(null)
-
   useFrame((_, dt) => {
     const st = useScene.getState()
     const shot = shotOf(st.step)
     const t = (performance.now() - st.since) / 1000
-    const k = shot.to ? (shot.to.over > 20 ? 1 - Math.exp((-3 * t) / shot.to.over) : ease(t / shot.to.over)) : 0
-    const mix = (from: V3, to: V3 | undefined, i: number) => from[i] + ((to ?? from)[i] - from[i]) * k
-    // A held camera, breathing a little.
-    const sway = (f: number, p: number) => Math.sin(t * f + p) * 0.004
-    const pos = [0, 1, 2].map((i) => mix(shot.pos, shot.to?.pos, i) + sway(0.5 + i * 0.13, i)) as V3
-    const look = [0, 1, 2].map((i) => mix(shot.look, shot.to?.look, i)) as V3
-    const tan = Math.tan
-    const rad = Math.PI / 180
-    const wide = (2 * Math.atan(tan((shot.wide * rad) / 2) / Math.max(0.3, camera.aspect))) / rad
-    const fov = Math.min(78, Math.max(shot.fov, wide))
-    // In a live part the chat boxes take the bottom of the screen: her face
-    // goes to the middle of what's left above them.
-    const top = shot.face && chatView.on ? Math.min(1, Math.max(0.35, chatView.uiTop)) : 1
-    v.current.face = shot.face ? damp(v.current.face, 1 - top, 3, dt) : 0
-    if (v.current.face > 0.001) {
-      const d = Math.hypot(look[0] - pos[0], look[2] - pos[2])
-      look[1] -= v.current.face * 0.85 * d * tan((fov * rad) / 2)
-    }
-    const up = shot.at === 'street' ? DEPTH : 0
-    const [x, y] = toMap(it.place, pos[0], pos[2])
-    const [lx, ly] = toMap(it.place, look[0], look[2])
-    Object.assign(sceneView, { x, y, z: it.z + up + pos[1], lookX: lx, lookY: ly, lookZ: it.z + up + look[1], fov })
-    // Out on the street, passers-by keep out of the shot.
-    if (shot.at === 'street') {
-      const walked = st.step > leaveAt ? null : her.current?.position
-      const group = [YOU_OUT, ...(walked ? [[walked.x, 0, walked.z] as V3] : [])].map((p) => {
-        const [gx, gy] = toMap(it.place, p[0], p[2])
-        return { x: gx, y: gy }
-      })
-      sceneView.street = { group, ids: NOBODY, camera: { x, z: y } }
-    } else sceneView.street = null
-    // Drawn a few times with everyone in place: lift the black.
-    const on = `${st.id}:${st.step}`
-    if (v.current.on !== on) Object.assign(v.current, { on, frames: 0 })
-    if (st.waiting && ++v.current.frames >= 12 && t > 0.6) sceneReady()
     // Off to the station, down the street: a look back's worth of standing
     // first, then she turns and goes.
     if (her.current && shot.at === 'street') {
@@ -301,8 +246,6 @@ function Staged({ it }: { it: Interior }) {
       her.current.rotation.y = damp(her.current.rotation.y, go ? -Math.PI / 2 : toward(HER_OUT, YOU_OUT), 6, dt)
     }
   })
-
-  const leaveAt = s?.steps.findIndex((x) => x.live === undefined && x.leave) ?? -1
 
   /** Who's talking, and with what face. */
   const herState = () => {
@@ -368,7 +311,7 @@ export function SceneSet({ it }: { it: Interior }) {
   const on = useScene((s) => sceneOf(s.id)?.place === it.id)
   return on ? (
     <Suspense fallback={null}>
-      <Staged it={it} />
+      {it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
     </Suspense>
   ) : null
 }

@@ -5,7 +5,8 @@ import { sceneView } from '../input'
 import { ANTNBEE } from '../interiors/antnbee'
 import { hush, isSpeaking, tappedAudio } from '../speech'
 import { addOrder, useBarTab } from '../../state/barTab'
-import { chiemiPerson } from './chiemi-person'
+import type { CastId } from './cast'
+import { scenePerson } from './people'
 import { openTalk, SCENES } from './steer'
 import type { SceneScript, Step } from './types'
 
@@ -27,11 +28,11 @@ interface SceneState {
   avatar: Avatar | null
   /** Whether you got to the end (or left early). */
   onEnd: ((finished: boolean) => void) | null
-  /** It goes on outside: put the player out on the pavement. */
-  onOut: (() => void) | null
+  /** It goes on inside the place or out on the pavement: move the player. */
+  onGo: ((to: 'in' | 'out') => void) | null
 }
 
-const IDLE: SceneState = { id: null, step: 0, since: 0, dark: false, waiting: false, avatar: null, onEnd: null, onOut: null }
+const IDLE: SceneState = { id: null, step: 0, since: 0, dark: false, waiting: false, avatar: null, onEnd: null, onGo: null }
 export const useScene = create<SceneState>(() => IDLE)
 
 export const FADE_MS = 700
@@ -42,11 +43,12 @@ export function stepNow(): Step | null {
   return sceneOf(s.id)?.steps[s.step] ?? null
 }
 
-/** Tako-san's saying their line. */
-export function takoTalking() {
+/** They're saying their recorded line. */
+export function saying(who: CastId) {
   const step = stepNow()
-  return !!step && step.live === undefined && step.who === 'tako' && isSpeaking()
+  return !!step && step.live === undefined && step.who === who && isSpeaking()
 }
+export const takoTalking = () => saying('tako')
 
 /** The bill: 'open' until you've paid (or are paying) or it's on your tab. */
 let bill: 'open' | 'paid' | 'tab' = 'open'
@@ -73,14 +75,14 @@ export function skipScene() {
   goTo(s, at)
 }
 
-export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void, onOut: () => void) {
+export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void, onGo: (to: 'in' | 'out') => void) {
   if (!SCENES[id] || useScene.getState().id) return
   setChat(null)
   bill = 'open'
   talked = []
   slowed = false
   sceneView.on = true
-  useScene.setState({ id, step: 0, since: performance.now(), dark: true, waiting: true, avatar, onEnd, onOut })
+  useScene.setState({ id, step: 0, since: performance.now(), dark: true, waiting: true, avatar, onEnd, onGo })
 }
 
 /** The set is up and drawn: fade in on the first shot. */
@@ -92,14 +94,18 @@ export function sceneReady() {
 
 /** A live part begins: an ordinary chat, steered by the scene. */
 function openLive(s: SceneScript, part: string) {
-  const person = chiemiPerson()
-  const { open } = s.parts[part]
+  const { open, who = 'chiemi' } = s.parts[part]
+  const person = scenePerson(who)
+  // Someone else: a talk of their own.
+  if (talkedTo !== who) talked = []
+  talkedTo = who
   // The talk so far goes with it, so she remembers it after the call, and
   // at the end of the night.
   const log = [...talked, { who: 'npc' as const, ja: open.ja }]
   setChat({ person, group: [person], spots: [{ x: 0, y: 0 }], step: 'greet', line: open, turn: log.length, log, heard: null, thinking: false, error: null, warmth: 0, facts: [], suggest: '', out: null, quiet: false, slow: slowed || undefined, scene: openTalk(s.id, part) })
 }
 let talked: { who: 'player' | 'npc'; ja: string }[] = []
+let talkedTo: CastId = 'chiemi'
 let slowed = false
 
 /** On to the next step, or the end. `from`: the step it's leaving, so two
@@ -128,7 +134,7 @@ function goTo(s: SceneScript, i: number) {
   }
   useScene.setState({ dark: true })
   window.setTimeout(() => {
-    if (step.out) useScene.getState().onOut?.()
+    if (step.go) useScene.getState().onGo?.(step.go)
     useScene.setState({ step: i, since: performance.now(), waiting: true })
   }, FADE_MS + 50)
 }

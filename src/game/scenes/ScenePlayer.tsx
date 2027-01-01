@@ -9,18 +9,17 @@ import { toRomaji } from '../romaji'
 import { hush, isSpeaking, speak, warmClip } from '../speech'
 import { SceneBill } from './SceneBill'
 import { buzz, endScene, FADE_MS, nextStep, sceneOf, skipScene, useScene } from './director'
-import { CHIEMI_VOICE, TAKO_VOICE } from './lines'
+import { CAST, type Speaker } from './cast'
 
 // What's over the picture during a story scene: film bars while the scene
 // is directed (they slide away when it's your turn to talk), the subtitle,
 // Skip, and the fade. A tap or Space goes on to the next line.
 
 const WHO = {
-  tako: { name: 'たこさん', i: 0, voice: { id: 'scene:tako', gender: 'female', age: 38, voice: TAKO_VOICE } as unknown as LifePerson },
-  chiemi: { name: 'ちえみ', i: 1, voice: { id: 'scene:chiemi', gender: 'female', age: 23, voice: CHIEMI_VOICE } as unknown as LifePerson },
+  ...Object.fromEntries(Object.entries(CAST).map(([id, c]) => [id, { name: c.name, i: c.i, voice: { id: `scene:${id}`, gender: c.gender, age: c.age, voice: c.voice } as unknown as LifePerson }])),
   // Your own thoughts: read, not heard.
   you: { name: 'あなた', i: 2, voice: null },
-}
+} as Record<Speaker, { name: string; i: number; voice: LifePerson | null }>
 
 /** Time to read a line of Japanese when there's no voice (ms). */
 const readTime = (ja: string) => 1300 + ja.length * 130
@@ -44,7 +43,7 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
       const { voice } = WHO[st.who ?? 'chiemi']
       if (voice) warmClip(st.line.ja, voice, { huh: true })
     }
-    for (const p of Object.values(s.parts)) warmClip(p.open.ja, WHO.chiemi.voice, { huh: true })
+    for (const p of Object.values(s.parts)) warmClip(p.open.ja, WHO[p.who ?? 'chiemi'].voice!, { huh: true })
   }, [s, muted])
 
   // A directed step: a beat of picture, the line, then on.
@@ -139,7 +138,7 @@ export function ScenePlayer({ dict, furigana, english, muted, onWord }: { dict: 
       )}
       {paying && !dark && asked === at && (
         <div className="jg-scene-line pointer-events-none absolute inset-x-0 bottom-[27%] z-20 flex justify-center px-4">
-          <SceneBill items={s.bill} voice={WHO.tako.voice} muted={muted} onDone={() => nextStep(at)} />
+          <SceneBill items={s.bill ?? []} voice={WHO.tako.voice!} muted={muted} onDone={() => nextStep(at)} />
         </div>
       )}
       {!live && !dark && !paying && (

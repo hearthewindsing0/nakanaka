@@ -64,10 +64,17 @@ function makeTwin(src: THREE.InstancedMesh): Twin {
   mesh.raycast = () => {}
   src.add(mesh)
   // Free the copies with the mesh (the shared buffers belong to it).
-  src.addEventListener('dispose', () => {
+  // A mesh can be disposed and still be drawn again (its component comes
+  // back with the same one): it gets a new twin then.
+  const free = () => {
+    src.removeEventListener('dispose', free)
     for (const name of attrs) g.deleteAttribute(name)
     mesh.dispose()
-  })
+    src.remove(mesh)
+    delete src.userData.shadowTwin
+    src.castShadow = true
+  }
+  src.addEventListener('dispose', free)
   return { mesh, attrs, stamp: '' }
 }
 

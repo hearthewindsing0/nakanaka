@@ -24,6 +24,7 @@ import { r2Dj, r2Plan, r2Time } from './r2'
 import { FLOOR_H, FREE_SEAT, schoolTime, ujsPlan } from './ujs'
 import { CLUB_LEVEL, FLOOR_H as CLUB_FLOOR_H, clubTime, kamasutraPlan } from './kamasutra'
 import { lessonOf, slowFor, studentOf, type SchoolClass, type SchoolPerson } from '../lessons'
+import { CAMILA_LOOK, KUROFUKU_LOOK } from '../people3d/faces'
 import type { Role } from '../passersby'
 
 function seeded(seed: number) {
@@ -436,10 +437,10 @@ function teacherJob(c: SchoolClass, now: Date) {
 const OFF_DUTY = { backpack: false, glasses: 'none', hat: 'none' } as const
 
 const HOSTESSES: Record<string, { who: NonNullable<Figure['who']>; dress: Figure['dress'] }> = {
-  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'hourglass', height: 'tall', hair: 'long', hairColor: '#141414', ...OFF_DUTY } },
-  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f', ...OFF_DUTY } },
-  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#3b2a20', ...OFF_DUTY } },
-  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'long', hairColor: '#6b3a22', ...OFF_DUTY } },
+  maria: { who: { name: 'マリア', nameEn: 'Maria', age: 29, occupation: 'hostess, from Manila, three years in Tokyo' }, dress: { outfit: 'dress', top: '#b0102f', bottom: '#b0102f', body: 'curvy', height: 'tall', hair: 'waves', hairColor: '#141414', face: 'round', lips: '#a81f33', ...OFF_DUTY } },
+  elena: { who: { name: 'エレナ', nameEn: 'Elena', age: 26, occupation: 'hostess, from Bucharest, came to Tokyo on a dance contract' }, dress: { outfit: 'dress', top: '#0b0b0b', bottom: '#0b0b0b', body: 'tall-elegant', height: 'tall', hair: 'bun', hairColor: '#e2c98f', face: 'oval', iris: '#5f8099', ...OFF_DUTY } },
+  camila: { who: { name: 'カミラ', nameEn: 'Camila', age: 25, occupation: 'hostess, from Medellín, studying Japanese by day' }, dress: { outfit: 'dress', top: '#d9a521', bottom: '#d9a521', body: 'hourglass', height: 'tall', skin: '#d19a70', ...CAMILA_LOOK, ...OFF_DUTY } },
+  miki: { who: { name: 'ミキ', nameEn: 'Miki', age: 24, occupation: 'hostess, from Chiba, the only Japanese girl working tonight' }, dress: { outfit: 'dress', top: '#1f3fa8', bottom: '#1f3fa8', body: 'slim-model', height: 'tall', hair: 'hime', hairColor: '#6b3a22', face: 'puppy', lips: '#d9566b', ...OFF_DUTY } },
 }
 
 /** Kamasutra (4F): open 8 pm to 5 am. A black-suited man at the register,
@@ -466,7 +467,7 @@ function kamasutra(it: Interior, now: Date): Figure[] {
     fig(key, at, to, 'hostess', true, { who: HOSTESSES[key].who, dress: HOSTESSES[key].dress, glam: true, flirt: true, look: { ...guestLook(`${it.id}:${key}`, true), longHair: true, height: 1.05 }, ...extra })
   const host = plan.host
   const counter = plan.counter
-  out.push(fig('kurofuku', [host.a, host.b + 0.6], [host.a, 3], 'clubStaff', false, { look: black(`${it.id}:kurofuku`, false), dress: suit }))
+  out.push(fig('kurofuku', [host.a, host.b + 0.6], [host.a, 3], 'clubStaff', false, { look: black(`${it.id}:kurofuku`, false), dress: { ...suit, body: 'muscular-hero', height: 'tall', ...KUROFUKU_LOOK } }))
   out.push(fig('bartender', [counter.a, counter.b + 0.7], [counter.a, 0], 'clubStaff', false, { look: black(`${it.id}:bartender`, false), dress: { ...suit, outfit: 'shirt', top: '#f2f2f2' }, job: 'bartender at Kamasutra, a buy-me-a-drink club with a stage on a 4th floor in Roppongi: you make the drinks (whisky 水割り, highballs, shots, champagne from ¥30,000), keep quiet about the prices unless asked, and pour the girls’ lady drinks (¥1,500 each, mostly tea)' }))
   if (when === 'setup') return out.filter((f) => standable(it, f.x, f.y, 0.15, z))
   // Someone on a booth's couch: round its middle, at `deg` from its open

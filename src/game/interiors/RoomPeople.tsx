@@ -19,7 +19,7 @@ import type { Focus } from '../World'
 /** One person standing still, drawn like everyone else: modeled up close,
  *  the simple chibi build farther off (Talkers.tsx Person). `id` is who
  *  they are (lifeLive), so they talk and make faces in a chat. */
-export function Person({ look, position, face, refCb, id, female, sit, dress, glam, flirt, dance, hold, speaking }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean; flirt?: boolean; dance?: Dance; hold?: Hold; speaking?: () => boolean }) {
+export function Person({ look, position, face, refCb, id, female, sit, dress, glam, flirt, dance, hold, full, speaking }: { look: Look; position: [number, number, number]; face: number; refCb?: (g: THREE.Group | null) => void; id?: string; female?: boolean; sit?: boolean; dress?: Partial<Avatar>; glam?: boolean; flirt?: boolean; dance?: Dance; hold?: Hold; full?: boolean; speaking?: () => boolean }) {
   const state = (): PersonState => {
     if (speaking?.()) return 'speak'
     if (id && classLive.speaker === id) return 'speak'
@@ -29,7 +29,7 @@ export function Person({ look, position, face, refCb, id, female, sit, dress, gl
   }
   return (
     <group position={position} rotation-y={face} ref={refCb}>
-      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} dress={dress} glam={glam} flirt={flirt} hold={hold} dance={dance && (() => (id && lifeLive.paused.has(id) ? null : dance))} />
+      <StreetPerson look={look} phase={0} rain={false} state={state} id={id} female={female ?? look.longHair} sit={sit} dress={dress} glam={glam} flirt={flirt} hold={hold} full={full} dance={dance && (() => (id && lifeLive.paused.has(id) ? null : dance))} />
     </group>
   )
 }
