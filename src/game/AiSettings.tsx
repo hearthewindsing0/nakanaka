@@ -67,7 +67,7 @@ export function AiSettingsPanel() {
       <p className="corner-sm bg-ink-3 px-3 py-2 text-[0.9em]">
         🔒 <b>Your key stays on this device.</b> It’s never sent to Naka Naka’s server or saved to your Naka Naka account: your browser talks straight to{' '}
         {ai?.provider === 'anthropic' ? 'Anthropic' : ai ? 'OpenRouter' : 'OpenRouter or Anthropic'}. On another device, connect your key there too. Switching accounts removes
-        it from this device.
+        it from this device. Like every chat, a copy of the conversation is saved when it ends, unless you switch off Save chats in Settings.
       </p>
       {ai ? (
         <div className="corner-sm flex flex-col gap-3 bg-ink-3 p-3">

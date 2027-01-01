@@ -1,0 +1,102 @@
+# The weekly conversation review: Claude Haiku scores each chat players had
+# (kept in D1's chat_logs by worker/chat-log.ts) and Claude Opus writes a
+# short report with the numbers, examples and fixes (scripts/chat-review.mjs).
+# The report shows in the run's summary and is kept as a download.
+#
+# Signs in to the Claude API the same way as the Conversations workflow
+# (workload identity federation; see the notes at the top of
+# conversations.yml). If the scheduled run fails to sign in, the Console rule
+# may need to allow "schedule" runs too; a manual run works either way.
+name: Chat review
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Chats from the last how many days
+        type: string
+        default: '7'
+      limit:
+        description: Most chats to review (newest first)
+        type: string
+        default: '400'
+      stage:
+        description: Which site's chats
+        type: choice
+        options: [production, staging]
+        default: production
+  schedule:
+    # Mondays, 9:00 in Tokyo.
+    - cron: '0 0 * * 1'
+
+permissions:
+  contents: read
+  id-token: write # for the identity token
+
+concurrency:
+  group: chat-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+      FEDERATION_RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || 'fdrl_01UNAhap6SQSABUkBS6NXfp9' }}
+      ORGANIZATION: ${{ vars.ANTHROPIC_ORGANIZATION_ID || '5112f997-eab8-4aa8-9d04-ddb9e55cb41f' }}
+      SERVICE_ACCOUNT: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID || 'svac_01X9HgVA9E6mptY3XyYUz6Bp' }}
+      WORKSPACE: ${{ vars.ANTHROPIC_WORKSPACE_ID || 'wrkspc_01L2hBhzg9BLBjPyq2v5VNrt' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Staging database id
+        if: ${{ inputs.stage == 'staging' }}
+        run: bun scripts/cf-setup.mjs --env staging
+      - name: Sign in to the Claude API
+        env:
+          RULE: ${{ env.FEDERATION_RULE }}
+          ORG: ${{ env.ORGANIZATION }}
+          ACCOUNT: ${{ env.SERVICE_ACCOUNT }}
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            jwt="$RUNNER_TEMP/anthropic-identity-token"
+            curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$jwt"
+            {
+              echo "ANTHROPIC_FEDERATION_RULE_ID=$RULE"
+              echo "ANTHROPIC_ORGANIZATION_ID=$ORG"
+              echo "ANTHROPIC_IDENTITY_TOKEN_FILE=$jwt"
+              echo "ANTHROPIC_SERVICE_ACCOUNT_ID=$ACCOUNT"
+              echo "ANTHROPIC_WORKSPACE_ID=$WORKSPACE"
+            } >> "$GITHUB_ENV"
+            echo "Using workload identity federation (rule $RULE)."
+          else
+            echo "ANTHROPIC_API_KEY=$KEY" >> "$GITHUB_ENV"
+            echo "Using the ANTHROPIC_API_KEY secret."
+          fi
+      - name: Review the chats
+        env:
+          DAYS: ${{ inputs.days || '7' }}
+          LIMIT: ${{ inputs.limit || '400' }}
+          STAGE: ${{ inputs.stage || 'production' }}
+        run: |
+          # A fresh identity token every 3 minutes (one lasts about 5).
+          if [ -n "$ANTHROPIC_IDENTITY_TOKEN_FILE" ]; then
+            ( while sleep 180; do curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" \
+              && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.new" "$ANTHROPIC_IDENTITY_TOKEN_FILE"; done ) &
+          fi
+          bun scripts/chat-review.mjs --days "$DAYS" --limit "$LIMIT" $([ "$STAGE" = staging ] && echo --env staging)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-review
+          path: chat-review/
+          retention-days: 90
