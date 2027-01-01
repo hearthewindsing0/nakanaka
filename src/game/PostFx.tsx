@@ -19,7 +19,10 @@ export const POST_ON = QUALITY.post && !off
 export function PostFx({ night, ao = true }: { night: number; ao?: boolean }) {
   if (!POST_ON) return null
   return (
-    <EffectComposer multisampling={4} enableNormalPass={false}>
+    // A new composer when the occlusion goes: taken out of a running one, it
+    // leaves the buffers with depth formats that don't match, every copy to
+    // the screen fails, and the picture stands still.
+    <EffectComposer key={ao ? 'ao' : 'plain'} multisampling={4} enableNormalPass={false}>
       {ao && <N8AO aoRadius={1.5} distanceFalloff={0.8} intensity={2.1} color="#1c273b" halfRes quality="medium" />}
       <Bloom intensity={0.055 + 0.52 * night} luminanceThreshold={0.8} luminanceSmoothing={0.32} mipmapBlur />
     </EffectComposer>
