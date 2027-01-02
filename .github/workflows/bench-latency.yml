@@ -38,6 +38,7 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
+          sudo apt-get install -yqq ffmpeg >/dev/null
           bun bench/latency/join.ts /tmp/join
           for f in /tmp/join/*.wav; do ffmpeg -loglevel error -i $f -b:a 48k ${f%.wav}.mp3; rm $f; done
           echo "JOIN $(tar -C /tmp/join -cz . | base64 -w 0)"
