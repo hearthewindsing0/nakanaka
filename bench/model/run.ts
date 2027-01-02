@@ -125,8 +125,8 @@ const SETS: Record<string, Way[]> = {
 SETS.others = [
   { id: 'now', kind: 'now' as Kind },
   ...[
-    'anthropic/claude-haiku-5.5', 'google/gemini-3.5-flash-lite', 'google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash-lite', 'openai/gpt-6-luna',
-    'openai/gpt-oss-120b', 'deepseek/deepseek-v4.1-flash-1214', 'qwen/qwen3.8-flash', 'mistralai/mistral-5-flash', 'meta/muse-ember-1.1', 'z-ai/glm-5.3-flash',
+    'tencent/hy4.1-flash', 'qwen/qwen4-35b-a3b', 'particle-ai/particle-1', 'upstage/solar-mini-4-5', 'thinkingmachines/inkling-2-mini', 'moonshotai/kimi-k3.2-flash', 'z-ai/glm-5.3-flashx',
+    'deepseek/deepseek-v4.1-flash', 'xiaomi/mimo-v2.6-flash', 'minimax/minimax-m3.1-flash', 'qwen/qwen3.8-omni-flash', 'meta/muse-glimmer-1.5', 'amazon/ergo-1.0', 'openai/gpt-oss-120b', 'z-ai/glm-5.3-flash', 'google/gemini-2.5-flash-lite',
   ].map((via) => ({ id: via.split('/')[1], kind: 'now' as Kind, via, think: { effort: 'none' } })),
 ]
 const WAYS = SETS[process.argv.find((x) => x.startsWith('--set='))?.slice(6) ?? 'why']
@@ -155,7 +155,7 @@ if (WAYS.some((w) => w.via)) {
     for (const think of [{ effort: 'none' }, { enabled: false }, { effort: 'minimal' }, { effort: 'low' }, undefined]) {
       const t = await other(build(w.kind, r, 'probe'), false, w.via!, think)
       tried.push(`${JSON.stringify(think)} ${t.error ?? `${t.by} line ${t.line} think ${(t.usage as any)?.think} $${t.cost}`}`)
-      if (!t.error && t.line && !(t.usage as any)?.think) { w.think = think; rows.push({ way: 'probe', c: w.id, t: 0, think: think ?? null }); console.log('PROBE ok', w.id, tried.at(-1)); return }
+      if (!t.error && t.line && ((t.usage as any)?.think ?? 0) < 60) { w.think = think; rows.push({ way: 'probe', c: w.id, t: 0, think: think ?? null }); console.log('PROBE ok', w.id, tried.at(-1), t.text.slice(0, 90)); return }
       await sleep(500)
     }
     console.log('PROBE out', w.id, tried.join(' || '))
