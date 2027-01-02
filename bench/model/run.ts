@@ -51,8 +51,51 @@ async function claude(body: Record<string, any>, plain: boolean, fresh = false):
   return o
 }
 
+/** The same request to another maker's model, through OpenRouter. */
+async function other(body: Record<string, any>, plain: boolean, model: string, think?: object): Promise<Took & { by?: string; cost?: number }> {
+  const o: Took & { by?: string; cost?: number } = { headers: 0, done: 0, text: '' }
+  const text = (c: any) => (typeof c === 'string' ? c : c.map((x: any) => x.text).join('\n'))
+  const req = {
+    model, stream: true, max_tokens: body.max_tokens, usage: { include: true }, provider: { sort: 'latency', require_parameters: true },
+    messages: [{ role: 'system', content: text(body.system) }, ...body.messages.map((m: any) => ({ role: m.role, content: text(m.content) }))],
+    ...(think && { reasoning: think }),
+    ...(!plain && { response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: body.output_config.format.schema } } }),
+  }
+  const t0 = performance.now()
+  const at = () => Math.round(performance.now() - t0)
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(req), signal: AbortSignal.timeout(30_000) })
+    o.headers = at()
+    if (!res.ok || !res.body) throw new Error(`${res.status} ${(await res.text()).slice(0, 250)}`)
+    let buf = ''
+    for await (const chunk of res.body.pipeThrough(new TextDecoderStream()) as any) {
+      buf += chunk
+      let nl
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const l = buf.slice(0, nl).trim()
+        buf = buf.slice(nl + 1)
+        if (!l.startsWith('data: {')) continue
+        const e = JSON.parse(l.slice(6))
+        if (e.error) throw new Error(JSON.stringify(e.error).slice(0, 250))
+        o.by ??= e.provider
+        if (e.usage) { o.cost = e.usage.cost; o.usage = { in: e.usage.prompt_tokens, read: e.usage.prompt_tokens_details?.cached_tokens, out: e.usage.completion_tokens, think: e.usage.completion_tokens_details?.reasoning_tokens } }
+        const d = e.choices?.[0]?.delta?.content
+        if (!d) continue
+        o.text += d
+        o.first ??= at()
+        const said = plain ? o.text : (o.text.match(/^\s*\{\s*"ja"\s*:\s*"(.*)$/s)?.[1] ?? '')
+        if (/[。！？!?]/.test(said)) o.sentence ??= at()
+        if (!plain && o.line === undefined && spokenSoFar(o.text)) o.line = at()
+      }
+    }
+    if (plain) o.line = at()
+  } catch (err) { o.error = String((err as Error).message).slice(0, 300) }
+  o.done = at()
+  return o
+}
+
 /** Each way of asking: the prompt, the model, and what's done beforehand. */
-interface Way { id: string; kind: Kind; model?: string; warm?: 'same' | 'zero'; nocache?: boolean; fresh?: boolean; geo?: string }
+interface Way { id: string; kind: Kind; model?: string; warm?: 'same' | 'zero'; nocache?: boolean; fresh?: boolean; geo?: string; via?: string; think?: object }
 const SETS: Record<string, Way[]> = {
   prompts: [
     { id: 'now', kind: 'now' },
@@ -76,6 +119,16 @@ const SETS: Record<string, Way[]> = {
     { id: 'haiku-4-5-brief', kind: 'brief', nocache: true, model: 'claude-haiku-4-5' },
   ],
 }
+// Small, quick, cheap models from other makers, doing the whole job as the
+// game asks for it today. Haiku through the same door shows what the detour
+// through OpenRouter adds.
+SETS.others = [
+  { id: 'now', kind: 'now' as Kind },
+  ...[
+    'anthropic/claude-haiku-5.5', 'google/gemini-3.5-flash-lite', 'google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash-lite', 'openai/gpt-6-luna',
+    'openai/gpt-oss-120b', 'deepseek/deepseek-v4.1-flash-1214', 'qwen/qwen3.8-flash', 'mistralai/mistral-5-flash', 'meta/muse-ember-1.1', 'z-ai/glm-5.3-flash',
+  ].map((via) => ({ id: via.split('/')[1], kind: 'now' as Kind, via, think: { effort: 'none' } })),
+]
 const WAYS = SETS[process.argv.find((x) => x.startsWith('--set='))?.slice(6) ?? 'why']
 const uncached = (m: any) => JSON.parse(JSON.stringify(m, (k, v) => (k === 'cache_control' ? undefined : v)))
 const forModel = (m: Record<string, any>, model?: string) => {
@@ -119,7 +172,7 @@ for (const [ci, c] of mine.entries()) {
         ready = await client.messages.create(early).then((x) => ({ ms: Math.round(performance.now() - t), usage: x.usage }), (e) => ({ error: String(e.message).slice(0, 300) }))
         await sleep(1000)
       }
-      const took = await claude(body, w.kind === 'line' || w.kind === 'brief', w.fresh)
+      const took = await (w.via ? other(body, w.kind === 'line' || w.kind === 'brief', w.via, w.think) : claude(body, w.kind === 'line' || w.kind === 'brief', w.fresh))
       rows.push({ way: w.id, c: c.id, person: c.person, t: ti, ready, ...took })
     }
     save()
