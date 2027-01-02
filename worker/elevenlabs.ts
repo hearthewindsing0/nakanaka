@@ -51,13 +51,14 @@ export const PCM_RATE = 24000
 /**
  * One line as raw 16-bit mono PCM, streamed while ElevenLabs makes it: the
  * first audio is back in ~100-200 ms instead of after the whole clip. The
- * same voice settings as elevenSpeak (Flash).
+ * same voice settings as elevenSpeak (Flash). `before` is what they said just
+ * before it, when a line is voiced in two parts, so the tone carries on.
  */
-export async function elevenStream(key: string, voiceId: string, text: string, speed?: number, lang: 'ja' | 'en' | 'es' = 'ja'): Promise<ReadableStream<Uint8Array>> {
+export async function elevenStream(key: string, voiceId: string, text: string, speed?: number, lang: 'ja' | 'en' | 'es' = 'ja', before?: string): Promise<ReadableStream<Uint8Array>> {
   const res = await fetch(`${API}/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_${PCM_RATE}`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify({ text: stripTags(text), model_id: MODEL, language_code: lang, voice_settings: { stability: 0.6, similarity_boost: 0.75, speed: speed ?? 0.92 } }),
+    body: JSON.stringify({ text: stripTags(text), model_id: MODEL, language_code: lang, voice_settings: { stability: 0.6, similarity_boost: 0.75, speed: speed ?? 0.92 }, ...(before && { previous_text: before }) }),
   })
   if (!res.ok || !res.body) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 300)}`)
   return res.body

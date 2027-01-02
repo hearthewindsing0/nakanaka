@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { forgetCapped, forgetCast, modelRequest, npcReply, spokenSoFar, VOICED_PER_DAY, type AiEnv } from './npc-reply'
+import { firstSentence, forgetCapped, forgetCast, modelRequest, npcReply, spokenSoFar, VOICED_PER_DAY, type AiEnv } from './npc-reply'
 import { tokyoDay } from './usage'
 import { takeMany } from './usage'
 import { FILLER_LINES, FILLERS, fillerFor } from '../src/game/fillers'
@@ -350,6 +350,125 @@ describe('a live reply', () => {
     expect(spokenSoFar('{"ja":"いいで')).toBeNull()
     expect(spokenSoFar('{"ja":"いいですね！"')).toBe('いいですね！')
     expect(spokenSoFar('{ "ja" : "「\\"そう\\"」です", "en')).toBe('「"そう"」です')
+  })
+
+  describe('a line voiced from its first sentence', () => {
+    type Event = { type: string; ja?: string; more?: boolean; audio?: string; ok?: boolean; voiced?: string; status?: number; reply?: { ja: string } }
+    const LINE = 'そうですね、毎日来ます。とても静かでいいですよ！'
+    const START = '{"ja":"そうですね、毎日来ます。とて'
+
+    /** Claude stops after the first sentence until its voice is asked for:
+     *  a Worker that waits for the whole line never finishes. */
+    function bySentence({ rest = JSON.stringify({ ...answer, ja: LINE }).slice(START.length), stream = (text: string) => !!text, cutOff = false } = {}) {
+      const s = setup()
+      const f = globalThis.fetch
+      const asked: { text: string; previous_text?: string }[] = []
+      let go = () => {}
+      const voicing = new Promise<void>((ok) => (go = ok))
+      const ev = (type: string, data: object) => new TextEncoder().encode(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`)
+      const words = (text: string) => ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text } })
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input)
+        if (url.includes('/v1/messages'))
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              async start(c) {
+                c.enqueue(ev('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0 } } }))
+                c.enqueue(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }))
+                c.enqueue(words(START))
+                await voicing
+                if (!cutOff) c.enqueue(words(rest))
+                c.enqueue(ev('content_block_stop', { index: 0 }))
+                c.enqueue(ev('message_delta', { delta: { stop_reason: cutOff ? 'max_tokens' : 'end_turn' }, usage: { output_tokens: 10 } }))
+                c.enqueue(ev('message_stop', {}))
+                c.close()
+              },
+            }),
+            { headers: { 'content-type': 'text/event-stream' } },
+          )
+        if (url.includes('/stream?output_format=pcm_24000')) {
+          const body = JSON.parse(String(init?.body)) as { text: string; previous_text?: string }
+          asked.push(body)
+          go()
+          if (!stream(body.text)) return new Response('nope', { status: 500 })
+          return new Response(new Uint8Array(asked.length === 1 ? [1, 2, 3, 4] : [5, 6]))
+        }
+        return f(input, init)
+      }) as typeof fetch
+      const events = async (extra: object = {}) => {
+        const out = await (await s.post({ stream: true, voiceStream: true, bySentence: true, ...extra })).text()
+        return out.trim().split('\n').map((l) => JSON.parse(l) as Event)
+      }
+      return { ...s, asked, events, go: () => go() }
+    }
+    const sounds = (events: Event[]) => events.filter((e) => e.type === 'pcm').flatMap((e) => [...atob(e.audio!)].map((c) => c.charCodeAt(0)))
+    /** Both parts, with a 0.3 s pause between them. */
+    const BOTH = [1, 2, 3, 4, ...new Array<number>(14400).fill(0), 5, 6]
+
+    it('starts before the line is written, then says the rest, and keeps it as one clip', async () => {
+      const { events, asked, data, waits, db } = bySentence()
+      const got = await events()
+      expect(got[0]).toMatchObject({ type: 'line', ja: 'そうですね、毎日来ます。', more: true })
+      expect(got.find((e) => e.type === 'whole')?.ja).toBe(LINE)
+      expect(sounds(got)).toEqual(BOTH)
+      expect(got.filter((e) => e.type === 'pcm-end')).toEqual([{ type: 'pcm-end', ok: true }])
+      expect(got.at(-1)).toMatchObject({ type: 'done', voiced: 'ok (streamed)', reply: { ja: LINE } })
+      // Each part once, the second knowing what came before it.
+      expect(asked.map((a) => [a.text, a.previous_text])).toEqual([['そうですね、毎日来ます。', undefined], ['とても静かでいいですよ！', 'そうですね、毎日来ます。']])
+      await Promise.all(waits)
+      const kept = [...data.kept.entries()].filter(([k]) => k.endsWith('.mp3'))
+      expect(kept).toHaveLength(1)
+      expect([...(kept[0][1] as Uint8Array).slice(44)]).toEqual(BOTH)
+      // One reply voiced, not two.
+      expect(db.rows.get(`${tokyoDay()}|ai:voice`)).toBe(1)
+    })
+
+    it('asks again when the rest won\'t start, and says so when it still won\'t', async () => {
+      let tries = 0
+      const ok = bySentence({ stream: (t) => !t.startsWith('とても') || ++tries > 1 })
+      expect(sounds(await ok.events())).toEqual(BOTH)
+      const bad = bySentence({ stream: (t) => !t.startsWith('とても') })
+      const got = await bad.events()
+      expect(got.find((e) => e.type === 'pcm-end')?.ok).toBe(false)
+      expect(got.at(-1)).toMatchObject({ type: 'done', reply: { ja: LINE } })
+    })
+
+    it('waits for the whole line when they speak slowly, or the game can\'t take parts', async () => {
+      for (const extra of [{ simple: true }, { bySentence: false }]) {
+        const s = bySentence()
+        s.go()
+        const got = await s.events(extra)
+        expect(got[0]).toEqual({ type: 'line', ja: LINE, pcm: 24000 })
+        expect(s.asked).toHaveLength(1)
+      }
+    })
+
+    it('falls back to the whole line as one MP3 when the voice won\'t start', async () => {
+      const got = await bySentence({ stream: () => false }).events()
+      expect(got.map((e) => e.type)).toEqual(['line', 'done'])
+      expect(got[0]).toMatchObject({ ja: LINE, audio: btoa(String.fromCharCode(1, 2, 3, 4)) })
+      expect(got[0].more).toBeUndefined()
+    })
+
+    it('ends in an error, with nothing used up, when Claude stops part way', async () => {
+      const { events, db } = bySentence({ cutOff: true })
+      const got = await events()
+      expect(got.some((e) => e.type === 'error' && e.status === 502)).toBe(true)
+      expect(got.some((e) => e.type === 'done')).toBe(false)
+      expect([...db.rows.entries()].filter(([k]) => k.startsWith('ever|')).every(([, n]) => n === 0)).toBe(true)
+    })
+
+    it('knows where the first sentence ends', () => {
+      const of = (ja: string) => firstSentence(`{"ja":"${ja}`)
+      expect(of('そうですね、毎日来ます。')).toBeNull() // maybe the whole line
+      expect(of('そうですね、毎日来ます。と')).toBe('そうですね、毎日来ます。')
+      expect(of('本当ですか！？い')).toBe('本当ですか！？')
+      expect(of('はい。そうです。あ')).toBe('はい。そうです。') // too short alone
+      expect(of('「いいよ。来て。」って言われました。で')).toBe('「いいよ。来て。」って言われました。')
+      expect(of('¡Hola! ¿Qué tal? B')).toBeNull()
+      expect(of('そうですね。\\u30')).toBeNull()
+      expect(firstSentence('{"ja":"そうです。","en":"Yes. I')).toBeNull()
+    })
   })
 
   it('drops a place or an ending it was never told about', async () => {

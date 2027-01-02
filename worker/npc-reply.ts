@@ -151,10 +151,19 @@ export interface Voiced {
   streamed?: boolean
 }
 
+/** A line being voiced before it's all written: its first sentence, and the
+ *  whole line once Claude has finished it. */
+interface Begun {
+  first: string
+  whole: Promise<string>
+}
+
 /** Where a streamed voice goes: `start` once ElevenLabs has begun (the game
- *  hears their line then), `chunk` for each piece of PCM as it comes. */
+ *  hears their line then, or its first sentence, with `whole` to follow),
+ *  `chunk` for each piece of PCM as it comes. */
 export interface Sink {
-  start(): Promise<unknown>
+  start(ja: string, more: boolean): Promise<unknown>
+  whole(ja: string): Promise<unknown>
   chunk(pcm: Uint8Array): Promise<unknown>
   end(ok: boolean): Promise<unknown>
 }
@@ -163,11 +172,15 @@ export interface Sink {
  *  without it (then as one MP3). */
 const STREAM_START_MS = 4000
 
+/** The pause between a first sentence and the rest: two clips end to end
+ *  run on quicker than the same line voiced whole (measured: a 0.3 s
+ *  pause against 0.7 s). */
+const BREATH = new Uint8Array(PCM_RATE * 2 * 0.3)
+
 /** Sends a streamed line on to `sink` as it comes, in even-sized pieces
  *  (whole 16-bit samples), and gives back all of it. */
 async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint8Array> {
   const parts: Uint8Array[] = []
-  let size = 0
   let carry: Uint8Array | null = null
   const reader = body.getReader()
   for (;;) {
@@ -186,10 +199,13 @@ async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint
     }
     if (!piece.length) continue
     parts.push(piece)
-    size += piece.length
     await sink.chunk(piece)
   }
-  const all = new Uint8Array(size)
+  return joined(parts)
+}
+
+function joined(parts: Uint8Array[]) {
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0
   for (const p of parts) {
     all.set(p, at)
@@ -206,14 +222,19 @@ async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint
  * kept in R2 where the game looks for clips (elevenClipPath) in the
  * background, for "Huh?" and replays. Best effort: on any failure the reply
  * still goes, and the game falls back to the browser's voice.
+ *
+ * Streamed, a line may come as its first sentence (Begun): that's voiced
+ * right away, and the rest as soon as it's written, one after the other.
  */
-async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string, slow: boolean, later: (p: Promise<unknown>) => void, clock?: Clock, sink?: Sink): Promise<Voiced> {
+async function voiceReply(env: AiEnv, day: string, voice: string | undefined, text: string | Begun, slow: boolean, later: (p: Promise<unknown>) => void, clock?: Clock, sink?: Sink): Promise<Voiced> {
   if (!env.ELEVENLABS_API_KEY) return { note: 'no ElevenLabs key' }
   if (!env.DATA) return { note: 'no R2' }
   if (!voice || !text) return { note: 'no voice' }
   const data = env.DATA
   // After "Huh?", said slowly, where the game will look for it (say.ts).
-  const key = slow ? slowClipPath(voice, text) : elevenClipPath(voice, text)
+  const keyOf = (ja: string) => (slow ? slowClipPath(voice, ja) : elevenClipPath(voice, ja))
+  const begun = typeof text === 'string' ? null : text
+  const whole = begun?.whole ?? Promise.resolve(text as string)
   try {
     // The cast is in memory after the first reply, so this is quick.
     const id = await castId(data, voice)
@@ -223,36 +244,59 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
     // checked meanwhile, instead of a database trip and an R2 trip first.
     // Over the cap, this one reply is voiced anyway and the next aren't.
     const room = take(env.DB, day, 'ai:voice', VOICED_PER_DAY).catch(() => 1)
-    const kept = data.head(key).catch(() => null)
+    const kept = whole.then((ja) => data.head(keyOf(ja))).catch(() => null)
     later(
       room.then((n) => {
         if (!n) capped = day
       }),
     )
-    const said = slow ? slowly(text) : text
+    const said = (ja: string) => (slow ? slowly(ja) : ja)
     const speed = slow ? SLOW_SPEED : undefined
-    const lang = isSpanish(text) ? 'es' : 'ja'
+    const langOf = (ja: string) => (isSpanish(ja) ? 'es' : 'ja')
     // Streamed (the game plays it as it comes): the first sound is back in
     // a fraction of the time the whole MP3 takes. Kept in R2 as WAV.
     clock?.mark('voice-start')
     if (sink) {
-      let begun = false
+      const stream = (ja: string, before?: string) =>
+        Promise.race([elevenStream(env.ELEVENLABS_API_KEY!, id, said(ja), speed, langOf(ja), before), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), STREAM_START_MS))])
+      const first = begun?.first ?? (text as string)
+      let started = false
+      let rest: Promise<ReadableStream<Uint8Array> | null> = Promise.resolve(null)
       try {
-        const body = await Promise.race([elevenStream(env.ELEVENLABS_API_KEY, id, said, speed, lang), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), STREAM_START_MS))])
-        begun = true
+        const body = await stream(first)
+        started = true
         // First sound back: the line goes now, its voice following.
         clock?.mark('voice-first')
         clock?.mark('line-sent')
-        await sink.start()
-        const pcm = await relay(body, sink)
+        await sink.start(first, !!begun)
+        if (begun) {
+          // Asked for as soon as it's written, so it's ready by the time
+          // the first sentence has been said.
+          rest = whole.then((ja) => {
+            void sink.whole(ja)
+            const more = ja.slice(first.length).trim()
+            return more ? stream(more, first).catch(() => stream(more, first)) : null
+          })
+          rest.catch(() => {})
+        }
+        let pcm = await relay(body, sink)
+        const body2 = await rest
+        if (body2) {
+          await sink.chunk(BREATH)
+          pcm = joined([pcm, BREATH, await relay(body2, sink)])
+        }
         clock?.mark('voice-done')
         await sink.end(pcm.length > 0)
-        if (pcm.length) later(kept.then((k) => (k ? undefined : data.put(key, wav(pcm), { httpMetadata: { contentType: 'audio/wav' } }))))
+        if (pcm.length) {
+          const key = keyOf(await whole)
+          later(kept.then((k) => (k ? undefined : data.put(key, wav(pcm), { httpMetadata: { contentType: 'audio/wav' } }))))
+        }
         return { note: pcm.length ? 'ok (streamed)' : 'failed: empty stream', streamed: true }
       } catch (e) {
-        // Begun: the line went, partly voiced; the game falls back for the
-        // rest. Not begun: as one MP3 below.
-        if (begun) {
+        // Started: the line went, partly voiced. Not started: as one MP3
+        // below.
+        if (started) {
+          void rest.then((b) => b?.cancel()).catch(() => {})
           await sink.end(false)
           const msg = e instanceof Error ? e.message : String(e)
           return { note: `failed mid-stream: ${msg.slice(0, 60)}`, streamed: true }
@@ -260,14 +304,15 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
         console.error('streaming a voice failed, trying an MP3', e instanceof Error ? e.message : e)
       }
     }
+    const ja = await whole
     const speaking = Promise.race([
-      elevenSpeak(env.ELEVENLABS_API_KEY, id, said, undefined, speed, lang),
+      elevenSpeak(env.ELEVENLABS_API_KEY, id, said(ja), undefined, speed, langOf(ja)),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 8000)),
     ])
     const mp3 = await speaking
     clock?.mark('voice-done')
     // A line said before (a common one) is kept already; no need again.
-    later(kept.then((k) => (k ? undefined : data.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))))
+    later(kept.then((k) => (k ? undefined : data.put(keyOf(ja), mp3, { httpMetadata: { contentType: 'audio/mpeg' } }))))
     return { note: 'ok', mp3 }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -597,13 +642,43 @@ export function spokenSoFar(text: string): string | null {
   }
 }
 
+/** Fewer letters than this ("はい。") isn't worth voicing on its own. */
+const SENTENCE_MIN = 4
+
+/** The first sentence of what they say, once the model has gone on to the
+ *  next one; null before that, or when the line is only one sentence. Only
+ *  for Japanese, and never cut inside 「」 or （）. */
+export function firstSentence(text: string): string | null {
+  const m = text.match(/^\s*\{\s*"ja"\s*:\s*"((?:[^"\\]|\\.)*)/)
+  if (!m) return null
+  let ja: string
+  try {
+    ja = (JSON.parse(`"${m[1]}"`) as string).trimStart()
+  } catch {
+    return null // Cut off inside an escape: the next piece completes it.
+  }
+  let depth = 0
+  for (let i = 0; i < ja.length; i++) {
+    if ('「『（([【'.includes(ja[i])) depth++
+    else if ('」』）)]】'.includes(ja[i])) depth--
+    else if (depth === 0 && /[。！？!?]/.test(ja[i]) && !/[。！？!?]/.test(ja[i + 1] ?? '')) {
+      const first = ja.slice(0, i + 1)
+      if (!ja.slice(i + 1).trim()) return null
+      if ((first.match(/\p{L}/gu)?.length ?? 0) >= SENTENCE_MIN) return /[\u3040-\u30ff\u3400-\u9fff]/.test(first) ? first : null
+    }
+  }
+  return null
+}
+
 /** The model's answer (the reply's JSON). Streamed, so `said` hears what
  *  they say as soon as it's written, while the rest (English, romaji, the
- *  easier line, suggestions...) is still being written. */
-async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clock?: Clock) {
+ *  easier line, suggestions...) is still being written; `begun` hears its
+ *  first sentence, when there's more than one. */
+async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clock?: Clock, begun?: (first: string) => void) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
   const stream = client.messages.stream(modelRequest(r))
   let heard = false
+  let sentence = false
   stream.on('text', (_, all) => {
     clock?.mark('ai-first')
     if (heard) return
@@ -612,6 +687,12 @@ async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clo
       heard = true
       clock?.mark('ai-line')
       said?.(ja)
+    } else if (begun && !sentence) {
+      const first = firstSentence(all)
+      if (!first) return
+      sentence = true
+      clock?.mark('ai-sentence')
+      begun(first)
     }
   })
   const res = await stream.finalMessage()
@@ -744,25 +825,45 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   /** Asks the AI, voices what they say, and settles up. `line` (streamed
    *  answers) hears what they say, with its voice, as soon as both are
    *  ready: before the rest of the reply is written. */
-  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>, sinkFor?: (ja: string) => Sink): Promise<{ status: number; body: Record<string, unknown> }> => {
+  const finish = async (line?: (ja: string, mp3?: ArrayBuffer) => Promise<unknown>, sink?: Sink, bySentence = false): Promise<{ status: number; body: Record<string, unknown> }> => {
     let early: { ja: string; voiced: Promise<Voiced> } | null = null
     let lineSent: Promise<unknown> = Promise.resolve()
+    /** The rest of a line whose first sentence is being voiced already. */
+    let whole: PromiseWithResolvers<string> | null = null
+    const voice = (text: string | Begun) => {
+      const voiced = voiceReply(env, a.day, r.person.voice, text, !!r.simple, later, clock, sink)
+      early = { ja: typeof text === 'string' ? text : '', voiced }
+      lineSent = voiced.then(async (v) => {
+        // Streamed: the line went as soon as its voice began.
+        if (v.streamed) return undefined
+        const ja = typeof text === 'string' ? text : await text.whole.catch(() => null)
+        if (ja === null) return undefined
+        clock.mark('line-sent')
+        return line!(ja, v.mp3)
+      })
+    }
     const said = line
       ? (ja: string) => {
-          const voiced = voiceReply(env, a.day, r.person.voice, ja, !!r.simple, later, clock, sinkFor?.(ja))
-          early = { ja, voiced }
-          lineSent = voiced.then((v) => {
-            // Streamed: the line went as soon as its voice began.
-            if (v.streamed) return undefined
-            clock.mark('line-sent')
-            return line(ja, v.mp3)
-          })
+          if (!whole || !early) return voice(ja)
+          early.ja = ja
+          whole.resolve(ja)
         }
       : undefined
+    // (Not when they're speaking slowly: the pauses slowly() puts between
+    // sentences need the whole line.)
+    const begun =
+      line && sink && bySentence && !r.simple
+        ? (first: string) => {
+            whole = Promise.withResolvers<string>()
+            whole.promise.catch(() => {})
+            voice({ first, whole: whole.promise })
+          }
+        : undefined
     let text: string
     try {
-      text = await ask(env, r, said, clock)
+      text = await ask(env, r, said, clock, begun)
     } catch (e) {
+      ;(whole as PromiseWithResolvers<string> | null)?.reject(new Error('no reply'))
       console.error('AI reply failed', e instanceof Error ? e.message : e)
       // Nothing delivered, nothing used.
       if (free) await giveBack(env.DB, free)
@@ -773,6 +874,8 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
       return { status: 502, body: { error: 'They didn’t catch that. Try again.' } }
     }
     clock.mark('ai')
+    // (Nothing, when the line was finished, as it always should be.)
+    ;(whole as PromiseWithResolvers<string> | null)?.reject(new Error('the line never ended'))
     let reply
     try {
       reply = parseReply(text)
@@ -823,15 +926,18 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
     //   { type: 'line', ja, pcm }        (voiceStream) their line, its voice to follow:
     //   { type: 'pcm', audio }           a piece of it (16-bit mono PCM at `pcm` Hz, base64)
     //   { type: 'pcm-end', ok }          all of it (ok false: cut short)
-    const sinkFor =
+    //   With bySentence, `ja` may be only their first sentence (more: true):
+    //   { type: 'whole', ja }            the whole line, once it's written
+    const sink: Sink | undefined =
       body.voiceStream === true
-        ? (ja: string): Sink => ({
-            start: () => emit({ type: 'line', ja, pcm: PCM_RATE }),
+        ? {
+            start: (ja, more) => emit({ type: 'line', ja, pcm: PCM_RATE, ...(more && { more }) }),
+            whole: (ja) => emit({ type: 'whole', ja }),
             chunk: (pcm) => emit({ type: 'pcm', audio: base64(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) as ArrayBuffer) }),
             end: (ok) => emit({ type: 'pcm-end', ok }),
-          })
+          }
         : undefined
-    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }), sinkFor)
+    const work = finish((ja, mp3) => emit({ type: 'line', ja, audio: mp3 ? base64(mp3) : undefined }), sink, body.bySentence === true)
       .then(({ status, body }) => emit(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body }))
       .catch((e) => {
         console.error('streamed reply failed', e instanceof Error ? e.message : e)

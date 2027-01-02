@@ -63,6 +63,8 @@ const URL_REPLY = '/api/ai/reply'
  */
 /** A streamed voice coming in: pieces of PCM for the line just heard. */
 interface VoiceIn {
+  /** The line was only its first sentence: this is all of it. */
+  whole(ja: string): void
   push(audio: string): void
   end(ok: boolean): void
 }
@@ -94,10 +96,14 @@ async function streamed(body: object, line: (ja: string, audio?: string, pcm?: n
         voiceNote(`heard back: "${ev.text.slice(0, 16)}"`)
         heard?.(ev.text)
       } else if (ev.type === 'line' && ev.ja) voice = line(ev.ja, ev.audio, ev.pcm)
+      else if (ev.type === 'whole' && ev.ja) voice?.whole(ev.ja)
       else if (ev.type === 'pcm' && ev.audio) voice?.push(ev.audio)
       else if (ev.type === 'pcm-end') voice?.end(ev.ok === true)
       else if (ev.type === 'done') return ev as Answer
-      else if (ev.type === 'error') throw new HttpError(ev.status ?? 502, URL_REPLY, ev)
+      else if (ev.type === 'error') {
+        voice?.end(false)
+        throw new HttpError(ev.status ?? 502, URL_REPLY, ev)
+      }
     }
     if (done) {
       voice?.end(false)
@@ -107,11 +113,13 @@ async function streamed(body: object, line: (ja: string, audio?: string, pcm?: n
 }
 
 /** Extras for a reply: `said` hears their line as soon as it's ready (its
- *  voice is ready too), before the rest; `clip`, the player's turn as they
- *  said it into the mic, is written down on the way (the last turn holds
+ *  voice is ready too), before the rest (when that's only its first
+ *  sentence, `whole` hears all of it a moment later); `clip`, the player's
+ *  turn as they said it into the mic, is written down on the way (the last turn holds
  *  the browser's words, or NOTHING), and `heard` gets what was heard. */
 export interface ReplyExtras {
   said?: (ja: string) => void
+  whole?: (ja: string) => void
   clip?: Blob
   heard?: (text: string) => void
 }
@@ -128,13 +136,13 @@ async function base64Of(blob: Blob) {
 
 /** What this person says next, from the game's AI. */
 export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx, pay: boolean, extras: ReplyExtras = {}): Promise<Reply> {
-  const { said, clip, heard } = extras
+  const { said, whole, clip, heard } = extras
   const packed = performance.now()
   const tape = clip ? { audio: await base64Of(clip), audioType: clip.type || 'audio/webm' } : {}
   if (clip) voiceNote(`clip packed in ${Math.round(performance.now() - packed)} ms`)
   // Their voice streamed as it's made (played piece by piece through Web
   // Audio), once a tap has unlocked sound; otherwise as one MP3.
-  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape, ...(tappedAudio() && { voiceStream: true }) }
+  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(pay && { pay: 'card' }), ...tape, ...(tappedAudio() && { voiceStream: true, bySentence: true }) }
   const how = ctx.simple ? { huh: true, slow: true } : {}
   /** Their voice came with the answer: ready before speak() asks for it. */
   const prime = (ja: string, audio?: string) => {
@@ -152,7 +160,15 @@ export async function gameReply(p: LifePerson, group: LifePerson[], turns: Turn[
     // Streamed: ready to play before any of it has come.
     const voice = pcm ? streamClip(ja, p, how, pcm) : undefined
     said?.(ja)
-    return voice
+    return (
+      voice && {
+        ...voice,
+        whole: (all: string) => {
+          voice.whole(all)
+          whole?.(all)
+        },
+      }
+    )
   }
   const send = (turnstile?: string) => streamed({ ...body, ...(turnstile && { turnstile }) }, line, heard)
   /** A Turnstile token, when free replies need the human check. */
