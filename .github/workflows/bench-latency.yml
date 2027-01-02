@@ -32,7 +32,15 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           PLAYWRIGHT: /tmp/pw/node_modules/playwright-core
           WRANGLER_SEND_METRICS: 'false'
-        run: bun bench/latency/run.mjs --early --lag=300 --part=${{ matrix.part }}/3 --out /tmp/latency-${{ matrix.part }}.json
+        run: bun bench/latency/run.mjs --early --lag=100 --part=${{ matrix.part }}/3 --out /tmp/latency-${{ matrix.part }}.json
+      - name: Whole lines against lines in two parts
+        if: matrix.part == 0
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          bun bench/latency/join.ts /tmp/join
+          for f in /tmp/join/*.wav; do ffmpeg -loglevel error -i $f -b:a 48k ${f%.wav}.mp3; rm $f; done
+          echo "JOIN $(tar -C /tmp/join -cz . | base64 -w 0)"
       - name: Results
         if: always()
         run: |

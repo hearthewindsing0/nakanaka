@@ -234,6 +234,9 @@ export interface Chat {
   /** Their live line is being said, and the rest of the reply (English,
    *  romaji, what you could say next) is still on its way. */
   partial?: boolean
+  /** Their line (`of`, on `turn`) started as only its first sentence, `ja`:
+   *  what its voice goes by, so it isn't started again for the whole line. */
+  begun?: { turn: number; of: string; ja: string }
   /** Places nearby they could point you to (tips.ts), worked out once
    *  when the chat starts so the prompt stays the same (and cached). */
   tips?: TipHere[]
@@ -248,6 +251,10 @@ export interface Chat {
    *  the scene, not the chat, decides when it's over. */
   scene?: SceneTalk
 }
+
+/** What their latest line's voice goes by: the line, or the first sentence
+ *  it started as. */
+const voicedAs = (c: Chat) => (c.begun?.turn === c.turn && c.begun.of === c.line.ja ? c.begun.ja : c.line.ja)
 
 /** The game's clock (App.tsx sets the offset for ?time and ?day). */
 const gameWeek = () => tokyoWeekMinute(new Date(Date.now() + tipsWorld.offset))
@@ -751,6 +758,13 @@ export function Approach({
                     ? { ...now, step: 'live', line: { ja: line, en: '' }, turn, log: [...log, { who: 'npc', ja: line }], heard: { ja }, thinking: false, partial: true, suggest: '', replies: undefined, easy: undefined, live: true, pointed: undefined }
                     : now,
                 ),
+              // That was only their first sentence: here's all of it.
+              whole: (line) =>
+                setChat((now) =>
+                  now && now.person.id === c.person.id && now.turn === turn && now.partial
+                    ? { ...now, line: { ja: line, en: '' }, log: [...log, { who: 'npc', ja: line }], begun: { turn, of: line, ja: now.line.ja } }
+                    : now,
+                ),
             })
         // The ending is the game's to check: only one of the beat's own.
         const ended = beat && r.ending && beat.beat.outcomes[r.ending] ? r.ending : null
@@ -950,14 +964,14 @@ export function Approach({
 
   // They say each line out loud, after the player's own line; slowly once
   // the player has said "Huh?".
-  const said = chat && !chat.thinking ? chat.line.ja : null
+  const said = chat && !chat.thinking ? voicedAs(chat) : null
   useEffect(() => {
     const c = useChat.getState().chat
     if (!said || muted || !c) return
     let off = false
     void playerTalk.then(() => {
       const now = useChat.getState().chat
-      if (!off && now?.line.ja === said) void speak(said, now.person, undefined, now.slow ? { huh: true, slow: true } : now.scene && isSceneLine(said) ? { huh: true } : {})
+      if (!off && now && voicedAs(now) === said) void speak(said, now.person, undefined, now.slow ? { huh: true, slow: true } : now.scene && isSceneLine(said) ? { huh: true } : {})
     })
     return () => {
       off = true

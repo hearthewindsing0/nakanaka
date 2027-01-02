@@ -37,6 +37,8 @@ window.fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   const path = url.replace(location.origin, '')
   const reply = path.startsWith('/api/ai/reply') && init?.method === 'POST'
+  // As before: the whole line, then its voice.
+  if (reply && !/sentence/.test(location.search)) init = { ...init, body: JSON.stringify({ ...JSON.parse(String(init!.body)), bySentence: undefined }) }
   const began = performance.now()
   if (reply) ev('request', { kb: Math.round(String(init?.body ?? '').length / 1024) })
   const res = await realFetch(input, init)

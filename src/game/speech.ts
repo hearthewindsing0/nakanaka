@@ -553,14 +553,19 @@ let liveUntil = 0
  * A line whose voice is streamed with the reply (game-ai.ts): speak() plays
  * the pieces as they come, so it starts a fraction of a second after the
  * line is written instead of after the whole clip is made. Once all of it
- * is in, it's kept like a primed clip for replays.
+ * is in, it's kept like a primed clip for replays. A line that starts as
+ * its first sentence is played by that; `whole` says what it turned out to be.
  */
 export function streamClip(text: string, p: LifePerson, how: SayHow, rate: number) {
   const url = clipUrl(voiceFor(p), text, how)
+  let keep = url
   const c: LiveClip = { rate, pieces: [], ended: false, ok: false }
   live.set(url, c)
   voiceLog?.('voice streaming in')
   return {
+    whole(line: string) {
+      keep = clipUrl(voiceFor(p), line, how)
+    },
     push(b64: string) {
       const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))
       const ints = new Int16Array(bytes.buffer, 0, bytes.length >> 1)
@@ -584,7 +589,7 @@ export function streamClip(text: string, p: LifePerson, how: SayHow, rate: numbe
           buf.copyToChannel(x as Float32Array<ArrayBuffer>, 0, at)
           at += x.length
         }
-        clips.set(url, Promise.resolve(buf))
+        clips.set(keep, Promise.resolve(buf))
       }
       // Nobody asked for it after all: not kept waiting.
       window.setTimeout(() => live.get(url) === c && live.delete(url), 60_000)

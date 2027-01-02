@@ -120,7 +120,7 @@ try {
     result.runs.push({ mode, trying, lag: LAG, person: person.id, register: person.approach.register, turns })
   }
   // --early: the game as it is against asking ahead, side by side.
-  const plan = arg('early') ? [[0, 0, 0], [1, 1, 1], [2, 0, 2], [3, 1, 0], [0, 1, 1], [1, 0, 2]].flatMap(([p, c, f], i) => { const two = [['live', p, c, f, ''], ['live', p, c, f, 'early,ready']]; return i % 2 ? two.reverse() : two }).slice(0, small ? 2 : 99) : small ? [['live', 0, 0, 0], ['tape', 1, 1, 1], ['typed', 2, 0, 0]] : [
+  const plan = arg('early') ? [[0, 0, 0], [1, 1, 1], [2, 0, 2], [3, 1, 0], [0, 1, 1], [1, 0, 2]].flatMap(([p, c, f], i) => { const two = [['live', p, c, f, ''], ['live', p, c, f, 'sentence']]; return i % 2 ? two.reverse() : two }).slice(0, small ? 2 : 99) : small ? [['live', 0, 0, 0], ['tape', 1, 1, 1], ['typed', 2, 0, 0]] : [
     ['live', 0, 0, 0], ['live', 1, 1, 1], ['live', 2, 0, 2], ['live', 3, 1, 0], ['live', 0, 1, 1],
     ['tape', 1, 0, 0], ['tape', 2, 1, 1], ['typed', 3, 0, 0], ['typed', 0, 1, 1],
   ]
