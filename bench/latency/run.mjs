@@ -17,6 +17,7 @@ const out = resolve(process.argv[process.argv.indexOf('--out') + 1] || 'latency.
 const KEY = process.env.ELEVENLABS_API_KEY
 const conf = resolve(here, 'wrangler.toml')
 const store = resolve(root, '.wrangler/bench')
+const LAG = Number(process.argv.find((a) => a.startsWith('--lag='))?.slice(6) ?? 100)
 const site = 'https://nakanaka.app'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -49,7 +50,7 @@ wr('d1', 'migrations', 'apply', 'japango')
 wr('r2', 'object', 'put', 'japango-tiles/voice/elevenlabs.json', '--file', resolve(said, 'cast.json'), '--content-type', 'application/json')
 // The keys go to wrangler in a file only this run has, never on a command line.
 const vars = resolve(here, '.dev.vars')
-writeFileSync(vars, `ANTHROPIC_API_KEY=${process.env.ANTHROPIC_API_KEY ?? ''}\nELEVENLABS_API_KEY=${KEY ?? ''}\n${process.env.ANTHROPIC_BASE ? `ANTHROPIC_BASE_URL=${process.env.ANTHROPIC_BASE}\n` : ''}`, { mode: 0o600 })
+writeFileSync(vars, `TRY_READY=1\nANTHROPIC_API_KEY=${process.env.ANTHROPIC_API_KEY ?? ''}\nELEVENLABS_API_KEY=${KEY ?? ''}\n${process.env.ANTHROPIC_BASE ? `ANTHROPIC_BASE_URL=${process.env.ANTHROPIC_BASE}\n` : ''}`, { mode: 0o600 })
 const kids = [
   spawn('bunx', ['wrangler', 'dev', '--show-interactive-dev-session=false', '--config', conf, '--local', '--persist-to', store, '--port', '8787'], { cwd: root, stdio: ['ignore', 'inherit', 'inherit'], detached: true }),
   spawn('bunx', ['vite', '--port', '5173', '--strictPort'], { cwd: root, env: { ...process.env, JAPANGO_API: 'http://127.0.0.1:8787' }, stdio: ['ignore', 'inherit', 'inherit'], detached: true }),
@@ -86,12 +87,12 @@ try {
 
   /** One conversation. mode: live (realtime Scribe) | tape (recording sent
    *  with the reply) | typed. */
-  const talk = async (mode, person, c, first) => {
+  const talk = async (mode, person, c, first, trying = '') => {
     const ctx = await browser.newContext({ viewport: { width: 900, height: 700 } })
     const page = await ctx.newPage()
     page.on('pageerror', (e) => console.log('page error', e.message))
     page.on('console', (m) => m.type() === 'error' && console.log('console', m.text().slice(0, 300)))
-    await page.goto(`http://localhost:5173/bench/latency/index.html?voicelog&devtools=0${mode === 'tape' ? '&nolive' : ''}`)
+    await page.goto(`http://localhost:5173/bench/latency/index.html?voicelog&devtools=0${mode === 'tape' ? '&nolive' : ''}${trying ? `&try=${trying}` : ''}&lag=${LAG}`)
     await page.waitForFunction(() => window.bench, null, { timeout: 60_000 })
     // A tap, so sound is unlocked as in the game; then the page's first
     // queries (allowance, hearing) get a moment to come in.
@@ -116,15 +117,16 @@ try {
     }
     if (small) await page.screenshot({ path: resolve(said, `${mode}.png`) })
     await ctx.close()
-    result.runs.push({ mode, person: person.id, register: person.approach.register, turns })
+    result.runs.push({ mode, trying, lag: LAG, person: person.id, register: person.approach.register, turns })
   }
-  const plan = small ? [['live', 0, 0, 0], ['tape', 1, 1, 1], ['typed', 2, 0, 0]] : [
+  // --early: the game as it is against asking ahead, side by side.
+  const plan = arg('early') ? [[0, 0, 0], [1, 1, 1], [2, 0, 2], [3, 1, 0], [0, 1, 1], [1, 0, 2]].flatMap(([p, c, f], i) => { const two = [['live', p, c, f, ''], ['live', p, c, f, 'early,ready']]; return i % 2 ? two.reverse() : two }).slice(0, small ? 2 : 99) : small ? [['live', 0, 0, 0], ['tape', 1, 1, 1], ['typed', 2, 0, 0]] : [
     ['live', 0, 0, 0], ['live', 1, 1, 1], ['live', 2, 0, 2], ['live', 3, 1, 0], ['live', 0, 1, 1],
     ['tape', 1, 0, 0], ['tape', 2, 1, 1], ['typed', 3, 0, 0], ['typed', 0, 1, 1],
   ]
   // --part=i/n: every nth conversation, so several machines can share them.
   const [part, of] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? '0/1').split('/').map(Number)
-  for (const [mode, p, c, first] of plan.filter((_, i) => i % of === part)) await talk(mode, who[p], c, first).catch((e) => console.log('conversation failed', mode, e.message))
+  for (const [mode, p, c, first, trying] of plan.filter((_, i) => (arg('early') ? Math.floor(i / 2) : i) % of === part)) await talk(mode, who[p], c, first, trying).catch((e) => console.log('conversation failed', mode, e.message))
 } finally {
   rmSync(vars, { force: true })
   writeFileSync(out, JSON.stringify(result))

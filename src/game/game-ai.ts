@@ -67,8 +67,35 @@ interface VoiceIn {
   end(ok: boolean): void
 }
 
+// TEST (bench/latency, ?try=early): a reply asked for before they let go.
+// Used if the words turn out the same, else dropped.
+let ahead: { key: string; res: Promise<Response>; stop: AbortController } | null = null
+const keyOf = (b: { person?: { id: string }; turns?: Turn[] }) => `${b.person?.id} ${b.turns?.length} ${(b.turns?.at(-1)?.ja ?? '').replace(/[\s。、．，.,?？!！…]/g, '').toLowerCase()}`
+const post = (body: object, signal?: AbortSignal) => fetch(URL_REPLY, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, stream: true }), signal })
+export function askAhead(p: LifePerson, group: LifePerson[], turns: Turn[], ctx: ReplyCtx) {
+  const body = { ...replyRequest(p, group, turns, ctx), player: playerId(), ...(tappedAudio() && { voiceStream: true }) }
+  const key = keyOf(body)
+  if (ahead?.key === key) return
+  ahead?.stop.abort()
+  const stop = new AbortController()
+  const res = post(body, stop.signal)
+  res.catch(() => {})
+  ahead = { key, res, stop }
+  performance.mark('ahead-ask')
+}
+/** TEST (?try=ready): gets the prompt read before they've said anything. */
+export function getReady(p: LifePerson, group: LifePerson[], ctx: ReplyCtx) {
+  performance.mark('ready-ask')
+  void post({ ...replyRequest(p, group, [{ who: 'player', ja: NOTHING }], ctx), player: playerId(), ready: true }).then(() => performance.mark('ready-done'), () => {})
+}
+
 async function streamed(body: object, line: (ja: string, audio?: string, pcm?: number) => VoiceIn | void, heard?: (text: string) => void): Promise<Answer> {
-  const res = await fetch(URL_REPLY, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, stream: true }) }).catch(() => {
+  const early = ahead
+  ahead = null
+  const same = early?.key === keyOf(body)
+  if (early) performance.mark(same ? 'ahead-used' : 'ahead-dropped')
+  if (early && !same) early.stop.abort()
+  const res = await (early && same ? early.res : post(body)).catch(() => {
     throw new HttpError(0, URL_REPLY)
   })
   const type = res.headers.get('content-type') ?? ''

@@ -110,6 +110,9 @@ useChat.subscribe((s, old) => {
   if (s.chat?.error && s.chat.error !== old.chat?.error) ev('chat-error', { error: s.chat.error })
   if (old.chat?.partial && s.chat && !s.chat.partial) ev('reply-full')
 })
+/** How long after their last word a player lets go. */
+const LAG = Number(new URLSearchParams(location.search).get('lag') ?? 100)
+new PerformanceObserver((l) => { for (const m of l.getEntries()) if (/^(ahead|ready)/.test(m.name)) ev('mark', { msg: m.name }) }).observe({ type: 'mark' })
 const no = () => {}
 createRoot(document.getElementById('root')!).render(
   h(DataProvider, null, h(Approach, { near: null, dict: null, furigana: false, english: false, muted: false, place: { where: 'Roppongi', time: '7:40 pm' }, onWord: no, onTalked: no, onAiSettings: no, onSignIn: no, onCharge: no })),
@@ -167,7 +170,7 @@ Object.assign(window, {
       src.buffer = buf
       src.connect(micOut)
       src.start()
-      await sleep((end / buf.sampleRate) * 1000 + 100)
+      await sleep((end / buf.sampleRate) * 1000 + LAG)
       ev('let-go', { said: (end / buf.sampleRate) * 1000 })
       key('keyup')
       await until(() => !!useChat.getState().chat?.thinking, 12_000)

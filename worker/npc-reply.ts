@@ -651,6 +651,12 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
   if (!a.user && !PLAYER.test(player)) return json({ error: 'bad player id' }, 400)
   const r = cleanRequest(body)
   if (!r) return json({ error: 'bad request' }, 400)
+  // TEST (bench/latency): has the prompt read ahead of the first turn.
+  if ((env as { TRY_READY?: string }).TRY_READY && (body as { ready?: unknown }).ready === true) {
+    const u = await new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 0, timeout: 10_000 }).messages.create({ ...modelRequest(r), max_tokens: 1 }).then((m) => m.usage, () => null)
+    console.log(`ready: written ${u?.cache_creation_input_tokens ?? 'failed'}`)
+    return json({ ok: !!u })
+  }
   const later = (p: Promise<unknown>) => (ctx ? ctx.waitUntil(p) : void p.catch(() => {}))
   // Their turn as a recording (said into the mic): Scribe writes it down
   // while the checks below run, instead of in a trip of its own before.
