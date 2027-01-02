@@ -402,13 +402,15 @@ describe('a live reply', () => {
       return { ...s, asked, events, go: () => go() }
     }
     const sounds = (events: Event[]) => events.filter((e) => e.type === 'pcm').flatMap((e) => [...atob(e.audio!)].map((c) => c.charCodeAt(0)))
+    /** Both parts, with a 0.3 s pause between them. */
+    const BOTH = [1, 2, 3, 4, ...new Array<number>(14400).fill(0), 5, 6]
 
     it('starts before the line is written, then says the rest, and keeps it as one clip', async () => {
       const { events, asked, data, waits, db } = bySentence()
       const got = await events()
       expect(got[0]).toMatchObject({ type: 'line', ja: 'そうですね、毎日来ます。', more: true })
       expect(got.find((e) => e.type === 'whole')?.ja).toBe(LINE)
-      expect(sounds(got)).toEqual([1, 2, 3, 4, 5, 6])
+      expect(sounds(got)).toEqual(BOTH)
       expect(got.filter((e) => e.type === 'pcm-end')).toEqual([{ type: 'pcm-end', ok: true }])
       expect(got.at(-1)).toMatchObject({ type: 'done', voiced: 'ok (streamed)', reply: { ja: LINE } })
       // Each part once, the second knowing what came before it.
@@ -416,7 +418,7 @@ describe('a live reply', () => {
       await Promise.all(waits)
       const kept = [...data.kept.entries()].filter(([k]) => k.endsWith('.mp3'))
       expect(kept).toHaveLength(1)
-      expect([...(kept[0][1] as Uint8Array).slice(44)]).toEqual([1, 2, 3, 4, 5, 6])
+      expect([...(kept[0][1] as Uint8Array).slice(44)]).toEqual(BOTH)
       // One reply voiced, not two.
       expect(db.rows.get(`${tokyoDay()}|ai:voice`)).toBe(1)
     })
@@ -424,7 +426,7 @@ describe('a live reply', () => {
     it('asks again when the rest won\'t start, and says so when it still won\'t', async () => {
       let tries = 0
       const ok = bySentence({ stream: (t) => !t.startsWith('とても') || ++tries > 1 })
-      expect(sounds(await ok.events())).toEqual([1, 2, 3, 4, 5, 6])
+      expect(sounds(await ok.events())).toEqual(BOTH)
       const bad = bySentence({ stream: (t) => !t.startsWith('とても') })
       const got = await bad.events()
       expect(got.find((e) => e.type === 'pcm-end')?.ok).toBe(false)

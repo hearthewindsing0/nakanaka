@@ -172,6 +172,11 @@ export interface Sink {
  *  without it (then as one MP3). */
 const STREAM_START_MS = 4000
 
+/** The pause between a first sentence and the rest: two clips end to end
+ *  run on quicker than the same line voiced whole (measured: a 0.3 s
+ *  pause against 0.7 s). */
+const BREATH = new Uint8Array(PCM_RATE * 2 * 0.3)
+
 /** Sends a streamed line on to `sink` as it comes, in even-sized pieces
  *  (whole 16-bit samples), and gives back all of it. */
 async function relay(body: ReadableStream<Uint8Array>, sink: Sink): Promise<Uint8Array> {
@@ -276,7 +281,10 @@ async function voiceReply(env: AiEnv, day: string, voice: string | undefined, te
         }
         let pcm = await relay(body, sink)
         const body2 = await rest
-        if (body2) pcm = joined([pcm, await relay(body2, sink)])
+        if (body2) {
+          await sink.chunk(BREATH)
+          pcm = joined([pcm, BREATH, await relay(body2, sink)])
+        }
         clock?.mark('voice-done')
         await sink.end(pcm.length > 0)
         if (pcm.length) {
