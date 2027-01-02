@@ -125,8 +125,7 @@ const SETS: Record<string, Way[]> = {
 SETS.others = [
   { id: 'now', kind: 'now' as Kind },
   ...[
-    'tencent/hy4.1-flash', 'qwen/qwen4-35b-a3b', 'particle-ai/particle-1', 'upstage/solar-mini-4-5', 'thinkingmachines/inkling-2-mini', 'moonshotai/kimi-k3.2-flash', 'z-ai/glm-5.3-flashx',
-    'deepseek/deepseek-v4.1-flash', 'xiaomi/mimo-v2.6-flash', 'minimax/minimax-m3.1-flash', 'qwen/qwen3.8-omni-flash', 'meta/muse-glimmer-1.5', 'amazon/ergo-1.0', 'openai/gpt-oss-120b', 'z-ai/glm-5.3-flash', 'google/gemini-2.5-flash-lite',
+    'deepseek/deepseek-v4.1-flash', 'particle-ai/particle-1', 'z-ai/glm-5.3-flash', 'openai/gpt-6-luna', 'google/gemini-2.5-flash-lite', 'google/gemini-3.1-flash-lite', 'deepseek/deepseek-v4.1-flash-1214',
   ].map((via) => ({ id: via.split('/')[1], kind: 'now' as Kind, via, think: { effort: 'none' } })),
 ]
 const WAYS = SETS[process.argv.find((x) => x.startsWith('--set='))?.slice(6) ?? 'why']

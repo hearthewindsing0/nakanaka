@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0]
+        part: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -28,7 +28,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_WORKER_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: bun bench/model/run.ts --set=others --small --part=${{ matrix.part }}/3 --out /tmp/model.json
+        run: bun bench/model/run.ts --set=others --part=${{ matrix.part }}/3 --out /tmp/model.json
       - name: Results
         if: always()
         run: |
