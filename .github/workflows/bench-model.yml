@@ -1,0 +1,38 @@
+# Times ways of asking Claude (and other models) for a person's line
+# (bench/model/). A few hundred small requests, well under a dollar.
+name: Model bench
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-ix8fup]
+    paths: [.github/workflows/bench-model.yml, bench/model/**]
+permissions:
+  contents: read
+concurrency:
+  group: bench-model
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - run: bun install --frozen-lockfile
+      - name: Ask
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_WORKER_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: bun bench/model/run.ts --part=${{ matrix.part }}/3 --out /tmp/model.json
+      - name: Results
+        if: always()
+        run: |
+          echo "OTHER ${OPENROUTER_API_KEY:+yes}"
+          echo "RESULT $(gzip -c /tmp/model.json | base64 -w 0)"
+          curl -s -m 20 https://openrouter.ai/api/v1/models | gzip -c | base64 -w 0 > /tmp/m || true
+          [ "${{ matrix.part }}" = 0 ] && echo "MODELS $(cat /tmp/m)" || true
