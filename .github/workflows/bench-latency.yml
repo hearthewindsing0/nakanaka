@@ -1,0 +1,45 @@
+# Times real live conversations (bench/latency/): the game's own chat box and
+# Worker, run here, talking to Claude and ElevenLabs. Costs a few cents and
+# roughly 1,500 ElevenLabs credits. Nothing is deployed or uploaded.
+name: Latency bench
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-ix8fup]
+    paths: [.github/workflows/bench-latency.yml, bench/latency/**]
+permissions:
+  contents: read
+concurrency:
+  group: bench-latency
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.x
+      - run: bun install --frozen-lockfile
+      - run: npm i --prefix /tmp/pw playwright-core@1.63
+      - name: Talk to people
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_WORKER_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          PLAYWRIGHT: /tmp/pw/node_modules/playwright-core
+          WRANGLER_SEND_METRICS: 'false'
+        run: bun bench/latency/run.mjs --part=${{ matrix.part }}/3 --out /tmp/latency-${{ matrix.part }}.json
+      - name: Results
+        if: always()
+        run: |
+          curl -s -m 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E 'colo|loc' || true
+          echo "RESULT $(gzip -c /tmp/latency-${{ matrix.part }}.json | base64 -w 0)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latency-${{ matrix.part }}
+          path: /tmp/latency-*.json
