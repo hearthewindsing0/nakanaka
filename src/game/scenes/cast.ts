@@ -21,8 +21,8 @@ export const CAST = {
   yuna: { name: 'ユナ', i: 1, gender: 'female', age: 25, voice: '冥鳴ひまり' },
   camila: { name: 'カミラ', i: 1, gender: 'female', age: 25, voice: '東北イタコ' },
   kurofuku: { name: '黒服', i: 0, gender: 'male', age: 40, voice: '青山龍星' },
-  // No name yet: nobody says it, and the subtitle says who it is.
-  friend: { name: '友だち', i: 0, gender: 'male', age: 29, voice: '玄野武宏' },
+  /** Sean, your friend from the US (Henry, 2027-01-02). */
+  friend: { name: 'ショーン', i: 0, gender: 'male', age: 29, voice: '玄野武宏' },
 } satisfies Record<string, Cast>
 
 export type CastId = keyof typeof CAST

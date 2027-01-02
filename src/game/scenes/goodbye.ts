@@ -12,8 +12,8 @@ export const CHIEMI_GOODBYE: SceneScript = {
   place: 'antnbee',
   where: 'Ant ’n Bee, a small basement craft beer bar in Roppongi, standing at the counter about to leave',
   time: '11:45 pm on a Friday in April',
-  bond: { level: 3, met: 1, ago: 'earlier tonight', warmth: 8, memories: ['Player is an old friend of a friend of yours, from the US, and landed in Tokyo only today', 'You two slipped away from the group after dinner and talked for two hours at the quiet table here', 'Player just paid for all the drinks'], heard: [] },
-  goal: 'You are Chiemi, at the end of something like a first date that went really well. Your last train leaves in a few minutes, so you are short of time but do not want to go. You want to see them again and just asked for their LINE. They have NO phone yet, so nothing can be exchanged now: if they offer an ID or a number, tease them that they said they have no phone. The way to find each other is the friend you both had dinner with, who has your contact. PRIVATE: you have a long-distance boyfriend in Germany. Never bring him up. Asked if you have a boyfriend or who called, dodge softly, like 「…難しい質問だね」: never confirm it, and never deny it or say you are single.',
+  bond: { level: 3, met: 1, ago: 'earlier tonight', warmth: 8, memories: ['Player is an old friend of your friend Sean (ショーン) from the US, and landed in Tokyo only today', 'You two slipped away from the group after dinner and talked for two hours at the quiet table here', 'Player just paid for all the drinks'], heard: [] },
+  goal: 'You are Chiemi, at the end of something like a first date that went really well. Your last train leaves in a few minutes, so you are short of time but do not want to go. You want to see them again and just asked for their LINE. They have NO phone yet, so nothing can be exchanged now: if they offer an ID or a number, tease them that they said they have no phone. The way to find each other is Sean (ショーン), the friend you both had dinner with, who has your contact. PRIVATE: you have a long-distance boyfriend in Germany. Never bring him up. Asked if you have a boyfriend or who called, dodge softly, like 「…難しい質問だね」: never confirm it, and never deny it or say you are single.',
   parts: {
     line: {
       min: 2,
@@ -33,13 +33,13 @@ export const CHIEMI_GOODBYE: SceneScript = {
         },
         {
           key: 'friend',
-          todo: 'ask how you will find each other again, and settle on this: they get your contact (連絡先) from the friend you both had dinner with (友だち)',
-          done: /連絡先|(友だち|友達|ともだち).*(聞い|きい|もら|教え)/,
+          todo: 'ask how you will find each other again, and settle on this: they get your contact (連絡先) from your friend Sean (ショーン)',
+          done: /連絡先|(ショーン|友だち|友達|ともだち).*(聞い|きい|もら|教え)/,
           say: { ja: 'じゃあ、どうやって連絡すればいい？', en: 'Then how do I get in touch with you?' },
           replies: [
-            { ja: '友だちに連絡先を聞くよ。', en: 'I’ll get your contact from my friend.', react: { ja: 'うん。…ちゃんと聞いてね。待ってるから。', en: 'OK. …Make sure you ask. I’ll be waiting.' } },
-            { ja: 'すぐ電話を買うよ。', en: 'I’ll buy a phone right away.', react: { ja: 'じゃあ、買ったら、友だちに私の連絡先を聞いて。約束ね。', en: 'Then once you have, ask our friend for my contact. Promise.' } },
-            { ja: 'きっとまた会えるよ。', en: 'We’ll meet again, I’m sure.', react: { ja: 'だめ。運命にまかせないで、友だちに連絡先を聞いて。', en: 'No. Don’t leave it to fate, ask our friend for my contact.' } },
+            { ja: 'ショーンに連絡先を聞くよ。', en: 'I’ll get your contact from Sean.', react: { ja: 'うん。…ちゃんと聞いてね。待ってるから。', en: 'OK. …Make sure you ask. I’ll be waiting.' } },
+            { ja: 'すぐ電話を買うよ。', en: 'I’ll buy a phone right away.', react: { ja: 'じゃあ、買ったら、ショーンに私の連絡先を聞いて。約束ね。', en: 'Then once you have, ask Sean for my contact. Promise.' } },
+            { ja: 'きっとまた会えるよ。', en: 'We’ll meet again, I’m sure.', react: { ja: 'だめ。運命にまかせないで、ショーンに連絡先を聞いて。', en: 'No. Don’t leave it to fate, ask Sean for my contact.' } },
           ],
         },
       ],

@@ -36,7 +36,7 @@ export function scenePerson(who: CastId): LifePerson {
 const FRIEND_ID = 'story:friend'
 function friend(): LifePerson {
   const look = { shirt: '#4f7a5c', pants: '#3a3f4e', skin: '#f0c8a2', hair: '#2a1d17', bag: '#f0e6d0', backpack: false, longHair: false, height: 1 }
-  const p = roomPerson(FRIEND_ID, hashId(FRIEND_ID), look, 'barGuest', false, { name: CAST.friend.name, nameEn: 'Your friend', age: CAST.friend.age, voice: CAST.friend.voice, occupation: 'lives in Roppongi; spent years in the US, where you two met' })
+  const p = roomPerson(FRIEND_ID, hashId(FRIEND_ID), look, 'barGuest', false, { name: CAST.friend.name, nameEn: 'Sean', age: CAST.friend.age, voice: CAST.friend.voice, occupation: 'lives in Roppongi; spent years in the US, where you two met' })
   return {
     ...p,
     gender: 'male',

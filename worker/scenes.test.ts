@@ -97,6 +97,7 @@ test('the goodbye: every way through ends with asking your friend', () => {
     }
   const live = afterReply(openTalk('chiemi-goodbye', 'line'), 'じゃあ、友だちに聞いて。待ってるから。', true)
   expect(live.done).toContain('friend')
+  expect(afterReply(openTalk('chiemi-goodbye', 'line'), 'ショーンに聞いてね。', true).done).toContain('friend')
   // And the scene before runs straight into it.
   expect(CHIEMI_BAR.next).toBe('chiemi-goodbye')
 })
