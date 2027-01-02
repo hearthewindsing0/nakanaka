@@ -407,8 +407,11 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
         ` : ''}
       `)
       .replace('#include <opaque_fragment>', `
-        vec3 N = normalize(normal);
         vec3 V = normalize(vViewPosition);
+        // Mid-blink an eye can be squashed flat, with no normal at all: one
+        // such pixel, spread by the bloom, flashed white over the whole eye.
+        float whole = dot(normal,normal);
+        vec3 N = whole > .2 && whole < 5. ? normalize(normal) : V;
         vec3 key = normalize(vec3(-.52,.63,.76));
         float lightLevel = 1.;
         #if NUM_DIR_LIGHTS > 0
@@ -573,6 +576,9 @@ export function pocketMaterial(name: string, color: string, head: Avatar['gender
           outgoingLight += vec3(.057,.033,.024)*front*exp(-dot(cheekbone,cheekbone))*wrap;
           outgoingLight *= 1.-.17*smoothstep(.094,.142,q.x)*(1.-smoothstep(.115,.142,p.z));
         ` : ''}
+        // Nobody glows: nothing unbounded gets through to the bloom.
+        float bright = max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+        outgoingLight = bright >= 0. && bright < 8. ? outgoingLight : diffuseColor.rgb*.5;
         #include <opaque_fragment>
       `)
   }

@@ -10,6 +10,7 @@ const NEVER_LET_GO = 'You never take no for an answer, but you stay funny: every
 
 export const TOUTS: SceneScript = {
   id: 'touts',
+  next: 'coffee',
   place: 'kamasutra',
   where: 'on the pavement of Gaien-Higashi-dori in Roppongi, right outside the door of the building Kamasutra is in (4th floor, by elevator)',
   time: '12:05 am, Friday night into Saturday, in April',

@@ -20,7 +20,7 @@ export const CHIEMI_BAR: SceneScript = {
   where: 'Ant ’n Bee, a small basement craft beer bar in Roppongi, at the quiet table in the back room',
   time: '10 pm on a Friday in April',
   // They met at dinner a few hours ago and it's going well.
-  bond: { level: 3, met: 1, ago: 'at dinner earlier tonight', warmth: 6, memories: ['Player is an old friend of a friend of yours, from the US', 'You two talked and laughed all through dinner, then slipped away from the group to come here'], heard: [] },
+  bond: { level: 3, met: 1, ago: 'at dinner earlier tonight', warmth: 6, memories: ['Player is an old friend of your friend Sean (ショーン) from the US', 'You two talked and laughed all through dinner, then slipped away from the group to come here'], heard: [] },
   goal: 'You are Chiemi, on something like a first date: the others went on to a club and you two came here to get to know each other. You are flirting, curious, close. PRIVATE: you have a long-distance boyfriend in Germany. Never bring him up. Asked if you have a boyfriend or who called, dodge softly, like 「…難しい質問だね」, and turn it back to them: never confirm it, and never deny it or say you are single.',
   parts: {
     before: {

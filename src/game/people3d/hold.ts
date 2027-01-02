@@ -3,9 +3,9 @@
 // cigar's smoke rises from wherever its tip has been.
 import * as THREE from 'three'
 
-export type Hold = 'cigar' | 'cigarette' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine'
+export type Hold = 'cigar' | 'cigarette' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine' | 'coffee' | 'coffees'
 
-export const HOLDS: Hold[] = ['cigar', 'cigarette', 'shot', 'rocks', 'beer', 'cocktail', 'wine']
+export const HOLDS: Hold[] = ['cigar', 'cigarette', 'shot', 'rocks', 'beer', 'cocktail', 'wine', 'coffee', 'coffees']
 
 export interface Held {
   /** Set at the palm, upright, facing the way the person does. */
@@ -80,6 +80,26 @@ export function makeHeld(hold: Hold): Held {
     const lime = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 12), new THREE.MeshLambertMaterial({ color: '#8ccf3a' }), [0.03, 0.1, 0])
     lime.rotation.z = Math.PI / 2
     mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.08, 6), new THREE.MeshLambertMaterial({ color: '#111' }), [-0.01, 0.12, 0])
+  } else if (hold === 'coffee' || hold === 'coffees') {
+    // Convenience store coffee: a white paper cup, brown band, black lid;
+    // or two of them in a cardboard carrier.
+    const paper = new THREE.MeshLambertMaterial({ color: '#f6f2ea' })
+    const band = new THREE.MeshLambertMaterial({ color: '#7a4a2a' })
+    const lid = new THREE.MeshLambertMaterial({ color: '#2a2422' })
+    const two = hold === 'coffees'
+    for (const x of two ? [-0.055, 0.055] : [0]) {
+      const y = two ? 0.045 : 0
+      mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.11, 18), paper, [x, 0.02 + y, 0])
+      mesh(new THREE.CylinderGeometry(0.0385, 0.0345, 0.042, 18), band, [x, 0.022 + y, 0])
+      mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.014, 18), lid, [x, 0.081 + y, 0])
+    }
+    if (two) mesh(new THREE.BoxGeometry(0.22, 0.045, 0.11), new THREE.MeshLambertMaterial({ color: '#b08a5c' }), [0, 0.02, 0])
+    // (Props are drawn bigger than life for the overhead view; these are
+    // seen close up.)
+    for (const m of group.children) {
+      m.scale.multiplyScalar(0.72)
+      m.position.multiplyScalar(0.72)
+    }
   } else {
     // Red wine (or sangria).
     mesh(new THREE.SphereGeometry(0.035, 14, 10, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.75), glass, [0, 0.04, 0])

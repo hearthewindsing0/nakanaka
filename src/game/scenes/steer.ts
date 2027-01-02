@@ -2,13 +2,14 @@ import type { StoryBrief } from '../npc-prompt'
 import { CHIEMI_BAR } from './chiemi'
 import type { CastId } from './cast'
 import { CHIEMI_GOODBYE } from './goodbye'
+import { COFFEE } from './coffee'
 import { TOUTS } from './touts'
 import type { Line, LivePart, SceneScript, SceneTalk } from './types'
 
 // Steering a live part of a scene: what's still to come up, how hard to
 // push, and when it's over. Pure, so it can be tested (worker/scenes.test.ts).
 
-export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE, [TOUTS.id]: TOUTS }
+export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE, [TOUTS.id]: TOUTS, [COFFEE.id]: COFFEE }
 
 const partOf = (t: SceneTalk) => SCENES[t.id].parts[t.part]
 const left = (p: LivePart, t: SceneTalk) => p.beats.filter((b) => !t.done.includes(b.key))

@@ -18,6 +18,9 @@ export const YUNA_AVATAR: Avatar = { ...base, gender: 'woman', body: 'tall-elega
 export const CAMILA_AVATAR: Avatar = { ...base, gender: 'woman', body: 'hourglass', height: 'tall', skin: '#d19a70', ...CAMILA_LOOK, outfit: 'dress', top: '#d9a521', bottom: '#d9a521', accent: '#d4af37' }
 export const KUROFUKU_AVATAR: Avatar = { ...base, gender: 'man', body: 'muscular-hero', height: 'tall', skin: '#e8b98e', ...KUROFUKU_LOOK, outfit: 'jacket', top: '#111111', bottom: '#111111', accent: '#111111' }
 
+/** Off work, out with friends. */
+export const FRIEND_AVATAR: Avatar = { ...base, gender: 'man', body: 'tall-slim', height: 'average', skin: '#f0c8a2', hair: 'perm', hairColor: '#2a1d17', face: 'boyish', outfit: 'jacket', top: '#4f7a5c', bottom: '#3a3f4e', accent: '#f0e6d0' }
+
 export const CAMILA_ID = 'room:kamasutra:camila'
 
 const made = new Map<CastId, LifePerson>()
@@ -26,8 +29,22 @@ const made = new Map<CastId, LifePerson>()
 export function scenePerson(who: CastId): LifePerson {
   if (who === 'chiemi') return chiemiPerson()
   let p = made.get(who)
-  if (!p) made.set(who, (p = who === 'mihail' ? { ...mihailPerson(), voice: CAST.mihail.voice } : camila()))
+  if (!p) made.set(who, (p = who === 'mihail' ? { ...mihailPerson(), voice: CAST.mihail.voice } : who === 'friend' ? friend() : camila()))
   return p
+}
+
+const FRIEND_ID = 'story:friend'
+function friend(): LifePerson {
+  const look = { shirt: '#4f7a5c', pants: '#3a3f4e', skin: '#f0c8a2', hair: '#2a1d17', bag: '#f0e6d0', backpack: false, longHair: false, height: 1 }
+  const p = roomPerson(FRIEND_ID, hashId(FRIEND_ID), look, 'barGuest', false, { name: CAST.friend.name, nameEn: 'Sean', age: CAST.friend.age, voice: CAST.friend.voice, occupation: 'lives in Roppongi; spent years in the US, where you two met' })
+  return {
+    ...p,
+    gender: 'male',
+    personality: 'easygoing, loyal and funny; teases the people he likes, and is good in a crisis because he finds it hilarious',
+    mood: 'relieved to have found his friend, and hungry',
+    style: { ...p.style!, register: 'casual', dialect: 'standard', slang: 1, self: '俺', swears: false },
+    approach: { ...p.approach!, openness: 'chatty', register: 'casual', english: 'fluent', foreigners: 'welcoming', topics: ['what happened at Kamasutra', 'Chiemi', 'ramen'], knows: ['every ramen place open till morning', 'Chiemi and the rest of the group from dinner'], at: 'guest' },
+  }
 }
 
 function camila(): LifePerson {

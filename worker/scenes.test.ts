@@ -4,6 +4,7 @@ import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { CHIEMI_GOODBYE } from '../src/game/scenes/goodbye'
 import { CAST } from '../src/game/scenes/cast'
 import { scenePerson } from '../src/game/scenes/people'
+import { COFFEE } from '../src/game/scenes/coffee'
 import { TOUTS } from '../src/game/scenes/touts'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
@@ -96,6 +97,7 @@ test('the goodbye: every way through ends with asking your friend', () => {
     }
   const live = afterReply(openTalk('chiemi-goodbye', 'line'), 'じゃあ、友だちに聞いて。待ってるから。', true)
   expect(live.done).toContain('friend')
+  expect(afterReply(openTalk('chiemi-goodbye', 'line'), 'ショーンに聞いてね。', true).done).toContain('friend')
   // And the scene before runs straight into it.
   expect(CHIEMI_BAR.next).toBe('chiemi-goodbye')
 })
@@ -126,4 +128,25 @@ test('the touts: whatever you answer, you end up upstairs with champagne', () =>
   expect(TOUTS.steps.some((x) => x.live === undefined && x.bill)).toBe(false)
   // The goodbye leads here.
   expect(CHIEMI_GOODBYE.walkTo?.scene).toBe('touts')
+})
+
+test('the coffee: every way through hears about Chiemi, and ends with ramen', () => {
+  const ends: string[] = []
+  for (const [part, p] of Object.entries(COFFEE.parts))
+    for (const pick of [0, 1, 2]) {
+      let t = openTalk('coffee', part)
+      for (let i = 0; i < p.beats.length; i++) {
+        const out = recordedReply(t, beatReplies(t)![pick].ja)
+        expect(isSceneLine(out.line.ja)).toBe(true)
+        t = out.talk
+      }
+      expect(t.over).toBe(true)
+      ends.push(t.done.at(-1)!)
+    }
+  expect(ends).toEqual(['chiemi', 'chiemi', 'chiemi', 'ramen', 'ramen', 'ramen'])
+  // Nobody lets it out early: the friend isn't told to in the first talk.
+  expect(sceneBrief(openTalk('coffee', 'story')).goal).not.toContain('boyfriend')
+  expect(voiceFor(scenePerson('friend'))).toBe(CAST.friend.voice)
+  // Being thrown out runs straight on into it.
+  expect(TOUTS.next).toBe('coffee')
 })
