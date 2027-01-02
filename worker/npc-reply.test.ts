@@ -359,7 +359,7 @@ describe('a live reply', () => {
 
     /** Claude stops after the first sentence until its voice is asked for:
      *  a Worker that waits for the whole line never finishes. */
-    function bySentence({ rest = JSON.stringify({ ...answer, ja: LINE }).slice(START.length), stream = (_: string) => true, cutOff = false } = {}) {
+    function bySentence({ rest = JSON.stringify({ ...answer, ja: LINE }).slice(START.length), stream = (text: string) => !!text, cutOff = false } = {}) {
       const s = setup()
       const f = globalThis.fetch
       const asked: { text: string; previous_text?: string }[] = []
