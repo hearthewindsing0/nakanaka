@@ -123,8 +123,8 @@ export const TAXI: Script = {
     job: { en: 'Work is Monday. Tonight, your friend is at Gonpachi! Big wooden izakaya, down the hill. Eat the skewers.', expression: 'happy' },
     adventure: { en: 'Start at Gonpachi, with your friend. Big wooden izakaya, down the hill. And watch out for the guys with flyers! Ha.', expression: 'laughing' },
   },
-  last: { en: 'Here we are. Roppongi Crossing! Ganbatte!', look: 'out', expression: 'happy' },
-  lastJa: { en: 'Here we are, Roppongi Crossing. Good luck!', look: 'out', ja: 'はい、六本木交差点です。頑張って！', romaji: 'Hai, Roppongi kōsaten desu. Ganbatte!', expression: 'happy' },
+  last: { en: 'Look, Roppongi Crossing! Almost there. I’ll drop you by Gonpachi. Ganbatte!', look: 'out', expression: 'happy' },
+  lastJa: { en: 'Look, Roppongi Crossing. Gonpachi’s just ahead. Good luck!', look: 'out', ja: 'ほら、六本木交差点です。権八は、もうすぐですよ。頑張って！', romaji: 'Hora, Roppongi kōsaten desu. Gonpachi wa, mō sugu desu yo. Ganbatte!', expression: 'happy' },
 }
 
 export const SCRIPTS: Record<PrologueId, Script> = { plane: PLANE, taxi: TAXI }

@@ -10,9 +10,13 @@ import type { Line, SceneScript } from './types'
 // taxi pulls up.
 
 /** How the story starts: the first star, from wherever you are. */
-export const OPENING: { scene: string; hint: Line; name: Line } = {
+export const OPENING: { scene: string; hint: Line; name: Line; drop: [number, number] } = {
   scene: 'dinner',
-  hint: { ja: '権八で、ショーンが待ってるよ。', en: 'Sean, your friend from the US, is waiting at Gonpachi, the big wooden izakaya down the hill: follow the star.' },
+  // Where the taxi lets you out: on the pavement of Roppongi-dori, a short
+  // walk from the door, round one corner (Henry, 2027-01-02: closer than
+  // the crossing).
+  drop: [295, 883.8],
+  hint: { ja: '権八で、ショーンが待ってるよ。', en: 'Sean, your friend from the US, is waiting at Gonpachi, the big wooden izakaya near Nishi-Azabu Crossing: follow the star.' },
   name: { ja: '権八', en: 'Gonpachi izakaya' },
 }
 

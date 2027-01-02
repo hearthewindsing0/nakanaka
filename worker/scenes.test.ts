@@ -192,6 +192,11 @@ test('the opening: the izakaya, and every way through ends with slipping away', 
   // The taxi's star leads here, and it runs straight on into the bar.
   expect(wayTo('dinner')).toBe(OPENING)
   expect(DINNER.next).toBe('chiemi-bar')
+  // The taxi lets you out a short walk away, not on top of the star.
+  const [px, py] = SPOTS.gonpachi.pin!
+  const walk = Math.hypot(OPENING.drop[0] - px, OPENING.drop[1] - py)
+  expect(walk).toBeGreaterThan(40)
+  expect(walk).toBeLessThan(120)
   expect(SPOTS.gonpachi.pin).toBeDefined()
   // The secret keeps until after midnight, and nobody names the club.
   const said = DINNER.steps.flatMap((x) => ('line' in x && x.line ? [x.line.en] : [])).join(' ')

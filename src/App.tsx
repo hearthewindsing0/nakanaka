@@ -919,8 +919,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     window.setTimeout(() => setTimeCard(false), 4600)
     const a = avatar ?? DEFAULT_AVATAR
     const scene = arrivalPath(map, ug)
-    // The taxi prologue drops you at the crossing: no walk up the stairs.
-    if (!scene || useStart.getState().start?.prologue === 'taxi') {
+    // The taxi prologue drops you in the street: no walk up the stairs, and
+    // in Roppongi a short walk from where the story starts.
+    const taxi = useStart.getState().start?.prologue === 'taxi'
+    if (!scene || taxi) {
+      if (taxi && AREA_ID === 'roppongi') {
+        const [x, y] = OPENING.drop
+        focus.current = { x, y }
+        view.yaw = view.target = 0
+        setPos({ x, y })
+      }
       setPhase('play')
       welcome(a)
       return
