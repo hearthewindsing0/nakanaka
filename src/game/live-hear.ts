@@ -42,11 +42,6 @@ function base64(pcm: Int16Array) {
   return btoa(s)
 }
 
-/** TEST (bench/latency, ?try=early): Scribe's own guess that they've
- *  finished, while they still hold the button. */
-export const EARLY = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('try') ?? '').includes('early')
-export const earlyWords: { on: ((text: string) => void) | null } = { on: null }
-
 export interface LiveTurn {
   /** They let go: the words, or null (use the recording instead). */
   finish(): Promise<string | null>
@@ -66,8 +61,6 @@ export function liveTurn(stream: MediaStream, partial: (text: string) => void, l
   const said: string[] = []
   let committed: ((text: string | null) => void) | null = null
   let letGo = 0
-  /** Words heard since the last commit. */
-  let loose = false
 
   const send = (audio: string, commit = false) => {
     const msg = JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: audio, commit, sample_rate: RATE })
@@ -115,7 +108,7 @@ export function liveTurn(stream: MediaStream, partial: (text: string) => void, l
   void takeLiveToken().then((token) => {
     if (dead) return
     if (!token) return fail('no token')
-    const q = new URLSearchParams({ model_id: LIVE_MODEL, token, audio_format: `pcm_${RATE}`, language_code: 'ja', commit_strategy: EARLY ? 'turn_prediction' : 'manual', ...(EARLY && { eager_end_of_turn_threshold: '0.4', end_of_turn_threshold: '0.95', vad_silence_threshold_secs: '3' }) })
+    const q = new URLSearchParams({ model_id: LIVE_MODEL, token, audio_format: `pcm_${RATE}`, language_code: 'ja', commit_strategy: 'manual' })
     q.append('secondary_languages', 'en')
     ws = new WebSocket(`${WS}?${q}`)
     ws.onopen = () => {
@@ -129,15 +122,9 @@ export function liveTurn(stream: MediaStream, partial: (text: string) => void, l
       } catch {
         return
       }
-      if (m.message_type === 'partial_transcript' && m.text) {
-        loose = true
-        partial([...said, m.text].join(''))
-      } else if (m.message_type === 'eager_end_of_turn' && m.text) {
-        if (!letGo) earlyWords.on?.([...said, m.text].join('').trim())
-      }
+      if (m.message_type === 'partial_transcript' && m.text) partial([...said, m.text].join(''))
       else if (m.message_type === 'committed_transcript') {
         if (m.text) said.push(m.text)
-        loose = false
         if (committed && letGo) {
           log?.(`live words in ${Math.round(performance.now() - letGo)} ms after let go`)
           committed(said.join('').trim() || null)
@@ -159,13 +146,6 @@ export function liveTurn(stream: MediaStream, partial: (text: string) => void, l
       letGo = performance.now()
       // What's left of the mic, then "that's the turn".
       stopAudio()
-      // Scribe ended the turn by itself already: nothing left to wait for.
-      if (EARLY && said.length && !loose) {
-        dead = true
-        ws?.close()
-        warmLive()
-        return Promise.resolve(said.join('').trim())
-      }
       send('', true)
       return new Promise<string | null>((resolve) => {
         committed = resolve

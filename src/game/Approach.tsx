@@ -6,8 +6,7 @@ import { useTalkSettings } from '../state/talk'
 import { setChat, useChat } from '../state/chat'
 import { declineMode, offerMode, setEnglish, setSlow, talkHintSeen } from '../state/prefs'
 import { toast } from '../ui/components/Toast'
-import { EARLY, earlyWords } from './live-hear'
-import { askAhead, GameAiError, gameReplyMutation, getReady, NOTHING, useAllowance, type Out } from './game-ai'
+import { GameAiError, gameReplyMutation, NOTHING, useAllowance, type Out } from './game-ai'
 import { FREE_ACCOUNT, type AiAllowance } from './free-ai'
 import { yen } from './shop'
 import { useAccount } from './account'
@@ -804,23 +803,6 @@ export function Approach({
     }
     setChat(scripted(c))
   }
-
-  // TEST (bench/latency ?try=early,ready).
-  useEffect(() => {
-    const ctxOf = (c: Chat): ReplyCtx => ({ place: place.where, time: place.time, simple: c.slow, tips: tipBriefs(c.tips), newcomer: c.newcomer })
-    if (!EARLY) return
-    earlyWords.on = (text) => {
-      const c = useChat.getState().chat
-      if (!c || c.thinking || c.partial || c.scene || c.story || ai || !gameLive) return
-      askAhead(c.person, c.group, [...c.log, { who: 'player', ja: text }], ctxOf(c))
-    }
-    return () => void (earlyWords.on = null)
-  })
-  useEffect(() => {
-    const c = useChat.getState().chat
-    if (chatWith && c && gameLive && /ready/.test(new URLSearchParams(location.search).get('try') ?? '')) getReady(c.person, c.group, { place: place.where, time: place.time, simple: c.slow, tips: tipBriefs(c.tips), newcomer: c.newcomer })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatWith?.id, gameLive])
 
   const mic = useListen(
     (text) => void say(text, undefined, true),
