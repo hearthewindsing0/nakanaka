@@ -44,6 +44,8 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       # Live AI replies on the game's key (worker/npc-reply.ts).
       STAGING_ANTHROPIC_WORKER_KEY: ${{ secrets.STAGING_ANTHROPIC_WORKER_KEY }}
+      # The quicker model being tried on staging (worker/fast-model.ts).
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       # Voices live AI replies (worker/npc-reply.ts), so iPhones hear them.
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       # Human check + abuse alerts (worker/abuse.ts).
