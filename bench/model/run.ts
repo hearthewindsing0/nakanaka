@@ -17,18 +17,20 @@ const small = process.argv.includes('--small')
 const outFile = process.argv[process.argv.indexOf('--out') + 1]
 const [part, of] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? '0/1').split('/').map(Number)
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 30_000 })
+/** A new connection every time. */
+const lonely = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 30_000, fetchOptions: { keepalive: false } as any, defaultHeaders: { connection: 'close' } })
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const people = ((await (await fetch('https://nakanaka.app/life/roppongi/people.json')).json()) as any).people as any[]
 
 interface Took { headers: number; first?: number; sentence?: number; line?: number; done: number; text: string; usage?: unknown; stop?: unknown; error?: string }
 
 /** One streamed request, timed. `plain`: the answer is just the line. */
-async function claude(body: Record<string, any>, plain: boolean): Promise<Took> {
+async function claude(body: Record<string, any>, plain: boolean, fresh = false): Promise<Took> {
   const t0 = performance.now()
   const at = () => Math.round(performance.now() - t0)
   const o: Took = { headers: 0, done: 0, text: '' }
   try {
-    const { data } = await client.messages.create({ ...body, stream: true } as any).withResponse()
+    const { data } = await (fresh ? lonely : client).messages.create({ ...body, stream: true } as any).withResponse()
     o.headers = at()
     let usage: any
     for await (const e of data as any) {
@@ -50,16 +52,32 @@ async function claude(body: Record<string, any>, plain: boolean): Promise<Took> 
 }
 
 /** Each way of asking: the prompt, the model, and what's done beforehand. */
-const WAYS: { id: string; kind: Kind; model?: string; warm?: 'same' | 'zero' }[] = [
-  { id: 'now', kind: 'now' },
-  { id: 'now-ready', kind: 'now', warm: 'same' },
-  { id: 'now-ready0', kind: 'now', warm: 'zero' },
-  { id: 'noschema', kind: 'noschema' },
-  { id: 'lean', kind: 'lean' },
-  { id: 'line', kind: 'line' },
-  { id: 'haiku-4-5', kind: 'now', model: 'claude-haiku-4-5' },
-  { id: 'haiku-4-5-line', kind: 'line', model: 'claude-haiku-4-5' },
-]
+interface Way { id: string; kind: Kind; model?: string; warm?: 'same' | 'zero'; nocache?: boolean; fresh?: boolean; geo?: string }
+const SETS: Record<string, Way[]> = {
+  prompts: [
+    { id: 'now', kind: 'now' },
+    { id: 'now-ready', kind: 'now', warm: 'same' },
+    { id: 'now-ready0', kind: 'now', warm: 'zero' },
+    { id: 'noschema', kind: 'noschema' },
+    { id: 'lean', kind: 'lean' },
+    { id: 'line', kind: 'line' },
+    { id: 'haiku-4-5', kind: 'now', model: 'claude-haiku-4-5' },
+    { id: 'haiku-4-5-line', kind: 'line', model: 'claude-haiku-4-5' },
+  ],
+  // Where the time before the first word goes.
+  why: [
+    { id: 'now', kind: 'now' },
+    { id: 'now-nocache', kind: 'now', nocache: true },
+    { id: 'now-fresh', kind: 'now', fresh: true },
+    { id: 'now-us', kind: 'now', geo: 'us' },
+    { id: 'line', kind: 'line' },
+    { id: 'line-nocache', kind: 'line', nocache: true },
+    { id: 'brief', kind: 'brief', nocache: true },
+    { id: 'haiku-4-5-brief', kind: 'brief', nocache: true, model: 'claude-haiku-4-5' },
+  ],
+}
+const WAYS = SETS[process.argv.find((x) => x.startsWith('--set='))?.slice(6) ?? 'why']
+const uncached = (m: any) => JSON.parse(JSON.stringify(m, (k, v) => (k === 'cache_control' ? undefined : v)))
 const forModel = (m: Record<string, any>, model?: string) => {
   if (!model) return m
   // Haiku 4.5 takes no system message among the turns: it goes in the prompt.
@@ -89,7 +107,9 @@ for (const [ci, c] of mine.entries()) {
     // A different order each turn.
     const order = WAYS.map((w, i) => ({ w, k: (i * 5 + ti * 3 + ci) % WAYS.length })).sort((a, b) => a.k - b.k)
     for (const { w } of order) {
-      const body = forModel(build(w.kind, r, marks[w.id]), w.model)
+      let body = forModel(build(w.kind, r, marks[w.id]), w.model)
+      if (w.nocache) body = uncached(body)
+      if (w.geo) body.inference_geo = w.geo
       let ready: unknown
       if (ti === 0 && w.warm) {
         // What can be sent when they walk up: the prompt and the greeting.
@@ -99,12 +119,20 @@ for (const [ci, c] of mine.entries()) {
         ready = await client.messages.create(early).then((x) => ({ ms: Math.round(performance.now() - t), usage: x.usage }), (e) => ({ error: String(e.message).slice(0, 300) }))
         await sleep(1000)
       }
-      const took = await claude(body, w.kind === 'line')
+      const took = await claude(body, w.kind === 'line' || w.kind === 'brief', w.fresh)
       rows.push({ way: w.id, c: c.id, person: c.person, t: ti, ready, ...took })
     }
     save()
   }
   console.log('conversation', c.id, rows.filter((x) => x.error).length, 'errors')
+}
+// As in a real chat: a quiet stretch before each request.
+const c = mine[0]
+for (let i = 0; i < (small ? 1 : 8); i++) {
+  const r = replyRequest(people.find((p) => p.id === c.person), [], [{ who: 'player', ja: c.turns[i % c.turns.length].said }], { place: 'Roppongi', time: '7:40 pm', tips })
+  await sleep(9000)
+  rows.push({ way: 'now-idle', c: 'idle', t: i, ...(await claude(build('now', r, `idle-${part}`), false)) })
+  rows.push({ way: 'now-busy', c: 'idle', t: i, ...(await claude(build('now', r, `idle-${part}`), false)) })
 }
 // What each way sends, once, so the prompts can be read.
 if (process.argv.includes('--show')) for (const k of ['now', 'lean', 'line'] as Kind[]) console.log(k, build(k, replyRequest(people.find((p) => p.id === 'c001-chihiro'), [], [{ who: 'player', ja: 'こんにちは' }], { place: 'Roppongi', time: '7:40 pm', tips }), 'x').system[0].text, '\n======')

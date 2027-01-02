@@ -28,7 +28,20 @@ function who(r: ReplyRequest) {
   return lines.filter((l) => !drop.test(l)).join('\n')
 }
 
-export type Kind = 'now' | 'noschema' | 'lean' | 'line'
+/** As little as can be sent and still be this person, here. */
+function brief(r: ReplyRequest) {
+  const { person: p, place } = r
+  const a = p.approach
+  return [
+    `You are ${p.family}${p.name}, a ${p.age}-year-old ${p.gender} ${p.occupation} out in ${place}, Tokyo. ${p.personality}; ${p.mood}. You like ${a?.topics.join(', ')}.`,
+    (modelRequest(r).system[0].text as string).split('\n').find((l) => l.startsWith('How you talk')) ?? '',
+    'A foreigner learning Japanese, a stranger, is talking to you through imperfect speech recognition. Answer what they meant as a real person would.',
+    `Nearby: ${r.tips?.map((t) => `${t.name}: ${t.where.replace(/^about /, '')}, ${t.open}`).join('; ')}. Name one only if they want such a place.`,
+    'Say only your next words aloud: one or two short, natural, spoken Japanese sentences, at most 45 characters, JLPT N4.',
+  ].join('\n')
+}
+
+export type Kind = 'now' | 'noschema' | 'lean' | 'line' | 'brief'
 /** The request for one turn. `mark` makes the prompt new to the cache, as a
  *  new person's is. */
 export function build(kind: Kind, r: ReplyRequest, mark: string) {
@@ -36,9 +49,10 @@ export function build(kind: Kind, r: ReplyRequest, mark: string) {
   const text: string =
     kind === 'now' || kind === 'noschema' ? m.system[0].text
     : kind === 'lean' ? `${who(r)}\n${RULES}\n${FIELDS}`
+    : kind === 'brief' ? brief(r)
     : `${who(r).replace(/ \(put it in "suggest"\)/g, '').replace(/ in "suggest"/g, '').replace(/ When your reply recommends[^\n]*/, '')}\n${RULES}\nAnswer with only the words you say aloud next, nothing else.`
   m.system = [{ ...m.system[0], text: `[${mark}]\n${text}` }]
-  if (kind === 'line') m.max_tokens = 200
-  if (kind === 'line' || kind === 'noschema') delete m.output_config
+  if (kind === 'line' || kind === 'brief') m.max_tokens = 200
+  if (kind === 'line' || kind === 'brief' || kind === 'noschema') delete m.output_config
   return m
 }

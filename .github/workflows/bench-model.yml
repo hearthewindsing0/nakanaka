@@ -34,5 +34,4 @@ jobs:
         run: |
           echo "OTHER ${OPENROUTER_API_KEY:+yes}"
           echo "RESULT $(gzip -c /tmp/model.json | base64 -w 0)"
-          curl -s -m 20 https://openrouter.ai/api/v1/models | gzip -c | base64 -w 0 > /tmp/m || true
-          [ "${{ matrix.part }}" = 0 ] && echo "MODELS $(cat /tmp/m)" || true
+          if [ "${{ matrix.part }}" = 0 ]; then curl -s -m 20 https://openrouter.ai/api/v1/models | jq -r '.data[] | select((.pricing.prompt|tonumber) > 0 and (.pricing.prompt|tonumber) < 0.0000008 and (.pricing.completion|tonumber) < 0.000004 and (.created > 1767225600 or (.id|test("2.5-flash-lite|gpt-oss|gpt-5-nano|gpt-4.1-nano|llama-3.3-70b")))) | ["MODEL", .id, (.pricing.prompt|tonumber*1000000), (.pricing.completion|tonumber*1000000), (.created|todate[0:10]), (.supported_parameters|contains(["structured_outputs"])), (.supported_parameters|contains(["reasoning"]))] | @tsv'; fi
