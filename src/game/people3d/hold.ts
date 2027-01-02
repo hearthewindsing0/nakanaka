@@ -3,9 +3,9 @@
 // cigar's smoke rises from wherever its tip has been.
 import * as THREE from 'three'
 
-export type Hold = 'cigar' | 'cigarette' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine' | 'coffee' | 'coffees'
+export type Hold = 'cigar' | 'cigarette' | 'shot' | 'rocks' | 'beer' | 'cocktail' | 'wine' | 'coffee' | 'coffees' | 'mug'
 
-export const HOLDS: Hold[] = ['cigar', 'cigarette', 'shot', 'rocks', 'beer', 'cocktail', 'wine', 'coffee', 'coffees']
+export const HOLDS: Hold[] = ['cigar', 'cigarette', 'shot', 'rocks', 'beer', 'cocktail', 'wine', 'coffee', 'coffees', 'mug']
 
 export interface Held {
   /** Set at the palm, upright, facing the way the person does. */
@@ -96,6 +96,21 @@ export function makeHeld(hold: Hold): Held {
     if (two) mesh(new THREE.BoxGeometry(0.22, 0.045, 0.11), new THREE.MeshLambertMaterial({ color: '#b08a5c' }), [0, 0.02, 0])
     // (Props are drawn bigger than life for the overhead view; these are
     // seen close up.)
+    for (const m of group.children) {
+      m.scale.multiplyScalar(0.72)
+      m.position.multiplyScalar(0.72)
+    }
+  } else if (hold === 'mug') {
+    // An izakaya draft beer (生ビール): a heavy handled mug with a head.
+    const ale = new THREE.MeshBasicMaterial({ color: '#d98a12' })
+    const foam = new THREE.MeshLambertMaterial({ color: '#fff8e8' })
+    const thick = glass.clone()
+    thick.opacity = 0.08
+    mesh(new THREE.CylinderGeometry(0.034, 0.032, 0.085, 18), ale, [0, 0.005, 0])
+    mesh(new THREE.CylinderGeometry(0.0355, 0.034, 0.024, 18), foam, [0, 0.058, 0])
+    mesh(new THREE.CylinderGeometry(0.039, 0.037, 0.125, 18, 1, true), thick, [0, 0.014, 0])
+    mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.01, 18), glass, [0, -0.045, 0])
+    mesh(new THREE.TorusGeometry(0.032, 0.0065, 8, 18, Math.PI), glass, [-0.037, 0.012, 0]).rotation.z = Math.PI / 2
     for (const m of group.children) {
       m.scale.multiplyScalar(0.72)
       m.position.multiplyScalar(0.72)

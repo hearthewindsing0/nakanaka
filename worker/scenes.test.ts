@@ -4,6 +4,7 @@ import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { CHIEMI_GOODBYE } from '../src/game/scenes/goodbye'
 import { CAST } from '../src/game/scenes/cast'
 import { scenePerson } from '../src/game/scenes/people'
+import { DINNER, OPENING } from '../src/game/scenes/dinner'
 import { CRASH } from '../src/game/scenes/crash'
 import { SPOTS } from '../src/game/scenes/spots'
 import { RAMEN } from '../src/game/scenes/ramen'
@@ -11,7 +12,7 @@ import { COFFEE } from '../src/game/scenes/coffee'
 import { TOUTS } from '../src/game/scenes/touts'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
 import { CHIEMI_VOICE, isSceneLine, TAKO_VOICE } from '../src/game/scenes/lines'
-import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief } from '../src/game/scenes/steer'
+import { afterReply, beatReplies, directorNote, openTalk, ready, recordedLines, recordedReply, sceneBrief, wayTo } from '../src/game/scenes/steer'
 import { priceOf, STARTER_YEN } from '../src/game/shop'
 import { takoPerson } from '../src/game/story/people'
 import { voiceFor } from '../src/game/voices'
@@ -174,4 +175,28 @@ test('ramen, then the sofa: every way through ends the night', () => {
   expect(CRASH.end).toBeDefined()
   // A landmark's room may not be loaded yet: the story has to know where.
   for (const s of [RAMEN, CRASH]) expect(SPOTS[s.place].pin).toBeDefined()
+})
+
+test('the opening: the izakaya, and every way through ends with slipping away', () => {
+  for (const [part, p] of Object.entries(DINNER.parts))
+    for (const pick of [0, 1, 2]) {
+      let t = openTalk('dinner', part)
+      for (let i = 0; i < p.beats.length; i++) {
+        if (i) expect(p.beats[i].done.test(p.beats[i].say.ja)).toBe(true)
+        const out = recordedReply(t, beatReplies(t)![pick].ja)
+        expect(isSceneLine(out.line.ja)).toBe(true)
+        t = out.talk
+      }
+      expect(t.over).toBe(true)
+    }
+  // The taxi's star leads here, and it runs straight on into the bar.
+  expect(wayTo('dinner')).toBe(OPENING)
+  expect(DINNER.next).toBe('chiemi-bar')
+  expect(SPOTS.gonpachi.pin).toBeDefined()
+  // The secret keeps until after midnight, and nobody names the club.
+  const said = DINNER.steps.flatMap((x) => ('line' in x && x.line ? [x.line.en] : [])).join(' ')
+  expect(said).not.toMatch(/boyfriend|Germany|ColoR/i)
+  for (const who of ['daiki', 'aya'] as const) expect(voiceFor({ id: who, voice: CAST[who].voice })).toBe(CAST[who].voice)
+  // Every scene you walk to has a way the star can show.
+  for (const s of ['touts', 'ramen']) expect(wayTo(s)?.hint.en).toBeTruthy()
 })

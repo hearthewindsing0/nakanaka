@@ -4,6 +4,7 @@ import type { CastId } from './cast'
 import { CHIEMI_GOODBYE } from './goodbye'
 import { COFFEE } from './coffee'
 import { CRASH } from './crash'
+import { DINNER, OPENING } from './dinner'
 import { RAMEN } from './ramen'
 import { TOUTS } from './touts'
 import type { Line, LivePart, SceneScript, SceneTalk } from './types'
@@ -11,7 +12,13 @@ import type { Line, LivePart, SceneScript, SceneTalk } from './types'
 // Steering a live part of a scene: what's still to come up, how hard to
 // push, and when it's over. Pure, so it can be tested (worker/scenes.test.ts).
 
-export const SCENES: Record<string, SceneScript> = { [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE, [TOUTS.id]: TOUTS, [COFFEE.id]: COFFEE, [RAMEN.id]: RAMEN, [CRASH.id]: CRASH }
+export const SCENES: Record<string, SceneScript> = { [DINNER.id]: DINNER, [CHIEMI_BAR.id]: CHIEMI_BAR, [CHIEMI_GOODBYE.id]: CHIEMI_GOODBYE, [TOUTS.id]: TOUTS, [COFFEE.id]: COFFEE, [RAMEN.id]: RAMEN, [CRASH.id]: CRASH }
+
+/** The way to a scene you walk to: what its star says. */
+export function wayTo(scene: string) {
+  if (scene === OPENING.scene) return OPENING
+  return Object.values(SCENES).find((s) => s.walkTo?.scene === scene)?.walkTo ?? null
+}
 
 const partOf = (t: SceneTalk) => SCENES[t.id].parts[t.part]
 const left = (p: LivePart, t: SceneTalk) => p.beats.filter((b) => !t.done.includes(b.key))

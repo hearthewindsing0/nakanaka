@@ -101,6 +101,8 @@ export interface PersonProps {
   hold?: Hold
   /** False: holds it, but never lifts it (talking shots in a scene). */
   sip?: boolean
+  /** Holds the drink out over the table: kanpai. */
+  raise?: boolean
 }
 
 export interface Dance {
@@ -534,7 +536,7 @@ function strapPose(idle: THREE.AnimationClip) {
   return targets
 }
 
-export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, portrait, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold, sip = true }: PersonProps) {
+export function Person3D({ avatar, taperBuzz = false, expression: expressionProp = 'neutral', talking: talkingProp = false, say, speed: speedProp = 0, gesture = null, gestureKey = 0, stance: stanceProp = 'Idle', castShadow = true, drive, freeze, portrait, url, parts, paint: paintOver, face: faceOver, shape, bones: bonesProp, timeScale = 1, shading = 'anime', outline = 0, anime = STREET_LOOK, onInfo, sit: sitProp = false, seatedRole, bite, dance: danceProp = null, jewelry, flirt = false, hold, sip = true, raise = false }: PersonProps) {
   const gltf = useGLTF(url ?? MODEL_FOR[avatar.gender] ?? MODEL_URL)
   // Each person gets its own skeleton and materials over shared geometry.
   const { root, faces, built, meshes, mixer, actions, boneMap } = useMemo(() => {
@@ -708,6 +710,7 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
   const held = useMemo(() => (hold ? makeHeld(hold) : null), [hold])
   const sipSeed = useMemo(() => Math.random() * 20, [])
   const sipW = useRef(0)
+  const raiseW = useRef(0)
   const tilt = useRef(0)
   useLayoutEffect(() => {
     if (!held) return
@@ -1037,10 +1040,12 @@ export function Person3D({ avatar, taperBuzz = false, expression: expressionProp
       const lift = u < 0.7 ? ease(u / 0.7) : u < 2.2 ? 1 : u < 2.9 ? 1 - ease((u - 2.2) / 0.7) : 0
       sipW.current = damp(sipW.current, talking || speed > 0.15 || !sip ? 0 : lift, 14, dt)
       const w = sipW.current
+      raiseW.current = damp(raiseW.current, raise ? 1 : 0, 6, dt)
+      const r = raiseW.current
       const bone = (n: string) => boneMap.get(n)
-      turn(bone('RightArm'), -0.35 - 0.55 * w)
+      turn(bone('RightArm'), -0.35 - 0.55 * w - 0.75 * r)
       turn(bone('RightArm'), 0.12 + 0.3 * w, FWD)
-      turn(bone('RightForeArm'), -1.35 - 0.85 * w)
+      turn(bone('RightForeArm'), -1.35 - 0.85 * w + 0.7 * r)
       if (held.tip === null) turn(bone('Head'), -0.18 * w)
       // Into the palm, upright whatever the hand's doing.
       root.updateMatrixWorld(true)
