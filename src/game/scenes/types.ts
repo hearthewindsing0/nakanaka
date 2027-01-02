@@ -72,7 +72,9 @@ export interface SceneScript {
   /** The scene it runs straight on into. */
   next?: string
   /** Or the scene you walk to next: a star marks the way there (trip.ts). */
-  walkTo?: { scene: string; hint: Line }
+  walkTo?: { scene: string; hint: Line; name?: Line }
+  /** Nothing comes after it yet: what it says once you're back outside. */
+  end?: Line
 }
 
 /** Where a live part has got to (kept on the chat, Approach.tsx). */

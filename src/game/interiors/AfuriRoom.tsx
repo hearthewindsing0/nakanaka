@@ -159,7 +159,9 @@ function numberTex(n: number) {
   })
 }
 
-export function AfuriRoom({ it }: { it: Interior }) {
+/** `clear`: a story scene sets its own bowls at seats 7 to 9, in
+ *  softer light. */
+export function AfuriRoom({ it, clear = false }: { it: Interior; clear?: boolean }) {
   const plan = useMemo(() => afuriPlan(it.place), [it.place])
   const { room, stairs, counter, kitchen } = plan
   const tex = useMemo(
@@ -463,7 +465,7 @@ export function AfuriRoom({ it }: { it: Interior }) {
         )
       })}
       {plan.seats
-        .filter((_, i) => i % 3 !== 1)
+        .filter((s, i) => i % 3 !== 1 && !(clear && s.n >= 7 && s.n <= 9))
         .map((s, i) => {
           const at: [number, number, number] = s.end ? [s.at[0], 0.95, counter.end + 0.2] : [counter.a + 0.2, 0.95, s.at[1]]
           return (
@@ -502,7 +504,7 @@ export function AfuriRoom({ it }: { it: Interior }) {
         <boxGeometry args={[0.6, 0.3, plan.line.pots - plan.line.boiler + 1.2]} />
       </mesh>
       {/* Info plaques hung over where they belong. */}
-      {plan.signs.map(([k, a, b], i) => (
+      {!clear && plan.signs.map(([k, a, b], i) => (
         <HungSign key={i} a={a} b={b} top={WALL_H} sign={k} t={AFURI.signs[k].t} en={AFURI.signs[k].en} look={SIGN_LOOK} />
       ))}
       {bulbs.map(([a, b, y], i) => (
@@ -515,9 +517,9 @@ export function AfuriRoom({ it }: { it: Interior }) {
           </mesh>
         </group>
       ))}
-      <pointLight position={[counter.a, 2.2, room.b1 * 0.3]} intensity={6} distance={10} decay={1.3} color="#ffd29a" />
-      <pointLight position={[counter.a, 2.2, room.b1 * 0.7]} intensity={6} distance={10} decay={1.3} color="#ffd29a" />
-      <pointLight position={[(kitchen.a0 + kitchen.a1) / 2, 2.4, (kitchen.b0 + kitchen.b1) / 2]} intensity={2.5} distance={8} decay={1.4} color="#f4f6ff" />
+      <pointLight position={[counter.a, 2.2, room.b1 * 0.3]} intensity={clear ? 3 : 6} distance={10} decay={1.3} color="#ffd29a" />
+      <pointLight position={[counter.a, 2.2, room.b1 * 0.7]} intensity={clear ? 3 : 6} distance={10} decay={1.3} color="#ffd29a" />
+      <pointLight position={[(kitchen.a0 + kitchen.a1) / 2, 2.4, (kitchen.b0 + kitchen.b1) / 2]} intensity={clear ? 1.2 : 2.5} distance={8} decay={1.4} color="#f4f6ff" />
       <pointLight position={[0, 1.2, 0.6]} intensity={2} distance={4} decay={1.4} color="#fff0d8" />
       <ambientLight intensity={0.25} />
     </group>

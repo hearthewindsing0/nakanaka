@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Avatar } from '../../game/avatar'
-import { Person3D } from '../../game/people3d/Person3D'
+import { Person3D, type PersonProps } from '../../game/people3d/Person3D'
 import { LOW_POWER } from '../../game/quality'
 import { MINCHO, lanternTex, norenTex, paint } from '../../game/walkins/Kit3D'
 import { seeded } from './city'
@@ -20,13 +20,14 @@ function softDot(inner = 'rgba(255,255,255,1)') {
   })
 }
 
-function useMeal() {
+/** `clear`: AFURI's bowl, white with a light golden broth. */
+export function useMeal(clear = false) {
   const m = useMemo(() => {
     const broth = paint(256, 256, (c, w, h) => {
       const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
-      g.addColorStop(0, '#c97c2c')
-      g.addColorStop(0.76, '#de983f')
-      g.addColorStop(1, '#88401c')
+      g.addColorStop(0, clear ? '#e6bd66' : '#c97c2c')
+      g.addColorStop(0.76, clear ? '#efcf83' : '#de983f')
+      g.addColorStop(1, clear ? '#c9923f' : '#88401c')
       c.fillStyle = g
       c.fillRect(0, 0, w, h)
       // Little rings of oil.
@@ -42,7 +43,7 @@ function useMeal() {
       // Noodles under the surface.
       c.lineWidth = 4
       for (let i = 0; i < 70; i++) {
-        c.strokeStyle = `rgba(250,${222 + (i % 4) * 6},150,${0.35 + (i % 3) * 0.2})`
+        c.strokeStyle = `rgba(250,${222 + (i % 4) * 6},${clear ? 196 : 150},${0.35 + (i % 3) * 0.2})`
         c.beginPath()
         let x = (Math.sin(i * 3.1) * 0.5 + 0.5) * w
         let y = (Math.sin(i * 7.7) * 0.5 + 0.5) * h
@@ -58,8 +59,9 @@ function useMeal() {
       }
     })
     const bowlOut = paint(512, 64, (c, w, h) => {
-      c.fillStyle = '#1b1d22'
+      c.fillStyle = clear ? '#f5f2ea' : '#1b1d22'
       c.fillRect(0, 0, w, h)
+      if (clear) return
       c.strokeStyle = '#c8302a'
       c.lineWidth = 5
       c.beginPath()
@@ -121,13 +123,14 @@ function useMeal() {
     paper.offset.x = -1.45
     return {
       bowl: new THREE.MeshStandardMaterial({ map: bowlOut, roughness: 0.25, metalness: 0.05 }),
-      inside: new THREE.MeshStandardMaterial({ color: '#b5281e', roughness: 0.25, side: THREE.BackSide }),
-      broth: new THREE.MeshStandardMaterial({ map: broth, roughness: 0.15, metalness: 0.05 }),
+      inside: new THREE.MeshStandardMaterial({ color: clear ? '#f5f2ea' : '#b5281e', roughness: 0.25, side: THREE.BackSide }),
+      broth: new THREE.MeshStandardMaterial({ map: broth, color: clear ? '#cdc4b4' : '#ffffff', roughness: clear ? 0.3 : 0.15, metalness: 0.05 }),
       noodle: new THREE.MeshStandardMaterial({ color: '#f7e2a0', roughness: 0.35, emissive: '#3a2a08', emissiveIntensity: 0.4 }),
       chashu: new THREE.MeshStandardMaterial({ map: chashu, roughness: 0.5 }),
       white: new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.3 }),
       yolk: new THREE.MeshStandardMaterial({ color: '#f09a1a', roughness: 0.35, emissive: '#5a2a00', emissiveIntensity: 0.3 }),
       nori: new THREE.MeshBasicMaterial({ color: '#0b140e', side: THREE.DoubleSide }),
+      spoon: new THREE.MeshStandardMaterial({ color: clear ? '#22242a' : '#ac2419', roughness: 0.24, side: THREE.DoubleSide }),
       negi: new THREE.MeshStandardMaterial({ color: '#6fbf4a', roughness: 0.5 }),
       menma: new THREE.MeshStandardMaterial({ color: '#b8823a', roughness: 0.6 }),
       stick: new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.6 }),
@@ -147,7 +150,7 @@ function useMeal() {
       dumpling: new THREE.MeshStandardMaterial({ color: '#ffe1ab' }),
       sear: new THREE.MeshStandardMaterial({ color: '#be6528' }),
     }
-  }, [])
+  }, [clear])
   // The bowl's wall, turned on a lathe.
   const bowlGeo = useMemo(() => {
     const pts = [V(0.0, 0, 0), V(0.07, 0, 0), V(0.075, 0.012, 0), V(0.11, 0.03, 0), V(0.15, 0.075, 0), V(0.17, 0.12, 0), V(0.175, 0.125, 0)].map((p) => new THREE.Vector2(p.x, p.y))
@@ -183,7 +186,7 @@ function useMeal() {
   return { m, bowlGeo, noodleGeos, negi }
 }
 
-function Bowl({ meal }: { meal: Meal }) {
+export function Bowl({ meal }: { meal: Meal }) {
   const { m, bowlGeo, negi } = meal
   const steam = useRef<THREE.Mesh[]>([])
   const steamMats = useMemo(() => Array.from({ length: 4 }, () => m.steam.clone()), [m])
@@ -205,13 +208,11 @@ function Bowl({ meal }: { meal: Meal }) {
         <torusGeometry args={[0.172, 0.0034, 8, 64]} />
       </mesh>
       <group position={[-0.192, 0.011, 0.008]} rotation-y={-0.14}>
-        <mesh position-z={0.012} scale={[0.7, 0.32, 1.2]} castShadow>
+        <mesh position-z={0.012} scale={[0.7, 0.32, 1.2]} material={m.spoon} castShadow>
           <sphereGeometry args={[0.034, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-          <meshStandardMaterial color="#ac2419" roughness={0.24} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[0, 0.019, -0.076]} rotation-x={0.22} castShadow>
+        <mesh position={[0, 0.019, -0.076]} rotation-x={0.22} material={m.spoon} castShadow>
           <boxGeometry args={[0.019, 0.007, 0.16]} />
-          <meshStandardMaterial color="#ac2419" roughness={0.24} />
         </mesh>
       </group>
       <mesh geometry={bowlGeo} material={m.bowl} castShadow />
@@ -258,13 +259,18 @@ function Bowl({ meal }: { meal: Meal }) {
 }
 
 type Meal = ReturnType<typeof useMeal>
-const TOP = 0.798
+/** The table's top, where the bowls stand. */
+export const TOP = 0.798
 const SOUP = TOP + 0.1
 const UP = V(0, 1, 0)
+/** Chopsticks laid across the bowl. */
+const RESTING = new THREE.Quaternion().setFromUnitVectors(UP, V(-0.25, 0, 0.97).normalize())
 
 // Each person reaches from their own side of the table. The tips follow
 // the bite and the other ends pass through the animated right palm.
-function Diner({ avatar, meal, offset }: { avatar: Avatar; meal: Meal; offset: number }) {
+// `eating`: false to sit back and talk, the chopsticks laid on the bowl
+// (`turn`: how far round to whoever they're talking to).
+export function Diner({ avatar, meal, offset, eating = true, served = true, stool = true, turn = 0, drive }: { avatar: Avatar; meal: Meal; offset: number; eating?: boolean; served?: boolean; stool?: boolean; turn?: number; drive?: PersonProps['drive'] }) {
   const { m, noodleGeos } = meal
   const seat = useRef<THREE.Group>(null)
   const sticks = useRef<THREE.Group>(null)
@@ -284,6 +290,12 @@ function Diner({ avatar, meal, offset }: { avatar: Avatar; meal: Meal; offset: n
     const pair = sticks.current
     const noodles = strands.current
     if (!g || !pair || !noodles) return
+    if (!eating) {
+      noodles.visible = false
+      pair.position.set(0.05, TOP + 0.13, 0.36)
+      pair.quaternion.copy(RESTING)
+      return
+    }
     const lift = bite.current
     hand.current ??= g.getObjectByName('RightHand')
     if (!hand.current) return
@@ -313,22 +325,26 @@ function Diner({ avatar, meal, offset }: { avatar: Avatar; meal: Meal; offset: n
   })
   return (
     <group ref={seat}>
-      <group position-y={0.04}>
-        <Person3D avatar={avatar} sit bite={bite} expression="happy" castShadow={!LOW_POWER} />
+      <group position-y={0.04} rotation-y={turn}>
+        <Person3D avatar={avatar} sit bite={eating ? bite : undefined} expression="happy" drive={drive} castShadow={!LOW_POWER} />
       </group>
-      <mesh position-y={0.404} material={m.stool}>
-        <cylinderGeometry args={[0.225, 0.21, 0.085, 24]} />
-      </mesh>
-      <mesh position-y={0.2} material={m.trim}>
-        <cylinderGeometry args={[0.043, 0.085, 0.32, 12]} />
-      </mesh>
-      <group position={[0, TOP, 0.49]} rotation-y={Math.PI}>
+      {stool && (
+        <>
+          <mesh position-y={0.404} material={m.stool}>
+            <cylinderGeometry args={[0.225, 0.21, 0.085, 24]} />
+          </mesh>
+          <mesh position-y={0.2} material={m.trim}>
+            <cylinderGeometry args={[0.043, 0.085, 0.32, 12]} />
+          </mesh>
+        </>
+      )}
+      <group position={[0, TOP, 0.49]} rotation-y={Math.PI} visible={served}>
         <mesh position-y={0.001} rotation-x={-Math.PI / 2} material={m.shadow}>
           <planeGeometry args={[0.56, 0.48]} />
         </mesh>
         <Bowl meal={meal} />
       </group>
-      <group ref={sticks}>
+      <group ref={sticks} visible={served}>
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * 0.009, 0.19, 0]} rotation-z={-s * 0.034} material={m.stick}>
             <cylinderGeometry args={[0.006, 0.0035, 0.38, 8]} />

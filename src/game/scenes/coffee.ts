@@ -3,7 +3,7 @@ import type { SceneScript } from './types'
 // Chapter one, scene 6: thrown out of Kamasutra, you're sitting in the
 // street when your friend finally walks up with convenience store coffee,
 // asks about Chiemi, and says it's too bad she has a boyfriend (Henry,
-// 2026-12-29). Then it's ramen, and the friend's place to crash.
+// 2026-12-29). Then you meet up at the ramen shop (ramen.ts).
 
 const WHO = 'You are Sean (ショーン), an old friend of this person from your years in the US, and you live in Roppongi now. You are casual, warm and funny: you tease them because you like them. You were with them at the izakaya tonight with some friends, then went on to the club ColoR. while they slipped off with Chiemi, one of those friends. You only just found them, after midnight, sitting on a beer crate in the street, and you are now on the crate next to theirs, both with a convenience store coffee. They landed in Tokyo today, have no phone yet, and are staying at your place tonight.'
 
@@ -114,7 +114,9 @@ export const COFFEE: SceneScript = {
     { shot: 'germany', wait: 0.5, who: 'friend', line: { ja: 'うん、ドイツに。遠距離なんだ。', en: 'Yeah, in Germany. It’s long-distance.' }, face: 'sad' },
     { shot: 'you', wait: 1.2, who: 'you', line: { ja: '…だから、電話を裏返したのか。', en: '…So that’s why she turned her phone over.' } },
     { live: 'after', shot: 'after' },
-    { shot: 'up', wait: 0.9, who: 'friend', line: { ja: 'ほら、行こう。朝まで開いてる店、知ってるんだ。うちに帰るのは、そのあと！', en: 'Come on, let’s go. I know a place that’s open till morning. My place comes after!' }, face: 'happy' },
-    { shot: 'off', wait: 2.4, who: 'you', line: { ja: '…まあ、悪くない夜だ。', en: '…Well, it’s not such a bad night.' } },
+    { shot: 'up', wait: 0.9, who: 'friend', line: { ja: 'よし、決まり。交差点のアフリな。混むから、先に行って席を取っとくよ！', en: 'Right, that’s settled. Afuri, at the crossing. It gets packed, so I’ll run ahead and grab us seats!' }, face: 'happy' },
+    { shot: 'off', wait: 0.9, who: 'friend', line: { ja: '今度は、迷子になるなよ！', en: 'And don’t get lost this time!' }, face: 'happy' },
+    { shot: 'left', wait: 1.4, who: 'you', line: { ja: '…まあ、悪くない夜だ。', en: '…Well, it’s not such a bad night.' } },
   ],
+  walkTo: { scene: 'ramen', hint: { ja: '六本木交差点のアフリへ。', en: 'Sean’s holding you a seat at AFURI, by Roppongi Crossing: follow the star.' }, name: { ja: 'アフリ', en: 'AFURI ramen' } },
 }

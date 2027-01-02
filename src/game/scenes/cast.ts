@@ -23,6 +23,8 @@ export const CAST = {
   kurofuku: { name: '黒服', i: 0, gender: 'male', age: 40, voice: '青山龍星' },
   /** Sean, your friend from the US (Henry, 2027-01-02). */
   friend: { name: 'ショーン', i: 0, gender: 'male', age: 29, voice: '玄野武宏' },
+  /** The late shift at AFURI's counter. */
+  ramen: { name: '店員さん', i: 1, gender: 'female', age: 22, voice: '春日部つむぎ' },
 } satisfies Record<string, Cast>
 
 export type CastId = keyof typeof CAST

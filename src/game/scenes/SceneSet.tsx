@@ -13,7 +13,9 @@ import { OUTSIDE } from './spots'
 import { sceneOf, stepNow, useScene } from './director'
 import { damp, ease, toward, useCamera, type Shot, type V3 } from './stage'
 import { CoffeeSet } from './CoffeeSet'
+import { CrashSet } from './CrashSet'
 import { KamasutraSet } from './KamasutraSet'
+import { RamenSet } from './RamenSet'
 
 // Chiemi's scene, staged in Ant 'n Bee's room (Interiors.tsx draws the room
 // round it): the two of you at the bar, then at the quiet table in the
@@ -313,7 +315,7 @@ export function SceneSet({ it }: { it: Interior }) {
   const on = sceneOf(id)?.place === it.id
   return on ? (
     <Suspense fallback={null}>
-      {id === 'coffee' ? <CoffeeSet it={it} /> : it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
+      {id === 'coffee' ? <CoffeeSet it={it} /> : id === 'ramen' ? <RamenSet it={it} /> : id === 'crash' ? <CrashSet it={it} /> : it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
     </Suspense>
   ) : null
 }
