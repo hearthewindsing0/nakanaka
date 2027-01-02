@@ -75,7 +75,8 @@ async function speak(pcm: Int16Array, mode: 'letgo' | 'quiet' | 'turn', quietMs:
 }
 
 const jobs: any[] = []
-const clips = await Promise.all(LINES.map(voice))
+const clips: Int16Array[] = []
+for (const l of LINES) clips.push(await voice(l))
 for (const [i, a] of clips.entries()) for (const p of [0, 600]) for (const [mode, q] of [['letgo', 0], ['quiet', 160], ['quiet', 240], ['turn', 0]] as const) jobs.push({ i, text: LINES[i], pause: p, mode, q, pcm: p ? pause(a, p) : a })
 const rows: any[] = []
 let next = 0
