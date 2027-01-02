@@ -47,6 +47,7 @@
 // allowances under day 'ever', the rest by Tokyo day, hour or week.
 
 import Anthropic from '@anthropic-ai/sdk'
+import { fastReply, type FastEnv } from './fast-model'
 import { FREE_ACCOUNT, FREE_GUEST, FREE_PER_IP, PER_MINUTE, type AiAllowance } from '../src/game/free-ai'
 import { ENGLISH_TEXT, FOREIGNERS_TEXT, type English, type Foreigners } from '../src/game/english'
 import { chatMessages, parseReply, persona, replySchema, SPANISH, type NpcProfile, type ReplyRequest, type Turn } from '../src/game/npc-prompt'
@@ -98,7 +99,7 @@ const MAX_TOKENS = 800
  *  (~$5 at ~$0.0005 a reply). */
 const DEFAULT_DAILY = 10000
 
-export interface AiEnv extends CardEnv, AuthEnv, AbuseEnv {
+export interface AiEnv extends CardEnv, AuthEnv, AbuseEnv, FastEnv {
   DB: D1Database
   ANTHROPIC_API_KEY?: string
   /** Free replies a day for everyone together (a string, from vars). */
@@ -673,13 +674,12 @@ export function firstSentence(text: string): string | null {
 /** The model's answer (the reply's JSON). Streamed, so `said` hears what
  *  they say as soon as it's written, while the rest (English, romaji, the
  *  easier line, suggestions...) is still being written; `begun` hears its
- *  first sentence, when there's more than one. */
+ *  first sentence, when there's more than one. From the quicker model when
+ *  there is one (fast-model.ts), and Claude when that fails. */
 async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clock?: Clock, begun?: (first: string) => void) {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
-  const stream = client.messages.stream(modelRequest(r))
   let heard = false
   let sentence = false
-  stream.on('text', (_, all) => {
+  const soFar = (all: string) => {
     clock?.mark('ai-first')
     if (heard) return
     const ja = spokenSoFar(all)
@@ -694,7 +694,22 @@ async function ask(env: AiEnv, r: ReplyRequest, said?: (ja: string) => void, clo
       clock?.mark('ai-sentence')
       begun(first)
     }
-  })
+  }
+  if (env.FAST_MODEL && env.OPENROUTER_API_KEY) {
+    try {
+      const text = await fastReply(env, modelRequest(r), soFar)
+      parseReply(text)
+      return text
+    } catch (e) {
+      // They've started saying it: another answer now would be a second one.
+      if (heard || sentence) throw e
+      console.error(`${env.FAST_MODEL} failed, asking Claude`, e instanceof Error ? e.message : e)
+      clock?.mark('ai-backup')
+    }
+  }
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000 })
+  const stream = client.messages.stream(modelRequest(r))
+  stream.on('text', (_, all) => soFar(all))
   const res = await stream.finalMessage()
   // Cut off mid-JSON: our limit, not their fault (nothing used, not abuse).
   if (res.stop_reason === 'max_tokens') throw new Error('reply cut off at max_tokens')

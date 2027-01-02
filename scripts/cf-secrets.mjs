@@ -43,6 +43,9 @@ const FROM = {
   // Staging and previews take their own key (STAGING_ANTHROPIC_WORKER_KEY,
   // ideally from a workspace with a low spend limit), never the live one.
   ANTHROPIC_API_KEY: staging ? 'STAGING_ANTHROPIC_WORKER_KEY' : 'ANTHROPIC_WORKER_KEY',
+  // A quicker model for live replies (worker/fast-model.ts), being tried on
+  // staging: the live game doesn't get the key.
+  ...(staging && { OPENROUTER_API_KEY: 'OPENROUTER_API_KEY' }),
   // Voicing live AI replies (worker/npc-reply.ts): iPhones won't start the
   // browser's own voice after the wait for a reply, so the server makes the
   // clip. The same key the Voice lines workflow uses.

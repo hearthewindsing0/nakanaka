@@ -189,7 +189,7 @@ describe('a live reply', () => {
       })
       return npcReply(req, env, new URL(req.url), ctx)
     }
-    return { db, data, waits, sentToModel, post }
+    return { db, data, env, waits, sentToModel, post }
   }
 
   it('comes back with its voice inside, timings, and few trips to the database', async () => {
@@ -468,6 +468,74 @@ describe('a live reply', () => {
       expect(of('¡Hola! ¿Qué tal? B')).toBeNull()
       expect(of('そうですね。\\u30')).toBeNull()
       expect(firstSentence('{"ja":"そうです。","en":"Yes. I')).toBeNull()
+    })
+  })
+
+  describe('the quicker model', () => {
+    const LINE = 'そうですね、毎日来ます。とても静かでいいですよ！'
+    const whole = JSON.stringify({ ...answer, ja: LINE })
+    const chunk = (o: object) => `data: ${JSON.stringify(o)}\n\n`
+    const words = (content: string, finish_reason: string | null = null) => chunk({ choices: [{ delta: { content }, finish_reason }] })
+    const good = [': OPENROUTER PROCESSING\n\n', words(whole.slice(0, 20)), words(whole.slice(20)), words('', 'stop'), 'data: [DONE]\n\n']
+
+    function withFast(fast: (signal: AbortSignal) => Response | Promise<Response>) {
+      const s = setup()
+      Object.assign(s.env, { FAST_MODEL: 'particle-ai/particle-1', OPENROUTER_API_KEY: 'or' })
+      const f = globalThis.fetch
+      const sent: Record<string, any>[] = []
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input)
+        if (!url.includes('openrouter.ai')) return f(input, init)
+        sent.push(JSON.parse(String(init?.body)))
+        return fast(init!.signal!)
+      }) as typeof fetch
+      const ask = async () => (await (await s.post()).json()) as { reply?: { ja: string }; error?: string; timing?: Record<string, number> }
+      return { ...s, sent, ask }
+    }
+
+    it('answers instead of Claude, with the same prompt, kept by nobody', async () => {
+      const { ask, sent, sentToModel } = withFast(() => new Response(good.join('')))
+      expect((await ask()).reply?.ja).toBe(LINE)
+      expect(sentToModel).toHaveLength(0)
+      expect(sent[0]).toMatchObject({ model: 'particle-ai/particle-1', reasoning: { effort: 'none' }, provider: { zdr: true, data_collection: 'deny' } })
+      expect(sent[0].response_format.json_schema.schema).toEqual(replySchema())
+      // Every message is plain text, the clock note last.
+      expect(sent[0].messages.every((m: { content: unknown }) => typeof m.content === 'string')).toBe(true)
+      expect(sent[0].messages[0].role).toBe('system')
+    })
+
+    it('leaves it to Claude when it fails, writes nonsense or never starts', async () => {
+      const ways: ((signal: AbortSignal) => Response | Promise<Response>)[] = [
+        () => new Response('no', { status: 503 }),
+        () => new Response(chunk({ error: { message: 'overloaded' } })),
+        () => new Response(words('I am a model.', 'stop')),
+        () => new Response(words('{"en":"cut', 'length')),
+        (signal) => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))),
+      ]
+      for (const way of ways) {
+        const { ask, sentToModel, db } = withFast(way)
+        const got = await ask()
+        expect(got.reply?.ja).toBe(answer.ja)
+        expect(got.timing).toHaveProperty('ai-backup')
+        expect(sentToModel).toHaveLength(1)
+        // One reply used, and nobody blamed for the nonsense.
+        expect([...db.rows.entries()].filter(([k]) => k.includes('ai:bad')).every(([, n]) => n === 0)).toBe(true)
+      }
+    })
+
+    it('does not say a second thing when it breaks off after the line', async () => {
+      const { post, sentToModel } = withFast(() => new Response(words('{"ja":"そうですね、毎日来ます。とて') + chunk({ error: { message: 'gone' } })))
+      const events = (await (await post({ stream: true, voiceStream: true, bySentence: true })).text()).trim().split('\n').map((l) => JSON.parse(l) as { type: string })
+      expect(events.some((e) => e.type === 'error')).toBe(true)
+      expect(events.some((e) => e.type === 'done')).toBe(false)
+      expect(sentToModel).toHaveLength(0)
+    })
+
+    it('is off without its key', async () => {
+      const { ask, env, sent } = withFast(() => new Response(good.join('')))
+      env.OPENROUTER_API_KEY = undefined
+      expect((await ask()).reply?.ja).toBe(answer.ja)
+      expect(sent).toHaveLength(0)
     })
   })
 
