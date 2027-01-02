@@ -114,8 +114,8 @@ async function streamed(body: object, line: (ja: string, audio?: string, pcm?: n
 
 /** Extras for a reply: `said` hears their line as soon as it's ready (its
  *  voice is ready too), before the rest (when that's only its first
- *  sentence, `whole` hears all of it a moment later); `clip`, the player's turn as they
- *  said it into the mic, is written down on the way (the last turn holds
+ *  sentence, `whole` hears all of it a moment later); `clip`, the player's
+ *  turn as they said it into the mic, is written down on the way (the last turn holds
  *  the browser's words, or NOTHING), and `heard` gets what was heard. */
 export interface ReplyExtras {
   said?: (ja: string) => void

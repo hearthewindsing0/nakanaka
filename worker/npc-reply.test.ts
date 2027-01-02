@@ -395,11 +395,11 @@ describe('a live reply', () => {
         }
         return f(input, init)
       }) as typeof fetch
-      const events = async () => {
-        const out = await (await s.post({ stream: true, voiceStream: true, bySentence: true })).text()
+      const events = async (extra: object = {}) => {
+        const out = await (await s.post({ stream: true, voiceStream: true, bySentence: true, ...extra })).text()
         return out.trim().split('\n').map((l) => JSON.parse(l) as Event)
       }
-      return { ...s, asked, events }
+      return { ...s, asked, events, go: () => go() }
     }
     const sounds = (events: Event[]) => events.filter((e) => e.type === 'pcm').flatMap((e) => [...atob(e.audio!)].map((c) => c.charCodeAt(0)))
 
@@ -429,6 +429,16 @@ describe('a live reply', () => {
       const got = await bad.events()
       expect(got.find((e) => e.type === 'pcm-end')?.ok).toBe(false)
       expect(got.at(-1)).toMatchObject({ type: 'done', reply: { ja: LINE } })
+    })
+
+    it('waits for the whole line when they speak slowly, or the game can\'t take parts', async () => {
+      for (const extra of [{ simple: true }, { bySentence: false }]) {
+        const s = bySentence()
+        s.go()
+        const got = await s.events(extra)
+        expect(got[0]).toEqual({ type: 'line', ja: LINE, pcm: 24000 })
+        expect(s.asked).toHaveLength(1)
+      }
     })
 
     it('falls back to the whole line as one MP3 when the voice won\'t start', async () => {

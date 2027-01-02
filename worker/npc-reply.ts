@@ -841,8 +841,10 @@ export async function npcReply(req: Request, env: AiEnv, url: URL, ctx?: Executi
           whole.resolve(ja)
         }
       : undefined
+    // (Not when they're speaking slowly: the pauses slowly() puts between
+    // sentences need the whole line.)
     const begun =
-      line && sink && bySentence
+      line && sink && bySentence && !r.simple
         ? (first: string) => {
             whole = Promise.withResolvers<string>()
             whole.promise.catch(() => {})
