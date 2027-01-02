@@ -1,0 +1,20 @@
+# Local only (bench/latency/run.mjs): the real Worker code with a local D1
+# and R2. No Turnstile keys, so the human check is off, as in any local dev.
+name = "nakanaka-bench"
+main = "../../worker/index.ts"
+compatibility_date = "2026-11-01"
+[vars]
+AI_DAILY_REPLIES = "10000"
+SITE_ORIGIN = "http://localhost:5173"
+[assets]
+directory = "./empty"
+binding = "ASSETS"
+run_worker_first = true
+[[r2_buckets]]
+binding = "DATA"
+bucket_name = "japango-tiles"
+[[d1_databases]]
+binding = "DB"
+database_name = "japango"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "../../migrations"
