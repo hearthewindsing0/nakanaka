@@ -14,6 +14,7 @@ import type { GameMap, MapTile } from '../map'
 import type { Focus } from '../World'
 import { liftView } from '../elevator'
 import { useHome } from '../../state/home'
+import { sceneOf, useScene } from '../scenes/director'
 import { loadAvatar } from '../avatar'
 import { FLOOR_H, RESIDIA, RESIDIA_H, residiaFront, residiaPlan, type ResidiaPlan } from './residia'
 import type { Front } from './kit'
@@ -215,9 +216,12 @@ function Landing({ plan, y, doors, idx, wall, steel }: { plan: ResidiaPlan; y: n
 
 export function ResidiaRoom({ it, focus }: { it: Interior; focus?: React.RefObject<Focus> }) {
   const plan = useMemo(() => residiaPlan(it.place), [it.place])
-  const rented = useHome((s) => !!s.rented)
+  // In the story 212 is Sean's place (scenes/CrashSet.tsx), lit by lamps.
+  const story = useScene((s) => sceneOf(s.id)?.place === 'residia')
+  const mine = useHome((s) => !!s.rented)
+  const rented = mine && !story
   const viewing = useHome((s) => s.viewing)
-  const open = rented || viewing
+  const open = mine || viewing
   const Y = FLOOR_H
   const S = plan.side
   const tex = useTextures(
@@ -544,7 +548,7 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus?: React.RefObje
         <Blk a={S * 4.1} b={3.55} ha={0.42} hb={0.12} h={0.28} y={2.15} mat={mats.white} />
         {/* The balcony rail. */}
         <Blk a={(balcony.a0 + balcony.a1) / 2} b={balcony.b0 + 0.04} ha={(balcony.a1 - balcony.a0) / 2} hb={0.03} h={1.1} mat={mats.steel} />
-        <Blk a={(balcony.a0 + balcony.a1) / 2} b={3.4} ha={0.4} hb={0.02} h={2.0} y={0} mat={mats.glass} cast={false} />
+        {!story && <Blk a={(balcony.a0 + balcony.a1) / 2} b={3.4} ha={0.4} hb={0.02} h={2.0} y={0} mat={mats.glass} cast={false} />}
         {/* Moved in: boxes, a futon, a low table, a fridge and a washer, a nameplate. */}
         {rented && (
           <group>
@@ -559,15 +563,15 @@ export function ResidiaRoom({ it, focus }: { it: Interior; focus?: React.RefObje
           </group>
         )}
         {rented && name && <Nameplate a={plan.unitDoor.a + S * 0.75} b={unit.b1 + 0.08} text={name} />}
-        <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} skip={NO_HANG} colors={['#ffffff', '#2a2420', BROWN]} />
-        <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 6]} intensity={5} distance={9} decay={1.2} color="#ffffff" />
-        <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 11]} intensity={3} distance={6} decay={1.2} color="#fff4e0" />
+        {!story && <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} skip={NO_HANG} colors={['#ffffff', '#2a2420', BROWN]} />}
+        <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 6]} intensity={story ? 0 : 5} distance={9} decay={1.2} color="#ffffff" />
+        <pointLight position={[(unit.a0 + unit.a1) / 2, 2.3, 11]} intensity={story ? 1.2 : 3} distance={6} decay={1.2} color="#fff4e0" />
         <pointLight position={[0, 2.3, 14]} intensity={3} distance={8} decay={1.2} color="#ffe6bd" />
       </group>
       <group ref={(g) => void (floors.current[2] = g)}>
         <Plaques plan={{ ...plan, signs: plan.signs.filter((s) => !s.y) }} data={RESIDIA.signs} h={RESIDIA_H - 0.5} skip={NO_HANG} colors={['#ffffff', '#2a2420', BROWN]} />
       </group>
-      <ambientLight intensity={0.45} />
+      <ambientLight intensity={story ? 0.16 : 0.45} />
       <ShowFloor0 floors={floors} focus={focus} z={it.z} />
     </group>
   )

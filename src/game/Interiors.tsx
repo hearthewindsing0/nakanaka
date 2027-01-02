@@ -31,6 +31,7 @@ import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
 import { chatView } from './input'
 import { sceneOf, takoTalking, useScene } from './scenes/director'
+import { RAMEN_SEATS } from './scenes/spots'
 import { SceneSet, YOU_BAR as YOU_AT_BAR } from './scenes/SceneSet'
 import { lazyPart } from './lazy'
 
@@ -817,13 +818,19 @@ function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<
   // the people on them.
   const show = useMemo(() => (it.id === 'feria' || it.id === 'latino' || it.id === 'residia' ? (z: number, you: number) => Math.abs(z - you) < 2.6 : undefined), [it.id])
   // The scene has its own Camila and man in black (scenes/KamasutraSet.tsx).
-  const inScene = useScene((s) => !!s.id && it.id === 'kamasutra')
-  const figures = useMemo(() => (inScene ? cast.filter((f) => f.key !== 'camila' && f.key !== 'kurofuku') : cast), [cast, inScene])
+  // And at AFURI it has the counter staff, and your two seats.
+  const out = STAGED_OUT[it.id]
+  const inScene = useScene((s) => !!out && sceneOf(s.id)?.place === it.id)
+  const figures = useMemo(() => (inScene ? cast.filter((f) => !out.includes(f.key)) : cast), [cast, inScene, out])
   return <RoomPeople src={`room:${it.id}`} figures={figures} focus={focus} show={show} />
 }
 
-/** Half past midnight in Tokyo, the club in full swing. */
-const CLUB_NIGHT = new Date('2027-04-02T15:30:00Z')
+/** Who steps out of the room's cast for a story scene there. */
+const STAGED_OUT: Record<string, string[]> = { kamasutra: ['camila', 'kurofuku'], afuri: ['counter', ...RAMEN_SEATS] }
+
+/** Half past midnight in Tokyo: the club in full swing, AFURI full, and
+ *  everyone at Residia in bed. Story scenes keep their own time. */
+const STORY_NIGHT = new Date('2027-04-02T15:30:00Z')
 
 /** Game time (Tokyo), to the half minute. */
 function useNow(offset: number) {
@@ -905,8 +912,9 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
                 <CutWalls><WalkInRoom it={it} focus={focus} night={night} now={now} /></CutWalls>
+                <SceneSet it={it} />
               </group>
-              <PlacePeople it={it} focus={focus} now={now} />
+              <PlacePeople it={it} focus={focus} now={staged === it.id ? STORY_NIGHT : now} />
             </group>
           ) : null
         if (it.id === 'brewdog')
@@ -940,9 +948,10 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           return under ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <CutWalls><AfuriRoom it={it} /></CutWalls>
+                <CutWalls><AfuriRoom it={it} clear={staged === it.id} /></CutWalls>
+                <SceneSet it={it} />
               </group>
-              <PlacePeople it={it} focus={focus} now={now} />
+              <PlacePeople it={it} focus={focus} now={staged === it.id ? STORY_NIGHT : now} />
             </group>
           ) : null
         if (it.id === 'wan')
@@ -974,7 +983,7 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
           ) : null
         if (it.id === 'kamasutra') {
           // In a story scene it's always the night the story says.
-          const at = under && staged === it.id ? CLUB_NIGHT : now
+          const at = under && staged === it.id ? STORY_NIGHT : now
           return under || staged === it.id ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>

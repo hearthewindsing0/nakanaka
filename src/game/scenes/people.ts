@@ -21,6 +21,9 @@ export const KUROFUKU_AVATAR: Avatar = { ...base, gender: 'man', body: 'muscular
 /** Off work, out with friends. */
 export const FRIEND_AVATAR: Avatar = { ...base, gender: 'man', body: 'tall-slim', height: 'average', skin: '#f0c8a2', hair: 'perm', hairColor: '#2a1d17', face: 'boyish', outfit: 'jacket', top: '#4f7a5c', bottom: '#3a3f4e', accent: '#f0e6d0' }
 
+/** The crew at AFURI: black T-shirts and caps. */
+export const RAMEN_AVATAR: Avatar = { ...base, gender: 'woman', body: 'slim-model', height: 'average', skin: '#f3d3b8', hair: 'ponytail', hairColor: '#2a1a14', hat: 'cap', outfit: 'tee', top: '#151517', bottom: '#151517', accent: '#151517' }
+
 export const CAMILA_ID = 'room:kamasutra:camila'
 
 const made = new Map<CastId, LifePerson>()

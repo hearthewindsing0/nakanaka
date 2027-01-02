@@ -23,10 +23,10 @@ const FRIEND: V3 = [-2.4, 0, -0.75]
 const STOP: V3 = [-2.75, 0, -1.55]
 const FROM = 5.2
 const WALK = 1.5
-/** On your feet, then off down the street together. */
+/** On your feet, then your friend's off down the street. */
 const YOU_UP: V3 = [-1.55, 0, -1.5]
 const FRIEND_UP: V3 = [-2.4, 0, -1.6]
-const AMBLE = 1.05
+const JOG = 2.1
 
 const SHOTS: Record<string, Shot> = {
   alone: { pos: [-3.5, 1.5, -5.2], look: [-1.5, 0.95, -0.8], fov: 34, wide: 30, to: { pos: [-2.9, 1.25, -4], look: [-1.5, 0.92, -0.8], over: 8 }, at: 'street' },
@@ -40,7 +40,9 @@ const SHOTS: Record<string, Shot> = {
   germany: { pos: [-1.8, 1.16, -2.05], look: [-2.38, 1.1, -0.78], fov: 32, wide: 24, at: 'street' },
   after: { pos: [-1.3, 1.22, -2.1], look: [-2.34, 1.08, -0.78], fov: 34, wide: 28, to: { pos: [-1.38, 1.2, -2.05], look: [-2.34, 1.08, -0.78], over: 50 }, at: 'street', face: true },
   up: { pos: [-1.95, 1.4, -4.5], look: [-1.98, 1.15, -1.5], fov: 34, wide: 36, at: 'street' },
-  off: { pos: [0.6, 1.45, -2.0], look: [-4, 1.2, -1.6], fov: 34, wide: 30, to: { pos: [0.9, 1.9, -2.2], look: [-5, 1.3, -1.6], over: 9 }, at: 'street' },
+  // Over your shoulder: off he goes.
+  off: { pos: [-0.3, 1.5, -2.3], look: [-4, 1.25, -1.7], fov: 36, wide: 30, at: 'street' },
+  left: { pos: [-3.2, 1.5, -2.9], look: [-1.55, 1.35, -1.5], fov: 34, wide: 28, to: { pos: [-3.6, 1.6, -3.4], look: [-1.55, 1.25, -1.5], over: 8 }, at: 'street' },
 }
 
 /** A plastic beer crate, stood on end to sit on. */
@@ -69,7 +71,7 @@ function Crate({ at, turn }: { at: V3; turn: number }) {
 
 /** The second time it's on you, it has sunk in. */
 const SECOND = COFFEE.steps.findLastIndex((s) => s.shot === 'you')
-const MY_FACE: Record<string, Expression> = { alone: 'sad', comes: 'surprised', found: 'sad', cups: 'happy', you: 'surprised', up: 'happy', off: 'happy' }
+const MY_FACE: Record<string, Expression> = { alone: 'sad', comes: 'surprised', found: 'sad', cups: 'happy', you: 'surprised', up: 'happy', off: 'happy', left: 'happy' }
 
 export function CoffeeSet({ it }: { it: Interior }) {
   const avatar = useScene((s) => s.avatar)
@@ -86,23 +88,21 @@ export function CoffeeSet({ it }: { it: Interior }) {
   const live = s?.steps[at]?.live !== undefined
   const coming = shot === 'comes'
   const standing = coming || shot === 'found'
-  const up = shot === 'up' || shot === 'off'
-  const off = shot === 'off'
+  const off = shot === 'off' || shot === 'left'
+  const up = shot === 'up' || off
   const talking = !standing && !up && shot !== 'alone'
 
   const myAt = up ? YOU_UP : YOU
   const friendAt = up ? FRIEND_UP : standing ? STOP : FRIEND
 
   useFrame(() => {
-    const d = off ? since() * AMBLE : coming ? Math.max(0, FROM - since() * WALK) : 0
-    // (Off side by side, not in single file.)
+    const d = off ? since() * JOG + (shot === 'left' ? 7 : 0) : coming ? Math.max(0, FROM - since() * WALK) : 0
     if (theirs.current) theirs.current.position.set(friendAt[0] - d, 0, friendAt[2] - (off ? Math.min(0.75, d * 0.6) : 0))
-    if (mine.current) mine.current.position.x = myAt[0] - (off ? d : 0)
   })
 
-  const myState = () => ({ speed: off ? AMBLE : 0, expression: at === SECOND ? ('sad' as const) : (MY_FACE[shot] ?? ('neutral' as const)), talking: false, sit: !up, stance: 'Idle' as const })
+  const myState = () => ({ speed: 0, expression: at === SECOND ? ('sad' as const) : (MY_FACE[shot] ?? ('neutral' as const)), talking: false, sit: !up, stance: 'Idle' as const })
   const friendState = () => {
-    const speed = off ? AMBLE : coming && since() < FROM / WALK ? WALK : 0
+    const speed = off ? JOG : coming && since() < FROM / WALK ? WALK : 0
     const sit = talking
     const step = stepNow()
     if (step?.live !== undefined) {
@@ -114,7 +114,7 @@ export function CoffeeSet({ it }: { it: Interior }) {
   }
 
   // On the crates: to the street, turned a little to each other.
-  const myTurn = off ? -Math.PI / 2 : up ? toward(YOU_UP, FRIEND_UP) - 0.5 : standing ? toward(YOU, STOP) : talking ? Math.PI + 0.6 : Math.PI
+  const myTurn = shot === 'left' ? -Math.PI / 2 - 0.75 : off ? -Math.PI / 2 : up ? toward(YOU_UP, FRIEND_UP) - 0.5 : standing ? toward(YOU, STOP) : talking ? Math.PI + 0.6 : Math.PI
   const friendTurn = off ? -Math.PI / 2 : coming ? Math.PI / 2 : up ? toward(FRIEND_UP, YOU_UP) + 0.5 : standing ? toward(STOP, YOU) : Math.PI - 0.6
   return (
     <group>

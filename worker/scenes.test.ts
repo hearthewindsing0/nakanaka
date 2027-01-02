@@ -4,6 +4,9 @@ import { CHIEMI_BAR } from '../src/game/scenes/chiemi'
 import { CHIEMI_GOODBYE } from '../src/game/scenes/goodbye'
 import { CAST } from '../src/game/scenes/cast'
 import { scenePerson } from '../src/game/scenes/people'
+import { CRASH } from '../src/game/scenes/crash'
+import { SPOTS } from '../src/game/scenes/spots'
+import { RAMEN } from '../src/game/scenes/ramen'
 import { COFFEE } from '../src/game/scenes/coffee'
 import { TOUTS } from '../src/game/scenes/touts'
 import { chiemiPerson } from '../src/game/scenes/chiemi-person'
@@ -149,4 +152,26 @@ test('the coffee: every way through hears about Chiemi, and ends with ramen', ()
   expect(voiceFor(scenePerson('friend'))).toBe(CAST.friend.voice)
   // Being thrown out runs straight on into it.
   expect(TOUTS.next).toBe('coffee')
+})
+
+test('ramen, then the sofa: every way through ends the night', () => {
+  for (const scene of [RAMEN, CRASH])
+    for (const [part, p] of Object.entries(scene.parts))
+      for (const pick of [0, 1, 2]) {
+        let t = openTalk(scene.id, part)
+        for (let i = 0; i < p.beats.length; i++) {
+          // What's recorded counts as said, if the live AI says the same.
+          if (i) expect(p.beats[i].done.test(p.beats[i].say.ja)).toBe(true)
+          const out = recordedReply(t, beatReplies(t)![pick].ja)
+          expect(isSceneLine(out.line.ja)).toBe(true)
+          t = out.talk
+        }
+        expect(t.over).toBe(true)
+      }
+  // You walk to the shop; the apartment follows straight on, across town.
+  expect(COFFEE.walkTo?.scene).toBe('ramen')
+  expect(RAMEN.next).toBe('crash')
+  expect(CRASH.end).toBeDefined()
+  // A landmark's room may not be loaded yet: the story has to know where.
+  for (const s of [RAMEN, CRASH]) expect(SPOTS[s.place].pin).toBeDefined()
 })

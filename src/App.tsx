@@ -71,7 +71,7 @@ import { atBar, DEPTH as BAR_DEPTH, servedAt, standable, toLocal, toMap } from '
 import { SPOTS } from './game/scenes/spots'
 import { StoryStar } from './game/scenes/StoryStar'
 import { TRIP_REACHED, useTrip } from './game/scenes/trip'
-import { sceneOf, startScene, useScene } from './game/scenes/director'
+import { abandonScene, FADE_MS, sceneOf, startScene, useScene } from './game/scenes/director'
 import { ScenePlayer } from './game/scenes/ScenePlayer'
 import { SCENES } from './game/scenes/steer'
 import { Talkers } from './game/Talkers'
@@ -474,10 +474,11 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
         const script = SCENES[new URLSearchParams(location.search).get('scene') ?? '']
         const set = script && m.interiors?.find((i) => i.id === script.place)
         const spot = script && SPOTS[script.place]
-        // (Out in the street, or down in Ant 'n Bee.)
-        const pin = spot?.street && m.places?.find((p) => p.id === script.place)
+        // (Out in the street, or down in Ant 'n Bee. A landmark's room is
+        // only there once the tiles round it are.)
+        const pin = spot?.pin ?? (spot?.street && m.places?.find((p) => p.id === script.place))
         const at = pin
-          ? [pin.x, pin.y]
+          ? Array.isArray(pin) ? pin : [pin.x, pin.y]
           : set && spot
           ? [...toMap(set, ...spot.in), set.z - BAR_DEPTH]
           : (new URLSearchParams(location.search).get('at') ?? arrivalAt() ?? chargeReturn() ?? (resume && spotAt(resume)))?.split(',').map(Number)
@@ -698,6 +699,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       }
     return u
   }, [map, allDoors])
+  const ugRef = useRef(ug)
+  ugRef.current = ug
+  // A story scene going on somewhere that's still loading.
+  const goNext = useRef<(() => void) | null>(null)
+  const goTimer = useRef(0)
+  useEffect(() => goNext.current?.(), [ug])
   // ?scene=: once the room's there. At the end you're out on the pavement.
   const sceneStarted = useRef(false)
   useEffect(() => {
@@ -711,24 +718,48 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     const spot = SPOTS[SCENES[id]?.place]
     const room = spot && ug?.interiors.find((i) => i.id === SCENES[id].place)
     if (!room || !map) return false
-    const go = (to: 'in' | 'out') => {
+    const go = (to: 'in' | 'out', place: string) => {
+      const spot = SPOTS[place]
+      const room = ugRef.current?.interiors.find((i) => i.id === place)
+      if (!room) {
+        // Across town: go there first, behind the black, so that it loads;
+        // then in (below). If it never does, you're left outside.
+        const [x, y] = spot.pin ?? [focus.current.x, focus.current.y]
+        focus.current = openGround(map, { x, y })
+        setPos({ x: focus.current.x, y: focus.current.y })
+        setUnder(false)
+        window.clearTimeout(goTimer.current)
+        goTimer.current = window.setTimeout(() => {
+          if (goNext.current) abandonScene()
+          goNext.current = null
+        }, 30000)
+        goNext.current = () => go(to, place)
+        return
+      }
+      goNext.current = null
       const [x, y] = toMap(room.place, ...spot[to])
       focus.current = to === 'in' ? { x, y, z: room.z + spot.up, under: true } : openGround(map, { x, y })
       setPos({ x: focus.current.x, y: focus.current.y })
       setUnder(to === 'in')
     }
-    if (spot.street) go('out')
+    // (In through the door once it's black.)
+    if (spot.street) go('out', SCENES[id].place)
+    else window.setTimeout(() => go('in', SCENES[id].place), FADE_MS + 50)
     startScene(id, avatar ?? DEFAULT_AVATAR, (finished) => {
-      go('out')
-      const then = finished && sceneOf(useScene.getState().id)?.walkTo
-      const next = then && map.places?.find((p) => p.id === SCENES[then.scene]?.place)
+      const last = sceneOf(useScene.getState().id) ?? SCENES[id]
+      goNext.current = null
+      if (ugRef.current?.interiors.some((i) => i.id === last.place)) go('out', last.place)
+      const then = finished && last.walkTo
+      const to = then && SCENES[then.scene].place
+      const pin = to && SPOTS[to]?.pin
+      const next = to && (pin ? { id: to, x: pin[0], y: pin[1] } : map.places?.find((p) => p.id === to))
       if (then && next) {
-        useTrip.setState({ trip: { scene: then.scene, id: next.id, ja: '夜の街', en: 'Down the street', x: next.x, y: next.y } })
+        useTrip.setState({ trip: { scene: then.scene, id: next.id, ja: then.name?.ja ?? '夜の街', en: then.name?.en ?? 'Down the street', x: next.x, y: next.y } })
         window.setTimeout(() => toast({ kind: 'celebrate', title: `⭐ ${then.hint.ja}`, body: then.hint.en, duration: 9000 }), 1500)
         return
       }
       // Once the black has lifted.
-      if (finished) window.setTimeout(() => toast({ title: 'つづく', body: 'To be continued', duration: 5000 }), 1500)
+      if (finished) window.setTimeout(() => toast({ title: last.end?.ja ?? 'つづく', body: last.end?.en ?? 'To be continued', duration: last.end ? 9000 : 5000 }), 1500)
     }, go)
     return true
   }
@@ -1342,7 +1373,7 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                 <SoftbankChat it={inside} x={pos.x} y={pos.y} dict={dict} furigana={furigana} english={english} muted={muted} onWord={showWord} onDone={() => setShopOpen(false)} />
               </Suspense>
             )}
-            {inside?.id === 'residia' && (
+            {inside?.id === 'residia' && !inScene && (
               <Suspense fallback={null}>
                 <RentPanel it={inside} x={pos.x} y={pos.y} z={z} now={new Date(Date.now() + clockOffset)} dict={dict} furigana={furigana} english={english} muted={muted} coarse={coarse} onWord={showWord} />
               </Suspense>

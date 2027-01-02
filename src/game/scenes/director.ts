@@ -29,8 +29,8 @@ interface SceneState {
   avatar: Avatar | null
   /** Whether you got to the end (or left early). */
   onEnd: ((finished: boolean) => void) | null
-  /** It goes on inside the place or out on the pavement: move the player. */
-  onGo: ((to: 'in' | 'out') => void) | null
+  /** It goes on inside a place or out on its pavement: move the player. */
+  onGo: ((to: 'in' | 'out', place: string) => void) | null
 }
 
 const IDLE: SceneState = { id: null, step: 0, since: 0, dark: false, waiting: false, avatar: null, onEnd: null, onGo: null }
@@ -76,13 +76,14 @@ export function skipScene() {
   goTo(s, at)
 }
 
-export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void, onGo: (to: 'in' | 'out') => void) {
+export function startScene(id: string, avatar: Avatar, onEnd: (finished: boolean) => void, onGo: (to: 'in' | 'out', place: string) => void) {
   if (!SCENES[id] || useScene.getState().id) return
   setChat(null)
   bill = 'open'
   talked = []
   slowed = false
   sceneView.on = true
+  sceneView.fov = 0
   useScene.setState({ id, step: 0, since: performance.now(), dark: true, waiting: true, avatar, onEnd, onGo })
 }
 
@@ -135,9 +136,15 @@ function goTo(s: SceneScript, i: number) {
   }
   useScene.setState({ dark: true })
   window.setTimeout(() => {
-    if (step.go) useScene.getState().onGo?.(step.go)
+    if (step.go) useScene.getState().onGo?.(step.go, s.place)
     useScene.setState({ step: i, since: performance.now(), waiting: true })
   }, FADE_MS + 50)
+}
+
+/** The next place never loaded: back to the game from the black. */
+export function abandonScene() {
+  useScene.setState({ dark: false })
+  endScene(true)
 }
 
 /** Fades out and hands you back to the game. */
@@ -152,8 +159,10 @@ export function endScene(finished: boolean) {
     useScene.setState({ dark: true })
     const next = s.next
     window.setTimeout(() => {
-      // (Skipped from inside, and the next one's out in the street.)
-      if (SPOTS[SCENES[next].place]?.street) st.onGo?.('out')
+      // Somewhere else, or skipped from inside and the next one's out in
+      // the street.
+      const { place } = SCENES[next]
+      if (place !== s.place || SPOTS[place]?.street) st.onGo?.(SPOTS[place]?.street ? 'out' : 'in', place)
       useScene.setState({ id: next, step: 0, since: performance.now(), waiting: true })
     }, FADE_MS + 100)
     return

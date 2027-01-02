@@ -693,7 +693,7 @@ export function Player({ avatar, map, ug, focus, distance, onMove }: Props) {
     lookAt.copy(camera.position).add(look)
     // A story scene's own shot: cut to it, whatever the rest was doing.
     sceneWas.current = sceneView.on
-    if (sceneView.on) {
+    if (sceneView.on && sceneView.fov) {
       camera.position.set(sceneView.x, sceneView.z, sceneView.y)
       lookAt.set(sceneView.lookX, sceneView.lookZ, sceneView.lookY)
       cam.fov = sceneView.fov
