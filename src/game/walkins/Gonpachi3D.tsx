@@ -9,6 +9,7 @@ import type { Interior } from '../interior'
 import type { GameMap, MapTile } from '../map'
 import type { Focus } from '../World'
 import { GONPACHI, HALL_H, UP, gonpachiFront, gonpachiPlan } from './gonpachi'
+import { sceneOf, useScene } from '../scenes/director'
 import type { Front } from './kit'
 import { Blk, Floor, GOTHIC, MINCHO, Plaques, RoomWalls, Wall, lanternTex, noise, norenTex, paint, planks, useFront, useMats, useTextures, type FrontKit } from './Kit3D'
 
@@ -204,6 +205,8 @@ function menuTex() {
 export function GonpachiRoom({ it }: { it: Interior }) {
   const plan = useMemo(() => gonpachiPlan(it.place), [it.place])
   const { room, deck, side } = plan
+  // (No signs over Sean's table in the story: scenes/DinnerSet.tsx.)
+  const story = useScene((s) => sceneOf(s.id)?.place === 'gonpachi')
   const tex = useTextures(() => ({ stone: stoneTex(), wall: hallWallTex(), menu: menuTex(), lantern: lanternTex('権八'), white: lanternTex('焼鳥', false) }), [])
   const mats = useMats(
     () => ({
@@ -369,7 +372,7 @@ export function GonpachiRoom({ it }: { it: Interior }) {
           </mesh>
         </group>
       ))}
-      <Plaques plan={plan} data={GONPACHI.signs} h={2.6} colors={['#20150d', '#f4ead2', '#e0a24a']} />
+      {!story && <Plaques plan={plan} data={GONPACHI.signs} h={2.6} colors={['#20150d', '#f4ead2', '#e0a24a']} />}
       <pointLight position={[mid, 5.5, D * 0.35]} intensity={9} distance={22} decay={1.2} color="#ffbe78" />
       <pointLight position={[mid, 5.5, D * 0.75]} intensity={8} distance={22} decay={1.2} color="#ffb46a" />
       <pointLight position={[mid, 2.2, D - 1.2]} intensity={4} distance={8} decay={1.3} color="#ff9a50" />

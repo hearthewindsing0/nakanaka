@@ -31,7 +31,7 @@ import type { Focus } from './World'
 import { hideBetween, wallsOf } from './seeThrough'
 import { chatView } from './input'
 import { sceneOf, takoTalking, useScene } from './scenes/director'
-import { RAMEN_SEATS } from './scenes/spots'
+import { DINNER_TABLE, RAMEN_SEATS } from './scenes/spots'
 import { SceneSet, YOU_BAR as YOU_AT_BAR } from './scenes/SceneSet'
 import { lazyPart } from './lazy'
 
@@ -826,11 +826,15 @@ function PlacePeople({ it, focus, now }: { it: Interior; focus: React.RefObject<
 }
 
 /** Who steps out of the room's cast for a story scene there. */
-const STAGED_OUT: Record<string, string[]> = { kamasutra: ['camila', 'kurofuku'], afuri: ['counter', ...RAMEN_SEATS] }
+const STAGED_OUT: Record<string, string[]> = { kamasutra: ['camila', 'kurofuku'], afuri: ['counter', ...RAMEN_SEATS], gonpachi: DINNER_TABLE }
 
 /** Half past midnight in Tokyo: the club in full swing, AFURI full, and
  *  everyone at Residia in bed. Story scenes keep their own time. */
 const STORY_NIGHT = new Date('2027-04-02T15:30:00Z')
+
+/** Dinner at Gonpachi is earlier: twenty to eight, full house. */
+const STORY_DINNER = new Date('2027-04-02T10:40:00Z')
+const storyTime = (place: string) => (place === 'gonpachi' ? STORY_DINNER : STORY_NIGHT)
 
 /** Game time (Tokyo), to the half minute. */
 function useNow(offset: number) {
@@ -908,13 +912,13 @@ export function Interiors({ interiors, focus, under, night, glasses, clock = 0 }
             </group>
           ) : null
         if (walkIn(it.id))
-          return under ? (
+          return under || staged === it.id ? (
             <group key={it.id}>
               <group position={[it.place.x, it.z, it.place.y]} rotation-y={ry}>
-                <CutWalls><WalkInRoom it={it} focus={focus} night={night} now={now} /></CutWalls>
+                {under && <CutWalls><WalkInRoom it={it} focus={focus} night={night} now={now} /></CutWalls>}
                 <SceneSet it={it} />
               </group>
-              <PlacePeople it={it} focus={focus} now={staged === it.id ? STORY_NIGHT : now} />
+              {under && <PlacePeople it={it} focus={focus} now={staged === it.id ? storyTime(it.id) : now} />}
             </group>
           ) : null
         if (it.id === 'brewdog')

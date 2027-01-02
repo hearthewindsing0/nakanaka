@@ -118,13 +118,13 @@ export const TAXI: Script = {
   tokyo: { en: 'Tokyo, my friend… every night, a new adventure! Drinking, dancing, karaoke, ramen at three in the morning. So much to do!', expression: 'laughing' },
   tokyoJa: { en: 'In Tokyo, every night is an adventure! Drink, dance, eat!', ja: '東京はね、毎晩が冒険ですよ！飲んで、踊って、食べて！', romaji: 'Tōkyō wa ne, maiban ga bōken desu yo! Nonde, odotte, tabete!', expression: 'laughing' },
   handoff: {
-    study: { en: 'Language school? There’s one near Roppongi-itchome. UJS. My niece went there.' },
-    friend: { en: 'Your friend says meet at ALMOND? Everybody meets at ALMOND. Pink building, you can’t miss it.' },
-    job: { en: 'Hungry after work, try Tonchan. Best tonkatsu in Roppongi. Tell the chef Ishida sent you.', expression: 'happy' },
-    adventure: { en: 'At night, watch out for the guys with flyers. “Beer, one thousand yen!” Ha. Not true.', expression: 'laughing' },
+    study: { en: 'But first, dinner with your friend! Gonpachi, good taste. Big wooden izakaya, down the hill. School can wait.' },
+    friend: { en: 'Your friend is waiting at Gonpachi? Good taste! Big wooden izakaya, down the hill. You can’t miss it.', expression: 'happy' },
+    job: { en: 'Work is Monday. Tonight, your friend is at Gonpachi! Big wooden izakaya, down the hill. Eat the skewers.', expression: 'happy' },
+    adventure: { en: 'Start at Gonpachi, with your friend. Big wooden izakaya, down the hill. And watch out for the guys with flyers! Ha.', expression: 'laughing' },
   },
-  last: { en: 'Here we are. Roppongi Crossing! Ganbatte!', look: 'out', expression: 'happy' },
-  lastJa: { en: 'Here we are, Roppongi Crossing. Good luck!', look: 'out', ja: 'はい、六本木交差点です。頑張って！', romaji: 'Hai, Roppongi kōsaten desu. Ganbatte!', expression: 'happy' },
+  last: { en: 'Look, Roppongi Crossing! Almost there. I’ll drop you by Gonpachi. Ganbatte!', look: 'out', expression: 'happy' },
+  lastJa: { en: 'Look, Roppongi Crossing. Gonpachi’s just ahead. Good luck!', look: 'out', ja: 'ほら、六本木交差点です。権八は、もうすぐですよ。頑張って！', romaji: 'Hora, Roppongi kōsaten desu. Gonpachi wa, mō sugu desu yo. Ganbatte!', expression: 'happy' },
 }
 
 export const SCRIPTS: Record<PrologueId, Script> = { plane: PLANE, taxi: TAXI }

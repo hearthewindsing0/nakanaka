@@ -73,7 +73,9 @@ import { StoryStar } from './game/scenes/StoryStar'
 import { TRIP_REACHED, useTrip } from './game/scenes/trip'
 import { abandonScene, FADE_MS, sceneOf, startScene, useScene } from './game/scenes/director'
 import { ScenePlayer } from './game/scenes/ScenePlayer'
-import { SCENES } from './game/scenes/steer'
+import { SCENES, wayTo } from './game/scenes/steer'
+import { OPENING } from './game/scenes/dinner'
+import { storyNext, useStory } from './state/story'
 import { Talkers } from './game/Talkers'
 import { LifePeople } from './game/LifePeople'
 import { streetLive, useApproachable, useLifeTalk } from './game/life'
@@ -139,6 +141,8 @@ const ARRIVAL_ASK_MS = 20000
 
 /** How an account on this device signs in, for the title. */
 const VIA = { google: 'Google', apple: 'Apple', email: 'email link', passkey: 'passkey' } as const
+
+const pinOf = (p?: { x: number; y: number }): [number, number] | undefined => p && [p.x, p.y]
 
 /** Onboarding, then the game: the title over the turning city, the
  *  character creator, walking up out of the station, then playing. */
@@ -331,7 +335,9 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
   // (state/player.ts, avatar.ts), and what's kept per player follows.
   const account = useAccount()
   // The first goal stays in the menu until the player says it's done.
-  const goal = useStart((s) => (s.start?.why && !s.start.goalDone ? GOALS[s.start.why] : null))
+  // (Off the plane. Out of the taxi it's the story's star.)
+  const goal = useStart((s) => (s.start?.why && s.start.prologue === 'plane' && !s.start.goalDone ? GOALS[s.start.why] : null))
+  const story = useStory((s) => s.story)
   const [accountOpen, setAccountOpen] = useState(false)
   const [saveReason, setSaveReason] = useState<SaveReason>(null)
   /** A new player who's just walked up into the city is asked, once, to
@@ -713,6 +719,24 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     sceneStarted.current = true
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ug, map, phase, avatar])
+  /** Puts the star up for the way to a story scene (`tell`: and says so). */
+  const headTo = (scene: string, tell: boolean) => {
+    const way = wayTo(scene)
+    const to = SCENES[scene]?.place
+    const at = to && (SPOTS[to]?.pin ?? pinOf(map?.places?.find((p) => p.id === to)))
+    if (!way || !at) return
+    useTrip.setState({ trip: { scene, id: to, ja: way.name?.ja ?? '夜の街', en: way.name?.en ?? 'Down the street', x: at[0], y: at[1] } })
+    if (tell) window.setTimeout(() => toast({ kind: 'celebrate', title: `⭐ ${way.hint.ja}`, body: way.hint.en, duration: 9000 }), 1500)
+  }
+  // Back in the game part-way through the story: the star's still up.
+  const storyBack = useRef(false)
+  useEffect(() => {
+    if (phase !== 'play' || storyBack.current || AREA_ID !== 'roppongi') return
+    storyBack.current = true
+    const next = useStory.getState().story?.next
+    if (next && !new URLSearchParams(location.search).has('scene') && !useTrip.getState().trip) headTo(next, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
   /** Plays a story scene where it's set; false if that isn't loaded yet. */
   const playScene = (id: string): boolean => {
     const spot = SPOTS[SCENES[id]?.place]
@@ -750,14 +774,12 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
       goNext.current = null
       if (ugRef.current?.interiors.some((i) => i.id === last.place)) go('out', last.place)
       const then = finished && last.walkTo
-      const to = then && SCENES[then.scene].place
-      const pin = to && SPOTS[to]?.pin
-      const next = to && (pin ? { id: to, x: pin[0], y: pin[1] } : map.places?.find((p) => p.id === to))
-      if (then && next) {
-        useTrip.setState({ trip: { scene: then.scene, id: next.id, ja: then.name?.ja ?? '夜の街', en: then.name?.en ?? 'Down the street', x: next.x, y: next.y } })
-        window.setTimeout(() => toast({ kind: 'celebrate', title: `⭐ ${then.hint.ja}`, body: then.hint.en, duration: 9000 }), 1500)
-        return
+      // (Left early: it's still the next one, from the menu.)
+      if (then) {
+        storyNext(then.scene)
+        return headTo(then.scene, true)
       }
+      if (finished && last.end) storyNext(null, true)
       // Once the black has lifted.
       if (finished) window.setTimeout(() => toast({ title: last.end?.ja ?? 'つづく', body: last.end?.en ?? 'To be continued', duration: last.end ? 9000 : 5000 }), 1500)
     }, go)
@@ -877,6 +899,13 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     askAfterArriving()
     toast({ kind: 'celebrate', title: 'ようこそ、六本木へ！', body: `Welcome to Roppongi, ${a.kana}さん (${a.name}-san)`, duration: 6000 })
     const start = useStart.getState().start
+    if (start?.prologue === 'taxi' && !start.goalShown && AREA_ID === 'roppongi') {
+      // Out of the taxi and into chapter one: your friend's waiting.
+      storyNext(OPENING.scene)
+      window.setTimeout(() => headTo(OPENING.scene, true), 5000)
+      goalShown()
+      return
+    }
     if (start?.why && !start.goalShown) {
       const goal = GOALS[start.why]
       window.setTimeout(() => toast({ kind: 'info', title: goal.title, body: goal.body, duration: 9000 }), 6500)
@@ -890,8 +919,16 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
     window.setTimeout(() => setTimeCard(false), 4600)
     const a = avatar ?? DEFAULT_AVATAR
     const scene = arrivalPath(map, ug)
-    // The taxi prologue drops you at the crossing: no walk up the stairs.
-    if (!scene || useStart.getState().start?.prologue === 'taxi') {
+    // The taxi prologue drops you in the street: no walk up the stairs, and
+    // in Roppongi a short walk from where the story starts.
+    const taxi = useStart.getState().start?.prologue === 'taxi'
+    if (!scene || taxi) {
+      if (taxi && AREA_ID === 'roppongi') {
+        const [x, y] = OPENING.drop
+        focus.current = { x, y }
+        view.yaw = view.target = 0
+        setPos({ x, y })
+      }
       setPhase('play')
       welcome(a)
       return
@@ -1636,6 +1673,34 @@ function City({ phase, setPhase, cardOpen, setCardOpen }: {
                       </>
                     )}
                   </div>
+                  {map.id === 'roppongi' && (
+                    <div className="mt-1 flex items-start gap-2 border-t border-paper/15 pt-1 text-[0.9em]">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-accent">⭐ 物語 · story:</span>{' '}
+                        {story?.next && wayTo(story.next) ? (
+                          <span className="text-paper-dim">{wayTo(story.next)!.hint.en}</span>
+                        ) : (
+                          <>
+                            {ja('第一章')} <span className="text-paper-dim">{story?.done ? 'Chapter one: one night in Roppongi. You’ve played it.' : 'Chapter one: one night in Roppongi.'}</span>
+                          </>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="corner-sm shrink-0 border border-paper/30 px-2 py-0.5 text-[0.85em] text-paper-dim hover:bg-ink-4 hover:text-paper"
+                        onClick={() => {
+                          // Not now: the star goes, and the story waits here.
+                          if (trip) return useTrip.setState({ trip: null })
+                          const next = story?.next ?? OPENING.scene
+                          storyNext(next)
+                          headTo(next, true)
+                          setPhoneOpen(false)
+                        }}
+                      >
+                        {trip ? 'Not now' : story?.next ? 'Show the way' : story?.done ? 'Play again' : 'Start'}
+                      </button>
+                    </div>
+                  )}
                   {goal && (
                     <div className="mt-1 flex items-start gap-2 border-t border-paper/15 pt-1 text-[0.9em]">
                       <div className="min-w-0 flex-1">

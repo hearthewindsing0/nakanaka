@@ -21,6 +21,10 @@ export const KUROFUKU_AVATAR: Avatar = { ...base, gender: 'man', body: 'muscular
 /** Off work, out with friends. */
 export const FRIEND_AVATAR: Avatar = { ...base, gender: 'man', body: 'tall-slim', height: 'average', skin: '#f0c8a2', hair: 'perm', hairColor: '#2a1d17', face: 'boyish', outfit: 'jacket', top: '#4f7a5c', bottom: '#3a3f4e', accent: '#f0e6d0' }
 
+/** Sean's friends at dinner. */
+export const DAIKI_AVATAR: Avatar = { ...base, gender: 'man', body: 'stocky', height: 'average', skin: '#e9bd94', hair: 'crop', hairColor: '#16120f', face: 'broad', beard: 'stubble', outfit: 'shirt', top: '#c9563c', bottom: '#2a2d36', accent: '#8e3626' }
+export const AYA_AVATAR: Avatar = { ...base, gender: 'woman', body: 'slim-model', height: 'average', skin: '#f4d6bd', hair: 'bob', hairColor: '#6b4026', face: 'round', outfit: 'tee', top: '#e3b23c', bottom: '#33405c', accent: '#f0e6d0', glasses: 'round' }
+
 /** The crew at AFURI: black T-shirts and caps. */
 export const RAMEN_AVATAR: Avatar = { ...base, gender: 'woman', body: 'slim-model', height: 'average', skin: '#f3d3b8', hair: 'ponytail', hairColor: '#2a1a14', hat: 'cap', outfit: 'tee', top: '#151517', bottom: '#151517', accent: '#151517' }
 

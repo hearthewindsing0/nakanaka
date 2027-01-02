@@ -14,6 +14,7 @@ import { sceneOf, stepNow, useScene } from './director'
 import { damp, ease, toward, useCamera, type Shot, type V3 } from './stage'
 import { CoffeeSet } from './CoffeeSet'
 import { CrashSet } from './CrashSet'
+import { DinnerSet } from './DinnerSet'
 import { KamasutraSet } from './KamasutraSet'
 import { RamenSet } from './RamenSet'
 
@@ -315,7 +316,7 @@ export function SceneSet({ it }: { it: Interior }) {
   const on = sceneOf(id)?.place === it.id
   return on ? (
     <Suspense fallback={null}>
-      {id === 'coffee' ? <CoffeeSet it={it} /> : id === 'ramen' ? <RamenSet it={it} /> : id === 'crash' ? <CrashSet it={it} /> : it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
+      {id === 'dinner' ? <DinnerSet it={it} /> : id === 'coffee' ? <CoffeeSet it={it} /> : id === 'ramen' ? <RamenSet it={it} /> : id === 'crash' ? <CrashSet it={it} /> : it.id === 'kamasutra' ? <KamasutraSet it={it} /> : <Staged it={it} />}
     </Suspense>
   ) : null
 }
